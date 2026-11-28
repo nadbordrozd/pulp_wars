@@ -199,12 +199,12 @@ describe("Ruleset 7 setup for many players", () => {
     choose("#v7-map-type", "SHOWCASE");
     // More opponents than the Showcase holds: the map moves, visibly.
     choose("#v7-ai-count", "4");
-    expect(map.value).toBe("CONTINENTS");
+    expect(map.value).toBe("FJORDS");
     expect(map.dataset.moved).toBe("true");
     expect(showcase().disabled).toBe(true);
     expect(showcase().textContent).toBe("Showcase (up to 3 opponents)");
     expect(required(".v7-setup-note").textContent).toBe(
-      "Map changed to Continents.",
+      "Map changed to Fjords.",
     );
     expect(required<HTMLSelectElement>("#v7-board-size").disabled).toBe(false);
     // Every generated map stays on offer at every opponent count.

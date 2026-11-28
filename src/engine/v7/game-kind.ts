@@ -27,7 +27,7 @@ import {
  * moved here from `src/render/quick-start-v7.ts` so the engine can tell a
  * regular setup made before the kinds were recorded):
  *
- * - the map of the cycle Continents, Lakes, Pangea ({@link REGULAR_MAP_CYCLE_V7});
+ * - the map of the cycle Fjords, Lakes, Pangea ({@link REGULAR_MAP_CYCLE_V7});
  * - the board size {@link regularBoardSizeV7} for that map and the opponents;
  * - the AI head start the difficulty gives on that board;
  * - Alliances Free-for-all (`RIVAL`) and Curiosities on;
@@ -39,11 +39,13 @@ import {
 
 /**
  * The map types a new game cycles through, one per game, in this order
- * and starting from Continents (the long-standing default): Continents,
- * Lakes, Pangea, Continents...
+ * and starting from Fjords (the default since `pulp_wars-muq2`, 7r147):
+ * Fjords, Lakes, Pangea, Fjords... Continents left the cycle then (a match
+ * decided on one's own continent dragged on through the naval crossing); it
+ * stays a choice of Custom game.
  */
 export const REGULAR_MAP_CYCLE_V7: readonly MapTypeV7[] = Object.freeze([
-  "CONTINENTS",
+  "FJORDS",
   "LAKES",
   "PANGEA",
 ]);
@@ -58,10 +60,11 @@ export const REGULAR_MAX_BOARD_SIZE_V7: BoardSizeV7 = 20;
  * asks less so that one opponent still plays the long-standing 11 x 11
  * board (56 land tiles since the natural water of `7r87`, `pulp_wars-ykw.8`;
  * 34 of 68 before, and 28 of 56 picks the same size for every count of
- * opponents: the wider sea is crossed by boat, not lost room).
+ * opponents: the wider sea is crossed by boat, not lost room). Fjords, with
+ * about the same land, ask the same.
  */
 export const REGULAR_LAND_PER_PLAYER_V7: Readonly<Record<string, number>> =
-  Object.freeze({ PANGEA: 35, CONTINENTS: 28, LAKES: 35 });
+  Object.freeze({ FJORDS: 28, PANGEA: 35, CONTINENTS: 28, LAKES: 35 });
 /** The target for any other generated map type (from Custom game). */
 const DEFAULT_LAND_PER_PLAYER = 35;
 

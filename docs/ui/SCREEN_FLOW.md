@@ -2630,8 +2630,8 @@ repeated in the interface.
   is replaced and focus stays.
 - **Map.** A map type that cannot take the players at any size is disabled
   with a short reason in its label: "Showcase (up to 3 opponents)". Raising
-  the opponents past that while it is selected moves the map to Continents
-  ("Map changed to Continents."). Every generated map type takes every
+  the opponents past that while it is selected moves the map to Fjords
+  ("Map changed to Fjords."). Every generated map type takes every
   opponent count at some size.
 - **Mode.** The Mode select's tooltip reads "AIs allied: every opponent is
   allied against you."
@@ -3167,7 +3167,8 @@ both art sets. Where an older section below disagrees, this overlay wins.
   number, so matches stay deterministic and saves hold nothing new.
 - **Setup: Showcase** (`pulp_wars-6gd.3`). The Map select ends with
   **Showcase**, described as "A fixed demo map: three developed cities, every
-  unit, all technology, map revealed." Continents stays the default. While
+  unit, all technology, map revealed." The default map stays Fjords
+  (`pulp_wars-muq2`, `7r147`; Continents before). While
   Showcase is selected the Size select holds only 16 × 16 and is disabled,
   and the whole "Map seed" group (New map / Use seed and the Seed field) is
   hidden; the launch uses seed 0 and never shows a seed error. Choosing any
@@ -3268,11 +3269,11 @@ them is shown in the game.
   **Opponents** (a row of buttons 1 to 8) and **Difficulty** (a row of
   buttons: Normal, Hard, Harder, Brutal; Normal by default, remembered per
   browser; tooltip "Harder levels give the AI players more starting
-  Coins."). One line under them names the map and its size ("Continents ·
+  Coins."). One line under them names the map and its size ("Fjords ·
   11 × 11"), with no word about how they were chosen. **Play** starts at
   once on the defaults: free-for-all, Curiosities on, a new random map,
   random opponents' factions (every faction but the player's), the map
-  from the cycle Continents, Lakes, Pangea (one step per game started,
+  from the cycle Fjords, Lakes, Pangea (one step per game started,
   remembered per browser), the size from the map and the opponents (never
   above 20 × 20) and the AI head start from the difficulty and how crowded
   the board is. The Showcase hides the Difficulty.

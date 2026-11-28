@@ -135,7 +135,7 @@ describe("online options and setup", () => {
   it("defaults to the skirmish defaults", () => {
     const options = defaultOnlineOptionsV7(5);
     expect(options).toMatchObject({
-      mapType: "CONTINENTS",
+      mapType: "FJORDS",
       aiSeats: 0,
       aiMode: "RIVAL",
       difficulty: "NORMAL",

@@ -28,7 +28,10 @@ the coastal settlement, so villages spread over the land. **Amended
 [section 5.8](#58-natural-water-pulp_wars-ykw8-pulp-wars-poc-7r87) gives
 Continents 46% land (56% in sections 3.2 and 5 below), wider seas, and
 islets, and Lakes two to five noise-shaped lakes in place of the long or
-fixed lakes of section 4.3. It is an overlay over
+fixed lakes of section 4.3. **Amended 2026-11-28**
+(`pulp_wars-muq2`, `pulp-wars-poc-7r147`):
+[section 5.9](#59-fjords-pulp_wars-muq2-pulp-wars-poc-7r147) adds the Fjords
+map type, the default of a new game. It is an overlay over
 [Ruleset 7: current rules](RULESET_7_CURRENT.md) at `pulp-wars-poc-7r35`
 (sections 2.1–2.3, 2.7, and 3 in particular), the
 [unique-factions overlay](RULESET_7_UNIQUE_FACTIONS.md), and the
@@ -1281,6 +1284,135 @@ against the two old lakes, the byte-identical map types and the `7r84`
 boards under the parity rules, the unchanged seat limits, and the
 missions). `npm run validate:ruleset7-map-scale` and the naval and curiosity
 map validators (seeds 0-255) were updated for the new numbers but not run.
+
+### 5.9 Fjords (`pulp_wars-muq2`, `pulp-wars-poc-7r147`)
+
+**The report** (the user, 2026-11-28): on a Continents map one quickly
+takes one's own continent, and the naval crossing that follows is a slog
+over a decided match; "we can use a different type of map as a default ...
+one big landmass like the pangea map but with a more interesting shape in
+order to make naval branch more room to shine. you know fjords and stuff".
+
+**The map type.** `FJORDS`, shown as "Fjords" ("One landmass cut by deep sea
+inlets."): one landmass with sea all round it, cut by inlets that run in
+from the coast toward the middle. Everything is reached on foot; ships are
+the shortcut, the flank, and the coast bombardment. It is the **default** of
+the setup screen and of the online lobby, and takes the place of Continents
+in the quick cycle (**Fjords, Lakes, Pangea**). Continents stays selectable.
+The other map types are byte-identical, and the campaign is unchanged. The
+map revision stays `REGIONAL_BIOMES_NAVAL_V4`; only the current generation
+rules (`NATURAL_WATER*`) draw it.
+
+**Numbers.**
+
+| Width |  11 |  14 |  16 |  20 |  25 |
+| ----- | --: | --: | --: | --: | --: |
+| `L`   |  56 | 105 | 138 | 216 | 337 |
+| `S`   |   5 |   9 |  12 |  18 |  28 |
+| Seats |   6 |   7 |   8 |   9 |   9 |
+
+- `L` is 54% of the board, and on 11 x 11 70% of the interior (the board
+  without its edge ring). `LPS` is 12.
+- Seats: `min(F, P)` with `P = min(C(w), floor(L / 9))`, and two measured
+  limits (section 3.4): 14 x 14 holds 7 and 16 x 16 holds 8. With eight or
+  nine capitals there, some seeds found no room-balanced capital set in 256
+  candidates.
+- Everything section 4 and 5 says of Pangea holds: capital domains,
+  `D(w, N)`, the central zone, room and village balance, the wild reserve,
+  the lattice packing, curiosities, and Rifts.
+- Quick start asks 28 land tiles per player, so one to eight opponents get
+  11, 14, 16, 20, 20, 20, 20, 20 (as Continents did). The difficulty head
+  start uses the Continents reference (33), which keeps the head starts of
+  the default map.
+
+**Capitals and Ports.** Up to 4 seats on 11 x 11, 5 on 14, 6 on 16, and every
+seat count on 20 and 25 (`fjordPortSeatsV7`), every capital has a Shallow
+Water tile in its own ring: a Port site in its starting territory. With more
+seats on the small boards the spacing leaves too few coast tiles, so the
+capital search only tries the coast tiles of each domain first.
+
+**The shape** (`src/engine/v7/map-fjords.ts`). No match-stream draw is
+added: the inlets come from a Mulberry32 stream of their own, seeded with
+the topology draw of tile (0, 0), and the outer coast from the shore noise
+of section 5.8. Only integers and `Math.sqrt` decide a tile.
+
+1. **Mouths.** One between every two neighbouring capital domains, so that
+   neighbouring seats stand on different peninsulas (between two diagonal
+   seats on boards up to 16 the inlet comes from a side, not a corner, which
+   is open sea already); further inlets go into the widest gaps. A board
+   aims for 3 or 4 inlets on 14, 4 on 16, 5 or 6 on 20, and 6 to 8 on 25,
+   raised to the number of neighbour pairs up to 5, 6, 8, and 9. With seven
+   seats or more there are four, one from each side.
+2. **Courses.** From the edge toward the middle, the head off the line to
+   the middle, with one or two bends; on two boards in five every inlet
+   leans the same way round. An inlet between two seats stops at 0.28 to
+   0.44 of the half-width from the middle, another at 0.36 to 0.52, and with
+   five or more between seats all stop at 0.46 to 0.6.
+3. **Water.** A 2 x 2 brush moved in orthogonal steps, so an inlet is never
+   narrower than two tiles and has no diagonal gap; some that run near a row
+   or a column are three wide near the mouth. An inlet stops short where it
+   would leave less than **three land tiles** to another inside the middle
+   68% of the board, or reach the middle, and one that does not reach 0.62
+   of the half-width is not carved. From 14, about half the inlets grow a
+   side arm.
+4. **11 x 11.** No slant: two straight inlets from two opposite sides, the
+   second stopping short of the first.
+5. **Land.** Grown from the middle in 2 x 2 blocks, off the edge ring and the
+   inlets, nearest first by a score between a disc and a rounded square
+   pushed by the shore noise, to exactly `L` tiles, with no one-wide spur
+   and no enclosed water. On 11 x 11 the whole interior is land first and
+   gives up its corners. Where the water leaves no room, the last inlets are
+   given up.
+6. **Passes.** Before the capital floors, every settlement walled off by
+   Mountains gets a way through: the Mountains on the way with the fewest
+   become Grass, with Fruit where they held Ore, so no settlement ring loses
+   an opportunity (`applyMountainPassFloorV7`, PRNG-free).
+
+**Acceptance** (a failing candidate is rejected and the stream continues).
+Besides the water-map rules: exactly `L` land; one four-connected landmass
+and one four-connected sea; the coast ring of section 2.3 of the current
+rules (no land on the edge, and the Shallow Water next to the land is one
+body round it, so Shorecraft sails into every inlet); `CAPITAL_PORT` (above);
+`LAND_CHOKE` (the centres of the 3 x 3 land blocks form one eight-connected
+set and every settlement is in or beside such a block);
+`CAPITALS_DISCONNECTED` (every settlement reached without a Mountain);
+`FJORD_DETOUR` (below); and up to 4 seats with a village for every seat,
+every start walks to a village in at most 6 steps and the starts' nearest
+walks differ by at most 3 (`VILLAGE_BALANCE`).
+
+**The sail-or-walk measure.** For two land tiles beside one inlet: the
+**walk** is the fewest eight-way steps over land between them (Mountains
+counted as open), the **sail** the fewest steps of boarding, sailing, and
+landing between them. An inlet **passes** when some such pair has
+`walk >= 2 x sail` and `walk - sail >= g`, with `g` = 4, 5, 6, 7, 7 on widths
+11 to 25. A board needs at least 1, 2, 2, 3, 4 passing inlets
+(`FJORD_DETOUR`).
+
+**Measured** (the generator alone, no match; seeds 0-127 of every legal
+size and seat count, curiosities on, seats 0-8 of distinct factions):
+
+| Width | Seats | Boards | Failed | Mean candidates per board | Worst |
+| ----: | ----: | -----: | -----: | ------------------------: | ----: |
+|    11 |   2-4 |    384 |      0 |                4.3 to 6.3 |    35 |
+|    11 |   5-6 |    256 |      0 |               9.3 to 23.6 |    90 |
+|    14 |   2-4 |    384 |      0 |                4.3 to 7.4 |    36 |
+|    14 |   5-7 |    384 |      0 |              18.2 to 18.6 |   124 |
+|    16 |   2-5 |    512 |      0 |                2.6 to 6.0 |    28 |
+|    16 |   6-8 |    384 |      0 |              18.4 to 28.9 |   167 |
+|    20 |   2-6 |    640 |      0 |                2.9 to 6.8 |    34 |
+|    20 |   7-9 |    384 |      0 |              11.5 to 26.2 |   139 |
+|    25 |   2-6 |    640 |      0 |                2.2 to 4.2 |    20 |
+|    25 |   7-9 |    384 |      0 |               5.7 to 28.5 |   138 |
+
+4352 boards of 34 cells. The costliest cells are the crowded ones (most
+rejections are the capital search: no room-balanced set). On the development
+Mac, under load, a 25 x 25 board takes about 0.1 s of CPU with two or four
+seats (worst 0.4 s) and about 1 s with nine (worst 3.3 s).
+
+**Not built here.** The Normal AI's naval planning is unchanged
+(`pulp_wars-b4go`).
+
+**Tests:** `tests/unit/ruleset-v7-fjords-muq2.test.ts`.
 
 ## 6. Setup rules
 

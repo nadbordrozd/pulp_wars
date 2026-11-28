@@ -128,7 +128,7 @@ describe("Styled pickers in the menus", () => {
       document.getElementById(button.getAttribute("aria-labelledby") ?? "")
         ?.textContent,
     ).toBe("Map");
-    expect(button.textContent).toBe("Continents");
+    expect(button.textContent).toBe("Fjords");
     expect(list().hidden).toBe(true);
     // The name opens it too (the label's control is the button).
     expect(button.closest("label")?.htmlFor).toBe(button.id);
@@ -140,6 +140,7 @@ describe("Styled pickers in the menus", () => {
     expect(options.map((option) => option.textContent)).toEqual([
       "Dry land",
       "Pangea",
+      "Fjords",
       "Continents",
       "Archipelago",
       "Lakes",
@@ -147,8 +148,8 @@ describe("Styled pickers in the menus", () => {
     ]);
     expect(
       options.map((option) => option.getAttribute("aria-selected")),
-    ).toEqual(["false", "false", "true", "false", "false", "false"]);
-    expect(activeOption()).toBe("Continents");
+    ).toEqual(["false", "false", "true", "false", "false", "false", "false"]);
+    expect(activeOption()).toBe("Fjords");
     button.click();
     expect(list().hidden).toBe(true);
   });
@@ -161,9 +162,9 @@ describe("Styled pickers in the menus", () => {
     button.focus();
     expect(key(button, "ArrowDown").defaultPrevented).toBe(true);
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(activeOption()).toBe("Continents");
+    expect(activeOption()).toBe("Fjords");
     key(button, "ArrowDown");
-    expect(activeOption()).toBe("Archipelago");
+    expect(activeOption()).toBe("Continents");
     key(button, "End");
     expect(activeOption()).toBe("Showcase");
     key(button, "Home");
@@ -207,9 +208,7 @@ describe("Styled pickers in the menus", () => {
     key(button, "End");
     expect(activeOption()).toBe("Lakes");
     showcase.click();
-    expect(required<HTMLSelectElement>("#v7-map-type").value).toBe(
-      "CONTINENTS",
-    );
+    expect(required<HTMLSelectElement>("#v7-map-type").value).toBe("FJORDS");
     expect(button.getAttribute("aria-expanded")).toBe("true");
     // A press on the list keeps it open; one elsewhere closes it.
     list().dispatchEvent(new Event("pointerdown", { bubbles: true }));

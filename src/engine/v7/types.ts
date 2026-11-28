@@ -5,7 +5,7 @@ export const COMMAND_SCHEMA_VERSION_7 = 7 as const;
 export const EVENT_SCHEMA_VERSION_7 = 7 as const;
 export const SAVE_FORMAT_VERSION_7 = 7 as const;
 export const REPLAY_FORMAT_VERSION_7 = 7 as const;
-export const RULESET_7_ID = "pulp-wars-poc-7r146" as const;
+export const RULESET_7_ID = "pulp-wars-poc-7r147" as const;
 /**
  * Every earlier Ruleset 7 identity, oldest first. Readers report these as
  * incompatible (never invalid). An identity bump must append the outgoing
@@ -157,8 +157,9 @@ export const PRIOR_RULESET_7_IDS = Object.freeze([
   "pulp-wars-poc-7r143",
   "pulp-wars-poc-7r144",
   "pulp-wars-poc-7r145",
+  "pulp-wars-poc-7r146",
 ] as const);
-export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7r146.current" as const;
+export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7r147.current" as const;
 /**
  * The map generator a setup names (docs/product/RULESET_7_MAP_SCALE.md
  * section 8.8): `V4` is the many-seats generator of `pulp_wars-ykw.3`
@@ -848,6 +849,9 @@ export type PlayerColorV7 = (typeof PLAYER_COLORS_V7)[number];
 export type MapTypeV7 =
   | "DRY_LAND"
   | "PANGEA"
+  // `pulp_wars-muq2` (7r147, map scale section 5.9): one landmass cut by
+  // deep sea inlets.
+  | "FJORDS"
   | "CONTINENTS"
   | "ARCHIPELAGO"
   | "LAKES"

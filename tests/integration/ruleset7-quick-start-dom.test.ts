@@ -171,7 +171,7 @@ describe("Quick start on the new-game screen", () => {
     expect(pressed(".v7-opponents-choice")).toEqual(["1"]);
     expect(pressed(".v7-difficulty-choice")).toEqual(["NORMAL"]);
     // The map and its size, nothing about how they were chosen.
-    expect(quickMap()).toBe("Continents · 11 × 11");
+    expect(quickMap()).toBe("Fjords · 11 × 11");
     const shown = form.cloneNode(true) as HTMLElement;
     for (const hidden of shown.querySelectorAll("[hidden]")) hidden.remove();
     expect(shown.textContent).not.toMatch(/land|crowd|formula|per player/i);
@@ -198,7 +198,7 @@ describe("Quick start on the new-game screen", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(advanced.hidden).toBe(false);
     // Pre-filled with what the quick path picks.
-    expect(fieldValue("v7-map-type")).toBe("CONTINENTS");
+    expect(fieldValue("v7-map-type")).toBe("FJORDS");
     expect(fieldValue("v7-board-size")).toBe("11");
     expect(fieldValue("v7-ai-head-start")).toBe("0");
     expect(fieldValue("v7-ai-mode")).toBe("RIVAL");
@@ -207,7 +207,7 @@ describe("Quick start on the new-game screen", () => {
     expect(advanced.hidden).toBe(true);
   });
 
-  it("starts on the defaults: Continents 11 × 11, one random opponent, no head start, curiosities, free-for-all", async () => {
+  it("starts on the defaults: Fjords 11 × 11, one random opponent, no head start, curiosities, free-for-all", async () => {
     const running = boot(new MemoryStorage(), { randomDraw: () => 3 });
     const setup = await launch(running);
     const opponent = randomOpponentFactionsV7(
@@ -217,7 +217,7 @@ describe("Quick start on the new-game screen", () => {
     )[0];
     expect(opponent).not.toBe("UNDEAD");
     expect(setup).toMatchObject({
-      mapType: "CONTINENTS",
+      mapType: "FJORDS",
       width: 11,
       height: 11,
       aiCount: 1,
@@ -234,21 +234,21 @@ describe("Quick start on the new-game screen", () => {
     const settings = new MemoryStorage();
     const running = boot(settings);
     press("ai-count-4");
-    const size = quickBoardSizeV7("CONTINENTS", 4);
+    const size = quickBoardSizeV7("FJORDS", 4);
     expect(size).toBeGreaterThan(11);
     expect(fieldValue("v7-ai-count")).toBe("4");
     expect(fieldValue("v7-board-size")).toBe(String(size));
-    expect(quickMap()).toBe(`Continents · ${size} × ${size}`);
+    expect(quickMap()).toBe(`Fjords · ${size} × ${size}`);
     // The size moved by itself: no "Size changed" note, no gold ring.
     expect(required(".v7-setup-note").hidden).toBe(true);
     expect(required("#v7-board-size-control").dataset.moved).toBe("false");
     press("difficulty-hard");
     expect(pressed(".v7-difficulty-choice")).toEqual(["HARD"]);
     expect(fieldValue("v7-ai-head-start")).toBe(
-      String(quickHeadStartCoinsV7("HARD", "CONTINENTS", size, 4)),
+      String(quickHeadStartCoinsV7("HARD", "FJORDS", size, 4)),
     );
     press("difficulty-brutal");
-    const coins = quickHeadStartCoinsV7("BRUTAL", "CONTINENTS", size, 4);
+    const coins = quickHeadStartCoinsV7("BRUTAL", "FJORDS", size, 4);
     expect(fieldValue("v7-ai-head-start")).toBe(String(coins));
     expect(required("#v7-ai-head-start-control").textContent).toBe(
       `+${coins} Coins`,
@@ -258,7 +258,7 @@ describe("Quick start on the new-game screen", () => {
     // The setup names the difficulty for the skirmish stars
     // (pulp_wars-2yc.69).
     expect(setup).toMatchObject({
-      mapType: "CONTINENTS",
+      mapType: "FJORDS",
       width: size,
       aiCount: 4,
       aiHeadStart: { coins },
@@ -297,7 +297,7 @@ describe("Quick start on the new-game screen", () => {
     boot(settings);
     expect(pressed(".v7-difficulty-choice")).toEqual(["HARDER"]);
     expect(fieldValue("v7-ai-head-start")).toBe(
-      String(quickHeadStartCoinsV7("HARDER", "CONTINENTS", 11, 1)),
+      String(quickHeadStartCoinsV7("HARDER", "FJORDS", 11, 1)),
     );
     const running = boot(BLOCKED);
     expect(pressed(".v7-difficulty-choice")).toEqual(["NORMAL"]);
@@ -305,15 +305,15 @@ describe("Quick start on the new-game screen", () => {
     press("ai-count-2");
     const setup = await launch(running);
     expect(setup).toMatchObject({
-      mapType: "CONTINENTS",
+      mapType: "FJORDS",
       aiCount: 2,
-      width: quickBoardSizeV7("CONTINENTS", 2),
+      width: quickBoardSizeV7("FJORDS", 2),
     });
   });
 
-  it("cycles Continents, Lakes, Pangea from game to game and remembers where it is", async () => {
+  it("cycles Fjords, Lakes, Pangea from game to game and remembers where it is", async () => {
     const settings = new MemoryStorage();
-    for (const expected of ["CONTINENTS", "LAKES", "PANGEA", "CONTINENTS"]) {
+    for (const expected of ["FJORDS", "LAKES", "PANGEA", "FJORDS"]) {
       const running = boot(settings);
       expect(fieldValue("v7-map-type")).toBe(expected);
       const setup = await launch(running);
@@ -341,7 +341,7 @@ describe("Quick start on the new-game screen", () => {
     expect(draws).toBeGreaterThan(0);
     const drawn = draws;
     const first = await launch(running);
-    expect(first.mapType).toBe("CONTINENTS");
+    expect(first.mapType).toBe("FJORDS");
     press("compact-menu");
     press("main-menu");
     await waitUntil(() => document.querySelector(".v7-main-menu") !== null);
@@ -363,13 +363,13 @@ describe("Quick start on the new-game screen", () => {
     choose("v7-board-size", "14");
     press("ai-count-2");
     expect(fieldValue("v7-board-size")).toBe("14");
-    expect(quickMap()).toBe("Continents · 14 × 14");
+    expect(quickMap()).toBe("Fjords · 14 × 14");
     choose("v7-ai-head-start", "20");
     press("ai-count-3");
     expect(fieldValue("v7-ai-head-start")).toBe("20");
     expect(fieldValue("v7-board-size")).toBe("14");
     press("difficulty-hard");
-    const coins = quickHeadStartCoinsV7("HARD", "CONTINENTS", 14, 3);
+    const coins = quickHeadStartCoinsV7("HARD", "FJORDS", 14, 3);
     expect(fieldValue("v7-ai-head-start")).toBe(String(coins));
     // Alliances and Curiosities are set under Advanced too.
     press("ai-mode-cooperative");

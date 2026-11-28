@@ -1088,6 +1088,7 @@ const DIFFICULTY_HINT_V7 =
 const MAP_TYPE_LABELS: Readonly<Record<string, string>> = {
   DRY_LAND: "Dry land",
   PANGEA: "Pangea",
+  FJORDS: "Fjords",
   CONTINENTS: "Continents",
   ARCHIPELAGO: "Archipelago",
   LAKES: "Lakes",
@@ -1862,7 +1863,7 @@ export class Ruleset7DomAppView {
     boardSize: 11,
     seedMode: "NEW",
     seedText: "42",
-    mapType: "CONTINENTS",
+    mapType: "FJORDS",
     curiosities: true,
     factions: distinctFactionsV7(setupMaxSeatCountV7()),
     gameMode: "DOMINATION",
@@ -1883,7 +1884,7 @@ export class Ruleset7DomAppView {
    * Regular and custom games (`pulp_wars-2yc.103`): the map the quick
    * defaults picked for this game; another map makes a custom game.
    */
-  #quickMap: MapTypeV7 = "CONTINENTS";
+  #quickMap: MapTypeV7 = "FJORDS";
   /** Whether the new-game screen's Custom game options are open. */
   #setupAdvancedOpen = false;
   /**
@@ -5676,7 +5677,7 @@ export class Ruleset7DomAppView {
   /**
    * Quick start: a new game's defaults over `base` (its opponents,
    * difficulty, mode and other choices are kept). The map is the next of
-   * the cycle (Pangea, Continents, Lakes) after the last one started, the
+   * the cycle (Fjords, Lakes, Pangea) after the last one started, the
    * opponents' factions are every other faction in a random order, and the
    * size and the AI head start follow the opponents and the difficulty.
    * Advanced starts unpinned.
@@ -13806,7 +13807,7 @@ export class Ruleset7DomAppView {
       value(form, "v7-map-type") as MapTypeV7,
     )
       ? (value(form, "v7-map-type") as MapTypeV7)
-      : "CONTINENTS";
+      : "FJORDS";
     const difficulty =
       QUICK_DIFFICULTIES_V7.find(
         (level) => level === value(form, "v7-difficulty"),
@@ -19755,6 +19756,7 @@ function effectiveBoardSize(draft: DraftV7): DraftV7["boardSize"] {
 function mapTypeDescriptionV7(mapType: MapTypeV7): string {
   if (mapType === "DRY_LAND") return "All land, no sea.";
   if (mapType === "PANGEA") return "One big continent ringed by sea.";
+  if (mapType === "FJORDS") return "One landmass cut by deep sea inlets.";
   if (mapType === "CONTINENTS") return "Two or three large landmasses.";
   if (mapType === "ARCHIPELAGO") return "Everyone starts on their own island.";
   if (mapType === "SHOWCASE")
@@ -19770,7 +19772,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r146",
+    rulesetId: "pulp-wars-poc-7r147",
     seed,
     width,
     height: width,

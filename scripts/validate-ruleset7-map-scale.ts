@@ -138,10 +138,15 @@ const CAPACITY: Readonly<Record<GeneratedMapTypeV7, readonly number[]>> = {
   // Map scale section 5.8 (`7r87`): Continents cover 46% of the board.
   CONTINENTS: [6, 10, 13, 20, 32],
   ARCHIPELAGO: [4, 8, 9, 16, 27],
+  // Section 5.9. Fjords are not in this command's corpus (they have no 7r39
+  // baseline); tests/unit/ruleset-v7-fjords-muq2.test.ts checks them.
+  FJORDS: [6, 7, 8, 24, 37],
 };
 assert.deepEqual(MEASURED_SEAT_CAPACITY_V7, [
   { width: 11, mapType: "LAKES", seats: 2 },
   { width: 11, mapType: "CONTINENTS", seats: 6 },
+  { width: 14, mapType: "FJORDS", seats: 7 },
+  { width: 16, mapType: "FJORDS", seats: 8 },
 ]);
 // Every legal cell: 2 to min(F, P) seats.
 const SHAPES: (readonly [(typeof WIDTHS)[number], number])[] = [];
@@ -156,6 +161,7 @@ const LAND: Readonly<Record<GeneratedMapTypeV7, readonly number[]>> = {
   PANGEA: [72, 129, 176, 288, 450],
   CONTINENTS: [56, 90, 118, 184, 288],
   ARCHIPELAGO: [48, 78, 102, 160, 250],
+  FJORDS: [56, 105, 138, 216, 337],
 };
 const SETTLEMENTS: Readonly<Record<GeneratedMapTypeV7, readonly number[]>> = {
   DRY_LAND: [8, 13, 17, 27, 42],
@@ -163,11 +169,13 @@ const SETTLEMENTS: Readonly<Record<GeneratedMapTypeV7, readonly number[]>> = {
   PANGEA: [6, 11, 15, 24, 38],
   CONTINENTS: [5, 8, 10, 15, 24],
   ARCHIPELAGO: [4, 7, 9, 15, 23],
+  FJORDS: [5, 9, 12, 18, 28],
 };
 assert.deepEqual(LAND_PER_SETTLEMENT_V7, {
   DRY_LAND: 15,
   LAKES: 13,
   PANGEA: 12,
+  FJORDS: 12,
   CONTINENTS: 12,
   ARCHIPELAGO: 11,
 });

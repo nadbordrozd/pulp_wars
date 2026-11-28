@@ -455,7 +455,7 @@ describe("Ruleset 7 DOM shell", () => {
 
   it("shows each technology's state on its radial badge and docks the detail away from it", async () => {
     const app = bootstrapRuleset7App(document, { storage: null });
-    requiredInput("v7-seed").value = "3";
+    requiredInput("v7-seed").value = "4";
     chooseSeed();
     requiredButton('[data-action="launch"]').click();
     await waitUntil(() => app.controller.snapshot().phase === "ACTIVE");
@@ -537,7 +537,7 @@ describe("Ruleset 7 DOM shell", () => {
         return this.classList.contains("v7-tech-graph") ? 470 : 0;
       });
     const app = bootstrapRuleset7App(document, { storage: null });
-    requiredInput("v7-seed").value = "3";
+    requiredInput("v7-seed").value = "4";
     chooseSeed();
     requiredButton('[data-action="launch"]').click();
     await waitUntil(() => app.controller.snapshot().phase === "ACTIVE");
@@ -954,9 +954,9 @@ describe("Ruleset 7 DOM shell", () => {
 
   it("returns a real accepted match boundary to Main menu and resumes it", async () => {
     const app = bootstrapRuleset7App(document);
-    // pulp_wars-ykw.2: seed 3 opens with the human seat on village-density
-    // maps (seed 4 did on revision-16 maps).
-    requiredInput("v7-seed").value = "3";
+    // pulp_wars-muq2: seed 4 opens with the human seat on Fjords maps (seed 3
+    // did on the village-density Continents maps).
+    requiredInput("v7-seed").value = "4";
     chooseSeed();
     requiredButton('[data-action="launch"]').click();
     await waitUntil(() => app.controller.snapshot().phase === "ACTIVE");
@@ -1057,7 +1057,7 @@ describe("Ruleset 7 DOM shell", () => {
     const app = bootstrapRuleset7App(document, { storage: null });
     // pulp_wars-ykw.2: a human-first seed on village-density maps (4 on
     // revision-16 maps).
-    requiredInput("v7-seed").value = "3";
+    requiredInput("v7-seed").value = "4";
     chooseSeed();
     requiredButton('[data-action="launch"]').click();
     await waitUntil(() => app.controller.snapshot().phase === "ACTIVE");

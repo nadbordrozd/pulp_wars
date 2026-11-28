@@ -200,7 +200,7 @@ describe("Regular and custom games on the new-game screen", () => {
     press("setup-advanced");
     choose("v7-board-size", "14");
     expect(launchLabel()).toBe("Start custom game");
-    choose("v7-board-size", String(quickBoardSizeV7("CONTINENTS", 1)));
+    choose("v7-board-size", String(quickBoardSizeV7("FJORDS", 1)));
     expect(launchLabel()).toBe("Start regular game");
     press("ai-mode-cooperative");
     choose("v7-faction-1", "DWARF");
@@ -214,7 +214,7 @@ describe("Regular and custom games on the new-game screen", () => {
     expect(setup).toMatchObject({
       gameKind: "REGULAR",
       aiMode: "RIVAL",
-      mapType: "CONTINENTS",
+      mapType: "FJORDS",
       width: 11,
     });
   });

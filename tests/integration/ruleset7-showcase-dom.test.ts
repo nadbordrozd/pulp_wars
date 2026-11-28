@@ -18,20 +18,21 @@ beforeEach(() => {
 });
 
 describe("Ruleset 7 Showcase setup option", () => {
-  it("is the last Map option, described, with Continents still the default", () => {
+  it("is the last Map option, described, with Fjords the default", () => {
     const app = bootstrapRuleset7App(document, { storage: null });
     const map = requiredSelect("v7-map-type");
     expect([...map.options].map((option) => option.value)).toEqual([
       "DRY_LAND",
       "PANGEA",
+      "FJORDS",
       "CONTINENTS",
       "ARCHIPELAGO",
       "LAKES",
       "SHOWCASE",
     ]);
     expect(map.options[map.options.length - 1]?.textContent).toBe("Showcase");
-    expect(map.value).toBe("CONTINENTS");
-    expect(description()).toBe("Two or three large landmasses.");
+    expect(map.value).toBe("FJORDS");
+    expect(description()).toBe("One landmass cut by deep sea inlets.");
     expect(requiredSelect("v7-board-size").disabled).toBe(false);
     expect(seedChoice().hidden).toBe(false);
     expect(form().dataset.v7Showcase).toBe("false");

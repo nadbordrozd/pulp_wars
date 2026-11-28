@@ -15,7 +15,7 @@ import {
  */
 export const QUICK_DIFFICULTY_STORAGE_KEY_V7 =
   "pulpWars.ruleset7.quickStart.difficulty.v1";
-/** The map type of the last quick-cycle game started (Pangea, Continents, Lakes). */
+/** The map type of the last quick-cycle game started (Fjords, Lakes, Pangea). */
 export const QUICK_LAST_MAP_STORAGE_KEY_V7 =
   "pulpWars.ruleset7.quickStart.lastMap.v1";
 

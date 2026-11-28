@@ -39,7 +39,7 @@ import {
 // the V3 boards byte for byte: the golden hashes below were pinned at
 // `7r40`, when these rules were the current generator.
 
-const TYPES: readonly GeneratedMapTypeV7[] = [
+const TYPES: readonly Exclude<GeneratedMapTypeV7, "FJORDS">[] = [
   "DRY_LAND",
   "LAKES",
   "PANGEA",
@@ -47,7 +47,10 @@ const TYPES: readonly GeneratedMapTypeV7[] = [
   "ARCHIPELAGO",
 ];
 const WIDTHS = [11, 14, 16, 20, 25] as const;
-const SETTLEMENTS: Readonly<Record<GeneratedMapTypeV7, readonly number[]>> = {
+// The map types of these generators (Fjords, `pulp_wars-muq2`, came later).
+const SETTLEMENTS: Readonly<
+  Record<Exclude<GeneratedMapTypeV7, "FJORDS">, readonly number[]>
+> = {
   DRY_LAND: [8, 13, 17, 27, 42],
   LAKES: [7, 12, 16, 25, 38],
   PANGEA: [6, 11, 15, 24, 38],
@@ -136,7 +139,7 @@ function landComponents(map: GeneratedMapV7): {
 /** Every density rule of one generated board. */
 function expectDensityBoard(
   map: GeneratedMapV7,
-  mapType: GeneratedMapTypeV7,
+  mapType: Exclude<GeneratedMapTypeV7, "FJORDS">,
   width: (typeof WIDTHS)[number],
   seats: number,
 ): void {
@@ -229,6 +232,7 @@ describe("ruleset-7 map scale: village density (7r40, the V3 parity rules)", () 
       DRY_LAND: 15,
       LAKES: 13,
       PANGEA: 12,
+      FJORDS: 12,
       CONTINENTS: 12,
       ARCHIPELAGO: 11,
     });

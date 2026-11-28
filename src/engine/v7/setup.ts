@@ -570,6 +570,7 @@ function isMapType(input: unknown): input is MatchSetupV7["mapType"] {
   return (
     input === "DRY_LAND" ||
     input === "PANGEA" ||
+    input === "FJORDS" ||
     input === "CONTINENTS" ||
     input === "ARCHIPELAGO" ||
     input === "LAKES" ||

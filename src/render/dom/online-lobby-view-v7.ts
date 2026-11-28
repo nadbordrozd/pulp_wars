@@ -54,6 +54,7 @@ export const ONLINE_MAP_LABELS_V7: Readonly<
 > = {
   DRY_LAND: "Dry land",
   PANGEA: "Pangea",
+  FJORDS: "Fjords",
   CONTINENTS: "Continents",
   ARCHIPELAGO: "Archipelago",
   LAKES: "Lakes",

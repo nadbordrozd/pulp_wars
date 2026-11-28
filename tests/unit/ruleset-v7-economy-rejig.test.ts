@@ -389,11 +389,11 @@ function harvest(state: GameStateV7, where: CoordV7): Step {
 
 describe("the economy rejig: identity", () => {
   it("is 7r54, with 7r53 the last prior identity and an obsolete save key", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r146");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r146.current");
-    expect(PRIOR_RULESET_7_IDS.at(-93)).toBe("pulp-wars-poc-7r53");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r147");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r147.current");
+    expect(PRIOR_RULESET_7_IDS.at(-94)).toBe("pulp-wars-poc-7r53");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-93)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-94)).toBe(
       "pulpWars.save.v7r53.current",
     );
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).not.toContain(SAVE_STORAGE_KEY_V7);

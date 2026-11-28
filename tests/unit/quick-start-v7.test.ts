@@ -42,6 +42,7 @@ const OPPONENTS = setupOpponentCountsV7();
 const GENERATED: readonly MapTypeV7[] = [
   "DRY_LAND",
   "PANGEA",
+  "FJORDS",
   "CONTINENTS",
   "ARCHIPELAGO",
   "LAKES",
@@ -70,14 +71,15 @@ const blocked = {
 };
 
 describe("quick start: the map cycle", () => {
-  it("cycles Continents, Lakes, Pangea and starts on Continents", () => {
-    expect(QUICK_MAP_CYCLE_V7).toEqual(["CONTINENTS", "LAKES", "PANGEA"]);
-    expect(nextQuickMapTypeV7(null)).toBe("CONTINENTS");
-    expect(nextQuickMapTypeV7("CONTINENTS")).toBe("LAKES");
+  it("cycles Fjords, Lakes, Pangea and starts on Fjords", () => {
+    expect(QUICK_MAP_CYCLE_V7).toEqual(["FJORDS", "LAKES", "PANGEA"]);
+    expect(nextQuickMapTypeV7(null)).toBe("FJORDS");
+    expect(nextQuickMapTypeV7("FJORDS")).toBe("LAKES");
     expect(nextQuickMapTypeV7("LAKES")).toBe("PANGEA");
-    expect(nextQuickMapTypeV7("PANGEA")).toBe("CONTINENTS");
-    // A map outside the cycle starts it again.
-    expect(nextQuickMapTypeV7("ARCHIPELAGO")).toBe("CONTINENTS");
+    expect(nextQuickMapTypeV7("PANGEA")).toBe("FJORDS");
+    // A map outside the cycle starts it again (Continents since 7r147).
+    expect(nextQuickMapTypeV7("ARCHIPELAGO")).toBe("FJORDS");
+    expect(nextQuickMapTypeV7("CONTINENTS")).toBe("FJORDS");
   });
 });
 
@@ -105,7 +107,7 @@ describe("quick start: the board size", () => {
     }
   });
 
-  it("gives every player its land share (35, or 28 on the 46% Continents) on an uncrowded board below the cap", () => {
+  it("gives every player its land share (35, or 28 on Fjords) on an uncrowded board below the cap", () => {
     for (const mapType of QUICK_MAP_CYCLE_V7)
       for (const opponents of OPPONENTS) {
         const size = quickBoardSizeV7(mapType, opponents);
@@ -113,12 +115,13 @@ describe("quick start: the board size", () => {
         const seats = opponents + 1;
         expect(
           landTileCountV7(size, mapType as "PANGEA") / seats,
-        ).toBeGreaterThanOrEqual(mapType === "CONTINENTS" ? 28 : 35);
+        ).toBeGreaterThanOrEqual(mapType === "FJORDS" ? 28 : 35);
         expect(crowdedBoardV7(size, mapType as "PANGEA", seats)).toBe(false);
       }
   });
 
-  it("keeps the long-standing 11 x 11 for one opponent on Continents", () => {
+  it("keeps the long-standing 11 x 11 for one opponent, on Fjords as on Continents", () => {
+    expect(quickBoardSizeV7("FJORDS", 1)).toBe(11);
     expect(quickBoardSizeV7("CONTINENTS", 1)).toBe(11);
     expect(quickBoardSizeV7("PANGEA", 1)).toBe(11);
     expect(quickBoardSizeV7("LAKES", 1)).toBe(11);
@@ -181,6 +184,11 @@ describe("quick start: the difficulty", () => {
   });
 
   it("gives the reference levels on the quick boards: +5, +10, +20", () => {
+    expect(
+      QUICK_DIFFICULTIES_V7.map((level) =>
+        quickHeadStartCoinsV7(level, "FJORDS", 11, 1),
+      ),
+    ).toEqual([0, 0, 5, 10, 20]);
     expect(
       QUICK_DIFFICULTIES_V7.map((level) =>
         quickHeadStartCoinsV7(level, "CONTINENTS", 11, 1),

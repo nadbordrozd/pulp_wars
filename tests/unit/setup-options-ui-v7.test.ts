@@ -168,9 +168,10 @@ describe("setup options for many players", () => {
       boardSize: 16,
     });
     expect(resolved.mapMoved).toBe(true);
-    expect(resolved.mapType).toBe("CONTINENTS");
-    expect(resolved.sizeMoved).toBe(false);
-    expect(resolved.boardSize).toBe(16);
+    expect(resolved.mapType).toBe("FJORDS");
+    // Fjords hold nine players from 20 x 20.
+    expect(resolved.sizeMoved).toBe(true);
+    expect(resolved.boardSize).toBe(20);
   });
 
   it("states the villages as the most a board holds", () => {

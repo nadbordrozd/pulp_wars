@@ -189,7 +189,7 @@ describe("hosting", () => {
     const toggle = required('[data-action="online-settings"]');
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(required(".v7-online-summary").textContent).toMatch(
-      /^Continents · \d+ × \d+ · No AI · Domination$/,
+      /^Fjords · \d+ × \d+ · No AI · Domination$/,
     );
     // The single-player game is never touched.
     expect(launch).not.toHaveBeenCalled();

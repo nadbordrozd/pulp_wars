@@ -12,10 +12,17 @@ import {
  * screen all read the same numbers.
  */
 
-/** The five generated map types (never the Showcase or a mission). */
+/** The six generated map types (never the Showcase or a mission). */
 export type GeneratedMapTypeV7 = Exclude<MapTypeV7, "SHOWCASE" | "MISSION">;
 export const GENERATED_MAP_TYPES_V7: readonly GeneratedMapTypeV7[] =
-  Object.freeze(["DRY_LAND", "PANGEA", "CONTINENTS", "ARCHIPELAGO", "LAKES"]);
+  Object.freeze([
+    "DRY_LAND",
+    "PANGEA",
+    "FJORDS",
+    "CONTINENTS",
+    "ARCHIPELAGO",
+    "LAKES",
+  ]);
 /** The board widths, ascending. */
 export const BOARD_SIZES_V7: readonly BoardSizeV7[] = Object.freeze([
   11, 14, 16, 20, 25,
@@ -31,6 +38,7 @@ export const LAND_PER_SETTLEMENT_V7: Readonly<
   DRY_LAND: 15,
   LAKES: 13,
   PANGEA: 12,
+  FJORDS: 12,
   CONTINENTS: 12,
   ARCHIPELAGO: 11,
 });
@@ -65,6 +73,19 @@ export function pangeaLandCountV7(width: number, height: number): number {
     Math.floor(width * height * 0.72),
     Math.floor((width - 2) * (height - 2) * 0.9),
   );
+}
+
+/**
+ * Map scale section 5.9 (`pulp_wars-muq2`, `pulp-wars-poc-7r147`): the land
+ * cells of a Fjords board: 54% of it, except that the 11 x 11 board, whose
+ * two inlets are cut from a nearly whole interior, holds 70% of the interior
+ * (the board without its edge ring). 56 of 121 cells on 11 x 11, 105 of 196
+ * on 14 x 14, 138 of 256, 216 of 400, and 337 of 625.
+ */
+export function fjordsLandCountV7(width: number, height: number): number {
+  return width <= 11
+    ? Math.floor((width - 2) * (height - 2) * 0.7)
+    : Math.floor(width * height * 0.54);
 }
 
 /**
@@ -110,7 +131,8 @@ export function lakeWaterCountV7(width: number, height: number): number {
 /**
  * Map scale section 5.2: the land tiles `L` of a generated map type at a
  * width, fixed by the generator on every seed: the whole board on Dry Land,
- * the coast-ring count on Pangea, 46% on Continents (the landmasses, without
+ * the coast-ring count on Pangea, {@link fjordsLandCountV7} on Fjords, 46% on
+ * Continents (the landmasses, without
  * the islets of section 5.8; 56% before `7r87`, with `prior`), 40% on
  * Archipelago, and the board minus its lakes on Lakes.
  */
@@ -124,9 +146,11 @@ export function landTileCountV7(
     ? area
     : mapType === "PANGEA"
       ? pangeaLandCountV7(width, width)
-      : mapType === "LAKES"
-        ? area - lakeWaterCountV7(width, width)
-        : landmassLandCountV7(width, width, mapType, prior);
+      : mapType === "FJORDS"
+        ? fjordsLandCountV7(width, width)
+        : mapType === "LAKES"
+          ? area - lakeWaterCountV7(width, width)
+          : landmassLandCountV7(width, width, mapType, prior);
 }
 
 /**
@@ -182,6 +206,10 @@ export function seatCapacityV7(
  * - 11 x 11 Continents holds 6 (the rule says 7). Seven capitals stand at
  *   pitch 3 around the ring, and the Water between two landmasses then
  *   takes a tile out of a capital's own square.
+ * - Fjords hold 7 on 14 x 14 and 8 on 16 x 16 (the rule says 9 or more;
+ *   section 5.9). With eight or nine capitals in a ring of that size the
+ *   inlets rarely leave a room-balanced set, and some seeds fail all 256
+ *   candidates.
  */
 export const MEASURED_SEAT_CAPACITY_V7: readonly {
   readonly width: BoardSizeV7;
@@ -190,6 +218,8 @@ export const MEASURED_SEAT_CAPACITY_V7: readonly {
 }[] = Object.freeze([
   Object.freeze({ width: 11, mapType: "LAKES", seats: 2 } as const),
   Object.freeze({ width: 11, mapType: "CONTINENTS", seats: 6 } as const),
+  Object.freeze({ width: 14, mapType: "FJORDS", seats: 7 } as const),
+  Object.freeze({ width: 16, mapType: "FJORDS", seats: 8 } as const),
 ]);
 
 /**

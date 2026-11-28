@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r146`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r147`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,22 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r147` (`pulp_wars-muq2`, **Fjords**, a new generated map
+type and the default of a new game; the user, 2026-11-28: a Continents match
+drags on through the naval crossing once one holds one's own continent, so
+"we can use a different type of map as a default ... one big landmass like
+the pangea map but with a more interesting shape ... you know fjords and
+stuff"). `FJORDS` is one landmass with sea all round it, cut by inlets two
+or three tiles wide that run in from the coast toward the middle, so that
+crossing by boat is far shorter than walking round
+([section 2.3](#23-map-types),
+[map scale design](RULESET_7_MAP_SCALE.md) section 5.9). Setup and online
+lobby default to it, and the quick cycle is now Fjords, Lakes, Pangea
+(Continents stays a choice). Every other map type, the Showcase, and the
+missions are unchanged, no rule of play changed, and the Normal AI is
+unchanged. A save, replay, or setup of `7r146` is rejected, and the browser
+autosave has a new key.
 
 `pulp-wars-poc-7r146` (`pulp_wars-eg3k`, **the Mothership beams one unit
 at a time**; the user, 2026-11-24: "the martian mothership UI for mass
@@ -2697,10 +2713,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r146`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r147`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r146.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r147.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -3593,7 +3609,7 @@ player per offered faction (`OFFERED_FACTION_IDS_V7`).
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Board width   | 11, 14, 16, 20, or 25 (height equals width), as long as the width holds the seats on the map type (the table below)                                                                                                                                                                                                            |
 | Auto size     | the smallest allowed width with at least 56 tiles per seat: 11, 14, 16 for 2, 3, 4 seats, 20 for 5–7, 25 for 8 and 9 (`autoBoardSizeV7`)                                                                                                                                                                                       |
-| Map type      | `DRY_LAND`, `PANGEA`, `CONTINENTS` (default), `ARCHIPELAGO`, `LAKES`, `SHOWCASE` (width 16 only, at most 3 AI), `MISSION` (a registered mission only)                                                                                                                                                                          |
+| Map type      | `DRY_LAND`, `PANGEA`, `FJORDS` (default), `CONTINENTS`, `ARCHIPELAGO`, `LAKES`, `SHOWCASE` (width 16 only, at most 3 AI), `MISSION` (a registered mission only)                                                                                                                                                                |
 | AI            | `aiCount` 1 to `F − 1` (8, in the engine and on the setup screen), difficulty `aiDifficulty` `NORMAL`, or `HARD`, `HARDER`, `BRUTAL` only with exactly that level's AI head start on the board (`pulp_wars-2yc.69`, read only by the star grade, [section 3.1](#31-score-play-modes-and-stars)), mode `RIVAL` or `COOPERATIVE` |
 | Human color   | `CORAL`, `TEAL`, `GOLD`, `VIOLET`, `SKY`, `LIME`, `ROSE`, `SLATE`, `AMBER` (`PLAYER_COLORS_V7`; stored, never shown: owner colours are the factions'). The AI seats take the other colours in this order. There are never fewer than `F`                                                                                       |
 | Factions      | one per seat (`aiCount + 1`, seat 0 is the human): `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, or `CULT`; no two seats alike                                                                                                                                                          |
@@ -3615,20 +3631,21 @@ player per offered faction (`OFFERED_FACTION_IDS_V7`).
   are `maxSeatsV7(width, mapType)`, `allowedBoardSizesV7(mapType, seats)`,
   and `autoBoardSizeV7(seats, mapType)`.
 
-  | Width | Dry Land | Lakes | Pangea | Continents | Archipelago |
-  | ----: | -------: | ----: | -----: | ---------: | ----------: |
-  |    11 |        9 |     2 |      8 |          6 |           4 |
-  |    14 |       16 |    16 |     14 |         10 |           8 |
-  |    16 |       16 |    16 |     16 |         13 |           9 |
-  |    20 |       36 |    35 |     32 |         20 |          16 |
-  |    25 |       49 |    49 |     49 |         32 |          27 |
+  | Width | Dry Land | Lakes | Pangea | Fjords | Continents | Archipelago |
+  | ----: | -------: | ----: | -----: | -----: | ---------: | ----------: |
+  |    11 |        9 |     2 |      8 |      6 |          6 |           4 |
+  |    14 |       16 |    16 |     14 |      7 |         10 |           8 |
+  |    16 |       16 |    16 |     16 |      8 |         13 |           9 |
+  |    20 |       36 |    35 |     32 |     24 |         20 |          16 |
+  |    25 |       49 |    49 |     49 |     37 |         32 |          27 |
 
   (Continents 12 / 15 / 24 / 38 on 14 to 25 through `7r86`; the 46% land
   of `7r87` lowers `floor(L / 9)` but no allowed seat count.)
 
   With 9 factions a cell allows 2 to `min(9, P)` players: nine everywhere
   but 11 x 11 Lakes (2), 11 x 11 Continents (2–6), 11 x 11 Archipelago
-  (2–4), 11 x 11 Pangea (2–8), and 14 x 14 Archipelago (2–8). The minimums of
+  (2–4), 11 x 11 Pangea (2–8), 14 x 14 Archipelago (2–8), and Fjords on
+  11 x 11 (2–6), 14 x 14 (2–7), and 16 x 16 (2–8). The minimums of
   `7r41` (14 for 3 seats, 16 for 4) are gone: four players on an 11 x 11
   Dry Land board are legal. The setup screen offers every legal count
   and size since `pulp_wars-ykw.5` (one to eight opponents since the Cult
@@ -3712,13 +3729,13 @@ player per offered faction (`OFFERED_FACTION_IDS_V7`).
 
 ### 2.2 Settlements and treasures
 
-| Board width | Settlements `S`: Dry Land / Lakes / Pangea / Continents / Archipelago | Treasure chests |
-| ----------: | --------------------------------------------------------------------- | --------------: |
-|          11 | 8 / 7 / 6 / 5 / 4                                                     |               2 |
-|          14 | 13 / 12 / 11 / 8 / 7                                                  |               2 |
-|          16 | 17 / 16 / 15 / 10 / 9                                                 |               2 |
-|          20 | 27 / 25 / 24 / 15 / 15                                                |               4 |
-|          25 | 42 / 38 / 38 / 24 / 23                                                |               5 |
+| Board width | Settlements `S`: Dry Land / Lakes / Pangea / Fjords / Continents / Archipelago | Treasure chests |
+| ----------: | ------------------------------------------------------------------------------ | --------------: |
+|          11 | 8 / 7 / 6 / 5 / 5 / 4                                                          |               2 |
+|          14 | 13 / 12 / 11 / 9 / 8 / 7                                                       |               2 |
+|          16 | 17 / 16 / 15 / 12 / 10 / 9                                                     |               2 |
+|          20 | 27 / 25 / 24 / 18 / 15 / 15                                                    |               4 |
+|          25 | 42 / 38 / 38 / 28 / 24 / 23                                                    |               5 |
 
 The seats each width holds are in [section 2.1](#21-match-setup).
 
@@ -3727,10 +3744,11 @@ The seats each width holds are in [section 2.1](#21-match-setup).
   has `S` **settlements** (capitals plus neutral villages),
   `S = roundHalfUp(L / LPS)`: `L` is the land tiles of the map type at that
   width (the whole board on Dry Land; the board minus its lakes on Lakes;
-  the coast-ring count on Pangea; 46% on Continents, the landmasses without
+  the coast-ring count on Pangea; 54% on Fjords, 70% of the interior on
+  11 x 11; 46% on Continents, the landmasses without
   their islets (56% through `7r86`); 40% on Archipelago) and
   `LPS` the **land per settlement** of the map type: Dry Land 15, Lakes 13,
-  Pangea 12, Continents 12, Archipelago 11. `S` depends only on the width
+  Pangea 12, Fjords 12, Continents 12, Archipelago 11. `S` depends only on the width
   and the map type, never on the seats. Every seat has one capital, so the
   board has `max(0, S − seats)` villages: a 16 x 16 Dry Land board has 15,
   14, or 13 villages for 2, 3, or 4 players. (Through `7r39` the villages
@@ -3764,7 +3782,7 @@ The seats each width holds are in [section 2.1](#21-match-setup).
   board is contested neutral land.
   - **Domains.** The board is cut into `k x k` equal domains (band `i`
     covers rows or columns `floor(i × w / k)` to `floor((i + 1) × w / k) − 1`).
-    On Dry Land, Pangea, and Lakes each capital lies in its own domain: for
+    On Dry Land, Pangea, Fjords, and Lakes each capital lies in its own domain: for
     2–4 seats the four corner domains in a seeded shuffle, the first `N`
     used; for 5–8 seats the eight ring domains of the 3 x 3 (the centre one
     stays empty), slot `(round(j × 8 / N) + r) mod 8` for seat slot `j`,
@@ -3797,7 +3815,7 @@ The seats each width holds are in [section 2.1](#21-match-setup).
   terrain and resources as before (on Dry Land the sites are fixed before
   the terrain is drawn; on a water map the settlements go on the land
   mask).
-- **Wild reserve** (Dry Land, Pangea, and Lakes only). After the capitals
+- **Wild reserve** (Dry Land, Pangea, Fjords, and Lakes only). After the capitals
   and before the villages the generator reserves up to 1 (widths 11–16), 2
   (20), or 3 (25) **wild centres**: a land tile at least 2 from the edge, at
   least 5 from every capital with at most 4 between its farthest and
@@ -3816,8 +3834,8 @@ The seats each width holds are in [section 2.1](#21-match-setup).
   The reserve is made whether or not the setup has curiosities, and no
   tile, state, or view records it. Continents and Archipelago have no
   reserve.
-- **Village packing on Dry Land, Pangea, and Lakes.** The candidates are
-  the land tiles (on Pangea and Lakes, land with at least four land
+- **Village packing on Dry Land, Pangea, Fjords, and Lakes.** The candidates are
+  the land tiles (on Pangea, Fjords, and Lakes, land with at least four land
   neighbours on the capitals' landmass) at least 1 from the edge, 3 from
   every settlement, and 3 (4 on widths 16 and up) from every wild centre. The generator draws a
   lattice phase `px`, then `py` (each 0–2), and shuffles the candidates
@@ -3832,7 +3850,7 @@ The seats each width holds are in [section 2.1](#21-match-setup).
   phase that places the most does (the earliest on a tie).
 - **Coastal settlement** (every water map). Every landmass that must be
   settled (each major landmass on Continents and Archipelago, each
-  capital's landmass on Pangea and Lakes) needs a settlement next to
+  capital's landmass on Pangea, Fjords, and Lakes) needs a settlement next to
   Water. Where no capital is one, a village goes first on a legal coast
   tile of that landmass (3 from every settlement, clear of the wild
   centres): the one of **lowest tile rank** (the seeded shuffle of the
@@ -3949,6 +3967,7 @@ The seats each width holds are in [section 2.1](#21-match-setup).
 | ------------- | ---------: | ------------------------------------------------------------------------------------------------- |
 | `DRY_LAND`    |       100% | No water; all capitals share one land component.                                                  |
 | `PANGEA`      |   59.5–72% | One major landmass holds every settlement and at least 90% of land; a coast ring surrounds it.    |
+| `FJORDS`      |     46–54% | One landmass, sea all round, cut by inlets two or three tiles wide (below).                       |
 | `CONTINENTS`  |     40–56% | Two major landmasses for 2 players, three for 3–5, four for 6–9; each holds exactly its capitals. |
 | `ARCHIPELAGO` |     34–46% | Between `playerCount` and `2 * playerCount + 2` major islands; each capital on a different one.   |
 | `LAKES`       |     72–84% | At least two enclosed lakes of four or more cells; at least 75% of water is not edge-connected.   |
@@ -4007,6 +4026,30 @@ The seats each width holds are in [section 2.1](#21-match-setup).
   - Faction choice and `curiosities` still change no draw, and the Showcase
     and every mission are unchanged.
 
+- **Fjords** (`pulp_wars-muq2`, `pulp-wars-poc-7r147`,
+  [map scale design](RULESET_7_MAP_SCALE.md) section 5.9). One landmass and
+  one sea, each four-connected; no land on the board's edge, and the Shallow
+  Water next to the land is one body round it (the coast ring below), so
+  Shorecraft sails into every inlet. Inlets two or three tiles wide run in
+  from the coast toward the middle, at least three land tiles from one
+  another in the middle of the board, with no diagonal gap, so no unit hops
+  across: 2 on 11 x 11 (straight, from two opposite sides), and about 3, 4,
+  5 to 6, and 6 to 8 on widths 14 to 25 (four with seven seats or more),
+  some with a side arm. One runs between every two neighbouring capital
+  domains, as far as the board has room. Acceptance besides the water-map
+  rules: enough inlets are far shorter to sail across than to walk round
+  (`FJORD_DETOUR`: two land tiles beside one inlet with a walk at least
+  twice the trip by boat and 4 to 7 steps longer; 1, 2, 2, 3, 4 such inlets
+  on widths 11 to 25); the land is broad, with every settlement on the broad
+  part (`LAND_CHOKE`); every settlement is reached without a Mountain, a
+  PRNG-free pass floor turning Mountains to Grass where needed
+  (`CAPITALS_DISCONNECTED`); up to 4 seats on 11 x 11, 5 on 14, 6 on 16, and
+  at every seat count on 20 and 25, every capital has a Shallow Water tile
+  in its own ring, a Port site in its starting territory (`CAPITAL_PORT`;
+  beyond those counts the capital search only prefers such tiles); and up to
+  4 seats, with a village for every seat, every start walks to a village in
+  6 steps or fewer and the starts' nearest walks differ by at most 3
+  (`VILLAGE_BALANCE`). Every other map type is byte-identical.
 - **Pangea coast ring** (`pulp_wars-9s0.2`). Pangea land never lies on the
   board's edge ring (row 0, column 0, the last row, and the last column),
   so water surrounds the island and the island can be circumnavigated. The

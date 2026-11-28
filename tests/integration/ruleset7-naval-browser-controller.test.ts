@@ -26,6 +26,7 @@ import { browserSetupV7 } from "../fixtures/v7-builders";
 const MAP_TYPES = [
   "DRY_LAND",
   "PANGEA",
+  "FJORDS",
   "CONTINENTS",
   "ARCHIPELAGO",
   "LAKES",
@@ -37,7 +38,7 @@ beforeEach(() => {
 });
 
 describe("Ruleset 7 naval browser controller", () => {
-  it("offers all five generated setup types, then Showcase, with Continents selected by default", () => {
+  it("offers all six generated setup types, then Showcase, with Fjords selected by default", () => {
     const controller = new Ruleset7BrowserController();
     const app = new Ruleset7DomAppView(document, requiredRoot(), controller, {
       boardHost: new EmptyBoardHost(),
@@ -48,7 +49,7 @@ describe("Ruleset 7 naval browser controller", () => {
     expect(
       Array.from(mapType?.options ?? [], (option) => option.value),
     ).toEqual([...MAP_TYPES, "SHOWCASE"]);
-    expect(mapType?.value).toBe("CONTINENTS");
+    expect(mapType?.value).toBe("FJORDS");
     app.destroy();
     controller.destroy();
   });

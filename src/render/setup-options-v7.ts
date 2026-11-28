@@ -38,6 +38,7 @@ export function setupMaxSeatCountV7(): number {
 export const SETUP_MAP_TYPES_V7: readonly MapTypeV7[] = Object.freeze([
   "DRY_LAND",
   "PANGEA",
+  "FJORDS",
   "CONTINENTS",
   "ARCHIPELAGO",
   "LAKES",
@@ -45,7 +46,7 @@ export const SETUP_MAP_TYPES_V7: readonly MapTypeV7[] = Object.freeze([
 ]);
 
 /** The map type a setup falls back to: the screen's default. */
-export const SETUP_DEFAULT_MAP_TYPE_V7: MapTypeV7 = "CONTINENTS";
+export const SETUP_DEFAULT_MAP_TYPE_V7: MapTypeV7 = "FJORDS";
 
 /**
  * The opponent counts on offer: 1 up to one less than the offered faction

@@ -98,7 +98,7 @@ describe("hosting", () => {
   it("hosts a lobby with the remembered settings, the code in the address", async () => {
     const server = createMemoryOnlineServerV7();
     const host = player(server, "host", "Ada");
-    expect(host.session.state.options.mapType).toBe("CONTINENTS");
+    expect(host.session.state.options.mapType).toBe("FJORDS");
     expect(host.session.state.options.aiSeats).toBe(0);
     smallBoard(host.session);
     await host.session.host();

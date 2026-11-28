@@ -131,7 +131,7 @@ describe("online multiplayer seats (pulp_wars-eqc6.1, 7r120)", () => {
 
   it("is never a Regular game, so no tribe stars or leaderboard", () => {
     const setup = onlineSetupFixtureV7(7, 0, {
-      mapType: "CONTINENTS",
+      mapType: "FJORDS",
       width: 11,
     });
     expect(gameKindOfV7(setup)).toBe("CUSTOM");

@@ -55,15 +55,15 @@ function quickSetup(
 }
 
 const QUICK_INPUT: QuickGameKindInputV7 = {
-  quickMapType: "CONTINENTS",
-  mapType: "CONTINENTS",
-  boardSize: quickBoardSizeV7("CONTINENTS", 2),
+  quickMapType: "FJORDS",
+  mapType: "FJORDS",
+  boardSize: quickBoardSizeV7("FJORDS", 2),
   aiCount: 2,
   difficulty: "HARD",
   aiHeadStartCoins: quickHeadStartCoinsV7(
     "HARD",
-    "CONTINENTS",
-    quickBoardSizeV7("CONTINENTS", 2),
+    "FJORDS",
+    quickBoardSizeV7("FJORDS", 2),
     2,
   ),
   aiMode: "RIVAL",
@@ -119,7 +119,7 @@ describe("the new-game screen's kind (quickGameKindV7)", () => {
     expect(
       quickGameKindV7({
         ...QUICK_INPUT,
-        boardSize: quickBoardSizeV7("CONTINENTS", 2),
+        boardSize: quickBoardSizeV7("FJORDS", 2),
       }),
     ).toBe("REGULAR");
   });
@@ -156,9 +156,9 @@ describe("a setup's kind (gameKindOfV7, isRegularGameV7)", () => {
       { ...quickSetup(), mapType: "DRY_LAND" },
       // A head start other than the named level's (a hand head start
       // that equals a level's reads as that level, as a regular game).
-      { ...quickSetup("CONTINENTS", 1, "HARD"), aiHeadStart: { coins: 20 } },
+      { ...quickSetup("FJORDS", 1, "HARD"), aiHeadStart: { coins: 20 } },
       // Brutal named without its head start.
-      { ...quickSetup("CONTINENTS", 1, "NORMAL"), aiDifficulty: "BRUTAL" },
+      { ...quickSetup("FJORDS", 1, "NORMAL"), aiDifficulty: "BRUTAL" },
       browserSetupV7(5),
     ];
     for (const setup of custom) expect(gameKindOfV7(setup)).toBe("CUSTOM");
@@ -231,8 +231,8 @@ describe("the optional gameKind setup key (validateMatchSetupV7)", () => {
   });
 
   it("keeps a harder difficulty's head start check with the key", () => {
-    const setup = quickSetup("CONTINENTS", 2, "HARD");
-    const coins = difficultyHeadStartCoinsV7("HARD", "CONTINENTS", 14, 2);
+    const setup = quickSetup("FJORDS", 2, "HARD");
+    const coins = difficultyHeadStartCoinsV7("HARD", "FJORDS", 14, 2);
     expect(setup.aiHeadStart?.coins).toBe(coins);
     expect(validateMatchSetupV7({ ...setup, gameKind: "REGULAR" }).ok).toBe(
       true,

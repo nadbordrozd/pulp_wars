@@ -36,7 +36,8 @@ export const DIFFICULTY_REFERENCE_LAND_PER_PLAYER_V7 = 40;
 /**
  * The reference on Continents: 33, the 40 above scaled to the 46% land of
  * `7r87` (56% before), which gives every Continents board and opponent
- * count the head start it had.
+ * count the head start it had. Fjords (`pulp_wars-muq2`, 7r147), with about
+ * the same land, take the same reference.
  */
 export const DIFFICULTY_CONTINENTS_REFERENCE_LAND_PER_PLAYER_V7 = 33;
 
@@ -61,7 +62,7 @@ export function difficultyHeadStartCoinsV7(
     ? landTileCountV7(boardSize, mapType)
     : boardSize * boardSize;
   const reference =
-    mapType === "CONTINENTS"
+    mapType === "CONTINENTS" || mapType === "FJORDS"
       ? DIFFICULTY_CONTINENTS_REFERENCE_LAND_PER_PLAYER_V7
       : DIFFICULTY_REFERENCE_LAND_PER_PLAYER_V7;
   const raw = (base * land) / seats / reference;

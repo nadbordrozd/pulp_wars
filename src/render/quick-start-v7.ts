@@ -63,7 +63,7 @@ export const QUICK_DIFFICULTY_LABELS_V7: Readonly<
 /**
  * The map cycle and the board size of a quick start: the engine's regular
  * game defaults (`src/engine/v7/game-kind.ts`, `pulp_wars-2yc.103`) under
- * the quick start's names. The map cycles Continents, Lakes, Pangea, one
+ * the quick start's names. The map cycles Fjords, Lakes, Pangea, one
  * per game; the size is the smallest legal board up to 20 x 20 that is not
  * crowded and gives every player its land share.
  */
@@ -73,7 +73,7 @@ export const QUICK_MAP_CYCLE_V7 = REGULAR_MAP_CYCLE_V7;
 export function nextQuickMapTypeV7(last: MapTypeV7 | null): MapTypeV7 {
   const index = last === null ? -1 : QUICK_MAP_CYCLE_V7.indexOf(last);
   return (
-    QUICK_MAP_CYCLE_V7[(index + 1) % QUICK_MAP_CYCLE_V7.length] ?? "CONTINENTS"
+    QUICK_MAP_CYCLE_V7[(index + 1) % QUICK_MAP_CYCLE_V7.length] ?? "FJORDS"
   );
 }
 
@@ -85,7 +85,7 @@ export const quickBoardSizeV7 = regularBoardSizeV7;
  * The AI head start of each difficulty and its scaling by crowding: the
  * engine's (`src/engine/v7/difficulty.ts`) under the quick start's names.
  * Normal none, then +5, +10 and +20 Coins at one player per 40 land tiles
- * (33 on Continents), scaled by the land each player has and snapped to the
+ * (33 on Fjords and Continents), scaled by the land each player has and snapped to the
  * Coins the engine offers.
  */
 export const QUICK_BASE_HEAD_START_V7 = DIFFICULTY_BASE_HEAD_START_V7;

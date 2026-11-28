@@ -20,6 +20,12 @@ import {
 } from "./curiosities";
 import { placeRiftsV7 } from "./rift";
 import {
+  fjordDetoursPassV7,
+  fjordLandIsBroadV7,
+  fjordPortSeatsV7,
+  fjordsMaskV7,
+} from "./map-fjords";
+import {
   missionBoardV7,
   missionCapitalsV7,
   missionInitialStateV7,
@@ -35,6 +41,7 @@ import {
   continentCapitalSplitV7,
   domainBandV7,
   domainsPerSideV7,
+  fjordsLandCountV7,
   lakeWaterCountV7,
   landmassLandCountV7,
   majorLandmassMinimumV7,
@@ -114,7 +121,12 @@ export type MapInvariantCodeV7 =
   // Map scale section 4.4 items 3 and 4: the land or the villages nearest
   // each capital are too uneven.
   | "ROOM_BALANCE"
-  | "VILLAGE_BALANCE";
+  | "VILLAGE_BALANCE"
+  // Map scale section 5.9 (Fjords): too few inlets save enough by sea, the
+  // land narrows to a choke, or a capital has no Port site in its ring.
+  | "FJORD_DETOUR"
+  | "LAND_CHOKE"
+  | "CAPITAL_PORT";
 
 export interface MapGenerationAttemptV7 {
   readonly attempt: number;
@@ -162,6 +174,11 @@ export interface GeneratedMapV7 {
   readonly attempts: readonly MapGenerationAttemptV7[];
   /** Aggregate generated-region sizes; internal region identities stay out of game state. */
   readonly regionSizes: readonly number[];
+  /**
+   * Fjords only (map scale section 5.9): the water tiles each inlet was
+   * carved from, for tests and tools. No tile, state, or view records it.
+   */
+  readonly fjords?: readonly (readonly CoordV7[])[];
 }
 export type GenerateMapResultV7 =
   | { readonly ok: true; readonly map: GeneratedMapV7 }
@@ -199,6 +216,8 @@ interface Candidate {
   readonly navalPlacementFailed: boolean;
   /** Dry Land under the capital domains: the capital search found none. */
   readonly capitalPlacementFailed: boolean;
+  /** Fjords only: the carved inlets of the candidate's mask. */
+  readonly fjords: readonly (readonly CoordV7[])[] | null;
 }
 const COLORS: readonly PlayerColorV7[] = PLAYER_COLORS_V7;
 // The fixed village table of revision 14 through `pulp-wars-poc-7r39`, kept
@@ -604,6 +623,8 @@ export function generateInitialMapWithVillageCountV7(
     // and no village count.
     setup.mapType === "SHOWCASE" ||
     setup.mapType === "MISSION" ||
+    // Fjords (`pulp_wars-muq2`) exist under the current generator only.
+    (setup.mapType === "FJORDS" && !naturalWaterRulesV7(rules)) ||
     !Number.isSafeInteger(villages) ||
     villages < 0 ||
     !MAP_GENERATION_RULES_V7.includes(rules) ||
@@ -714,6 +735,7 @@ function generateMapWithVillageCountV7(
                 (tile) => candidate.regionByKey.get(key(tile.at)) === region,
               ).length,
           ),
+          ...(candidate.fjords === null ? {} : { fjords: candidate.fjords }),
         }),
       };
     }
@@ -769,10 +791,18 @@ function generateCandidate(
     random = drawn.random;
     domains = drawn.domains;
   }
+  // Map scale section 5.9: the Fjords mask, with its inlets. A carving that
+  // leaves no landmass of the right size keeps the whole interior instead,
+  // which the shape checks reject.
+  const fjordsMask =
+    setup.mapType === "FJORDS"
+      ? fjordsTopologyV7(setup, topologyDraws, domains)
+      : null;
   const navalLand =
     setup.mapType === "DRY_LAND"
       ? null
-      : topologyMaskV7(setup, topologyDraws, rules, domains);
+      : (fjordsMask?.land ??
+        topologyMaskV7(setup, topologyDraws, rules, domains));
   // Map scale section 5.3: on a water map the village-density generator
   // places every settlement on the land mask (in `applyNavalTopologyV7`), so
   // it draws no lattice here.
@@ -1116,6 +1146,11 @@ function generateCandidate(
     domainRules && !navalPlacementFailed && !capitalPlacementFailed;
   if (levelled && !navalMap)
     board = applyCapitalMountainFloorV7(board, capitals, rankOf);
+  // Map scale section 5.9: on Fjords the land between two inlets may be
+  // walled off by Mountains; the PRNG-free pass floor opens a way before the
+  // capital floors even the rings.
+  if (setup.mapType === "FJORDS" && !navalPlacementFailed)
+    board = applyMountainPassFloorV7(board, [...capitals, ...villages]);
   if (!navalPlacementFailed && rules !== "REVISION_15")
     board = applyCapitalGrowthFloorV7(board, capitals, rankOf, navalMap);
   if (levelled)
@@ -1145,6 +1180,39 @@ function generateCandidate(
     seeds,
     navalPlacementFailed,
     capitalPlacementFailed,
+    fjords: fjordsMask?.fjords ?? null,
+  };
+}
+
+/**
+ * Map scale section 5.9: the land mask of a Fjords candidate, drawn from the
+ * topology draws alone: the inlets from a stream seeded with the corner
+ * tile's draw, the outer coast from the shore noise.
+ */
+function fjordsTopologyV7(
+  setup: MatchSetupV7,
+  draws: ReadonlyMap<string, number>,
+  domains: readonly CapitalDomainV7[] | null,
+): {
+  readonly land: Set<string>;
+  readonly fjords: readonly (readonly CoordV7[])[];
+} {
+  const { width, height } = setup;
+  const mask = fjordsMaskV7(
+    width,
+    fjordsLandCountV7(width, height),
+    domains ?? [],
+    draws.get("0,0") ?? 0,
+    smoothNoiseV7(width, height, draws),
+  );
+  if (mask !== null) return mask;
+  return {
+    land: new Set(
+      allCoords(width, height)
+        .filter((at) => !onBoardEdgeV7(width, height, at))
+        .map(key),
+    ),
+    fjords: [],
   };
 }
 
@@ -1176,8 +1244,8 @@ const DOMAIN_RING_V7: readonly (readonly [number, number])[] = [
 
 /**
  * Whether the capitals of a map type and seat count are drawn inside the
- * domain grid (map scale section 4.2): always on Dry Land, Pangea, and
- * Lakes. On Continents the landmasses take the domains' place (each holds
+ * domain grid (map scale section 4.2): always on Dry Land, Pangea, Fjords,
+ * and Lakes. On Continents the landmasses take the domains' place (each holds
  * exactly its share of the capitals, section 4.3), and on an Archipelago the
  * islands do (one capital each): up to four seats keep the landmass centres
  * of the earlier generators and draw no domain, and from five seats the
@@ -1187,6 +1255,7 @@ export function capitalDomainMapV7(mapType: MapTypeV7, seats: number): boolean {
   return (
     mapType === "DRY_LAND" ||
     mapType === "PANGEA" ||
+    mapType === "FJORDS" ||
     mapType === "LAKES" ||
     ((mapType === "ARCHIPELAGO" || mapType === "CONTINENTS") && seats >= 5)
   );
@@ -1314,6 +1383,9 @@ function drawCapitalsV7<Settled>(
     random: RandomStateV7,
   ) => { readonly missing: number; readonly settled: Settled } | null,
   initial: RandomStateV7,
+  // Fjords with many seats: each slot's shuffled candidates that this
+  // accepts are tried before the others. No draw changes.
+  preferred?: (at: CoordV7) => boolean,
 ): {
   readonly found: {
     readonly capitals: readonly CoordV7[];
@@ -1325,7 +1397,11 @@ function drawCapitalsV7<Settled>(
   const orders = slots.map((slot) => {
     const shuffled = shuffle(slot, random);
     random = shuffled.random;
-    return shuffled.values;
+    if (preferred === undefined) return shuffled.values;
+    return [
+      ...shuffled.values.filter(preferred),
+      ...shuffled.values.filter((at) => !preferred(at)),
+    ];
   });
   // With many seats the spacing leaves each slot few tiles that any
   // assignment can use (eight ring capitals stand at almost fixed pitch), so
@@ -1818,6 +1894,62 @@ export function applyCapitalMountainFloorV7(
 }
 
 /**
+ * Map scale section 5.9, the Fjords pass floor: PRNG-free. Every settlement,
+ * in `(y, x)` order, that cannot be reached from the first over land without
+ * a Mountain gets a pass: along the way over land with the fewest Mountains
+ * (then the fewest steps, then the first found in `(y, x)` order) every
+ * Mountain becomes Grass, empty or, where it held Ore, with Fruit, so no
+ * settlement ring loses an opportunity. A board without a walled-off
+ * settlement is unchanged.
+ */
+export function applyMountainPassFloorV7(
+  board: BoardStateV7,
+  settlements: readonly CoordV7[],
+): BoardStateV7 {
+  const { width, height } = board;
+  const ordered = [...settlements].sort(compareCoords);
+  const start = ordered[0];
+  if (start === undefined) return board;
+  const tiles = [...board.tiles];
+  for (const goal of ordered.slice(1)) {
+    // The cost of a way: 1000 for each Mountain and 1 for each step.
+    const cost = new Map([[key(start), 0]]);
+    const before = new Map<string, CoordV7>();
+    const queue = [start];
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const at = queue[cursor] as CoordV7;
+      for (const near of neighbors8(width, height, at)) {
+        const tile = tiles[near.y * width + near.x] as TileStateV7;
+        if (tile.biome === null) continue;
+        const value =
+          (cost.get(key(at)) ?? 0) + (tile.terrain === "MOUNTAIN" ? 1001 : 1);
+        if (value >= (cost.get(key(near)) ?? Number.POSITIVE_INFINITY))
+          continue;
+        cost.set(key(near), value);
+        before.set(key(near), at);
+        queue.push(near);
+      }
+    }
+    if ((cost.get(key(goal)) ?? 0) < 1000) continue;
+    for (
+      let at: CoordV7 | undefined = goal;
+      at !== undefined;
+      at = before.get(key(at))
+    ) {
+      const index = at.y * width + at.x;
+      const tile = tiles[index] as TileStateV7;
+      if (tile.terrain === "MOUNTAIN")
+        tiles[index] = {
+          ...tile,
+          terrain: "GRASS",
+          resource: tile.resource === "ORE" ? "FRUIT" : null,
+        };
+    }
+  }
+  return { ...board, tiles };
+}
+
+/**
  * Map scale section 4.4 item 2 (amended 2026-10-05), under the capital
  * domains: the PRNG-free capital levelling, after the settlement ring
  * floors, the Dry Land mountain floor, the water resources, and the growth
@@ -2158,12 +2290,18 @@ function capitalLayoutFailuresV7(
 }
 
 /**
- * Map scale section 5.4: whether a map type has a wild reserve. Continents
+ * Map scale section 5.4: whether a map type has a wild reserve (and with it
+ * the lattice packing): Dry Land, Pangea, Fjords, and Lakes. Continents
  * and Archipelago have none: a land curiosity is never legal on a
  * one-capital landmass, and their islands have no room to spare.
  */
 export function wildReserveMapTypeV7(mapType: MapTypeV7): boolean {
-  return mapType === "DRY_LAND" || mapType === "PANGEA" || mapType === "LAKES";
+  return (
+    mapType === "DRY_LAND" ||
+    mapType === "PANGEA" ||
+    mapType === "FJORDS" ||
+    mapType === "LAKES"
+  );
 }
 
 /**
@@ -2873,12 +3011,27 @@ function applyNavalTopologyV7(
     // most 5 apart) is not asked: the capital levelling evens the rings
     // afterwards (section 4.4 item 2 as amended).
     if (density === null) throw new RangeError("Missing match stream");
+    const fjords = setup.mapType === "FJORDS";
+    const portRequired =
+      fjords && capitalCount <= fjordPortSeatsV7(setup.width);
+    const hasPortSite = (at: CoordV7): boolean =>
+      neighbors8(setup.width, setup.height, at).some(
+        (near) =>
+          !land.has(key(near)) &&
+          isShallowWaterV7(setup.width, setup.height, near, (tile) =>
+            land.has(key(tile)),
+          ),
+      );
     const legal = candidates
       .filter(
         (at) =>
           majorComponentIds.has(componentByKey.get(key(at)) ?? -1) &&
           capitalTileLegalV7(setup.width, setup.height, capitalCount, at),
       )
+      // Map scale section 5.9: every Fjords capital has a Port site, a
+      // Shallow Water tile, in its own ring (preferred only with more seats
+      // than {@link fjordPortSeatsV7}).
+      .filter((at) => !portRequired || hasPortSite(at))
       .sort(compareCoords);
     const onComponent = (component: number): readonly CoordV7[] =>
       majorComponentIds.has(component)
@@ -2944,6 +3097,7 @@ function applyNavalTopologyV7(
         }
       },
       density.random,
+      fjords && !portRequired ? hasPortSite : undefined,
     );
     if (drawn.found === null)
       throw new RangeError("Naval topology cannot place capitals");
@@ -3505,6 +3659,13 @@ const LAKE_NOISE_TILES_V7 = 3.5;
 export const NEAREST_VILLAGE_MAXIMUM_V7 = 5;
 /** ... and the starts' nearest villages differ by at most this much. */
 export const NEAREST_VILLAGE_SPREAD_V7 = 2;
+/**
+ * Map scale section 5.9: on a Fjords board of up to four seats, every start
+ * walks to a village in this many steps or fewer ...
+ */
+export const FJORD_NEAREST_VILLAGE_MAXIMUM_V7 = 6;
+/** ... and the starts' nearest walks differ by at most this much. */
+export const FJORD_NEAREST_VILLAGE_SPREAD_V7 = 3;
 /** One islet for this many tiles of open water (rounded). */
 export const ISLET_WATER_PER_ISLET_V7 = 60;
 /** An islet keeps this far (Chebyshev) from any other land. */
@@ -4039,6 +4200,7 @@ function validateNavalCandidate(
   const land = board.tiles.filter((tile) => tile.biome !== null);
   const water = board.tiles.filter((tile) => tile.biome === null);
   const coastRing = setup.mapType === "PANGEA" && coastRingRulesV7(rules);
+  const fjords = setup.mapType === "FJORDS";
   const bounds =
     setup.mapType === "PANGEA"
       ? [0.68, 0.76]
@@ -4053,13 +4215,15 @@ function validateNavalCandidate(
   // The coast-ring Pangea has exactly its land count (59.5-72% of the board),
   // and so has a natural-water Lakes board (map scale section 5.8).
   if (
-    coastRing
-      ? land.length !== pangeaLandCountV7(board.width, board.height)
-      : setup.mapType === "LAKES" && naturalWaterRulesV7(rules)
-        ? land.length !==
-          board.tiles.length - lakeWaterCountV7(board.width, board.height)
-        : land.length < Math.ceil((bounds[0] ?? 0) * board.tiles.length) ||
-          land.length > Math.floor((bounds[1] ?? 1) * board.tiles.length)
+    fjords
+      ? land.length !== fjordsLandCountV7(board.width, board.height)
+      : coastRing
+        ? land.length !== pangeaLandCountV7(board.width, board.height)
+        : setup.mapType === "LAKES" && naturalWaterRulesV7(rules)
+          ? land.length !==
+            board.tiles.length - lakeWaterCountV7(board.width, board.height)
+          : land.length < Math.ceil((bounds[0] ?? 0) * board.tiles.length) ||
+            land.length > Math.floor((bounds[1] ?? 1) * board.tiles.length)
   )
     failures.push("TILE_LAYOUT");
   if (
@@ -4196,6 +4360,10 @@ function validateNavalCandidate(
           settlementsIn(component) > Math.ceil(settlementTiles.length / 2),
       );
   if (
+    // Map scale section 5.9: one landmass and one sea, whole tiles across.
+    (fjords &&
+      (componentsOfMask4(board.width, board.height, landKeys) !== 1 ||
+        componentsOfMask4(board.width, board.height, waterKeys) !== 1)) ||
     (setup.mapType === "PANGEA" &&
       (major.length !== 1 ||
         major[0] === undefined ||
@@ -4296,7 +4464,10 @@ function validateNavalCandidate(
     )
   )
     failures.push("CAPITAL_GROWTH");
-  if (coastRing && !pangeaCoastRingV7(board)) failures.push("COAST_RING");
+  // Map scale section 5.9: ships with Shorecraft alone sail all round a
+  // Fjords landmass and up every inlet, as round a Pangea.
+  if ((coastRing || fjords) && !pangeaCoastRingV7(board))
+    failures.push("COAST_RING");
   // Map scale section 5.8: on a natural-water Continents or Lakes board of
   // up to four seats with a village for every seat, every start has a
   // village within 5 and no start's nearest village is more than 2 further
@@ -4319,7 +4490,105 @@ function validateNavalCandidate(
     )
       failures.push("VILLAGE_BALANCE");
   }
+  // Map scale section 5.9: the shape checks of a Fjords board, the costly
+  // ones only on a candidate that passes everything else.
+  if (fjords && failures.length === 0)
+    failures.push(...fjordsShapeFailuresV7(candidate, seats));
   return [...new Set(failures)];
+}
+
+/**
+ * Map scale section 5.9: what a Fjords board must have beyond the water map
+ * rules. `CAPITAL_PORT`: up to {@link fjordPortSeatsV7} seats, every
+ * capital's ring holds a Shallow Water tile (a Port site in its starting
+ * territory). `LAND_CHOKE`: the land is broad, with
+ * every settlement on the broad part. `CAPITALS_DISCONNECTED`: every
+ * settlement is reached on foot without a Mountain. `FJORD_DETOUR`: enough
+ * inlets are far shorter to sail across than to walk round.
+ * `VILLAGE_BALANCE`: up to four seats with a village for every seat, every
+ * start walks to a village in 6 steps or fewer and no start's nearest village
+ * is more than 3 steps further than another's.
+ */
+function fjordsShapeFailuresV7(
+  candidate: Candidate,
+  seats: number,
+): MapInvariantCodeV7[] {
+  const board = candidate.board;
+  const { width, height } = board;
+  if (
+    seats <= fjordPortSeatsV7(width) &&
+    candidate.capitals.some(
+      (capital) =>
+        !neighbors8(width, height, capital).some(
+          (at) => tileAt(board, at)?.terrain === "SHALLOW_WATER",
+        ),
+    )
+  )
+    return ["CAPITAL_PORT"];
+  const land = Uint8Array.from(board.tiles, (tile) =>
+    tile.biome === null ? 0 : 1,
+  );
+  const settlements = [...candidate.capitals, ...candidate.villages];
+  if (!fjordLandIsBroadV7(width, land, settlements)) return ["LAND_CHOKE"];
+  const walkFrom = (start: CoordV7): ReadonlyMap<string, number> => {
+    const steps = new Map([[key(start), 0]]);
+    const queue = [start];
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const at = queue[cursor] as CoordV7;
+      for (const near of neighbors8(width, height, at)) {
+        const tile = tileAt(board, near) as TileStateV7;
+        if (
+          tile.biome === null ||
+          tile.terrain === "MOUNTAIN" ||
+          steps.has(key(near))
+        )
+          continue;
+        steps.set(key(near), (steps.get(key(at)) ?? 0) + 1);
+        queue.push(near);
+      }
+    }
+    return steps;
+  };
+  const walks = candidate.capitals.map(walkFrom);
+  if (settlements.some((at) => !walks[0]?.has(key(at))))
+    return ["CAPITALS_DISCONNECTED"];
+  if (!fjordDetoursPassV7(width, land, candidate.fjords ?? []))
+    return ["FJORD_DETOUR"];
+  if (seats <= 4 && candidate.villages.length >= seats) {
+    const nearest = walks.map((steps) =>
+      Math.min(
+        ...candidate.villages.map(
+          (village) => steps.get(key(village)) ?? Number.POSITIVE_INFINITY,
+        ),
+      ),
+    );
+    if (
+      Math.max(...nearest) > FJORD_NEAREST_VILLAGE_MAXIMUM_V7 ||
+      Math.max(...nearest) - Math.min(...nearest) >
+        FJORD_NEAREST_VILLAGE_SPREAD_V7
+    )
+      return ["VILLAGE_BALANCE"];
+  }
+  return [];
+}
+
+/** The four-connected components of a set of `y,x` keys, counted. */
+function componentsOfMask4(
+  width: number,
+  height: number,
+  mask: ReadonlySet<string>,
+): number {
+  const remaining = new Set(mask);
+  let count = 0;
+  for (const at of allCoords(width, height)) {
+    if (!remaining.delete(key(at))) continue;
+    count += 1;
+    const queue = [at];
+    for (let cursor = 0; cursor < queue.length; cursor += 1)
+      for (const near of neighbors4(width, height, queue[cursor] as CoordV7))
+        if (remaining.delete(key(near))) queue.push(near);
+  }
+  return count;
 }
 
 /**

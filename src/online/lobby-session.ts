@@ -32,6 +32,7 @@ import {
   onlineSeatOfUidV7,
   parseOnlineMatchV7,
   ONLINE_AI_SEATS_MAX_V7,
+  ONLINE_DEFAULT_MAP_TYPE_V7,
   type FactionPickV7,
   type OnlineMatchOptionsV7,
   type OnlineMatchV7,
@@ -220,7 +221,7 @@ export function legalOnlineOptionsV7(
     options.mapType,
   )
     ? options.mapType
-    : "CONTINENTS";
+    : ONLINE_DEFAULT_MAP_TYPE_V7;
   let aiSeats = Math.min(
     ONLINE_AI_SEATS_MAX_V7,
     Math.max(

@@ -474,7 +474,7 @@ describe("Ruleset 7 new game: mode toggle and tribe grid", () => {
     expect(chosen.launched[0]).toMatchObject({
       gameMode: "PERFECTION",
       factions: ["DWARF", "UNDEAD"],
-      mapType: "CONTINENTS",
+      mapType: "FJORDS",
     });
     press("game-mode-domination");
     press("launch");

@@ -72,7 +72,14 @@ const FACTIONS = [
   "CANDY",
   "CULT",
 ] as const;
-const MAPS = ["CONTINENTS", "PANGEA", "ARCHIPELAGO", "DRY_LAND", "LAKES"];
+const MAPS = [
+  "FJORDS",
+  "CONTINENTS",
+  "PANGEA",
+  "ARCHIPELAGO",
+  "DRY_LAND",
+  "LAKES",
+];
 
 const PHONE_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";

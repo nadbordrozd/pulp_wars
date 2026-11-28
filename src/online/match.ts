@@ -81,10 +81,10 @@ const OPTION_KEYS_V7 = [
 ] as const;
 
 /** The default map of an online match (the skirmish default). */
-export const ONLINE_DEFAULT_MAP_TYPE_V7: GeneratedMapTypeV7 = "CONTINENTS";
+export const ONLINE_DEFAULT_MAP_TYPE_V7: GeneratedMapTypeV7 = "FJORDS";
 
 /**
- * The streamlined defaults (the new skirmish game's): Continents at the
+ * The streamlined defaults (the new skirmish game's): Fjords at the
  * regular size for the seats, Free-for-all, Normal, Domination,
  * Curiosities on.
  */

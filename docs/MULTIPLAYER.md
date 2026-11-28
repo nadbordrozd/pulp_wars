@@ -78,7 +78,7 @@ against a real store).
   `mapType` (a generated map), `width`, `aiSeats` (0 to 7), `aiMode`,
   `difficulty` (of the AI seats), `gameMode`, `curiosities`.
   `defaultOnlineOptionsV7(seed, aiSeats)` gives the new skirmish game's
-  defaults: Continents at the regular size for the seat count,
+  defaults: Fjords at the regular size for the seat count,
   Free-for-all, Normal, Domination, Curiosities on.
   `buildOnlineSetupV7(options, hostPick, guestPick)` makes the setup; with
   no AI seat it is Normal whatever `difficulty` says.

@@ -235,10 +235,14 @@ describe("ruleset-7 map scale: many seats (7r42)", () => {
       CONTINENTS: [6, 10, 13, 20, 32],
       ARCHIPELAGO: [4, 8, 9, 16, 27],
       LAKES: [2, 16, 16, 35, 49],
+      // Fjords (`pulp_wars-muq2`, map scale section 5.9).
+      FJORDS: [6, 7, 8, 24, 37],
     });
     expect(MEASURED_SEAT_CAPACITY_V7).toEqual([
       { width: 11, mapType: "LAKES", seats: 2 },
       { width: 11, mapType: "CONTINENTS", seats: 6 },
+      { width: 14, mapType: "FJORDS", seats: 7 },
+      { width: 16, mapType: "FJORDS", seats: 8 },
     ]);
     // A setup may have 2 to min(F, P) seats.
     for (const type of GENERATED_MAP_TYPES_V7)
