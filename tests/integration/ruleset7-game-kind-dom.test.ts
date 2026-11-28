@@ -144,7 +144,7 @@ describe("Regular and custom games on the new-game screen", () => {
       ["Alliances", () => press("ai-mode-cooperative")],
       ["AI head start", () => choose("v7-ai-head-start", "20")],
       ["Map", () => choose("v7-map-type", "DRY_LAND")],
-      ["Size", () => choose("v7-board-size", "14")],
+      ["Size", () => choose("v7-board-size", "16")],
       [
         "Curiosities",
         () => {
@@ -198,7 +198,7 @@ describe("Regular and custom games on the new-game screen", () => {
     const running = boot();
     press("new-game");
     press("setup-advanced");
-    choose("v7-board-size", "14");
+    choose("v7-board-size", "16");
     expect(launchLabel()).toBe("Start custom game");
     choose("v7-board-size", String(quickBoardSizeV7("FJORDS", 1)));
     expect(launchLabel()).toBe("Start regular game");
@@ -215,7 +215,7 @@ describe("Regular and custom games on the new-game screen", () => {
       gameKind: "REGULAR",
       aiMode: "RIVAL",
       mapType: "FJORDS",
-      width: 11,
+      width: 14,
     });
   });
 });

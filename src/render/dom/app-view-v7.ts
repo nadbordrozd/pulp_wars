@@ -1860,7 +1860,7 @@ export class Ruleset7DomAppView {
   #draft: DraftV7 = {
     aiCount: 1,
     aiMode: "RIVAL",
-    boardSize: 11,
+    boardSize: 14,
     seedMode: "NEW",
     seedText: "42",
     mapType: "FJORDS",

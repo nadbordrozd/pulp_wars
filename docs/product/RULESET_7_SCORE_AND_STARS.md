@@ -387,6 +387,9 @@ are one named constant, `SKIRMISH_STARS_V7` in
 
 | Board (quick start)               | Land | 2 stars | 3 stars |
 | --------------------------------- | ---: | ------: | ------: |
+| Fjords 14 × 14 (1 or 2 opponents) |  105 |     410 |     615 |
+| Fjords 16 × 16 (3 opponents)      |  138 |     476 |     714 |
+| Fjords 20 × 20 (4 to 8 opponents) |  216 |     632 |     948 |
 | Continents 11 × 11 (1 opponent)   |   56 |     312 |     468 |
 | Continents 14 × 14 (2 opponents)  |   90 |     380 |     570 |
 | Pangea 14 × 14 (2 opponents)      |  129 |     458 |     687 |

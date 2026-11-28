@@ -171,7 +171,7 @@ describe("Quick start on the new-game screen", () => {
     expect(pressed(".v7-opponents-choice")).toEqual(["1"]);
     expect(pressed(".v7-difficulty-choice")).toEqual(["NORMAL"]);
     // The map and its size, nothing about how they were chosen.
-    expect(quickMap()).toBe("Fjords · 11 × 11");
+    expect(quickMap()).toBe("Fjords · 14 × 14");
     const shown = form.cloneNode(true) as HTMLElement;
     for (const hidden of shown.querySelectorAll("[hidden]")) hidden.remove();
     expect(shown.textContent).not.toMatch(/land|crowd|formula|per player/i);
@@ -199,7 +199,7 @@ describe("Quick start on the new-game screen", () => {
     expect(advanced.hidden).toBe(false);
     // Pre-filled with what the quick path picks.
     expect(fieldValue("v7-map-type")).toBe("FJORDS");
-    expect(fieldValue("v7-board-size")).toBe("11");
+    expect(fieldValue("v7-board-size")).toBe("14");
     expect(fieldValue("v7-ai-head-start")).toBe("0");
     expect(fieldValue("v7-ai-mode")).toBe("RIVAL");
     expect(required<HTMLInputElement>("#v7-curiosities").checked).toBe(true);
@@ -207,7 +207,7 @@ describe("Quick start on the new-game screen", () => {
     expect(advanced.hidden).toBe(true);
   });
 
-  it("starts on the defaults: Fjords 11 × 11, one random opponent, no head start, curiosities, free-for-all", async () => {
+  it("starts on the defaults: Fjords 14 × 14, one random opponent, no head start, curiosities, free-for-all", async () => {
     const running = boot(new MemoryStorage(), { randomDraw: () => 3 });
     const setup = await launch(running);
     const opponent = randomOpponentFactionsV7(
@@ -218,8 +218,8 @@ describe("Quick start on the new-game screen", () => {
     expect(opponent).not.toBe("UNDEAD");
     expect(setup).toMatchObject({
       mapType: "FJORDS",
-      width: 11,
-      height: 11,
+      width: 14,
+      height: 14,
       aiCount: 1,
       aiMode: "RIVAL",
       curiosities: true,
@@ -297,7 +297,7 @@ describe("Quick start on the new-game screen", () => {
     boot(settings);
     expect(pressed(".v7-difficulty-choice")).toEqual(["HARDER"]);
     expect(fieldValue("v7-ai-head-start")).toBe(
-      String(quickHeadStartCoinsV7("HARDER", "FJORDS", 11, 1)),
+      String(quickHeadStartCoinsV7("HARDER", "FJORDS", 14, 1)),
     );
     const running = boot(BLOCKED);
     expect(pressed(".v7-difficulty-choice")).toEqual(["NORMAL"]);

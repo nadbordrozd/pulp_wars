@@ -189,9 +189,17 @@ describe("Fjords: the default map", () => {
     expect(nextQuickMapTypeV7("PANGEA")).toBe("FJORDS");
     // A browser that remembers Continents starts the new cycle.
     expect(nextQuickMapTypeV7("CONTINENTS")).toBe("FJORDS");
-    expect([1, 2, 3, 4, 8].map((n) => regularBoardSizeV7("FJORDS", n))).toEqual(
-      [11, 14, 16, 20, 20],
-    );
+  });
+
+  it("gives one opponent 14 x 14 on the quick path, by opponent count", () => {
+    // 11 x 11 has room for two straight inlets only, so a one-opponent game
+    // starts on 14 x 14 (it stays selectable under Custom game).
+    expect(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((opponents) =>
+        regularBoardSizeV7("FJORDS", opponents),
+      ),
+    ).toEqual([14, 14, 16, 20, 20, 20, 20, 20]);
+    expect(validateMatchSetupV7(setup(11, 2, 1)).ok).toBe(true);
   });
 
   it("holds its land, settlements, and seats by width", () => {

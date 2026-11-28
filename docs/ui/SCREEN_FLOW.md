@@ -3270,7 +3270,7 @@ them is shown in the game.
   buttons: Normal, Hard, Harder, Brutal; Normal by default, remembered per
   browser; tooltip "Harder levels give the AI players more starting
   Coins."). One line under them names the map and its size ("Fjords ·
-  11 × 11"), with no word about how they were chosen. **Play** starts at
+  14 × 14"), with no word about how they were chosen. **Play** starts at
   once on the defaults: free-for-all, Curiosities on, a new random map,
   random opponents' factions (every faction but the player's), the map
   from the cycle Fjords, Lakes, Pangea (one step per game started,

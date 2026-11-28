@@ -1320,10 +1320,12 @@ rules (`NATURAL_WATER*`) draw it.
 - Everything section 4 and 5 says of Pangea holds: capital domains,
   `D(w, N)`, the central zone, room and village balance, the wild reserve,
   the lattice packing, curiosities, and Rifts.
-- Quick start asks 28 land tiles per player, so one to eight opponents get
-  11, 14, 16, 20, 20, 20, 20, 20 (as Continents did). The difficulty head
-  start uses the Continents reference (33), which keeps the head starts of
-  the default map.
+- Quick start asks 29 land tiles per player, so one to eight opponents get
+  14, 14, 16, 20, 20, 20, 20, 20: one opponent plays 14 x 14, because
+  11 x 11 has room for two straight inlets only (it stays selectable under
+  Custom game). The difficulty head start uses the Continents reference
+  (33), so one opponent on 14 x 14 gets +10, +20, +20 for Hard, Harder,
+  Brutal and every other opponent count +5, +10, +20.
 
 **Capitals and Ports.** Up to 4 seats on 11 x 11, 5 on 14, 6 on 16, and every
 seat count on 20 and 25 (`fjordPortSeatsV7`), every capital has a Shallow

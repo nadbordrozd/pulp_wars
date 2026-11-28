@@ -25,7 +25,7 @@ New game asks, in order:
    (`pulp_wars-q6cc`) has no head start; see
    [Easy](#easy-pulp_wars-q6cc).
 
-Under them one line names the map and its size ("Fjords · 11 × 11").
+Under them one line names the map and its size ("Fjords · 14 × 14").
 Then **Custom game** (closed by default, open or closed for the page
 session) and the start button, **Start regular game** or **Start custom
 game** (see [Regular and custom games](#regular-and-custom-games)).
@@ -125,21 +125,25 @@ otherwise the largest allowed size up to 20 × 20.
 
 | Map type   | L (land tiles per player) |
 | ---------- | ------------------------- |
-| Fjords     | 28                        |
+| Fjords     | 29                        |
 | Pangea     | 35                        |
 | Continents | 28                        |
 | Lakes      | 35                        |
 | Other      | 35                        |
 
-Fjords ask the same 28. Continents asks for 28 so that one opponent keeps the long-standing
+Continents asks for 28 so that one opponent keeps the long-standing
 11 × 11 board (56 land tiles since the natural water of `7r87`,
 `pulp_wars-ykw.8`; it asked 34 of 68 before, and 28 of 56 picks the same
 size for every count of opponents: the wider sea is crossed by boat, not
-lost room). With today's land counts this gives:
+lost room). Fjords ask 29, one tile more than half their 11 × 11 land (56),
+so that one opponent plays 14 × 14 (`pulp_wars-muq2`): the 11 × 11 board has
+room for two straight inlets only and looks the same every game. Every other
+opponent count gets the size 28 would give, and 11 × 11 stays selectable
+under Custom game. With today's land counts this gives:
 
 | Opponents  | 1       | 2       | 3       | 4       | 5       | 6 to 8  |
 | ---------- | ------- | ------- | ------- | ------- | ------- | ------- |
-| Fjords     | 11 × 11 | 14 × 14 | 16 × 16 | 20 × 20 | 20 × 20 | 20 × 20 |
+| Fjords     | 14 × 14 | 14 × 14 | 16 × 16 | 20 × 20 | 20 × 20 | 20 × 20 |
 | Continents | 11 × 11 | 14 × 14 | 16 × 16 | 20 × 20 | 20 × 20 | 20 × 20 |
 | Lakes      | 11 × 11 | 14 × 14 | 14 × 14 | 16 × 16 | 20 × 20 | 20 × 20 |
 | Pangea     | 11 × 11 | 14 × 14 | 16 × 16 | 16 × 16 | 20 × 20 | 20 × 20 |
@@ -191,13 +195,13 @@ per player.
 
 The Continents reference is 33, the 40 scaled to its 46% land since `7r87`
 (56% before), so every Continents board keeps the head start it had. Fjords
-take the same reference (`pulp_wars-muq2`), so the default map keeps the
-head starts the default had.
+take the same reference (`pulp_wars-muq2`).
 
-On the quick boards (25 to 55 land tiles per player, 20 to 37 on
-Continents) this is +5, +10 and +20 almost everywhere; seven or eight
-opponents on Continents 20 × 20 (20 to 23 land tiles each) get +5, +5 and
-+10. A board chosen larger under Custom game
+On the quick boards (24 to 55 land tiles per player, 20 to 37 on
+Continents) this is +5, +10 and +20 almost everywhere. The exceptions are
+one opponent on Fjords 14 × 14 (52 land tiles each: +10, +20 and +20, so
+Harder and Brutal start the AI alike there) and seven or eight opponents on
+Continents 20 × 20 (20 to 23 land tiles each: +5, +5 and +10). A board chosen larger under Custom game
 raises it: one opponent on Pangea 20 × 20 (144 land tiles each) is +20 even
 on Hard. The Showcase never has a head start.
 

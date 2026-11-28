@@ -60,11 +60,14 @@ export const REGULAR_MAX_BOARD_SIZE_V7: BoardSizeV7 = 20;
  * asks less so that one opponent still plays the long-standing 11 x 11
  * board (56 land tiles since the natural water of `7r87`, `pulp_wars-ykw.8`;
  * 34 of 68 before, and 28 of 56 picks the same size for every count of
- * opponents: the wider sea is crossed by boat, not lost room). Fjords, with
- * about the same land, ask the same.
+ * opponents: the wider sea is crossed by boat, not lost room). Fjords ask
+ * 29, one tile more than half their 11 x 11 land (56), so that one opponent
+ * plays 14 x 14: the 11 x 11 board has room for two straight inlets only and
+ * looks the same every game. Every other opponent count gets the size 28
+ * would give.
  */
 export const REGULAR_LAND_PER_PLAYER_V7: Readonly<Record<string, number>> =
-  Object.freeze({ FJORDS: 28, PANGEA: 35, CONTINENTS: 28, LAKES: 35 });
+  Object.freeze({ FJORDS: 29, PANGEA: 35, CONTINENTS: 28, LAKES: 35 });
 /** The target for any other generated map type (from Custom game). */
 const DEFAULT_LAND_PER_PLAYER = 35;
 
