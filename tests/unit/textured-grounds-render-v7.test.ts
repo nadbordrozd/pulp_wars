@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   FACTION_GRASS_TILE_COUNTS_V7,
+  FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
   FACTION_GRASS_TILES_V7,
   FACTION_GRASS_WORLDS_V7,
   factionGrassSwatchUrlV7,
 } from "../../src/assets/faction-grass-manifest";
+import { JUNGLE_GROUND_V7 } from "../../src/assets/jungle-look-manifest";
 import type { ChibiForestRasterEnvironmentV7 } from "../../src/render/canvas/chibi-forest-v7";
 import {
   FACTION_GRASS_IDS_V7,
@@ -21,7 +23,7 @@ import {
  * ground drawn as one large texture sampled by a cell's place on the map.
  */
 
-const WORLD_TILES = FACTION_GRASS_TILES_V7.filter(
+const WORLD_TILES = FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.filter(
   (tile) => tile.world !== undefined,
 );
 
@@ -109,8 +111,29 @@ describe("the textured grounds of the manifest", () => {
       if (tile.id !== "NEUTRAL")
         expect(FACTION_GRASS_TILE_COUNTS_V7[tile.id]).toBe(0);
       expect(
-        FACTION_GRASS_TILES_V7.filter((other) => other.id === tile.id),
+        FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.filter(
+          (other) => other.id === tile.id,
+        ),
       ).toEqual([tile]);
+      // The board's list differs only in the Dinosaur ground: Border
+      // Marches' jungle ground, 12 cells a side (bead pulp_wars-i5xw).
+      const drawn = FACTION_GRASS_TILES_V7.filter(
+        (other) => other.id === tile.id,
+      );
+      if (tile.id === "DINOSAUR")
+        expect(drawn).toEqual([
+          {
+            id: "DINOSAUR",
+            variant: 0,
+            url: JUNGLE_GROUND_V7.url,
+            world: {
+              columns: 12,
+              rows: 12,
+              swatchUrl: JUNGLE_GROUND_V7.swatchUrl,
+            },
+          },
+        ]);
+      else expect(drawn).toEqual([tile]);
     }
     // A ground of tiles is its own swatch.
     const candy = FACTION_GRASS_TILES_V7.find((tile) => tile.id === "CANDY");

@@ -535,6 +535,14 @@ import {
   type FactionForestIdV7,
 } from "./faction-forests-v7";
 import {
+  drawJungleUndergrowthV7,
+  factionMountainCellsOfV7,
+  factionMountainPlanMemberV7,
+  jungleUndergrowthCellsV7,
+  type FactionMountainIdV7,
+  type JungleArtV7,
+} from "./jungle-look-v7";
+import {
   drawFactionGrassV7,
   factionGrassCellsOfV7,
   factionGrassGladeLayersV7,
@@ -1197,6 +1205,8 @@ export interface BoardRenderPlanEntryV7 {
   readonly factionGrass?: FactionGrassIdV7;
   /** Faction forests (pulp_wars-2yc.2): a Forest cell's own faction set. */
   readonly factionForest?: FactionForestIdV7;
+  /** Faction mountains (pulp_wars-i5xw): a Mountain cell's own range. */
+  readonly factionMountain?: FactionMountainIdV7;
   readonly label?: string;
   readonly ownerId?: number | null;
   readonly hp?: number;
@@ -1548,6 +1558,7 @@ export function buildBoardRenderPlanV7(
       ...(territoryGround === null ? {} : { territoryGround }),
       ...factionGrassPlanMemberV7(tile.terrain, tileFaction),
       ...factionForestPlanMemberV7(tile.terrain, tileFaction),
+      ...factionMountainPlanMemberV7(tile.terrain, tileFaction),
       ownerId: tile.territoryOwnerId,
       ...ownerPresentation(view, tile.territoryOwnerId),
       ...(seaIce.has(coordKey(tile.at))
@@ -2852,6 +2863,13 @@ export function drawBoardV7(input: {
   readonly mountainArt?: { resolve(): ChibiMassifArtV7 | null };
   /** EXPERIMENT pulp_wars-2o7.4 (faction-grass-v7.ts); the live look only. */
   readonly factionGrassArt?: { resolve(): FactionGrassArtV7 | null };
+  /**
+   * The jungle look of the Dinosaur territory (pulp_wars-i5xw,
+   * jungle-look-v7.ts): here the undergrowth of its open Grass, in the live
+   * look with faction grass on. Its canopy and karst come through
+   * `forestArt` and `mountainArt`.
+   */
+  readonly jungleArt?: { resolve(): JungleArtV7 | null };
   /** A TRY (pulp_wars-2yc.8): cities and villages on a ground shadow. */
   readonly settlementShadow?: boolean;
   /** The review's "before" (pulp_wars-2yc.12): one shape for every raster. */
@@ -3279,8 +3297,15 @@ export function drawBoardV7(input: {
     for (const key of forestCells.keys()) splitCells.add(key);
   // Composed mountain ranges (pulp_wars-e9f), the same way.
   const mountainArt = input.mountainArt?.resolve() ?? null;
+  // Faction mountains (pulp_wars-i5xw): the Dinosaur karst, live look only.
   const mountainCells =
-    mountainArt === null ? null : massifCellsOf(terrainPlan, mountainArt);
+    mountainArt === null
+      ? null
+      : (factionMountainCellsOfV7(
+          composition,
+          mountainArt,
+          direction !== undefined,
+        ) ?? massifCellsOf(terrainPlan, mountainArt));
   if (mountainCells !== null)
     for (const key of mountainCells.keys()) splitCells.add(key);
   const iceFolkArt = input.iceFolkArt;
@@ -3291,6 +3316,13 @@ export function drawBoardV7(input: {
     factionGrassArt === null
       ? null
       : factionGrassCellsOfV7(terrainPlan.entries);
+  // The jungle undergrowth (pulp_wars-i5xw), on the Dinosaur ground.
+  const jungleArt =
+    factionGrassArt === null ? null : (input.jungleArt?.resolve() ?? null);
+  const jungleUndergrowth =
+    jungleArt === null
+      ? null
+      : jungleUndergrowthCellsV7(jungleArt, input.plan.entries);
   // The shoreline (pulp_wars-2yc.5), in the live look only.
   const coastArt = direction === undefined ? null : (input.coastArt ?? null);
   const coastCells =
@@ -3937,7 +3969,7 @@ export function drawBoardV7(input: {
                   : null;
               },
             );
-          if (pass === "GROUND")
+          if (pass === "GROUND") {
             drawFactionGrassV7(
               context,
               forestFrame,
@@ -3946,6 +3978,13 @@ export function drawBoardV7(input: {
               factionGrassCells,
               false,
             );
+            drawJungleUndergrowthV7(
+              context,
+              forestFrame,
+              jungleUndergrowth,
+              entry.at,
+            );
+          }
           // The shade under a composed forest, over its ground.
           if (pass === "GROUND" && forestArt !== null && forestCell !== null)
             drawChibiForestFloorV7(

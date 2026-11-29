@@ -24,6 +24,7 @@ import {
 } from "./chibi-terrain-fringe-v7";
 import { chibiMasterScale, isWholeScale } from "./chibi-geometry-v7";
 import { TILE_HEIGHT, TILE_WIDTH, type CameraState } from "./geometry";
+import type { CrowdCellV7 } from "./jungle-crowd-v7";
 import { fogShareRectsV7, type FogAtV7 } from "./terrain-at-fog-v7";
 
 /**
@@ -91,6 +92,11 @@ export interface ChibiForestCellV7 {
   readonly bodies: readonly ForestPlacementV7[];
   /** Upward bands drawn in the foreground at this cell's turn. */
   readonly bands: readonly ChibiForestBandV7[];
+  /**
+   * A jungle canopy cell (bead pulp_wars-i5xw, jungle-look-v7.ts): its
+   * trees are rasters of its own, not pieces, and it has no seam clumps.
+   */
+  readonly crowd?: CrowdCellV7;
 }
 
 const key = (x: number, y: number): string => `${x},${y}`;
@@ -682,7 +688,8 @@ export function drawChibiForestFloorV7(
   at: { readonly x: number; readonly y: number },
   cell: ChibiForestCellV7,
 ): void {
-  const floor = art.floor(at, cell.edges);
+  const floor =
+    cell.crowd === undefined ? art.floor(at, cell.edges) : cell.crowd.floor();
   if (floor === null) return;
   blit(
     context,
@@ -705,6 +712,10 @@ export function drawChibiForestBodiesV7(
   cell: ChibiForestCellV7,
   snow: ChibiForestSnowV7 | null,
 ): void {
+  if (cell.crowd !== undefined) {
+    drawCrowdBodyV7(context, frame, cell.crowd, snow);
+    return;
+  }
   const east = cell.eastSeam === null ? undefined : art.clumps[cell.eastSeam];
   if (east !== undefined)
     // Astride the east edge, its top at the cell's top: never above it.
@@ -773,6 +784,10 @@ export function drawChibiForestBandsV7(
   cell: ChibiForestCellV7,
   snow: ChibiForestSnowV7 | null,
 ): void {
+  if (cell.crowd !== undefined) {
+    drawCrowdBandV7(context, frame, cell.crowd, snow);
+    return;
+  }
   for (const band of cell.bands) {
     const image = art.band(
       band.piece.shape,
@@ -814,4 +829,39 @@ export function drawChibiForestBandsV7(
     // The band belongs to the trees of the row under it.
     blitCaps(context, frame, snow, image, origin, band.columns, 1, -UP, UP);
   }
+}
+
+/**
+ * A crowd cell's raster (the jungle canopy and karst, bead pulp_wars-i5xw):
+ * the cell itself, with its caps when it is Snow.
+ */
+export function drawCrowdBodyV7(
+  context: CanvasRenderingContext2D,
+  frame: DrawFrame,
+  crowd: CrowdCellV7,
+  snow: ChibiForestSnowV7 | null,
+): void {
+  const image = crowd.body();
+  if (image === null) return;
+  const rect = { x: 0, y: 0, width: CELL, height: CELL };
+  blitShareV7(context, frame, image, crowd.at, rect);
+  if (snow === null || !snow.snowAt(crowd.at.x, crowd.at.y)) return;
+  const caps = snow.caps(image);
+  if (caps !== null) blitShareV7(context, frame, caps, crowd.at, rect);
+}
+
+/** A crowd cell's band over the cell behind it, in the foreground. */
+export function drawCrowdBandV7(
+  context: CanvasRenderingContext2D,
+  frame: DrawFrame,
+  crowd: CrowdCellV7,
+  snow: ChibiForestSnowV7 | null,
+): void {
+  const image = crowd.band();
+  if (image === null) return;
+  const rect = { x: 0, y: -crowd.up, width: CELL, height: crowd.up };
+  blitShareV7(context, frame, image, crowd.at, rect);
+  if (snow === null || !snow.snowAt(crowd.at.x, crowd.at.y)) return;
+  const caps = snow.caps(image);
+  if (caps !== null) blitShareV7(context, frame, caps, crowd.at, rect);
 }

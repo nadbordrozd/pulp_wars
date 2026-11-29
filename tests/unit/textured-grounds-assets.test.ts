@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  FACTION_GRASS_TILES_V7,
+  FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
   FACTION_GRASS_WORLDS_V7,
 } from "../../src/assets/faction-grass-manifest";
 import type { RgbaRaster } from "../../scripts/art/chibi/owner-mask";
@@ -355,7 +355,11 @@ describe("the textured ground samples", () => {
     for (const id of WORLD_GROUND_IDS) {
       const look = worldGroundLook(id);
       expect(look.mode).toBe("WORLD");
-      const asset = FACTION_GRASS_TILES_V7.find((tile) => tile.id === id);
+      // The baked grounds; the board draws Border Marches' jungle ground
+      // for the Dinosaurs since bead pulp_wars-i5xw (`?jungle=0` this one).
+      const asset = FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.find(
+        (tile) => tile.id === id,
+      );
       const file = worldGroundPath(id);
       expect(asset?.url.endsWith(file.replace(/^public\//, ""))).toBe(true);
       expect(

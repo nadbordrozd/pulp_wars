@@ -44,17 +44,17 @@ the tiles) and `package.json` (two script names). Each is marked
 
 ## The grounds
 
-| Faction   | Ground                                                                                                                                               | Base      | Tiles                    |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------ |
-| Humans    | The default Grass, also neutral land's ([textured](TEXTURED_GROUNDS.md)): the same green, faintly mottled, with small tufts.                         | `#8ab85c` | one texture, 8 x 8 cells |
-| Undead    | Burnt ground (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): mottled warm ash, burnt twigs and bushes, charred lumps, a few embers.      | `#716a64` | one texture, 8 x 8 cells |
-| Goblins   | Dry grass (bead `pulp_wars-2yc.53`, [textured](TEXTURED_GROUNDS.md)): straw in soft drifts, thick with tall tufts, seed heads, scrub, a few bones.   | `#d3c176` | one texture, 8 x 8 cells |
-| Dinosaurs | Jungle floor ([textured](TEXTURED_GROUNDS.md)): a darker, bluer green mottled with moss, leaf litter and low plants.                                 | `#63a35b` | one texture, 6 x 6 cells |
-| Martians  | Regolith (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): speckled rust dust with shaded rocks of several sizes.                          | `#b56c46` | one texture, 8 x 8 cells |
-| Dwarves   | Moss-covered stones (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): mottled grey-green moss thick with grey stones, moss on top of them. | `#7d8f66` | one texture, 6 x 6 cells |
-| Candy     | Frosting (bead `pulp_wars-2yc.48`): pastel mint frosting, sugar sprinkles in pink, yellow, white and lilac, sugar crystals.                          | `#a4dabd` | 6                        |
-| Ice Folk  | Snow. Every land tile of Ice Folk territory is Snow by rule, so they need no grass of their own.                                                     | n/a       | n/a                      |
-| Cultists  | Peat bog (bead `pulp_wars-2yc.48`): olive peat, small teal puddles, reed tufts, pale glow specks.                                                    | `#76805a` | 6                        |
+| Faction   | Ground                                                                                                                                                                                                                                                                                                                                 | Base      | Tiles                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | -------------------------- |
+| Humans    | The default Grass, also neutral land's ([textured](TEXTURED_GROUNDS.md)): the same green, faintly mottled, with small tufts.                                                                                                                                                                                                           | `#8ab85c` | one texture, 8 x 8 cells   |
+| Undead    | Burnt ground (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): mottled warm ash, burnt twigs and bushes, charred lumps, a few embers.                                                                                                                                                                                        | `#716a64` | one texture, 8 x 8 cells   |
+| Goblins   | Dry grass (bead `pulp_wars-2yc.53`, [textured](TEXTURED_GROUNDS.md)): straw in soft drifts, thick with tall tufts, seed heads, scrub, a few bones.                                                                                                                                                                                     | `#d3c176` | one texture, 8 x 8 cells   |
+| Dinosaurs | Jungle floor: Border Marches' jungle ground since bead `pulp_wars-i5xw` ([the jungle look](factions/DINOSAUR.md#the-jungle-look-bead-pulp_wars-i5xw)), a darker, bluer green of moss, leaf litter and low plants, with a sparse undergrowth on open Grass. Before it, a [textured](TEXTURED_GROUNDS.md) floor of the same mean colour. | `#63a35b` | one texture, 12 x 12 cells |
+| Martians  | Regolith (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): speckled rust dust with shaded rocks of several sizes.                                                                                                                                                                                                            | `#b56c46` | one texture, 8 x 8 cells   |
+| Dwarves   | Moss-covered stones (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): mottled grey-green moss thick with grey stones, moss on top of them.                                                                                                                                                                                   | `#7d8f66` | one texture, 6 x 6 cells   |
+| Candy     | Frosting (bead `pulp_wars-2yc.48`): pastel mint frosting, sugar sprinkles in pink, yellow, white and lilac, sugar crystals.                                                                                                                                                                                                            | `#a4dabd` | 6                          |
+| Ice Folk  | Snow. Every land tile of Ice Folk territory is Snow by rule, so they need no grass of their own.                                                                                                                                                                                                                                       | n/a       | n/a                        |
+| Cultists  | Peat bog (bead `pulp_wars-2yc.48`): olive peat, small teal puddles, reed tufts, pale glow specks.                                                                                                                                                                                                                                      | `#76805a` | 6                          |
 
 **Some grounds are textures, not tiles**
 ([textured grounds](TEXTURED_GROUNDS.md)): the default Grass, the Martian
@@ -65,6 +65,24 @@ described further down was the Dwarf ground for a day (2026-10-13), and
 the Goblin savannah tiles until 2026-10-14 (bead `pulp_wars-2yc.53`);
 both are sample looks now; the
 Martian red dust was a recipe of the recoloured grounds.
+
+## The Dinosaur jungle (bead `pulp_wars-i5xw`)
+
+The Dinosaur ground is the jungle ground of the user's sibling game Border
+Marches, copied as it is
+([IMPORTED_FROM_BORDER_MARCHES.md](IMPORTED_FROM_BORDER_MARCHES.md)): a
+texture of 12 x 12 cells, `FACTION_GRASS_TILES_V7` pointing the Dinosaur
+ground at `assets/chibi/terrain/jungle/ground/jungle.png` and its first
+cell. The floor quilted from PixelLab fields (`dinosaur-jungle-world`, 6 x
+6 cells) is still baked and checked by `art:faction-grass` and is
+`FACTION_GRASS_TILES_BEFORE_JUNGLE_V7`, drawn with `?jungle=0`; both have
+the mean colour `#65a25a`, so the rank, the spill and the borders are
+unchanged. On open Grass inside Dinosaur territory the board also draws a
+sparse undergrowth (ferns, leaves, creepers, flowers, leaf litter, a lily
+puddle, a mossy log) in the ground pass, over the ground and its spill and
+under Snow, Roads, resources, buildings and units; it is part of this
+switch (`?faction-grass=0` draws none). See
+[the jungle look](factions/DINOSAUR.md#the-jungle-look-bead-pulp_wars-i5xw).
 
 ## Grounds from PixelLab fields
 

@@ -21,17 +21,17 @@ board host builds no faction art, and every Forest is drawn as before.
 
 ## The forests
 
-| Faction   | Forest                                                                                                                                                              | Clumps | Softening |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------- |
-| Humans    | The default Forest.                                                                                                                                                 | 4      | default   |
-| Undead    | A dead wood (bead `pulp_wars-2yc.14`): thick gnarled trunks of ashen grey bark with clawed bare branches, broken stumps and a few pale cobwebs.                     | 4      | calmer    |
-| Goblins   | Scrub: crooked half-dead trees with sparse olive leaves, dry twig bushes, sawn stumps.                                                                              | 4      | calmer    |
-| Dinosaurs | Jungle: leaning palms, cycads and fern fronds in deep greens.                                                                                                       | 3      | default   |
-| Martians  | Alien growths: red-ochre fungal stalks with teal caps and teal bulbs at the foot.                                                                                   | 3      | calmer    |
-| Dwarves   | Sturdy dark pines among mossy grey boulders.                                                                                                                        | 3      | default   |
-| Candy     | A candy grove, no trees: pink-striped candy canes, peach and pink swirl lollipops, gumdrop trees and gumdrop bushes, in warm pastels (bead `pulp_wars-2yc.38`).     | 5      | default   |
-| Ice Folk  | A tundra forest (bead `pulp_wars-2yc.38`): stunted dwarf firs under thick snow, leaning white birches, crooked gold-brown larches, frosted shrubs and lichen rocks. | 5      | default   |
-| Cultists  | A lantern wood (bead `pulp_wars-mch9.22`): crooked dark-barked weeping willows in a dull blue-green, some with a small green lantern, toadstools at the foot.       | 5      | default   |
+| Faction   | Forest                                                                                                                                                                                                                                                             | Clumps | Softening |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------- |
+| Humans    | The default Forest.                                                                                                                                                                                                                                                | 4      | default   |
+| Undead    | A dead wood (bead `pulp_wars-2yc.14`): thick gnarled trunks of ashen grey bark with clawed bare branches, broken stumps and a few pale cobwebs.                                                                                                                    | 4      | calmer    |
+| Goblins   | Scrub: crooked half-dead trees with sparse olive leaves, dry twig bushes, sawn stumps.                                                                                                                                                                             | 4      | calmer    |
+| Dinosaurs | Jungle canopy (bead `pulp_wars-i5xw`): Border Marches' small broadleaves, palms and bananas crowded on blue noise ([below](#the-dinosaur-jungle-canopy-bead-pulp_wars-i5xw)). The pieces of leaning palms, cycads and fern fronds before it draw with `?jungle=0`. | 3      | default   |
+| Martians  | Alien growths: red-ochre fungal stalks with teal caps and teal bulbs at the foot.                                                                                                                                                                                  | 3      | calmer    |
+| Dwarves   | Sturdy dark pines among mossy grey boulders.                                                                                                                                                                                                                       | 3      | default   |
+| Candy     | A candy grove, no trees: pink-striped candy canes, peach and pink swirl lollipops, gumdrop trees and gumdrop bushes, in warm pastels (bead `pulp_wars-2yc.38`).                                                                                                    | 5      | default   |
+| Ice Folk  | A tundra forest (bead `pulp_wars-2yc.38`): stunted dwarf firs under thick snow, leaning white birches, crooked gold-brown larches, frosted shrubs and lichen rocks.                                                                                                | 5      | default   |
+| Cultists  | A lantern wood (bead `pulp_wars-mch9.22`): crooked dark-barked weeping willows in a dull blue-green, some with a small green lantern, toadstools at the foot.                                                                                                      | 5      | default   |
 
 Each faction's forest is a whole piece set of the
 [composed forests](COMPOSED_FORESTS.md): the same twenty piece shapes (three
@@ -162,6 +162,36 @@ npm run art:faction-forests -- sheet <out.png>
 The masters are in `public/assets/chibi/forest/<faction>/` (192 files), the
 record and runtime manifest is `src/assets/faction-forest-pieces.json`, and
 the preload inventory lists each set with its faction.
+
+## The Dinosaur jungle canopy (bead `pulp_wars-i5xw`)
+
+The Dinosaur Forest is not a piece set any more: it is the canopy of the
+user's sibling game Border Marches, its 24 trees copied as they are
+([IMPORTED_FROM_BORDER_MARCHES.md](IMPORTED_FROM_BORDER_MARCHES.md)) and
+its placement ported ([`jungle-crowd-v7.ts`](../../src/render/canvas/jungle-crowd-v7.ts)):
+one hashed candidate trunk per 8 px square, kept when no valid candidate
+of higher priority stands inside its 13 x 8 px ellipse (times 0.9), inside
+an outline that wobbles and bites inside the Forest cells, fewer near the
+outline, broadleaves, palms and bananas in loose patches, and a dark
+jungle shade under the crowns that follows the outline (the cell's floor).
+
+- **One art object still.** `createFactionForestArtV7` takes the jungle
+  art (`jungle`); the Dinosaur set then packs its cells with
+  `jungleCanopyCellsV7` instead of the pieces, and the Dinosaur pieces
+  never load. A canopy cell carries `crowd`: its own raster of every tree
+  over it (cut to the cell, in base order), a band of the crowns that rise
+  at most 30 px over the cell behind the wood (in the foreground, like the
+  pieces' 24 px band), and its shade.
+- **What stays.** Packing stops at a border; a resource opens a glade (no
+  trunk within 22 px of its centre); a cell with a feature keeps its trunks
+  to its back and sides and the crowns south of it rise at most 18 px into
+  it; captures, the fog's ghosts and Snow caps work as for every faction
+  forest. Until the jungle art is ready (and for good if it fails) the
+  Dinosaur Forest is drawn as the default one.
+- **Switches.** `?faction-forests=0` draws every Forest as the default one,
+  as before; `?jungle=0` draws the Dinosaur pieces again.
+- **Not changed:** the Gallery's Forest row and the tile dock still show
+  the Dinosaur pieces, and the Dinosaur Lumber Camp its own palms.
 
 ## On the board
 

@@ -479,7 +479,7 @@ and generation records stay under the art slot they were made for,
 
 ## Forest, Lumber Camp and Sawmill (bead `pulp_wars-2yc.38`)
 
-- The forest is the jungle of bead `pulp_wars-2yc.2` (unchanged).
+- The forest was the jungle pieces of bead `pulp_wars-2yc.2`; on the board it is the Border Marches canopy since bead `pulp_wars-i5xw` ([below](#the-jungle-look-bead-pulp_wars-i5xw)).
 - **Lumber Camp** (`chibi-dinosaur-lumber-camp`, `lumber-camp-a` candidate 0): two palms and a fern, a stack of brown palm logs and a small tent of tawny spotted hide over cream tusks. It has no axe on purpose.
 - **Sawmill**: the Chopping Block (`chibi-dinosaur-chopping-block`), unchanged: a big stone axe in a stump. So the Dinosaur pair is palms and logs against the axe.
 
@@ -505,3 +505,92 @@ Record: [faction buildings, section 14](../FACTION_BUILDINGS.md#14-a-market-per-
 The seven achievement Monuments and the faction obelisk in Dinosaur materials. Dark basalt with cream bone, hide, green vine and orange feathers, no metal (`chibi-dinosaur-monument-<achievement>`): the Explorer a standing stone with a carved compass rose and a bone spyglass; the Engineer a pillar under a stone wheel with a bone pick and stone hammer; the Muster a pillar with turtle-shell and hide shields under a tusk horn; the Conqueror a trilithon with a fern wreath; the Land Baron a boundary stone with a tusk crown and a stick signpost; the Sea Dog a column with a stone anchor and a wood and bone wheel; the Slayer a flint sword with a horned skull helmet. **Obelisk** (`chibi-dinosaur-monument`): a tapering basalt standing stone with an orange painted three-toed footprint, a vine band and orange feathers (`obelisk-b`, bead `pulp_wars-eu3r.10`; `obelisk-a`'s tusks and spiral read as an angry face). Art only: the board still draws the Human (achievement) Monument or the shared obelisk until bead `pulp_wars-eu3r.3` wires the skin rule.
 
 Record: [faction buildings, section 15](../FACTION_BUILDINGS.md#15-faction-monuments-bead-pulp_wars-eu3r2).
+
+## The jungle look (bead `pulp_wars-i5xw`)
+
+The user, 2026-11-29: "have a look in ../border_marches. I like the look of
+the jungle terrain in that game. Copy it". The jungle is the Dinosaurs'
+territory look, so inside Dinosaur territory (live look of the CHIBI art
+set) the board draws the jungle of the user's sibling game Border Marches,
+its files copied byte for byte
+([IMPORTED_FROM_BORDER_MARCHES.md](../IMPORTED_FROM_BORDER_MARCHES.md)) and
+its placement ported to the board's cells
+([`jungle-crowd-v7.ts`](../../../src/render/canvas/jungle-crowd-v7.ts),
+[`jungle-look-v7.ts`](../../../src/render/canvas/jungle-look-v7.ts)):
+
+1. **Ground.** Border Marches' jungle ground, a darker blue-green floor of
+   moss, leaf litter and low plants: one texture of 12 x 12 cells sampled by
+   map place, in place of the jungle floor quilted from PixelLab fields
+   ([faction grass](../FACTION_GRASS.md)). Its mean colour is the old
+   floor's (`#65a25a`), so the borders, the spill and the rank are as they
+   were.
+2. **Forest.** A dense canopy of small single trees (broadleaves, palms and
+   bananas, weighted 3 : 2.4 : 1, gathered in loose patches by a slow
+   noise) on blue noise at world coordinates, inside an outline that
+   wobbles and bites inside the Forest cells, thinning toward it, with a
+   dark shade under the crowns that follows the outline. Each tree is toned
+   as Border Marches tones it (24% toward grey, 14% toward the jungle's dark
+   tone, its outline kept). See [faction forests](../FACTION_FORESTS.md).
+3. **Open land.** A sparse undergrowth on open Grass: big and broad leaves,
+   curly ferns, red blossoms, a mossy log, creepers, flowers, leaf litter, a
+   lily puddle and four small pieces, about one piece in two cells, the low
+   clumps off the middle column where units stand. None on a cell with a
+   resource, a building, a Road, a city or a village, and only flat pieces
+   beside a city or a village. Drawn with the ground, under Roads,
+   resources, buildings and units.
+4. **Mountains.** A dense y-sorted crowd of moss-capped limestone karst
+   peaks: great massifs and massifs first where the range is wide enough,
+   then summits, peaks and foothills toward the edge, the holes closed by
+   the biggest form that fits, a rock-toned underlay closing the pinholes.
+   The default massifs are no faction's; these are the first faction
+   mountains (`factionMountain`, [`jungle-look-v7.ts`](../../../src/render/canvas/jungle-look-v7.ts)).
+
+What keeps the board readable, and differs from Border Marches:
+
+- **Nothing leaves its cells.** Border Marches lets trees spill onto open
+  ground and its outlines cross cell edges. Here a tree or peak stands with
+  its foot and its sides on its own terrain's cells of the territory, so
+  Forest, Mountain and Grass stay apart; only its top may rise over the
+  cell behind, at most 30 px for a tree and 36 px for a peak, drawn in the
+  foreground like the old bands.
+- **A cell with something on it** (a village, a Treasure, a curiosity, a
+  Grave, a Field Defense; on a Mountain also a resource) keeps its trees
+  or peaks to its back 30 px and its sides 16 px, foothills and peaks only
+  on a Mountain, and the trees and peaks south of it rise at most 18 and
+  14 px into it. A resource in a wood opens the usual glade, and no trunk
+  stands within 22 px of its centre.
+- **A Mine** keeps the mined mountain.
+- **Packing stops at a border**: no tree or peak crosses into another
+  territory, and the other territories' forests and massifs are packed
+  without the Dinosaur cells, as between any two faction forests.
+- **Captures**: the plan members follow `territoryOwnerId`, so the jungle
+  turns with the territory in the same redraw; terrain behind the fog is
+  packed with the explored cells (the ghosts carry `factionMountain` too)
+  and drawn only over explored cells.
+
+**Switches.** `?jungle=0` (or `JUNGLE_LOOK_ENABLED_V7`) draws the Dinosaur
+territory as before the bead: the PixelLab jungle floor, the jungle pieces,
+the default massifs and no undergrowth. `?faction-forests=0`,
+`?faction-grass=0` (the ground and the undergrowth) and
+`?faction-mountains=0` turn each part off with the rest of its kind.
+
+**Cost.** Drawing is one cached raster a cell, as before. A placement is
+made when the cells of the territory change (a capture) and the rasters on
+first draw: on a 20 x 20 Dinosaur map of 181 Forest and 54 Mountain cells,
+50 ms for the canopy, 25 ms for the karst and 0.4 ms a Forest cell's raster
+(timed in Node over the real placement code). The ground texture holds 7.4 MB
+in memory (144 cells), where the old floor of 6 x 6 cells held 1.8 MB.
+
+**Review.** `npm run art:jungle-look-review -- <out-dir>` draws a patch of
+Dinosaur territory (8 x 8 cells inside Human land: Forest, Mountains, a
+city, a village, Fruit, Game, Ore, Fertile Ground, Dinosaur and Human
+units, the border and a move highlight) with the real board renderer and
+art objects into a software canvas, before and after, at 1:1 and x2, and a
+contact sheet of the copied sprites. No browser: the renderer's vector
+strokes (the border, highlights, labels) are not drawn, so the scene adds
+the border and the highlight itself.
+
+**Left as they were.** The Gallery's Terrain tab and the tile dock of a
+Dinosaur Forest cell still show a piece of the jungle set of bead
+`pulp_wars-2yc.2`, and the Dinosaur Lumber Camp its own palms; the old
+floor and pieces stay in the repository for them and for `?jungle=0`.

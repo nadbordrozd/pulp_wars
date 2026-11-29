@@ -10,6 +10,11 @@ import {
   type ChibiForestRasterEnvironmentV7,
 } from "./chibi-forest-v7";
 import {
+  JUNGLE_FACTION_V7,
+  jungleCanopyCellsV7,
+  type JungleArtV7,
+} from "./jungle-look-v7";
+import {
   applyChibiFringeMaskV7,
   chibiFringeMaskV7,
   chibiFringeVariantV7,
@@ -172,6 +177,16 @@ export type FactionForestCountsV7 = (
 export function factionForestCellsV7(
   entries: readonly FactionForestEntryV7[],
   counts: FactionForestCountsV7,
+  /**
+   * Sets drawn as a crowd rather than pieces (the Dinosaur jungle canopy,
+   * bead pulp_wars-i5xw): their cells, from the entries the set sees.
+   */
+  crowds?: ReadonlyMap<
+    number,
+    (
+      entries: readonly FactionForestEntryV7[],
+    ) => ReadonlyMap<string, ChibiForestCellV7>
+  >,
 ): {
   readonly cells: ReadonlyMap<string, ChibiForestCellV7>;
   readonly sets: ReadonlyMap<string, number>;
@@ -203,6 +218,14 @@ export function factionForestCellsV7(
             const other = forestSet.get(entry);
             return other === undefined || other === set;
           });
+    const crowd = crowds?.get(set);
+    if (crowd !== undefined) {
+      for (const [at, cell] of crowd(visible)) {
+        cells.set(at, cell);
+        sets.set(at, set);
+      }
+      continue;
+    }
     const packed = chibiForestCellsV7(visible, own.variants, own.clumps);
     const shift = set * FACTION_FOREST_STRIDE_V7;
     for (const [at, cell] of packed) {
@@ -284,8 +307,16 @@ export function createFactionForestArtV7(input: {
   readonly redraw: () => void;
   readonly base: { resolve(): ChibiForestArtV7 | null };
   readonly sets: Readonly<Record<FactionForestIdV7, ChibiForestArtSetV7>>;
+  /**
+   * The jungle look (bead pulp_wars-i5xw): with it the Dinosaur Forest is
+   * a canopy of single trees, not the Dinosaur pieces, which then never
+   * load. Until it is ready (and for good if it fails) the Dinosaur Forest
+   * is drawn as the default one.
+   */
+  readonly jungle?: { resolve(): JungleArtV7 | null };
 }): { resolve(): ChibiForestArtV7 | null } {
-  const { environment } = input;
+  const { environment, jungle } = input;
+  const jungleSet = FACTION_FOREST_IDS_V7.indexOf(JUNGLE_FACTION_V7) + 1;
   const loaders = FACTION_FOREST_IDS_V7.map((id) =>
     createChibiForestArtV7({
       environment,
@@ -380,8 +411,18 @@ export function createFactionForestArtV7(input: {
         cells(entries, live) {
           // How many sets are ready: a plan is packed again when one lands.
           let ready = 0;
+          // The jungle canopy stands in for the Dinosaur set.
+          const jungleArt = live ? (jungle?.resolve() ?? null) : null;
+          const readyOf = (set: number): boolean =>
+            jungle !== undefined && set === jungleSet
+              ? jungleArt !== null
+              : artOf(set) !== null;
           const counts: FactionForestCountsV7 = (set) => {
             if (set !== 0 && !live) return null;
+            if (jungle !== undefined && set === jungleSet)
+              return jungleArt === null
+                ? null
+                : { variants: base.variants, clumps: 0 };
             const art = artOf(set);
             if (art === null) return null;
             fill(set);
@@ -392,14 +433,26 @@ export function createFactionForestArtV7(input: {
               if (entry.factionForest !== undefined) {
                 const set =
                   FACTION_FOREST_IDS_V7.indexOf(entry.factionForest) + 1;
-                if (artOf(set) !== null) ready |= 1 << set;
+                if (readyOf(set)) ready |= 1 << set;
               }
           const cached = cellsByEntries.get(entries);
           if (cached?.ready === ready && cached.live === live) {
             sets = cached.sets;
             return cached.cells;
           }
-          const packed = factionForestCellsV7(entries, counts);
+          const packed = factionForestCellsV7(
+            entries,
+            counts,
+            jungleArt === null
+              ? undefined
+              : new Map([
+                  [
+                    jungleSet,
+                    (visible: readonly FactionForestEntryV7[]) =>
+                      jungleCanopyCellsV7(jungleArt, visible),
+                  ],
+                ]),
+          );
           cellsByEntries.set(entries, { ready, live, ...packed });
           sets = packed.sets;
           return packed.cells;

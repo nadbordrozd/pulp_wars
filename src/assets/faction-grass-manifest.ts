@@ -6,6 +6,7 @@ import {
   type GroundIdV7,
 } from "../render/canvas/faction-grass-v7";
 import { chibiArtUrl } from "./chibi-art-manifest";
+import { JUNGLE_GROUND_V7 } from "./jungle-look-manifest";
 
 const tileUrl = (id: GroundIdV7, variant: number): string =>
   chibiArtUrl(
@@ -56,31 +57,58 @@ export const FACTION_GRASS_TILE_COUNTS_V7: Readonly<
   CULT: 6,
 };
 
-export const FACTION_GRASS_TILES_V7: readonly FactionGrassTileAssetV7[] = (
-  [NEUTRAL_GROUND_ID_V7, ...FACTION_GRASS_IDS_V7] as readonly GroundIdV7[]
-).flatMap((id): FactionGrassTileAssetV7[] => {
-  const world = FACTION_GRASS_WORLDS_V7[id];
-  if (world !== undefined)
-    return [
-      {
-        id,
-        variant: 0,
-        url: chibiArtUrl(
-          `assets/chibi/terrain/faction-grass/world/chibi-${id.toLowerCase()}-ground.png`,
-        ),
-        // The texture's first cell as a tile: what the Gallery, the tile
-        // dock and the forest bake show of the ground.
-        world: { ...world, swatchUrl: tileUrl(id, 0) },
-      },
-    ];
-  const count =
-    id === NEUTRAL_GROUND_ID_V7 ? 0 : FACTION_GRASS_TILE_COUNTS_V7[id];
-  return Array.from({ length: count }, (_, variant) => ({
-    id,
-    variant,
-    url: tileUrl(id, variant),
-  }));
-});
+/**
+ * The grounds as baked here, before the jungle look (bead pulp_wars-i5xw):
+ * the Dinosaur ground is the jungle floor quilted from PixelLab fields.
+ * Drawn with `?jungle=0`.
+ */
+export const FACTION_GRASS_TILES_BEFORE_JUNGLE_V7: readonly FactionGrassTileAssetV7[] =
+  (
+    [NEUTRAL_GROUND_ID_V7, ...FACTION_GRASS_IDS_V7] as readonly GroundIdV7[]
+  ).flatMap((id): FactionGrassTileAssetV7[] => {
+    const world = FACTION_GRASS_WORLDS_V7[id];
+    if (world !== undefined)
+      return [
+        {
+          id,
+          variant: 0,
+          url: chibiArtUrl(
+            `assets/chibi/terrain/faction-grass/world/chibi-${id.toLowerCase()}-ground.png`,
+          ),
+          // The texture's first cell as a tile: what the Gallery, the tile
+          // dock and the forest bake show of the ground.
+          world: { ...world, swatchUrl: tileUrl(id, 0) },
+        },
+      ];
+    const count =
+      id === NEUTRAL_GROUND_ID_V7 ? 0 : FACTION_GRASS_TILE_COUNTS_V7[id];
+    return Array.from({ length: count }, (_, variant) => ({
+      id,
+      variant,
+      url: tileUrl(id, variant),
+    }));
+  });
+
+/**
+ * The grounds the board draws. The Dinosaur ground is Border Marches'
+ * jungle ground (bead pulp_wars-i5xw, docs/art/IMPORTED_FROM_BORDER_MARCHES.md):
+ * a texture of 12 x 12 cells, copied as it is.
+ */
+export const FACTION_GRASS_TILES_V7: readonly FactionGrassTileAssetV7[] =
+  FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.map((tile) =>
+    tile.id === "DINOSAUR"
+      ? {
+          id: tile.id,
+          variant: 0,
+          url: JUNGLE_GROUND_V7.url,
+          world: {
+            columns: JUNGLE_GROUND_V7.columns,
+            rows: JUNGLE_GROUND_V7.rows,
+            swatchUrl: JUNGLE_GROUND_V7.swatchUrl,
+          },
+        }
+      : tile,
+  );
 
 /**
  * One 80 x 80 picture of a ground for the interface: a tile's own file, a

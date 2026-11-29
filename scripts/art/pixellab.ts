@@ -46,6 +46,7 @@ import { mountainRangeProblems } from "./chibi-mountain-ranges";
 import { submergedSubmarineProblems } from "./naval-branch/submerged";
 import { campaignPictureProblems } from "./campaign-pictures";
 import { faviconProblems } from "./favicon";
+import { jungleLookProblems } from "./jungle-look";
 
 type ArtClass = "units" | "terrain" | "buildings" | "ui";
 type Stage = "sample" | "batch";
@@ -722,6 +723,9 @@ async function main(): Promise<void> {
       ...(await campaignPictureProblems(ROOT)),
       // The favicon (pulp_wars-beh7): derived from its reviewed takes.
       ...(await faviconProblems(ROOT)),
+      // The Dinosaur jungle look (pulp_wars-i5xw): copied from Border
+      // Marches byte for byte, each file's sha256 recorded.
+      ...(await jungleLookProblems(ROOT)),
     ];
     if (chibiProblems.length > 0)
       throw new Error(

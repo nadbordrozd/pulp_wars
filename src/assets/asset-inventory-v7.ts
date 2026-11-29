@@ -17,7 +17,11 @@ import { CHIBI_FOREST_ART_SET_V7 } from "./chibi-forest-pieces-manifest";
 import { CHIBI_MOUNTAIN_ART_SET_V7 } from "./chibi-mountain-ranges-manifest";
 import { portraitSubjectV7 } from "./chibi-ui-art-v7";
 import { FACTION_FOREST_ART_SETS_V7 } from "./faction-forest-pieces-manifest";
-import { FACTION_GRASS_TILES_V7 } from "./faction-grass-manifest";
+import {
+  FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
+  FACTION_GRASS_TILES_V7,
+} from "./faction-grass-manifest";
+import { JUNGLE_LOOK_URLS_V7 } from "./jungle-look-manifest";
 
 /**
  * The raster inventory of the Ruleset 7 client (bead pulp_wars-2yc.6): every
@@ -212,7 +216,12 @@ function classicEntries(live = false): AssetInventoryEntryV7[] {
     ].map(({ url }) => ({ url, group: "SHARED" as const })),
     // Territory ground of each faction. The board loads the set whole,
     // whoever plays (15 files of 0.6 kB), so it loads with the shared art.
-    ...FACTION_GRASS_TILES_V7.flatMap((tile) =>
+    // The grounds before the jungle look too (pulp_wars-i5xw), for
+    // `?jungle=0`: the same list but for the Dinosaur ground.
+    ...[
+      ...FACTION_GRASS_TILES_V7,
+      ...FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
+    ].flatMap((tile) =>
       // A textured ground is its texture and the one cell the interface
       // shows of it.
       [
@@ -238,6 +247,12 @@ function classicEntries(live = false): AssetInventoryEntryV7[] {
         group: id as AssetGroupV7,
       })),
     ),
+    // The Dinosaur jungle look (pulp_wars-i5xw): its trees, karst and
+    // undergrowth (the ground is listed with the grounds above).
+    ...JUNGLE_LOOK_URLS_V7.map((url) => ({
+      url,
+      group: "DINOSAUR" as AssetGroupV7,
+    })),
   ];
 }
 

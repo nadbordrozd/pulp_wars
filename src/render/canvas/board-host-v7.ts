@@ -229,7 +229,10 @@ import {
   createChibiMassifArtV7,
   type ChibiMassifArtV7,
 } from "./chibi-massif-v7";
-import { FACTION_GRASS_TILES_V7 } from "../../assets/faction-grass-manifest";
+import {
+  FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
+  FACTION_GRASS_TILES_V7,
+} from "../../assets/faction-grass-manifest";
 import {
   coastSandEnabledV7,
   createCoastSandArtV7,
@@ -317,6 +320,13 @@ import {
   createFactionForestArtV7,
   factionForestsEnabledV7,
 } from "./faction-forests-v7";
+import {
+  createFactionMountainArtV7,
+  createJungleArtV7,
+  factionMountainsEnabledV7,
+  jungleLookEnabledV7,
+  type JungleArtV7,
+} from "./jungle-look-v7";
 import {
   createFactionGrassArtV7,
   factionGrassEnabledV7,
@@ -669,6 +679,8 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
   /** Faction forests (pulp_wars-2yc.2): undefined with the switch off. */
   #factionForestArt: { resolve(): ChibiForestArtV7 | null } | undefined;
   #mountainArt!: { resolve(): ChibiMassifArtV7 | null };
+  /** The Dinosaur jungle look (pulp_wars-i5xw): undefined with it off. */
+  #jungleArt: { resolve(): JungleArtV7 | null } | undefined;
   /** EXPERIMENT pulp_wars-2o7.4: undefined with the switch off. */
   #factionGrassArt: { resolve(): FactionGrassArtV7 | null } | undefined;
   /** A TRY (pulp_wars-2yc.8): the settlement shadow switch, read once. */
@@ -932,6 +944,12 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
    */
   #buildArt(): void {
     this.#factionForestArt = undefined;
+    this.#jungleArt = jungleLookEnabledV7()
+      ? createJungleArtV7({
+          environment: browserChibiRasterEnvironmentV7(this.#document),
+          redraw: () => this.#draw(),
+        })
+      : undefined;
     this.#coastArt = undefined;
     this.#waterBlendArt = undefined;
     this.#fogArt = undefined;
@@ -971,6 +989,8 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
         redraw: () => this.#draw(),
         base: this.#forestArt,
         sets: FACTION_FOREST_ART_SETS_V7,
+        // The Dinosaur jungle canopy (pulp_wars-i5xw).
+        ...(this.#jungleArt === undefined ? {} : { jungle: this.#jungleArt }),
       });
     // Mountains as massifs (pulp_wars-e9f, pulp_wars-2o7.1): ridges and
     // single mountains that fill their cells, tall under other Mountains.
@@ -982,6 +1002,16 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
             redraw: () => this.#draw(),
             set: CHIBI_MOUNTAIN_ART_SET_V7,
           });
+    // The Dinosaur karst (pulp_wars-i5xw): faction mountains.
+    if (
+      this.#jungleArt !== undefined &&
+      factionMountainsEnabledV7() &&
+      this.#artOptions.composedMountains !== false
+    )
+      this.#mountainArt = createFactionMountainArtV7({
+        base: this.#mountainArt,
+        jungle: this.#jungleArt,
+      });
     if (coastSandEnabledV7())
       this.#coastArt = createCoastSandArtV7(
         browserChibiRasterEnvironmentV7(this.#document),
@@ -1002,7 +1032,10 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
       this.#factionGrassArt = createFactionGrassArtV7({
         environment: browserChibiRasterEnvironmentV7(this.#document),
         redraw: () => this.#draw(),
-        tiles: FACTION_GRASS_TILES_V7,
+        tiles:
+          this.#jungleArt === undefined
+            ? FACTION_GRASS_TILES_BEFORE_JUNGLE_V7
+            : FACTION_GRASS_TILES_V7,
       });
   }
 
@@ -3027,6 +3060,9 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
         ...(this.#factionGrassArt === undefined
           ? {}
           : { factionGrassArt: this.#factionGrassArt }),
+        ...(this.#jungleArt === undefined
+          ? {}
+          : { jungleArt: this.#jungleArt }),
         // The Candy revision: a Crashed unit's faded sprite.
         candyDroop: (image) =>
           this.#candyDroopCache.resolve(image, CRASHED_SPRITE_SATURATION_V7),
