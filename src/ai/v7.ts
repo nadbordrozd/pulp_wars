@@ -680,6 +680,7 @@ import {
   navalWarshipShoreExposedV7,
   navalLaunchSunkV7,
   navalSiegeTargetRankV7,
+  NAVAL_SEA_ROUTE_MARGIN_V7,
   NAVAL_SIEGE_REACH_V7,
   NAVAL_LANDING_FORCE_RADIUS_V7,
   NAVAL_TRANSPORT_ESCAPE_PRIORITY_V7,
@@ -687,6 +688,35 @@ import {
   type NavalFleetFactsV7,
   type NavalToolsV7,
 } from "./v7-naval";
+import {
+  COAST_CLEAR_DOCK_PRIORITY_V7,
+  COAST_DEFENSE_RADIUS_V7,
+  COAST_LATER_RESEARCH_PRIORITY_V7,
+  COAST_PORT_PRIORITY_V7,
+  COAST_PRESSED_RADIUS_V7,
+  COAST_RESEARCH_PRIORITY_V7,
+  COAST_TRAINING_PRIORITY_V7,
+  coastBombardTilesV7,
+  coastCoordV7,
+  coastDueV7,
+  coastFerryRouteV7,
+  coastFleetWantedV7,
+  coastGridV7,
+  coastIndexV7,
+  coastMapByKeyV7,
+  coastPortStepsV7,
+  coastResearchV7,
+  coastRouteV7,
+  coastSailCostsV7,
+  coastShipWantedV7,
+  coastShortcutV7,
+  coastStepsToWaterV7,
+  coastStepsV7,
+  coastWarMapV7,
+  type CoastObjectiveV7,
+  type CoastResearchV7,
+  type CoastRouteV7,
+} from "./v7-coast";
 import {
   FIRE_RAFT_APPROACH_PRIORITY_V7,
   fireRaftApproachV7,
@@ -1362,6 +1392,36 @@ interface NavalPlanV7 {
    * reach of its home land over Shallow Water (`seaTunnelStraitV7`).
    */
   readonly seaTunnelStrait: boolean;
+  /**
+   * The coast war (`pulp_wars-b4go`, `src/ai/v7-coast.ts`): the second shape
+   * of the plan, on a Fjords board; null on every other. With it, `active`
+   * means only that the transports have somewhere to go (the army play
+   * stays on: `navalOverseasV7`), `target` is the objective the sea is the
+   * shortcut to, `walkDistanceByKey` the walk to it over the whole board,
+   * and `waterDistanceByKey` the cost of the rest of the trip from each
+   * water tile (sail, land, walk).
+   */
+  readonly coast: CoastPlanV7 | null;
+}
+
+/** The coast war's own facts (`coastNavalPlanWorkV7`). */
+interface CoastPlanV7 {
+  readonly due: boolean;
+  readonly ferry: boolean;
+  /** A hostile city centre stands in reach of a ship of the seat's. */
+  readonly shore: boolean;
+  /** A visible hostile warship is near the seat's coast or ships. */
+  readonly defend: boolean;
+  readonly research: CoastResearchV7 | null;
+  /** The Port the seat should build now, or null. */
+  readonly portSite: CoordV7 | null;
+  readonly fleetWanted: number;
+  /** Where a siege ship sails to bombard (empty: the fleet's route). */
+  readonly bombardDistanceByKey: ReadonlyMap<string, number>;
+  /** The land steps to board at the Port (or launch tile) on `port`. */
+  readonly boardingSteps: (port: CoordV7, from: CoordV7) => number | undefined;
+  /** The land steps to the tile `to`, for a unit without a campaign job. */
+  readonly landSteps: (to: CoordV7, from: CoordV7) => number | undefined;
 }
 
 const NO_NAVAL_PLAN_V7: NavalPlanV7 = Object.freeze({
@@ -1388,6 +1448,7 @@ const NO_NAVAL_PLAN_V7: NavalPlanV7 = Object.freeze({
   servingLaunchKeys: new Set<string>(),
   overseasFootUnits: 0,
   seaTunnelStrait: false,
+  coast: null,
 });
 
 type AiReadyItemV7 = ReturnType<typeof queryAiReadyCommandsV7>[number];
@@ -2532,7 +2593,7 @@ function* tacticalPlanWorkV7(
   // may hold land production back (a slot for the fleet, the Coin reserve),
   // so a wave then never waits for a unit that may not come.
   let freeLandSlots = 0;
-  if (!context.naval.active)
+  if (!navalOverseasV7(context))
     for (const city of view.cities)
       if (city.ownerId === view.viewer.id)
         freeLandSlots += Math.max(0, freeCapacity(view, city.id));
@@ -2540,6 +2601,16 @@ function* tacticalPlanWorkV7(
   const campaign = campaignPlanForPolicyV7(view, {
     freeLandSlots,
     seaTarget: context.naval.seaShortcut ? context.naval.target : null,
+    // The coast war (`pulp_wars-b4go`): the land army plays on, and a
+    // capturer whose way by sea beats its walk to any city sails.
+    ...(context.naval.coast === null
+      ? {}
+      : {
+          coast: {
+            seaSteps: (unit: PublicUnitV7) => coastSeaStepsV7(context, unit),
+            margin: NAVAL_SEA_ROUTE_MARGIN_V7,
+          },
+        }),
     // pulp_wars-eru: only the units whose own sea route beats their own
     // walk go without a job on land.
     // Sea Tunnels (`pulp_wars-5ti.20`): a Mole and its rider that tunnel
@@ -2613,8 +2684,9 @@ function* tacticalPlanWorkV7(
             // Shorecraft (it expands by sea), keeps the scouting it had:
             // its free units are for the Port.
             naval:
-              context.naval.active ||
-              view.viewer.researchedTechs.includes("SHORECRAFT"),
+              context.naval.coast === null &&
+              (context.naval.active ||
+                view.viewer.researchedTechs.includes("SHORECRAFT")),
             // `pulp_wars-nc6`: the Gyrocopter scouts (a cheap flyer the
             // policy plans no capture with).
             scouts: (unit: PublicUnitV7) =>
@@ -2921,8 +2993,17 @@ function* navalPlanWorkV7(
   // embarks (the Ice Folk) has sea beasts but no transport, so it has no
   // invasion plan; its sea beasts follow the fleet route alone
   // (`fleetOnlyNavalPlanV7`).
-  if (seatKindWalksIceV7(view, view.viewer.id))
-    return yield* fleetOnlyNavalPlanV7(view, pathWork);
+  if (seatKindWalksIceV7(view, view.viewer.id)) {
+    const fleetOnly = yield* fleetOnlyNavalPlanV7(view, pathWork);
+    // The coast war (`pulp_wars-b4go`): its sea beasts are a fleet too.
+    return coastWarMapV7(view)
+      ? { ...fleetOnly, coast: coastFleetOnlyV7(view) }
+      : fleetOnly;
+  }
+  // The coast war (`pulp_wars-b4go`): a Fjords board is one landmass, so
+  // nothing of what follows (overseas objectives) applies to it.
+  if (coastWarMapV7(view))
+    return yield* coastNavalPlanWorkV7(view, commands, pathWork);
   const tilesByKey = new Map(
     view.board.tiles.map((tile) => [coordKey(tile.at), tile]),
   );
@@ -3557,6 +3638,7 @@ function* navalPlanWorkV7(
     hoverLaunchTiles: hoverLaunches,
     servingLaunchKeys,
     overseasFootUnits,
+    coast: null,
     // Sea Tunnels (section 7.6, "Research"): the strait within tunnel reach.
     seaTunnelStrait:
       targetComponent !== undefined &&
@@ -3569,6 +3651,543 @@ function* navalPlanWorkV7(
         },
         (at) => componentByKey.get(coordKey(at)) === targetComponent,
       ),
+  };
+}
+
+/** Whether a visible hostile unit is a warship of a seat (no Sea Serpent). */
+function hostileWarshipV7(view: PlayerViewV7, unit: PublicUnitV7): boolean {
+  return (
+    unit.hp > 0 &&
+    unit.form === "NAVAL" &&
+    isHostile(view, unit.ownerId) &&
+    !isNeutralOwnerV7(unit.ownerId)
+  );
+}
+
+/** The hostile warships near the seat's cities, Ports, or units afloat. */
+function coastWarshipsNearV7(view: PlayerViewV7): number {
+  const own = [
+    ...view.cities
+      .filter((city) => city.ownerId === view.viewer.id)
+      .map((city) => city.at),
+    ...view.naval.ownedPorts.map((port) => port.at),
+    ...view.units
+      .filter((unit) => unit.ownerId === view.viewer.id && isAfloatV7(unit))
+      .map((unit) => unit.at),
+  ];
+  return view.units.filter(
+    (unit) =>
+      hostileWarshipV7(view, unit) &&
+      nearestDistance(unit.at, own) <= COAST_DEFENSE_RADIUS_V7,
+  ).length;
+}
+
+/** The seat's land units that are no Eggs. */
+function coastLandUnitsV7(view: PlayerViewV7): number {
+  return view.units.filter(
+    (unit) =>
+      unit.ownerId === view.viewer.id && unit.hp > 0 && unit.form === "LAND",
+  ).length;
+}
+
+/**
+ * The coast war of a seat that never embarks (the Ice Folk): its sea beasts
+ * are a fleet to keep. Its research and docks are the ice plan's, and its
+ * way over the water is the ice.
+ */
+function coastFleetOnlyV7(view: PlayerViewV7): CoastPlanV7 {
+  const defend = coastWarshipsNearV7(view);
+  const contact = view.cities.some((city) => isHostile(view, city.ownerId));
+  const cities = view.cities.filter(
+    (city) => city.ownerId === view.viewer.id,
+  ).length;
+  const due = coastDueV7({
+    round: view.round,
+    cities,
+    contact,
+    ferry: false,
+    shore: true,
+    defend: defend > 0,
+  });
+  return {
+    due,
+    ferry: false,
+    shore: true,
+    defend: defend > 0,
+    research: null,
+    portSite: null,
+    fleetWanted: coastFleetWantedV7({
+      due,
+      contact,
+      shore: true,
+      landUnits: coastLandUnitsV7(view),
+      hostileNear: defend,
+    }),
+    bombardDistanceByKey: new Map(),
+    boardingSteps: () => undefined,
+    landSteps: () => undefined,
+  };
+}
+
+/**
+ * The coast war (`pulp_wars-b4go`, `src/ai/v7-coast.ts`): the naval plan of
+ * a Fjords board. The board is one landmass, so nothing is overseas: the
+ * sea is a shortcut to some objectives, a way to the shore of others, and
+ * the way an enemy fleet comes. The objective the transports serve is
+ * chosen from the own cities and Ports, which do not move, so it changes
+ * only when it is taken, when a city or Port changes hands, or when the
+ * known board does; every boarding is then judged from the unit's own tile,
+ * and a landed unit is never offered the way back.
+ */
+function* coastNavalPlanWorkV7(
+  view: PlayerViewV7,
+  commands: readonly CommandV7[],
+  pathWork?: MutablePolicyPathDiagnosticsV7,
+): Generator<void, NavalPlanV7> {
+  const viewerId = view.viewer.id;
+  const grid = coastGridV7(view, (ownerId) =>
+    ownerId === viewerId ? false : publicPlayersAllied(view, viewerId, ownerId),
+  );
+  const indexOf = (at: CoordV7): number => coastIndexV7(grid, at);
+  const tilesByKey = new Map(
+    view.board.tiles.map((tile) => [coordKey(tile.at), tile]),
+  );
+  const ownCities = view.cities.filter((city) => city.ownerId === viewerId);
+  const captureUnits = view.units.filter(
+    (unit) =>
+      unit.ownerId === viewerId &&
+      unit.form === "LAND" &&
+      policyCapturerV7(view, unit),
+  );
+  const homes =
+    ownCities.length > 0
+      ? ownCities.map((city) => city.at)
+      : captureUnits.map((unit) => unit.at);
+  const activePorts = view.naval.ownedPorts
+    .filter((port) => openOwnedPortV7(view, port))
+    .map((port) => port.at);
+  const sites = [
+    ...new Map(
+      [
+        ...commands.flatMap((command) =>
+          command.kind === "BUILD_PORT" ? [command.at] : [],
+        ),
+        ...view.board.tiles.flatMap((tile) =>
+          publicFuturePortSurfaceV7(view, tile, tilesByKey) ? [tile.at] : [],
+        ),
+      ].map((at) => [coordKey(at), at]),
+    ).values(),
+  ];
+  const hoverLaunches = hoverLaunchTilesV7(
+    view,
+    (at) => grid.shoreLand[indexOf(at)] === 1,
+  );
+  const starts = [...activePorts, ...sites, ...hoverLaunches];
+  const transports = view.units.filter(
+    (unit) => unit.ownerId === viewerId && unit.form === "EMBARKED",
+  );
+  const ownShips = view.units.filter(
+    (unit) => unit.ownerId === viewerId && unit.form === "NAVAL",
+  );
+  const homeSteps = coastStepsV7(grid, homes.map(indexOf), grid.walkable);
+  const siegeShips = ownShips.filter(
+    (unit) => unit.role === "BATTLESHIP" && unit.hp > 0,
+  );
+  const hostileCities = view.cities.filter((city) =>
+    isHostile(view, city.ownerId),
+  );
+  const objectives: CoastObjectiveV7[] = [
+    ...hostileCities.map((city) => ({
+      at: city.at,
+      city: true,
+      siegeRank: navalSiegeTargetRankV7({
+        city: true,
+        centreEmpty: !view.units.some(
+          (unit) => unit.hp > 0 && same(unit.at, city.at),
+        ),
+        siegeShipInReach: siegeShips.some(
+          (ship) => distance(ship.at, city.at) <= NAVAL_SIEGE_REACH_V7,
+        ),
+      }),
+    })),
+    ...view.board.tiles.flatMap((tile) =>
+      tile.explored && tile.site === "VILLAGE" && tile.territoryOwnerId === null
+        ? [{ at: tile.at, city: false, siegeRank: 0 }]
+        : [],
+    ),
+  ];
+  const routes: CoastRouteV7[] = [];
+  for (const objective of objectives) {
+    routes.push(coastRouteV7(grid, objective, homeSteps, starts, grid.water));
+    yield;
+  }
+  const ferryRoute = coastFerryRouteV7(routes, NAVAL_SEA_ROUTE_MARGIN_V7);
+  // A crossing that only Deep Water opens asks for Navigation.
+  let deepRequired = false;
+  if (
+    ferryRoute === null &&
+    !view.viewer.researchedTechs.includes("NAVIGATION")
+  )
+    for (const objective of objectives) {
+      if (!objective.city) continue;
+      const route = coastRouteV7(
+        grid,
+        objective,
+        homeSteps,
+        starts,
+        grid.anyWater,
+      );
+      yield;
+      if (coastShortcutV7(route, NAVAL_SEA_ROUTE_MARGIN_V7)) {
+        deepRequired = true;
+        break;
+      }
+    }
+  // Transports afloat with no shortcut left make for the objective nearest
+  // to them by sea, so that they come ashore and fight.
+  let targetRoute = ferryRoute;
+  if (targetRoute === null && transports.length > 0) {
+    let best = Number.POSITIVE_INFINITY;
+    for (const route of routes) {
+      const sail = coastSailCostsV7(grid, route.walkSteps, grid.water);
+      for (const unit of transports) {
+        const cost = sail[indexOf(unit.at)] as number;
+        if (cost >= 0 && cost < best) {
+          best = cost;
+          targetRoute = route;
+        }
+      }
+      yield;
+    }
+  }
+  const target = targetRoute?.objective.at ?? null;
+  const targetIsCity = targetRoute?.objective.city === true;
+  const walkSteps = targetRoute?.walkSteps ?? null;
+  const today =
+    walkSteps === null ? null : coastSailCostsV7(grid, walkSteps, grid.water);
+  const waterDistanceByKey =
+    today === null ? new Map<string, number>() : coastMapByKeyV7(grid, today);
+  const prospectiveWaterDistanceByKey =
+    walkSteps === null
+      ? new Map<string, number>()
+      : coastMapByKeyV7(grid, coastSailCostsV7(grid, walkSteps, grid.anyWater));
+  const walkDistanceByKey =
+    walkSteps === null
+      ? new Map<string, number>()
+      : coastMapByKeyV7(grid, walkSteps);
+  yield;
+  // The water the seat's ships and transports can reach.
+  const reached = coastStepsV7(
+    grid,
+    [
+      ...starts,
+      ...ownShips.map((unit) => unit.at),
+      ...transports.map((unit) => unit.at),
+    ].map(indexOf),
+    grid.water,
+  );
+  const holding =
+    target !== null &&
+    view.units.some(
+      (unit) =>
+        unit.form === "LAND" &&
+        same(unit.at, target) &&
+        publicPlayersAllied(view, viewerId, unit.ownerId) &&
+        policyCapturerV7(view, unit),
+    );
+  let landing: CoordV7[] = [];
+  let coastDistance = 0;
+  if (target !== null && walkSteps !== null && today !== null && !holding) {
+    const shoreTiles: CoordV7[] = [];
+    for (let index = 0; index < walkSteps.length; index += 1) {
+      if (grid.shoreLand[index] !== 1 || (walkSteps[index] as number) < 0)
+        continue;
+      const at = coastCoordV7(grid, index);
+      if (
+        neighbors8V7(view, at).some(
+          (near) => (reached[indexOf(near)] as number) >= 0,
+        )
+      )
+        shoreTiles.push(at);
+    }
+    const coastTiles = navalLandingCoastV7(shoreTiles, target, targetIsCity);
+    const walkAt = (at: CoordV7): number => walkSteps[indexOf(at)] as number;
+    const nearest = coastTiles.reduce(
+      (best, at) => Math.min(best, walkAt(at)),
+      Number.POSITIVE_INFINITY,
+    );
+    coastDistance = Number.isFinite(nearest) ? nearest : 0;
+    // The tiles nearest the objective, and every offered landing that is no
+    // worse than sailing on from where the transport is.
+    const tiles = new Map(
+      coastTiles
+        .filter((at) => walkAt(at) <= nearest + 1)
+        .map((at) => [coordKey(at), at]),
+    );
+    const transportAt = new Map(transports.map((unit) => [unit.id, unit.at]));
+    for (const command of commands) {
+      if (command.kind !== "DISEMBARK") continue;
+      const from = transportAt.get(command.unitId);
+      if (from === undefined || (targetIsCity && same(command.at, target)))
+        continue;
+      const sail = today[indexOf(from)] as number;
+      const walk = walkAt(command.at);
+      if (walk >= 0 && sail >= 0 && walk + 1 <= sail)
+        tiles.set(coordKey(command.at), command.at);
+    }
+    landing = [...tiles.values()].sort(
+      (left, right) => left.y - right.y || left.x - right.x,
+    );
+  }
+  const servingPortKeys = new Set(
+    activePorts
+      .map(coordKey)
+      .filter((key) => prospectiveWaterDistanceByKey.has(key)),
+  );
+  const servingLaunchKeys = new Set(
+    hoverLaunches
+      .map(coordKey)
+      .filter((key) => prospectiveWaterDistanceByKey.has(key)),
+  );
+  const activeKeys = new Set(activePorts.map(coordKey));
+  // The seat has Ports, and none serves the way to the objective, or every
+  // one lies far round the coast from it, while a Port site does.
+  const portMissing =
+    ferryRoute !== null &&
+    activePorts.length > 0 &&
+    servingLaunchKeys.size === 0 &&
+    ((servingPortKeys.size === 0 &&
+      sites.some((at) => prospectiveWaterDistanceByKey.has(coordKey(at)))) ||
+      navalPortFarV7(
+        nearestRouteDistance(activePorts, prospectiveWaterDistanceByKey),
+        nearestRouteDistance(
+          sites.filter((at) => !activeKeys.has(coordKey(at))),
+          prospectiveWaterDistanceByKey,
+        ),
+      ));
+  const hostileAfloat = view.units.filter(
+    (unit) => isHostile(view, unit.ownerId) && isAfloatV7(unit),
+  );
+  const visibleNavalDanger = hostileAfloat.length > 0;
+  const visibleHostileWarship = hostileAfloat.some(
+    (unit) => unit.form === "NAVAL",
+  );
+  const warshipsNear = coastWarshipsNearV7(view);
+  const cityGuns = coastBombardTilesV7(
+    grid,
+    hostileCities.map((city) => city.at),
+    reached,
+  );
+  const shore = cityGuns.beside.length + cityGuns.standOff.length > 0;
+  const contact = hostileCities.length > 0 || visibleNavalDanger;
+  const due = coastDueV7({
+    round: view.round,
+    cities: ownCities.length,
+    contact,
+    ferry: ferryRoute !== null || deepRequired,
+    shore,
+    defend: warshipsNear > 0,
+  });
+  const researched = view.viewer.researchedTechs;
+  const research = coastResearchV7({
+    researched,
+    due,
+    deepRequired,
+    openPort: activePorts.length > 0,
+    ships: ownShips.length,
+    cities: ownCities.length,
+  });
+  // The shore the guns can reach: hostile centres and visible hostile land
+  // units.
+  const guns = coastBombardTilesV7(
+    grid,
+    [
+      ...hostileCities.map((city) => city.at),
+      ...view.units
+        .filter(
+          (unit) =>
+            unit.hp > 0 &&
+            unit.form === "LAND" &&
+            isHostile(view, unit.ownerId) &&
+            !isNeutralOwnerV7(unit.ownerId),
+        )
+        .map((unit) => unit.at),
+    ],
+    reached,
+  );
+  // The Port to build: the first one, or one that serves the crossing. The
+  // site with the shortest way on (to the crossing's objective, else to a
+  // firing position) and from an own city.
+  let portSite: CoordV7 | null = null;
+  if (
+    due &&
+    researched.includes("SHORECRAFT") &&
+    (activePorts.length === 0 || portMissing)
+  ) {
+    const offered = commands.flatMap((command) =>
+      command.kind === "BUILD_PORT" ? [command.at] : [],
+    );
+    if (offered.length > 0) {
+      const toGuns =
+        ferryRoute !== null
+          ? null
+          : coastStepsV7(
+              grid,
+              [...guns.beside, ...guns.standOff].map(indexOf),
+              grid.anyWater,
+            );
+      const unknown = grid.width * grid.height;
+      const onward = (at: CoordV7): number => {
+        const steps =
+          toGuns === null
+            ? (prospectiveWaterDistanceByKey.get(coordKey(at)) ?? -1)
+            : (toGuns[indexOf(at)] as number);
+        return steps < 0 ? unknown : steps;
+      };
+      const home = (at: CoordV7): number =>
+        coastStepsToWaterV7(grid, homeSteps, indexOf(at)) ?? unknown;
+      portSite =
+        [...offered].sort(
+          (left, right) =>
+            onward(left) + home(left) - onward(right) - home(right) ||
+            onward(left) - onward(right) ||
+            left.y - right.y ||
+            left.x - right.x,
+        )[0] ?? null;
+    }
+  }
+  // Where the warships sail: a blockader on an own dock or the convoy
+  // (`navalFleetGoalsV7`), then hostile ships near the seat, then the shore
+  // to bombard, then hostile ships anywhere, then the water off the
+  // crossing's landing.
+  const nearOwn = [
+    ...ownCities.map((city) => city.at),
+    ...ownShips.map((ship) => ship.at),
+    ...activePorts,
+  ];
+  const ownPortKeys = new Set(
+    view.naval.ownedPorts.map((port) => coordKey(port.at)),
+  );
+  const blockaders = hostileAfloat
+    .filter((unit) => ownPortKeys.has(coordKey(unit.at)))
+    .map((unit) => unit.at);
+  // (With no hostile ship in sight the transports need no escort, so the
+  // fleet goes on with the shore.)
+  let fleetGoals: CoordV7[] =
+    blockaders.length > 0 || (transports.length > 0 && hostileAfloat.length > 0)
+      ? navalFleetGoalsV7({
+          blockaders,
+          ownTransports: transports.map((unit) => unit.at),
+          hostileAfloat: hostileAfloat.map((unit) => unit.at),
+        })
+      : hostileAfloat
+          .filter(
+            (unit) =>
+              nearestDistance(unit.at, nearOwn) <= COAST_DEFENSE_RADIUS_V7,
+          )
+          .map((unit) => unit.at);
+  let gunGoals: readonly CoordV7[] = [];
+  if (fleetGoals.length === 0) {
+    fleetGoals = [...(guns.beside.length > 0 ? guns.beside : guns.standOff)];
+    gunGoals = guns.standOff.length > 0 ? guns.standOff : guns.beside;
+  }
+  if (fleetGoals.length === 0)
+    fleetGoals = hostileAfloat.map((unit) => unit.at);
+  if (fleetGoals.length === 0)
+    fleetGoals = landing.flatMap((at) =>
+      neighbors8V7(view, at).filter(
+        (near) => (reached[indexOf(near)] as number) >= 0,
+      ),
+    );
+  const navigation = researched.includes("NAVIGATION");
+  const fleetDistanceByKey = yield* publicWaterRouteDistancesV7(
+    view,
+    fleetGoals,
+    navigation,
+    pathWork,
+  );
+  const bombardDistanceByKey = yield* publicWaterRouteDistancesV7(
+    view,
+    gunGoals,
+    navigation,
+    pathWork,
+  );
+  // The land steps to a Port or a tile, searched once for each goal.
+  const stepsByGoal = new Map<number, Int32Array>();
+  const landSteps = (to: CoordV7, from: CoordV7): number | undefined => {
+    const index = indexOf(to);
+    let steps = stepsByGoal.get(index);
+    if (steps === undefined) {
+      steps = coastPortStepsV7(grid, to);
+      stepsByGoal.set(index, steps);
+    }
+    const found = steps[indexOf(from)] as number;
+    return found < 0 ? undefined : found;
+  };
+  const launchKeys = new Set(hoverLaunches.map(coordKey));
+  const coast: CoastPlanV7 = {
+    due,
+    ferry: ferryRoute !== null,
+    shore,
+    defend: warshipsNear > 0,
+    research,
+    portSite,
+    fleetWanted:
+      activePorts.length === 0
+        ? 0
+        : coastFleetWantedV7({
+            due,
+            contact,
+            shore,
+            landUnits: coastLandUnitsV7(view),
+            hostileNear: warshipsNear,
+          }),
+    bombardDistanceByKey,
+    // A seat with Hover Pods has a beach beside it almost anywhere.
+    boardingSteps: (port, from) =>
+      launchKeys.has(coordKey(port))
+        ? distance(from, port)
+        : landSteps(port, from),
+    landSteps,
+  };
+  return {
+    ...NO_NAVAL_PLAN_V7,
+    coast,
+    active: target !== null,
+    target,
+    landing,
+    deepWaterRequired: deepRequired,
+    visibleNavalDanger,
+    visibleHostileWarship,
+    seaShortcut: ferryRoute !== null,
+    holding,
+    walkDistanceByKey,
+    coastDistance,
+    servingPortKeys,
+    portMissing,
+    targetIsCity: target !== null && targetIsCity,
+    waterDistanceByKey,
+    prospectiveWaterDistanceByKey,
+    fleetDistanceByKey,
+    hoverLaunchTiles: hoverLaunches,
+    servingLaunchKeys,
+    // Hover Pods: the foot units whose own way by launch is the shorter.
+    overseasFootUnits:
+      ferryRoute === null
+        ? 0
+        : captureUnits.filter((unit) => {
+            if (unitMovementModeV7(view, unit) !== "GROUND") return false;
+            const walk = walkDistanceByKey.get(coordKey(unit.at));
+            return starts.some((port) => {
+              const sail = waterDistanceByKey.get(coordKey(port));
+              return (
+                sail !== undefined &&
+                (walk === undefined ||
+                  distance(unit.at, port) + sail + NAVAL_SEA_ROUTE_MARGIN_V7 <
+                    walk)
+              );
+            });
+          }).length,
   };
 }
 
@@ -4043,6 +4662,38 @@ export function inspectNormalNavalPlanV7(view: PlayerViewV7): {
 }
 
 /**
+ * The coast war (`pulp_wars-b4go`): its facts at this decision, for tests
+ * and diagnostics; null on every board that is not Fjords.
+ */
+export function inspectNormalCoastV7(view: PlayerViewV7): {
+  readonly due: boolean;
+  readonly ferry: boolean;
+  readonly shore: boolean;
+  readonly defend: boolean;
+  readonly research: TechnologyIdV7 | null;
+  readonly portSite: CoordV7 | null;
+  readonly fleetWanted: number;
+} | null {
+  const plan = drain(
+    navalPlanWorkV7(
+      view,
+      queryAiReadyCommandsV7(view).map((item) => item.command),
+    ),
+  );
+  return plan.coast === null
+    ? null
+    : {
+        due: plan.coast.due,
+        ferry: plan.coast.ferry,
+        shore: plan.coast.shore,
+        defend: plan.coast.defend,
+        research: plan.coast.research?.tech ?? null,
+        portSite: plan.coast.portSite,
+        fleetWanted: plan.coast.fleetWanted,
+      };
+}
+
+/**
  * Tuning 6 (`pulp_wars-w49.6`): the army facts of one decision, for tests
  * and diagnostics: the assault mode of every own fighting unit that
  * belongs to a hostile position, the research target and whether it is
@@ -4437,7 +5088,7 @@ function armyHostilesV7(context: PolicyContextV7): readonly PublicUnitV7[] {
 
 /** An enemy city is known, or a hostile land unit is near an own center. */
 function armyAlertV7(context: PolicyContextV7): boolean {
-  if (!context.army || context.naval.active || context.openingGrowthHarvest)
+  if (!context.army || navalOverseasV7(context) || context.openingGrowthHarvest)
     return false;
   if (context.armyAlert !== null) return context.armyAlert;
   const view = context.view;
@@ -4502,7 +5153,7 @@ function armyResearchTargetV7(
   let chosen: Target | null = null;
   if (
     context.army &&
-    !context.naval.active &&
+    !navalOverseasV7(context) &&
     !normalOpeningResearchPendingV7(context.view)
   ) {
     const view = context.view;
@@ -5118,7 +5769,7 @@ function armyTrainsFirstV7(context: PolicyContextV7): boolean {
   return (
     armyAlertV7(context) ||
     (context.army &&
-      !context.naval.active &&
+      !navalOverseasV7(context) &&
       !context.openingGrowthHarvest &&
       armyExpandingV7(context)) ||
     // Step two of the Undead pass: bodies first.
@@ -5404,7 +6055,7 @@ function armyUndeadShortOfUnitsV7(context: PolicyContextV7): boolean {
   if (
     // Step two of the Martian pass: and a Martian seat (`armyBodiesSeatV7`).
     !armyBodiesSeatV7(context) ||
-    context.naval.active ||
+    navalOverseasV7(context) ||
     context.openingGrowthHarvest
   )
     return false;
@@ -5485,7 +6136,7 @@ function armyThinAtWarV7(context: PolicyContextV7): boolean {
   if (
     !context.army ||
     armyBodiesSeatV7(context) ||
-    context.naval.active ||
+    navalOverseasV7(context) ||
     context.openingGrowthHarvest ||
     !armyWarV7(context)
   )
@@ -5573,7 +6224,7 @@ function armyUndeadGrowthFirstV7(context: PolicyContextV7): boolean {
   // Step two of the Martian pass: and a Martian seat (`armyBodiesSeatV7`):
   // the Shield Projector's two technologies wait for its growth technology
   // while no enemy is in sight of its cities.
-  if (!armyBodiesSeatV7(context) || context.naval.active) return false;
+  if (!armyBodiesSeatV7(context) || navalOverseasV7(context)) return false;
   // The Cult seat (`pulp_wars-mch9.9`, RULESET_7_CULTISTS.md section 11):
   // Leadership is a Cult seat's second technology (the Summoner is the
   // faction's heart, and one technology behind the Gathering most seats
@@ -5684,7 +6335,7 @@ function armyVillagesFirstV7(context: PolicyContextV7): boolean {
   let result = false;
   if (
     armyEconomySeatV7(context) &&
-    !context.naval.active &&
+    !navalOverseasV7(context) &&
     view.round <= ARMY_VILLAGES_FIRST_ROUNDS_V7
   ) {
     const centers = view.cities
@@ -6185,7 +6836,7 @@ function armyVacatesCenterV7(
     !armyTrainsFirstV7(context) &&
     !(
       context.army &&
-      context.naval.active &&
+      navalOverseasV7(context) &&
       !context.commands.some((command) => command.kind === "TRAIN")
     )
   )
@@ -7974,7 +8625,7 @@ function armyHuntGatedV7(
   const view = context.view;
   return (
     assault !== null &&
-    !context.naval.active &&
+    !navalOverseasV7(context) &&
     !armyWeakGarrisonV7(context, target) &&
     assault.positionByHostile.get(target.id)?.mode === "NONE" &&
     assault.positionByHostile.get(target.id)?.heldCity === true &&
@@ -9796,7 +10447,7 @@ function armyGatedV7(context: PolicyContextV7, actor: PublicUnitV7): boolean {
   // landed unit that waits outside every reach takes nothing (the natural
   // Continents match of `validate:ruleset7-naval-playable` landed nine
   // units and captured with none).
-  if (!context.army || context.chokepoint !== null || context.naval.active)
+  if (!context.army || context.chokepoint !== null || navalOverseasV7(context))
     return false;
   const position = armyAssaultV7(context).positionByOwn.get(actor.id);
   return (
@@ -9876,7 +10527,7 @@ function armyThreatDistanceV7(context: PolicyContextV7): number {
 function armyPressedV7(context: PolicyContextV7): boolean {
   return (
     context.army &&
-    !context.naval.active &&
+    !navalOverseasV7(context) &&
     (armyThreatDistanceV7(context) <= ARMY_PRESSED_RADIUS_V7 ||
       armyWarV7(context)) &&
     armyCanTrainV7(context)
@@ -9941,7 +10592,7 @@ function armyAtLimitV7(context: PolicyContextV7): boolean {
 function armyWarV7(context: PolicyContextV7): boolean {
   if (context.armyWar !== undefined) return context.armyWar;
   let war = false;
-  if (context.army && !context.naval.active) {
+  if (context.army && !navalOverseasV7(context)) {
     war = armyThreatDistanceV7(context) <= ARMY_NEAR_THREAT_RADIUS_V7;
     if (!war)
       for (const position of armyAssaultV7(context).positionByOwn.values())
@@ -12971,7 +13622,14 @@ function isPolicyCandidate(
   // that can walk to an endgame target does not board. Without it a unit
   // boarded to explore, was landed again for the endgame beside the tile it
   // had left, and boarded again, turn after turn.
-  if (autoembark && endgameKeepsAshoreV7(context, command.unitId)) return false;
+  // (A coast war boards only where the way by sea beats the walk, so that
+  // rule keeps no unit ashore there.)
+  if (
+    autoembark &&
+    context.naval.coast === null &&
+    endgameKeepsAshoreV7(context, command.unitId)
+  )
+    return false;
   // pulp_wars-9s0.1: a unit with a job it can walk to does not board.
   if (
     autoembark &&
@@ -13012,13 +13670,16 @@ function isPolicyCandidate(
     context.naval.visibleHostileWarship &&
     !context.view.units.some(
       (unit) =>
-        unit.ownerId === context.view.viewer.id && unit.role === "PATROL_BOAT",
+        unit.ownerId === context.view.viewer.id &&
+        (unit.role === "PATROL_BOAT" ||
+          // The coast war (`pulp_wars-b4go`): any warship of its own.
+          (context.naval.coast !== null && unit.form === "NAVAL")),
     )
   )
     return false;
   if (
     command.kind === "BUILD_PORT" &&
-    context.naval.active &&
+    navalOverseasV7(context) &&
     context.view.naval.ownedPorts.every((port) => port.status !== "ACTIVE")
   ) {
     const reserved = reservedPortCommandV7(context);
@@ -13035,6 +13696,24 @@ function isPolicyCandidate(
       context.view.viewer.coins - cost < context.naval.reserveCoins
     )
       return false;
+  }
+  // The coast war (`pulp_wars-b4go`): the Port it wants, and the research
+  // it cannot use the sea without, are held back by no army floor, savings
+  // plan, or war footing while the land allows (`coastBuysV7`).
+  const coast = context.naval.coast;
+  if (coast !== null && coastBuysV7(context)) {
+    if (
+      command.kind === "BUILD_PORT" &&
+      coast.portSite !== null &&
+      same(command.at, coast.portSite)
+    )
+      return true;
+    if (
+      command.kind === "RESEARCH" &&
+      coast.research?.urgent === true &&
+      coast.research.tech === command.tech
+    )
+      return true;
   }
   // Tuning 5 (`pulp_wars-w49.4`): research toward the army's next role
   // first.
@@ -13057,6 +13736,7 @@ function isPolicyCandidate(
   if (
     command.kind === "RESEARCH" &&
     !normalOpeningResearchPendingV7(context.view) &&
+    !(coast?.research?.tech === command.tech && coastBuysV7(context)) &&
     (armyWarV7(context)
       ? // Tuning 7 (`pulp_wars-w49.10`): in the field, units and growth
         // first; the one step to a missing unit class is the exception.
@@ -14326,18 +15006,41 @@ function* sharedCityContextWorkV7(
     const counterNaval = navalCounterRoleV7(navalFactsV7(context), (role) =>
       naval.some((command) => command.role === role),
     );
+    // The coast war (`pulp_wars-b4go`): the ship the fleet is short of
+    // (`coastShipWantedV7`), of those this city offers and can launch.
+    const coastShip = coastShipForV7(context, (role) =>
+      naval.some(
+        (command) =>
+          command.role === role && !navalDockLethalV7(context, command),
+      ),
+    );
+    // (A city only ships threaten still launches: a ship takes no center,
+    // and another ship is what answers it.)
+    const coastWarship =
+      context.naval.coast !== null &&
+      !context.threats.some((threat) => {
+        const unit = context.lookup.unitsById.get(threat.unitId);
+        return (
+          threat.cityId === cityId && unit !== undefined && !isAfloatV7(unit)
+        );
+      }) &&
+      !armyAtTheGatesV7(context, cityId)
+        ? coastShip
+        : null;
     const preferredNaval =
       counterNaval !== null
         ? counterNaval
-        : context.naval.visibleHostileWarship && patrolBoats === 0
-          ? offersPatrol
-            ? "PATROL_BOAT"
-            : firstNaval
-          : defendedLanding && offersBattleship && battleships === 0
-            ? "BATTLESHIP"
-            : transports > 0 && patrolBoats < transports && offersPatrol
+        : context.naval.coast !== null
+          ? coastShip
+          : context.naval.visibleHostileWarship && patrolBoats === 0
+            ? offersPatrol
               ? "PATROL_BOAT"
-              : null;
+              : firstNaval
+            : defendedLanding && offersBattleship && battleships === 0
+              ? "BATTLESHIP"
+              : transports > 0 && patrolBoats < transports && offersPatrol
+                ? "PATROL_BOAT"
+                : null;
     const centerGuard = centerGuardByCity.get(cityId);
     let best: SharedCityCommandV7 | null = null;
     let bestUtility = Number.NEGATIVE_INFINITY;
@@ -14436,7 +15139,7 @@ function* sharedCityContextWorkV7(
         (command.kind === "LAND_GRANT" ||
           (command.kind === "TRAIN" || command.kind === "LAY_EGG"
             ? !(
-                context.naval.active &&
+                navalOverseasV7(context) &&
                 !threatened &&
                 free <= 1 &&
                 hasLandCaptureUnit
@@ -14463,7 +15166,14 @@ function* sharedCityContextWorkV7(
               !(
                 preferredNaval !== command.role &&
                 patrolBoats + battleships + submarines >= 2
-              )));
+              ) &&
+              // The coast war keeps a fleet of a size: no ship beyond it,
+              // bar the counter to an enemy warship.
+              (context.naval.coast === null ||
+                (!navalDockLethalV7(context, command) &&
+                  (command.role === coastWarship ||
+                    (command.role === counterNaval &&
+                      context.naval.coast.defend))))));
       if (eligible) {
         // Tuning 5 (`pulp_wars-w49.4`): an alert army seat trains the role
         // its composition lacks most (`src/ai/v7-army.ts`), with the
@@ -14643,10 +15353,22 @@ function* sharedCityContextWorkV7(
                   cost * 4 +
                   (savingsRole === command.role ? cost * 4 : 0) +
                   Number(preferredLand?.role === command.role) * 18
-                : (command.role === "PATROL_BOAT" ? 32 : 38) -
-                  cost * 4 +
-                  Number(preferredNaval === command.role) * 125 -
-                  Number(needsCenterDefender) * 100;
+                : // The coast war: the wanted ship before this city's land
+                  // unit.
+                  command.kind === "TRAIN_NAVAL" &&
+                    context.naval.coast !== null &&
+                    (command.role === coastWarship ||
+                      command.role === counterNaval)
+                  ? // The counter first, then the dock nearest the fleet's
+                    // work.
+                    3 * ARMY_TRAINING_UTILITY_V7 +
+                    Number(preferredNaval === command.role) *
+                      view.board.tiles.length -
+                    coastDockStepsV7(context, command.at)
+                  : (command.role === "PATROL_BOAT" ? 32 : 38) -
+                    cost * 4 +
+                    Number(preferredNaval === command.role) * 125 -
+                    Number(needsCenterDefender) * 100;
         const tie = fallbackTie(view, command, city?.at);
         if (
           best === null ||
@@ -14853,7 +15575,10 @@ function isAutoembarkMoveV7(
   const tile = findPublicTileV7(view, destination);
   return (
     (tile?.explored === true &&
-      tile.improvement === "PORT" &&
+      (tile.improvement === "PORT" ||
+        // The coast war (`pulp_wars-b4go`): a Shipyard is a Port to board
+        // at, as the engine has it (the overseas plan reads Ports only).
+        (tile.improvement === "SHIPYARD" && context.naval.coast !== null)) &&
       tile.territoryOwnerId === view.viewer.id &&
       view.naval.ownedPorts.some(
         (port) => openOwnedPortV7(view, port) && same(port.at, destination),
@@ -15018,7 +15743,7 @@ function scoreCommandWithContext(
     )
       priority = -1;
     if (
-      context.naval.active &&
+      navalOverseasV7(context) &&
       command.kind === "BUILD_PORT" &&
       (view.naval.ownedPorts.every((port) => port.status !== "ACTIVE") ||
         // pulp_wars-9s0.14: the Port that serves the landing coast, when
@@ -15039,9 +15764,9 @@ function scoreCommandWithContext(
       // `pulp_wars-5ti.14`, is already subtracted above). `pulp_wars-5ti.13`
       // (7r84): a gain of 10, so every seat gathers them, not only a naval
       // one (1225), as it takes a population harvest (1140).
-      priority = Math.max(priority, context.naval.active ? 1225 : 1140);
+      priority = Math.max(priority, navalOverseasV7(context) ? 1225 : 1140);
       immediateValue += GATHER_PEARLS_V7.coinsReceived;
-    } else if (context.naval.active && command.kind === "HARVEST_FISH") {
+    } else if (navalOverseasV7(context) && command.kind === "HARVEST_FISH") {
       priority = Math.max(priority, 1170);
     } else if (command.kind === "BUILD_ICE_FORTRESS") {
       // The naval branch rebuilt (`pulp_wars-tzk6`, 7r137): the Ice
@@ -15050,6 +15775,16 @@ function scoreCommandWithContext(
       // afloat comes first.
       strategicValue += iceFortressSiteValueV7(context, command.at);
     }
+    // The coast war (`pulp_wars-b4go`): its Port.
+    if (
+      command.kind === "BUILD_PORT" &&
+      context.naval.coast?.portSite != null &&
+      same(command.at, context.naval.coast.portSite) &&
+      coastBuysV7(context)
+    ) {
+      priority = Math.max(priority, COAST_PORT_PRIORITY_V7);
+      strategicValue += 100;
+    }
     // Revision 16 (section 3.6 rule 2): growth before other spending.
     if (openingGrowthHarvestV7(view, command))
       priority = Math.max(priority, NORMAL_GROWTH_HARVEST_PRIORITY_V7);
@@ -15057,7 +15792,7 @@ function scoreCommandWithContext(
     // a city level, a harvest, or a hunt before it trains.
     if (
       context.army &&
-      !context.naval.active &&
+      !navalOverseasV7(context) &&
       priority >= 0 &&
       armyCheapGrowthV7(economic.preview) &&
       armyUnthreatenedV7(context)
@@ -15068,7 +15803,7 @@ function scoreCommandWithContext(
     // levels are more unit slots and more income.
     if (
       context.army &&
-      !context.naval.active &&
+      !navalOverseasV7(context) &&
       priority >= 0 &&
       (population > 0 || economic.preview.levelsReached.length > 0) &&
       !armyCanTrainV7(context)
@@ -15153,7 +15888,7 @@ function scoreCommandWithContext(
         strategicValue += BESIEGED_LEVEL_UP_VALUE_V7;
       }
       // Tuning 6 (`pulp_wars-w49.6`): a Monument is free population.
-      if (context.army && !context.naval.active)
+      if (context.army && !navalOverseasV7(context))
         priority = ARMY_GROWTH_PRIORITY_V7;
     }
   }
@@ -15332,7 +16067,7 @@ function scoreCommandWithContext(
       priority = 1280;
       strategicValue = context.naval.deepWaterRequired ? 80 : 60;
     } else if (
-      context.naval.active &&
+      navalOverseasV7(context) &&
       (command.tech === "SHORECRAFT" ||
         command.tech === "NAVIGATION" ||
         command.tech === "NAVAL_ENGINEERING")
@@ -15453,6 +16188,21 @@ function scoreCommandWithContext(
   )
     priority = Math.max(priority, SAVINGS_BUY_PRIORITY_V7);
 
+  // The coast war (`pulp_wars-b4go`): the technology it asks for.
+  if (
+    command.kind === "RESEARCH" &&
+    context.naval.coast?.research?.tech === command.tech &&
+    coastBuysV7(context)
+  ) {
+    priority = Math.max(
+      priority,
+      context.naval.coast.research.urgent
+        ? COAST_RESEARCH_PRIORITY_V7
+        : COAST_LATER_RESEARCH_PRIORITY_V7,
+    );
+    strategicValue = Math.max(strategicValue, 100);
+  }
+
   // Themed naval branches (`pulp_wars-5ti.17`): Pestilence (its chain's
   // first step) for a seat whose Plague Galleon does not plague yet, over
   // the army's and the naval plan's other research.
@@ -15532,6 +16282,17 @@ function scoreCommandWithContext(
     if (counter) {
       priority = Math.max(priority, NAVAL_COUNTER_TRAINING_PRIORITY_V7);
       strategicValue = Math.max(strategicValue, 50);
+    }
+    // The coast war (`pulp_wars-b4go`): the ship its fleet is short of.
+    if (
+      coastShipForV7(context, (role) => role === command.role) === command.role
+    ) {
+      priority = Math.max(priority, COAST_TRAINING_PRIORITY_V7);
+      // Between cities, the dock nearer the fleet's work.
+      strategicValue = Math.max(
+        strategicValue,
+        60 - Math.min(20, coastDockStepsV7(context, command.at)),
+      );
     }
     // Naval AI iteration 4 (`pulp_wars-xddb`): no ship is launched where it
     // would be sunk on the dock (`navalLaunchSunkV7`). Naval AI iteration 5
@@ -16553,6 +17314,18 @@ function scoreCommandWithContext(
                 : 820,
           );
         }
+      }
+      // The coast war (`pulp_wars-b4go`): a warship gets off the dock that
+      // units are waiting to board at.
+      if (resultAt !== null && coastDockClearsV7(context, actor, resultAt)) {
+        priority = Math.max(priority, COAST_CLEAR_DOCK_PRIORITY_V7);
+        strategicValue += Math.max(
+          1,
+          view.board.width -
+            (context.naval.fleetDistanceByKey.get(coordKey(resultAt)) ??
+              view.board.width) +
+            1,
+        );
       }
       // Naval AI iteration 2 (`pulp_wars-32bb`): an exposed transport
       // sails out of reach (`navalTransportEscapeValueV7`).
@@ -19842,6 +20615,57 @@ function navalBoardingPortsV7(
     plan.target === null
       ? undefined
       : plan.walkDistanceByKey.get(coordKey(from));
+  const coast = plan.coast;
+  if (coast !== null) {
+    // The coast war (`pulp_wars-b4go`): a unit boards only for the
+    // objective the sea is a shortcut to, and only where its own way (the
+    // walk round to the Port, then sail, land and walk) beats its walk by a
+    // clear margin. A Port across an inlet is far, however near it looks.
+    // Where nobody boards (no shortcut, a Port still to build, transports
+    // held off, an enemy warship unanswered) and for a flyer, there is no
+    // way by sea, so the unit marches on instead of waiting on the bank.
+    if (
+      plan.target === null ||
+      !plan.seaShortcut ||
+      plan.portMissing ||
+      plan.holding ||
+      (unit !== undefined &&
+        unitMovementModeV7(context.view, unit) === "FLY") ||
+      (plan.visibleHostileWarship &&
+        !context.view.units.some(
+          (own) =>
+            own.ownerId === context.view.viewer.id && own.form === "NAVAL",
+        ))
+    )
+      return [];
+    // A garrison does not sail away from a center with an enemy about.
+    if (
+      context.view.cities.some(
+        (city) =>
+          city.ownerId === context.view.viewer.id && same(city.at, from),
+      ) &&
+      context.lookup.visibleHostiles.some(
+        (hostile) =>
+          !isNeutralOwnerV7(hostile.ownerId) &&
+          distance(hostile.at, from) <= COAST_DEFENSE_RADIUS_V7,
+      )
+    )
+      return [];
+    return navalQuickestPortsV7(
+      from,
+      ports.filter((port) => {
+        const toPort = coast.boardingSteps(port, from);
+        const rest = plan.waterDistanceByKey.get(coordKey(port));
+        return (
+          toPort !== undefined &&
+          rest !== undefined &&
+          (walk === undefined ||
+            toPort + rest + NAVAL_SEA_ROUTE_MARGIN_V7 < walk)
+        );
+      }),
+      (port) => plan.waterDistanceByKey.get(coordKey(port)),
+    );
+  }
   if (walk === undefined) {
     // Naval AI iteration 3 (`pulp_wars-n3ih`): no boarding while the Port
     // that serves the coast is still to be built (`navalPortFarV7`), and an
@@ -19910,7 +20734,7 @@ function navalSailorV7(
     !policyCapturerV7(view, unit) ||
     context.tactical.campaign?.assignmentByUnitId.has(unit.id) === true ||
     context.naval.retainLandedUnitIds.has(unit.id) ||
-    endgameKeepsAshoreV7(context, unit.id) ||
+    (context.naval.coast === null && endgameKeepsAshoreV7(context, unit.id)) ||
     (context.undead && fragileCargoV7(context, unit.id))
   )
     return false;
@@ -19958,15 +20782,24 @@ function navalWaveWaitsV7(
   const view = context.view;
   const port = command.path.at(-1);
   if (context.naval.target === null || port === undefined) return false;
+  // The coast war (`pulp_wars-b4go`): by the walk to the Port; a unit
+  // across an inlet from it is not near.
+  const coast = context.naval.coast;
+  const toPort = (at: CoordV7): number =>
+    coast === null
+      ? distance(at, port)
+      : same(at, port)
+        ? 0
+        : (coast.boardingSteps(port, at) ?? Number.POSITIVE_INFINITY);
   let gathered = 0;
   let coming = 0;
   for (const unit of view.units) {
     if (unit.ownerId !== view.viewer.id) continue;
-    const away = distance(unit.at, port);
     if (unit.form === "EMBARKED") {
-      if (away <= NAVAL_WAVE_OUT_RADIUS_V7) gathered += 1;
+      if (distance(unit.at, port) <= NAVAL_WAVE_OUT_RADIUS_V7) gathered += 1;
       continue;
     }
+    const away = toPort(unit.at);
     if (away > NAVAL_WAVE_COMING_RADIUS_V7) continue;
     if (unit.id !== command.unitId && !navalSailorV7(context, unit, port))
       continue;
@@ -19974,7 +20807,7 @@ function navalWaveWaitsV7(
     else if (
       !context.lookup.citiesByKey.has(coordKey(unit.at)) &&
       (context.lookup.moveDestinationsByUnit.get(unit.id) ?? []).some(
-        (to) => distance(to, port) < away,
+        (to) => toPort(to) < away,
       )
     )
       coming += 1;
@@ -20026,7 +20859,13 @@ function navalLandingWaitsV7(
         unit.ownerId === view.viewer.id &&
         unit.form === "LAND" &&
         distance(unit.at, actor.at) <= NAVAL_BEACHHEAD_RADIUS_V7 &&
-        plan.walkDistanceByKey.has(coordKey(unit.at)),
+        // The coast war (`pulp_wars-b4go`): the walk covers the whole
+        // board, so only a unit on the objective's own bank counts.
+        (plan.coast === null
+          ? plan.walkDistanceByKey.has(coordKey(unit.at))
+          : (plan.walkDistanceByKey.get(coordKey(unit.at)) ??
+              Number.POSITIVE_INFINITY) <=
+            plan.coastDistance + NAVAL_BEACHHEAD_RADIUS_V7 + 1),
     );
     if (
       atCoast.has(actor.id) &&
@@ -27328,9 +28167,143 @@ function seaTunnelCrewForPolicyV7(
   return crew;
 }
 
+/**
+ * The overseas shape of the naval plan: the seat must cross water, and the
+ * army play is off. A coast war (`pulp_wars-b4go`) is not that shape: its
+ * army plays on and the navy is added to it.
+ */
+function navalOverseasV7(context: PolicyContextV7): boolean {
+  return context.naval.active && context.naval.coast === null;
+}
+
+/**
+ * The coast war: no hostile land unit is on or beside an own center
+ * (`COAST_PRESSED_RADIUS_V7`), so the seat can pay for its navy before its
+ * next unit.
+ */
+function coastUnpressedV7(context: PolicyContextV7): boolean {
+  const cached = COAST_UNPRESSED_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const result = !view.units.some(
+    (unit) =>
+      unit.form === "LAND" &&
+      isHostile(view, unit.ownerId) &&
+      !isNeutralOwnerV7(unit.ownerId) &&
+      view.cities.some(
+        (city) =>
+          city.ownerId === view.viewer.id &&
+          distance(city.at, unit.at) <= COAST_PRESSED_RADIUS_V7,
+      ),
+  );
+  COAST_UNPRESSED_CACHE_V7.set(context, result);
+  return result;
+}
+
+const COAST_UNPRESSED_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/**
+ * The coast war: whether the seat buys its navy now: when unpressed, or
+ * whatever the land when an enemy fleet is on its coast.
+ */
+function coastBuysV7(context: PolicyContextV7): boolean {
+  const coast = context.naval.coast;
+  return coast !== null && (coast.defend || coastUnpressedV7(context));
+}
+
+/** The ship the coast war wants of a city that offers these roles. */
+function coastShipForV7(
+  context: PolicyContextV7,
+  offered: (role: NavalRoleIdV7) => boolean,
+): NavalRoleIdV7 | null {
+  const coast = context.naval.coast;
+  if (coast === null || coast.fleetWanted === 0) return null;
+  const facts = navalFactsV7(context);
+  return coastShipWantedV7({
+    fleetWanted: coast.fleetWanted,
+    patrolBoats: facts.ownPatrolBoats.length,
+    battleships: facts.ownBattleships.length,
+    submarines: facts.ownSubmarines.length,
+    battleshipKnown:
+      context.view.viewer.researchedTechs.includes("NAVAL_ENGINEERING"),
+    shore: coast.shore,
+    offered,
+  });
+}
+
+/** The coast war: the water steps from a dock to the fleet's goals. */
+function coastDockStepsV7(context: PolicyContextV7, at: CoordV7): number {
+  return (
+    context.naval.fleetDistanceByKey.get(coordKey(at)) ??
+    context.view.board.tiles.length
+  );
+}
+
+/** The coast war: units this near a dock are waiting to board there. */
+const COAST_DOCK_WAIT_RADIUS_V7 = 3;
+
+/**
+ * The coast war: whether the Move takes a warship of the seat's off an own
+ * Port, to open water, while a capture unit near it would board there. A
+ * warship stays on the dock that launched it until it has somewhere to
+ * sail, and the transports of a whole army waited behind it.
+ */
+function coastDockClearsV7(
+  context: PolicyContextV7,
+  actor: PublicUnitV7,
+  to: CoordV7,
+): boolean {
+  const view = context.view;
+  if (
+    context.naval.coast === null ||
+    actor.form !== "NAVAL" ||
+    actor.ownerId !== view.viewer.id
+  )
+    return false;
+  const isOwnPort = (at: CoordV7): boolean =>
+    view.naval.ownedPorts.some((port) => same(port.at, at));
+  if (!isOwnPort(actor.at) || isOwnPort(to)) return false;
+  return view.units.some(
+    (unit) =>
+      unit.ownerId === view.viewer.id &&
+      unit.form === "LAND" &&
+      distance(unit.at, actor.at) <= COAST_DOCK_WAIT_RADIUS_V7 &&
+      policyCapturerV7(view, unit) &&
+      context.tactical.campaign?.assignmentByUnitId.has(unit.id) !== true &&
+      navalBoardingPortsV7(context, unit.at, unit).some((port) =>
+        same(port, actor.at),
+      ),
+  );
+}
+
+/**
+ * The coast war: the land steps from `from` to board at the nearest Port it
+ * would board at, then the rest of the trip; undefined when it would walk.
+ */
+function coastSeaStepsV7(
+  context: PolicyContextV7,
+  unit: PublicUnitV7,
+): number | undefined {
+  const coast = context.naval.coast;
+  if (coast === null || (context.undead && fragileCargoV7(context, unit.id)))
+    return undefined;
+  let best: number | undefined;
+  for (const port of navalBoardingPortsV7(context, unit.at, unit)) {
+    const steps = coast.boardingSteps(port, unit.at);
+    const rest = context.naval.waterDistanceByKey.get(coordKey(port));
+    if (steps === undefined || rest === undefined) continue;
+    if (best === undefined || steps + rest < best) best = steps + rest;
+  }
+  return best;
+}
+
 function nextNavalTechnologyV7(
   context: PolicyContextV7,
 ): TechnologyIdV7 | null {
+  // The coast war has its own research (`coastResearchV7`); the launch of
+  // Hover Pods is asked for as by the overseas plan.
+  if (context.naval.coast !== null)
+    return hoverPodsDueForPolicyV7(context) ? "SEAMANSHIP" : null;
   if (!context.naval.active) return null;
   if (!context.view.viewer.researchedTechs.includes("SHORECRAFT"))
     return "SHORECRAFT";
@@ -27627,6 +28600,36 @@ function movementObjectiveValue(
   return nearestDistance(from, objectives) - nearestDistance(to, objectives);
 }
 
+/**
+ * The coast war (`pulp_wars-b4go`): progress of a ground unit without a
+ * campaign job toward its objective; null where the straight-line rule
+ * stands. On a Fjords board the straight line ends on the bank of an inlet,
+ * so the progress is the walk's, and a unit that sails has none of its own
+ * (`navalMovementObjectiveValueV7` takes it to its Port).
+ */
+function coastFallbackProgressV7(
+  context: PolicyContextV7,
+  actor: PublicUnitV7,
+  assigned: CoordV7,
+  to: CoordV7,
+): number | null {
+  const coast = context.naval.coast;
+  if (
+    coast === null ||
+    actor.form !== "LAND" ||
+    unitMovementModeV7(context.view, actor) !== "GROUND"
+  )
+    return null;
+  if (
+    policyCapturerV7(context.view, actor) &&
+    navalBoardingPortsV7(context, actor.at, actor).length > 0
+  )
+    return 0;
+  const from = coast.landSteps(assigned, actor.at);
+  const next = coast.landSteps(assigned, to);
+  return from === undefined || next === undefined ? null : from - next;
+}
+
 function tacticalMovementObjectiveValueV7(
   context: PolicyContextV7,
   actor: PublicUnitV7,
@@ -27640,6 +28643,7 @@ function tacticalMovementObjectiveValueV7(
   // walks around a lake or a mountain instead of stopping in front of it.
   let value =
     campaignRouteProgressV7(context.tactical.campaign, actor, to) ??
+    coastFallbackProgressV7(context, actor, assigned, to) ??
     distance(actor.at, assigned) - distance(to, assigned);
   const role = policyTacticalRoleV7(unitRoleRuleV7(context.view, actor));
   if (role === "SIEGE") {
@@ -27714,7 +28718,16 @@ function navalMovementObjectiveValueV7(
     return progress + Number(landsThisTurn);
   }
   if (actor.form === "NAVAL") {
-    return routeProgress(context.naval.fleetDistanceByKey, actor.at, to);
+    // The coast war: a siege ship sails for a firing position, two or three
+    // tiles off the shore; every other ship closes with it.
+    const bombard = context.naval.coast?.bombardDistanceByKey;
+    return routeProgress(
+      actor.role === "BATTLESHIP" && bombard !== undefined && bombard.size > 0
+        ? bombard
+        : context.naval.fleetDistanceByKey,
+      actor.at,
+      to,
+    );
   }
   if (!policyCapturerV7(context.view, actor)) return 0;
   // pulp_wars-9s0.1: nor does it walk to a Port.
@@ -27722,6 +28735,25 @@ function navalMovementObjectiveValueV7(
     return 0;
   // pulp_wars-eru: only to a Port it would board at.
   const ports = navalBoardingPortsV7(context, actor.at, actor);
+  const coast = context.naval.coast;
+  if (coast !== null) {
+    // The coast war: by the walk to the Port, round an inlet if need be.
+    const steps = (at: CoordV7): number =>
+      ports.reduce(
+        (best, port) =>
+          Math.min(
+            best,
+            coast.boardingSteps(port, at) ?? Number.POSITIVE_INFINITY,
+          ),
+        Number.POSITIVE_INFINITY,
+      );
+    const before = steps(actor.at);
+    // A Move onto the Port itself is the boarding: 0 steps.
+    const after = ports.some((port) => same(port, to)) ? 0 : steps(to);
+    return Number.isFinite(before) && Number.isFinite(after)
+      ? before - after
+      : 0;
+  }
   return ports.length === 0
     ? 0
     : nearestDistance(actor.at, ports) - nearestDistance(to, ports);

@@ -275,6 +275,8 @@ describe("source audits", () => {
       "src/ai/v7-chokepoint.ts": 1,
       // Road corridor, naval-plan land components, Sight gain.
       "src/ai/v7.ts": 3,
+      // The coast war's land grid (`pulp_wars-b4go`, a seat-level route map).
+      "src/ai/v7-coast.ts": 1,
       // BUILD_MINE's technology.
       "src/engine/rules/ruleset-v7.ts": 1,
       // Public tile-command legality of Roads (building placement,

@@ -846,7 +846,10 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     // embarked unit: nothing else of the Ice Folk reaches it).
     // (58: the one Freeze effect, `pulp_wars-xv0t`, 7r133, took the Bolas
     // hunt's test.)
-    "src/ai/v7.ts": 58,
+    // The coast war (`pulp_wars-b4go`): the unit drawn to its objective by
+    // the walk is a land-form mover (an Egg makes no Move, and an embarked
+    // unit keeps the naval rules).
+    "src/ai/v7.ts": 59,
     // The giants' signatures (`pulp_wars-w49.31`): a giant has its
     // signature in land form only (section 6.0, G2), and so has a Troll
     // that throws; the unit a crush is added to, the unit lined up behind

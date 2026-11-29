@@ -252,6 +252,18 @@ export interface CampaignFactsV7 {
    */
   readonly sails?: (unit: PublicUnitV7) => boolean;
   /**
+   * The coast war (`pulp_wars-b4go`, a Fjords board): the army plays on
+   * beside the navy. `seaSteps` is a capture unit's whole way by sea to
+   * `seaTarget` (undefined: it would not board); one whose way by sea beats
+   * its walk to every known enemy city by more than `margin` gets no march
+   * and no exploration job, so it sails. A sea target does not stop the
+   * seat's scouting.
+   */
+  readonly coast?: {
+    readonly seaSteps: (unit: PublicUnitV7) => number | undefined;
+    readonly margin: number;
+  };
+  /**
    * The Ice Folk revision (`pulp_wars-7g3.4`): whether a unit is
    * Mountain-born. A wave made only of Mountain-born units routes over
    * Mountains; a Mountain-born unit marching with any other unit keeps the
@@ -652,10 +664,50 @@ export function campaignPlanForPolicyV7(
           (frontierSteps[indexOf(unit.at)] as number) >= 0
       : survey.frontier(terrain).length > 0;
   };
+  // The coast war: the capture units whose way by sea is the better one.
+  // For a hostile city across the water, every one of them; for a village
+  // (which takes one unit), the one with the shortest way, and none while a
+  // transport of the seat's is already afloat.
+  const coastSailors = new Set<UnitId>();
+  // The one that sails for a village runs no errand on land.
+  let coastVillageSailor: UnitId | null = null;
+  if (facts.coast !== undefined && facts.seaTarget !== null) {
+    const seaIndex = indexOf(facts.seaTarget);
+    const toCity = targets.some((city) => indexOf(city.at) === seaIndex);
+    const cityFields = targets.map((city) => field([indexOf(city.at)]));
+    let errand: { id: UnitId; sea: number } | null = null;
+    for (const unit of unassigned()) {
+      if (!captures(unit)) continue;
+      const sea = facts.coast.seaSteps(unit);
+      if (sea === undefined) continue;
+      if (!toCity) {
+        if (errand === null || sea < errand.sea) errand = { id: unit.id, sea };
+        continue;
+      }
+      let walk = Number.POSITIVE_INFINITY;
+      for (const route of cityFields)
+        walk = Math.min(walk, route.get(unit.at) ?? walk);
+      if (sea + facts.coast.margin < walk) coastSailors.add(unit.id);
+    }
+    if (
+      errand !== null &&
+      !view.units.some(
+        (unit) => unit.ownerId === view.viewer.id && unit.form === "EMBARKED",
+      )
+    ) {
+      coastSailors.add(errand.id);
+      coastVillageSailor = errand.id;
+    }
+  }
+  // A seat whose naval plan sails keeps its free units for the Port.
+  const keepsForPort = facts.seaTarget !== null && facts.coast === undefined;
   const scoutCandidates = (): PublicUnitV7[] =>
     unassigned()
       .filter(
-        (unit) => (extraScout(unit) || captures(unit)) && hasFrontier(unit),
+        (unit) =>
+          (extraScout(unit) || captures(unit)) &&
+          !coastSailors.has(unit.id) &&
+          hasFrontier(unit),
       )
       .sort(
         (left, right) =>
@@ -825,7 +877,7 @@ export function campaignPlanForPolicyV7(
   errands.forEach((errand, order) => {
     for (const unit of unassigned()) {
       // Capturers run the errands; a chest is worth a short detour only.
-      if (!captures(unit)) continue;
+      if (!captures(unit) || unit.id === coastVillageSailor) continue;
       if (errand.index === seaTargetIndex && sails(unit)) continue;
       const steps = errand.field.get(unit.at);
       if (
@@ -998,7 +1050,7 @@ export function campaignPlanForPolicyV7(
   let homeDanger = false;
   if (survey !== null && facts.army !== undefined) {
     const armyFacts6 = facts.army;
-    if (armyFacts6.naval !== true && facts.seaTarget === null) {
+    if (armyFacts6.naval !== true && !keepsForPort) {
       const reach = search([
         ...ownCenters.map(indexOf),
         ...free.map((unit) => indexOf(unit.at)),
@@ -1035,13 +1087,13 @@ export function campaignPlanForPolicyV7(
         ? Math.max(CAMPAIGN_SCOUTS_BEFORE_CONTACT_V7, scoutsWanted) - 1
         : Math.max(
             scoutsWanted,
-            facts.army?.expanding === true && facts.seaTarget === null
+            facts.army?.expanding === true && !keepsForPort
               ? Math.max(
                   CAMPAIGN_SCOUTS_EXPANDING_V7,
                   // One scout for every stretch of unexplored land at home.
                   Math.min(CAMPAIGN_SCOUTS_HOME_V7, homeFrontier.length),
                 )
-              : early && facts.seaTarget === null && homeFrontier.length > 0
+              : early && !keepsForPort && homeFrontier.length > 0
                 ? CAMPAIGN_SCOUTS_EXPANDING_V7
                 : 1,
           ),
@@ -1055,11 +1107,7 @@ export function campaignPlanForPolicyV7(
     // Mountains for ten rounds and never saw the village three tiles south
     // of its capital.)
     // Not a seat whose naval plan sails: its second unit goes to the Port.
-    if (
-      facts.army?.expanding === true &&
-      facts.seaTarget === null &&
-      !homeDanger
-    )
+    if (facts.army?.expanding === true && !keepsForPort && !homeDanger)
       sendScouts(Number.POSITIVE_INFINITY);
     for (const unit of scoutCandidates()) {
       // A unit follows the first scout that moves as it does, or else the
@@ -1447,6 +1495,7 @@ export function campaignPlanForPolicyV7(
       // whose own way by sea is the shorter one (`pulp_wars-eru`).
       if (indexOf(city.at) === seaTargetIndex && captures(unit) && sails(unit))
         continue;
+      if (coastSailors.has(unit.id)) continue;
       marching[order]?.push(unit);
       assignmentByUnitId.set(unit.id, {
         job: "ATTACK",
@@ -1523,12 +1572,7 @@ export function campaignPlanForPolicyV7(
   // Tuning 8 (`pulp_wars-w49.11`): an army seat's capturer with no job (no
   // route to any known city) explores; it used to stand at home. Not a
   // seat whose naval plan sails: its jobless capturers are for the Port.
-  if (
-    facts.army !== undefined &&
-    !rush &&
-    targets.length > 0 &&
-    facts.seaTarget === null
-  )
+  if (facts.army !== undefined && !rush && targets.length > 0 && !keepsForPort)
     sendScouts(Number.POSITIVE_INFINITY);
   return {
     atWar: targets.length > 0,

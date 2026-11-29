@@ -1,5 +1,95 @@
 # Greedy Normal AI
 
+## The coast war (Fjords) (`pulp_wars-b4go`)
+
+A Fjords board (`pulp_wars-muq2`,
+[map scale 5.9](../product/RULESET_7_MAP_SCALE.md#59-fjords-pulp_wars-muq2-pulp-wars-poc-7r147))
+is one landmass cut by deep inlets. The overseas naval plan did almost
+nothing there (it plans for another landmass), and while it is active the
+army play is off. On a Fjords board the naval plan has a second shape,
+built by `coastNavalPlanWorkV7` from the geometry and decisions of
+`src/ai/v7-coast.ts`. No ruleset identity changes: only the Normal AI
+reads it.
+
+**When it applies.** The match's public map type is `FJORDS`
+(`coastWarMapV7`), not a geometric test alone: such a test would also
+fire in some positions of Lakes, Pangea, and authored missions, whose
+policy is unchanged. Within a Fjords match everything is read from the
+explored board; an unexplored tile counts as walkable land (the map is
+one landmass), so a walk is never overstated by fog.
+
+**The army play stays on.** `navalOverseasV7` (active and not a coast
+war) is what now switches the army rules, the naval Coin reserve, and the
+other overseas economy rules. A coast war never does.
+
+**What it reads.** The walk from the own cities to each known hostile
+city and free village, and the way by sea (to an own Port or Port site,
+sail, land, walk). The sea is a **shortcut** when it beats the walk by
+more than `NAVAL_SEA_ROUTE_MARGIN_V7` (3). A hostile city's center within
+3 tiles of water a ship of the seat can reach is a **shore** to bombard.
+A hostile warship within 5 of an own city, Port, or unit afloat is a
+**defence**.
+
+**Due** (`coastDueV7`): a defence at once; otherwise a shortcut, or a
+shore after contact, from round 4 with two cities (round 8 with one).
+
+**Research and Port.** Shorecraft (1221: after a city level and the
+growth harvest, before the army's due research) and the first Port, or
+one that serves the crossing (1220). Navigation at once when only Deep
+Water crosses. With a Port, a warship, and three cities, Navigation then
+Naval Engineering (1150). Only a hostile land unit on or beside an own
+center holds these back (and not even that in a defence); the army floors,
+savings plan, and war footing do not (Shorecraft, the crossing's Navigation, and the Port; the
+Battleship's two only pass the war footing).
+
+**Fleet** (`coastFleetWantedV7`): one ship to escort a crossing; with a
+shore to strike one per three land units, at most three; against warships
+one more than there are, at most four. With Naval Engineering half of a
+fleet of two or more are Battleships, and their places wait for the Coins.
+A city launches the wanted ship before its land unit (1302), except while
+land units threaten it or the ship would be sunk on the dock, from the
+dock nearest the fleet's work. Beyond the fleet no ship is trained, bar
+the counter to a warship in a defence.
+
+**Where ships go.** A blockader of an own dock; with hostile ships in
+sight, the convoy; hostile ships within 5 of the seat; else the shore
+(water beside hostile centers and visible hostile land units; a
+Battleship to two or three tiles off); else hostile ships anywhere, else
+the water off the landing. A ship leaves a Port that units are waiting to
+board at (831).
+
+**Crossing.** The transports serve one objective: of those the sea is a
+shortcut to, a hostile city first, then the nearest by sea from home. A
+unit boards only where its own way (walk round to the Port, sail, land,
+walk) beats its walk to that objective by more than 3, by a walk that
+goes round inlets. For a village one capturer sails; for a city every
+capturer whose way by sea beats its walk to every known city gets no land
+job. A garrison with a hostile unit within 5 stays. Where nobody boards
+(no shortcut, a Port still to build, transports held off a target that is
+being taken, a hostile warship and no own one) and for flyers there is no
+way by sea, so those units march instead of waiting on the bank.
+Transports follow the cost of the rest of the trip, which only falls, and
+land beside the
+objective; after landing the walk is short, so they do not board back.
+The wave, landing-in-force, and exposure rules of the overseas plan apply.
+A Shipyard counts as a Port to board at (the overseas plan still reads
+Ports only).
+
+**On foot.** A ground unit without a campaign job is drawn to its
+objective by the walk, not the straight line that ends on a bank.
+
+**Ice Folk** keep the ice plan and the fleet-only route; the coast war
+only sizes and launches their fleet.
+
+**Tests.** `tests/unit/ruleset-v7-coast-war-ai.test.ts` (hand-built
+inlet boards and single turns on generated maps). No match was played.
+
+**Not done.** No ship is moved to screen a landing beyond the existing
+escort; one crossing objective at a time; a siege unit never sails for a
+village or city unless it captures; the generic economy still builds as
+many Ports as add population; ship training does not save Coins for a
+Battleship.
+
 ## The Heal button (`pulp_wars-6y2r`, `7r143`)
 
 A `HEAL` is offered for exactly the units the recovery Wait below held

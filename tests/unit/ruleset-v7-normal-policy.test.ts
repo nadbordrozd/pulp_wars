@@ -136,6 +136,8 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // pulp_wars-5ti.4: the naval branch of the seafaring seats (public
       // view and previews only).
       "./v7-naval",
+      // pulp_wars-b4go: the coast war of a Fjords board (public view only).
+      "./v7-coast",
       // pulp_wars-5ti.16: the Goblin Scrap Fleet (public view and previews).
       "./v7-naval-goblin",
       "./v7-naval-undead",

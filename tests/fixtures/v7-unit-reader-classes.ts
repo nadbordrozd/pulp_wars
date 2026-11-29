@@ -441,6 +441,17 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // Goblin seat counts against its cities (neither seat has a Mole).
     "src/ai/v7.ts::navalWaveWaitsV7": "BOARD",
     "src/ai/v7.ts::navalLandingWaitsV7": "BOARD",
+    // The coast war (`pulp_wars-b4go`): the warships, land units,
+    // capturers, and transports of a Fjords plan, the enemy that holds the
+    // navy back or keeps a garrison home, and the units waiting at a dock
+    // are units on the board in the public view (a burrowed unit is none of
+    // these: it neither sails, boards, nor stands beside a center).
+    "src/ai/v7.ts::coastWarshipsNearV7": "BOARD",
+    "src/ai/v7.ts::coastLandUnitsV7": "BOARD",
+    "src/ai/v7.ts::coastNavalPlanWorkV7": "BOARD",
+    "src/ai/v7.ts::navalBoardingPortsV7": "BOARD",
+    "src/ai/v7.ts::coastUnpressedV7": "BOARD",
+    "src/ai/v7.ts::coastDockClearsV7": "BOARD",
     // Naval AI iteration 2 (`pulp_wars-32bb`): the own units and visible
     // defenders round a landing tile are units on the board in the public
     // view (a burrowed unit neither defends a beach in reach nor lands).
