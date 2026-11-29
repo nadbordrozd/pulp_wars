@@ -148,15 +148,22 @@ export const NO_MOVE_AND_ATTACK_TEXT_V7 =
 export const OVERRUN_BUDGET_TEXT_V7 =
   "Overrun: after a kill it advances onto the victim's tile and may attack again from there, with no limit; a hit that does not kill ends it, and so does a kill it cannot advance after (a tile it cannot enter, a victim that rises in place)";
 
+/** What a Land Grant does (`pulp_wars-9nyy`, 7r148): the button's tooltip. */
+export const LAND_GRANT_TOOLTIP_V7 =
+  "Claims every free tile of the 5×5 around the city and explores the whole square";
+
 /**
  * Tuning 4: a Land Grant the city could take but the player cannot pay
- * for yet (the offer and its price stay visible).
+ * for yet (the offer and its price stay visible). `upTo`: part of the
+ * square is unexplored, so the grant may claim and charge less.
  */
 export function landGrantUnaffordableTextV7(
   cost: number,
   tiles: number,
+  upTo = false,
 ): string {
-  return `Land grant: ${cost} Coins for ${tiles} ${tiles === 1 ? "tile" : "tiles"}. Not enough Coins`;
+  const most = upTo ? "up to " : "";
+  return `Land grant: ${most}${cost} Coins for ${most}${tiles} ${tiles === 1 ? "tile" : "tiles"}. Not enough Coins`;
 }
 
 /** Commerce, the `HIRE` command (tuning 3). */

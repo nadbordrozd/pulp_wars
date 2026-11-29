@@ -110,6 +110,7 @@ import {
   queryAttackBoardsV7,
   queryAttackSwallowsV7,
   queryIdleRecoveryV7,
+  landGrantMayClaimV7,
   previewTossV7,
   previewStompV7,
   previewBreakOffV7,
@@ -14812,9 +14813,7 @@ function* sharedCityContextWorkV7(
     for (const tile of view.board.tiles) {
       if (
         city !== undefined &&
-        tile.explored &&
-        tile.territoryCityId === null &&
-        tile.territoryOwnerId === null &&
+        landGrantMayClaimV7(tile) &&
         distance(tile.at, city.at) <= 2
       )
         neutral += 1;
@@ -16326,14 +16325,14 @@ function scoreCommandWithContext(
 
   if (command.kind === "LAND_GRANT") {
     const city = context.lookup.citiesById.get(command.cityId);
+    // The ground the grant may claim, unexplored tiles included
+    // (`pulp_wars-9nyy`).
     const neutral =
       city === undefined
         ? 0
         : view.board.tiles.filter(
             (tile) =>
-              tile.explored &&
-              tile.territoryCityId === null &&
-              tile.territoryOwnerId === null &&
+              landGrantMayClaimV7(tile) &&
               Math.abs(tile.at.x - city.at.x) <= 2 &&
               Math.abs(tile.at.y - city.at.y) <= 2,
           ).length;
@@ -16939,8 +16938,10 @@ function scoreCommandWithContext(
         !unit.activation.tendedThisTurn &&
         distance(unit.at, actor.at) === 1,
     );
+    // A Shaman heals 4 (`pulp_wars-9nyy`), every other healer here 2.
+    const tendHeal = unitRoleMechanicsV7(view, actor).tendHeal ?? 2;
     immediateValue = sum(
-      targets.map((target) => Math.min(2, target.maxHp - target.hp) * 8),
+      targets.map((target) => Math.min(tendHeal, target.maxHp - target.hp) * 8),
     );
     priority = targets.some((target) =>
       context.threats.some(

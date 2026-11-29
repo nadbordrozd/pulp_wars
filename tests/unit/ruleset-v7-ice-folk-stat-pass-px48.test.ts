@@ -120,11 +120,11 @@ const EXPECTED_WORSE_AXES: Readonly<
 
 describe("the identity (pulp_wars-px48)", () => {
   it("is 7r136 after 7r135, whose save key is obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r147");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r147.current");
-    expect(PRIOR_RULESET_7_IDS.at(-12)).toBe("pulp-wars-poc-7r135");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r148.current");
+    expect(PRIOR_RULESET_7_IDS.at(-13)).toBe("pulp-wars-poc-7r135");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-12)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-13)).toBe(
       "pulpWars.save.v7r135.current",
     );
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).not.toContain(SAVE_STORAGE_KEY_V7);

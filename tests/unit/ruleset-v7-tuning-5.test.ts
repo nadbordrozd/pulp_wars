@@ -163,13 +163,13 @@ describe("tuning 5 identity", () => {
   // took 7r49 and the Goblin pass 7r50, so 7r48 is the prior identity
   // before the last.
   it("was 7r48 after 7r47, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r147");
-    expect(PRIOR_RULESET_7_IDS.slice(-100, -98)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
+    expect(PRIOR_RULESET_7_IDS.slice(-101, -99)).toEqual([
       "pulp-wars-poc-7r47",
       "pulp-wars-poc-7r48",
     ]);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r147.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-100, -98)).toEqual([
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r148.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-101, -99)).toEqual([
       "pulpWars.save.v7r47.current",
       "pulpWars.save.v7r48.current",
     ]);
@@ -515,7 +515,8 @@ describe("Land Grant costs 1 Coin a tile", () => {
   it("has no minimum above one tile's price", () => {
     expect(LAND_GRANT_COST_PER_TILE_V7).toBe(1);
     expect([1, 3, 8, 16].map(landGrantCostV7)).toEqual([1, 3, 8, 16]);
-    expect(landGrantCostV7(0)).toBe(1);
+    // A grant that claims nothing (`pulp_wars-9nyy`) costs nothing.
+    expect(landGrantCostV7(0)).toBe(0);
   });
 });
 

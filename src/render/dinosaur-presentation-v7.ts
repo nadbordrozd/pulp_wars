@@ -191,13 +191,13 @@ export function packHuntPreviewLineV7(): string {
   return `Pack Hunt +${packHuntBonusV7()}`;
 }
 
-/** The correction: HP a Shaman's Tend Wounded restores to a dinosaur. */
-export function shamanTendDinosaurV7(): number {
-  return roleMechanicsV7("CAPTAIN", "DINOSAUR").tendGrowingHeal ?? 2;
+/** HP a Shaman's Tend Wounded restores to every target. */
+export function shamanTendHealV7(): number {
+  return roleMechanicsV7("CAPTAIN", "DINOSAUR").tendHeal ?? 2;
 }
 /** The Shaman's Tend Wounded in one sentence (card, harness, Help). */
 export function shamanTendTextV7(): string {
-  return `Heals nearby wounded troops: a dinosaur by ${shamanTendDinosaurV7()}, a Caveman or a Shaman by 2.`;
+  return `Heals nearby wounded troops by ${shamanTendHealV7()}.`;
 }
 
 /** The Dinosaur pass: what a Dinosaur Market's hire adds to the Hire line. */
@@ -399,7 +399,7 @@ export function dinosaurHelpRulesV7(): readonly (readonly [string, string])[] {
     ],
     [
       "Tend Wounded",
-      `a ${dinosaurLabel("CAPTAIN")} heals a dinosaur next to it by ${shamanTendDinosaurV7()} and a ${dinosaurLabel("FIGHTER")} or a ${dinosaurLabel("CAPTAIN")} by 2.`,
+      `a ${dinosaurLabel("CAPTAIN")} heals each wounded unit next to it by ${shamanTendHealV7()}.`,
     ],
     ["Wild", "Dinosaurs cannot build Field Defense."],
     [

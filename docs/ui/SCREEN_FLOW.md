@@ -3798,6 +3798,11 @@ potential 5 x 5 city expansion outline. A selected city's actual boundary stays
 prominent. The older Ruleset 6 behavior was: city selection outlines only
 explored assigned territory and, before level 4, previews the centered 5 x 5
 potential boundary without implying ownership.
+The Land Grant button (`pulp_wars-9nyy`, 7r148) shows its price on its coin
+chip, `up to 9` while part of the city's 5 x 5 is unexplored (and the
+blocked line reads "Land grant: up to 9 Coins for up to 9 tiles. Not enough
+Coins"); its tooltip says it claims every free tile of the square and
+explores the whole square.
 Expand preview marks neutral cells that will be claimed and retained conflicting
 city cells. Candy Candify targeting is clipped to the chosen city's current
 3 x 3/5 x 5 footprint and retains the mandatory tied-nearest city dialog.

@@ -1014,8 +1014,9 @@ function appendPublicCityCommandsV7(
     !view.pendingChoices.some((choice) => choice.cityId === city.id) &&
     // An explored cell is neutral only when it has no public territory owner:
     // the view hides the city ID of territory whose city center is still
-    // unexplored, but always shows that territory's owner. Tuning 1 (7r46):
-    // the cost counts exactly those cells, so it is exact from the view.
+    // unexplored, but always shows that territory's owner. The price counts
+    // every cell not known to be owned, so no offer depends on hidden ones
+    // (`landGrantMayClaimV7`).
     publicLandGrantTilesV7(view, city).length > 0 &&
     player.coins >= landGrantCostV7(publicLandGrantTilesV7(view, city).length)
   )
@@ -4624,19 +4625,17 @@ export function previewTendWoundedV7(
   const plagued = new Set(view.plagued.map((entry) => entry.unitId));
   const bitten = new Set(view.bitten.map((entry) => entry.unitId));
   // The Dwarf revision section 9.1: an Engineer's Repair heals a machine
-  // by its `repairMachineHeal` (4), as the reducer does; every other unit 2.
+  // by its `repairMachineHeal` (4), as the reducer does; a Shaman heals
+  // every target its `tendHeal` (4); otherwise 2.
   const machineHeal = unitRoleMechanicsV7(view, captain).repairMachineHeal;
-  // The Dinosaur pass, correction: a Shaman heals a hatched dinosaur 4.
-  const growingHeal = unitRoleMechanicsV7(view, captain).tendGrowingHeal;
+  const tendHeal = unitRoleMechanicsV7(view, captain).tendHeal;
   return {
     results: publicTendTargetsV7(view, captain).map((target) => {
       const amount = Math.min(
         machineHeal !== null &&
           unitRoleMechanicsV7(view, target).repairsAsMachine
           ? machineHeal
-          : growingHeal !== null && unitGrowsV7(view, target)
-            ? growingHeal
-            : 2,
+          : (tendHeal ?? 2),
         target.maxHp - target.hp,
       );
       return {
@@ -6460,10 +6459,22 @@ function publicActiveOwnedPort(
 }
 
 /**
- * Tuning 1 (`pulp_wars-w49.3`, 7r46): the explored neutral cells of a
- * city's 5 x 5 footprint, which a Land Grant claims and pays for (2 Coins
- * each, at least 6). Unexplored neutral cells are claimed too and are free,
- * so this list and the cost are exact from the owner's view.
+ * Whether a Land Grant may claim this tile, as far as the viewer knows
+ * (`pulp_wars-9nyy`, 7r148): an explored tile with no public territory
+ * owner, or an unexplored one that is not publicly an ally's. The reducer's
+ * legality and price count exactly these tiles.
+ */
+export function landGrantMayClaimV7(
+  tile: PlayerViewV7["board"]["tiles"][number],
+): boolean {
+  return tile.explored
+    ? tile.territoryCityId === null && tile.territoryOwnerId === null
+    : tile.diplomaticBlock !== "ALLIED_TERRITORY";
+}
+
+/**
+ * The tiles of a city's 5 x 5 footprint a Land Grant may claim as far as
+ * the viewer knows ({@link landGrantMayClaimV7}), which its price counts.
  */
 function publicLandGrantTilesV7(
   view: PlayerViewV7,
@@ -6474,25 +6485,57 @@ function publicLandGrantTilesV7(
       (tile) =>
         Math.abs(tile.at.x - city.at.x) <= 2 &&
         Math.abs(tile.at.y - city.at.y) <= 2 &&
-        tile.explored &&
-        tile.territoryCityId === null &&
-        tile.territoryOwnerId === null,
+        landGrantMayClaimV7(tile),
     )
     .map((tile) => tile.at);
+}
+
+/** The preview of the Land Grant of `city`, or null with no tile to claim. */
+function landGrantPreviewOfV7(
+  view: PlayerViewV7,
+  city: { readonly id: CityId; readonly at: CoordV7 },
+): LandGrantPreviewV7 | null {
+  const tiles = [...publicLandGrantTilesV7(view, city)].sort(
+    (left, right) => left.y - right.y || left.x - right.x,
+  );
+  if (tiles.length === 0) return null;
+  const explored = new Set(
+    view.board.tiles
+      .filter((tile) => tile.explored)
+      .map((tile) => `${tile.at.x},${tile.at.y}`),
+  );
+  return {
+    cityId: city.id,
+    cost: landGrantCostV7(tiles.length),
+    tiles,
+    unexplored: tiles.filter((at) => !explored.has(`${at.x},${at.y}`)).length,
+  };
 }
 
 /** The exact public preview of an offered `LAND_GRANT` (tuning 1, 7r46). */
 export interface LandGrantPreviewV7 {
   readonly cityId: CityId;
-  /** 2 Coins per tile of `tiles`, at least 6. */
+  /**
+   * The price shown, 1 Coin per tile of `tiles`: the most the grant charges
+   * (exact when `unexplored` is 0). The buyer must hold it.
+   */
   readonly cost: number;
-  /** The explored neutral tiles the grant claims, in (y, x) order. */
+  /**
+   * The tiles the grant may claim as far as the buyer knows, in (y, x)
+   * order.
+   */
   readonly tiles: readonly CoordV7[];
+  /**
+   * How many of `tiles` are unexplored: another player may own them, and
+   * then the grant claims and charges less ("up to").
+   */
+  readonly unexplored: number;
 }
 
 /**
- * The cost and the explored tiles of a Land Grant the public command query
- * offers for `cityId`, or null when it is not offered.
+ * The price and the tiles of a Land Grant the public command query offers
+ * for `cityId`, or null when it is not offered. The grant also explores the
+ * whole 5 x 5.
  */
 export function queryLandGrantPreviewV7(
   view: PlayerViewV7,
@@ -6505,18 +6548,14 @@ export function queryLandGrantPreviewV7(
   )
     return null;
   const city = view.cities.find((candidate) => candidate.id === cityId);
-  if (city === undefined) return null;
-  const tiles = [...publicLandGrantTilesV7(view, city)].sort(
-    (left, right) => left.y - right.y || left.x - right.x,
-  );
-  return { cityId, cost: landGrantCostV7(tiles.length), tiles };
+  return city === undefined ? null : landGrantPreviewOfV7(view, city);
 }
 
 /**
  * Tuning 4 (`pulp_wars-w49.3`): the price and tiles of the Land Grant
  * `cityId` could take, whether or not the viewer can pay for it now (so the
  * offer stays visible while it is too dear), or null when the city has none
- * (no Planning, below level 3, already used, or no explored neutral tile).
+ * (no Planning, below level 3, already used, or no tile it may claim).
  */
 export function publicLandGrantPriceV7(
   view: PlayerViewV7,
@@ -6531,12 +6570,7 @@ export function publicLandGrantPriceV7(
     city.landGrantUsed
   )
     return null;
-  const tiles = [...publicLandGrantTilesV7(view, city)].sort(
-    (left, right) => left.y - right.y || left.x - right.x,
-  );
-  return tiles.length === 0
-    ? null
-    : { cityId, cost: landGrantCostV7(tiles.length), tiles };
+  return landGrantPreviewOfV7(view, city);
 }
 
 export interface MonumentPreviewV7 {

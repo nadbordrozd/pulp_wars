@@ -407,7 +407,7 @@ export function dinosaurScenariosV7(h: DinosaurScenarioHelpersV7): string[] {
     "#### Tend Wounded",
     "",
     ...play(
-      "A Shaman tends a Triceratops at 8 HP and a Caveman at 4 HP beside it: 4 to the dinosaur, 2 to the Caveman (the correction)",
+      "A Shaman tends a Triceratops at 8 HP and a Caveman at 4 HP beside it: 4 to each (pulp_wars-9nyy)",
       ["DINOSAUR", "ORIGINAL"],
       [
         { seat: 0, role: "CAPTAIN", at: at(3, 3), tag: "sh" },

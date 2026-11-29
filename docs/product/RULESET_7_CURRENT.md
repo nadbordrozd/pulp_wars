@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r147`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r148`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,31 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r148` (`pulp_wars-9nyy` with `pulp_wars-z6tw`, **the whole
+square Land Grant and a stronger Shaman**; the user, 2026-11-29: "when
+purchasing land grant, it should always get the whole square 5x5 unless
+another player already owns it and it should explore the tiles if they
+aren't explored yet" and "healing by dino shaman is too weak. make it heal
++4"). (1) **Land Grant** claims every tile of the city's 5 x 5 that no city
+owns, explored or not, and explores the whole square for the buyer; its
+price counts the tiles not known to be owned, the charge is the number
+claimed (never above the price shown, 0 when every unexplored tile turns out
+to be owned), and the UI says "up to" while part of the square is unexplored
+([section 4.1](#41-territory)). (2) A **Dinosaur Shaman's Tend Wounded heals
+every target 4** (a Caveman and a Shaman too, 2 before), capped at the
+maximum HP (role mechanic `tendHeal`, which replaces `tendGrowingHeal`; the
+Normal AI values the heal at 4); every other healer is unchanged
+([section 10](#10-recovery-and-support)). (3) The difficulty head start on
+**Fjords** never goes above the base, so one opponent on 14 x 14 gets +5,
++10 and +20 for Hard, Harder and Brutal (+10, +20 and +20 before;
+[Quick start](../ui/QUICK_START.md#difficulty-the-ai-head-start)). No state,
+command, or view shape changed; `LAND_GRANTED` may now carry `cost` 0 with
+no tiles. Mission definitions are unchanged. **Where another passage still
+says a Land Grant claims or charges explored tiles only, or a Shaman's Tend
+heals a Caveman or a Shaman 2, this paragraph and the sections it names are
+the rule.** A save, replay, or setup of `7r147` is rejected, and the browser
+autosave has a new key.
 
 `pulp-wars-poc-7r147` (`pulp_wars-muq2`, **Fjords**, a new generated map
 type and the default of a new game; the user, 2026-11-28: a Continents match
@@ -2713,10 +2738,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r147`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r148`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r147.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r148.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -5638,29 +5663,42 @@ land`, 3 with at least `300 + 3 × land` (`land` the board's tiles that
   belongs to at most one city.
 - Capturing a neutral village founds a level-1 non-capital city that claims its
   neutral 3 x 3 cells.
-- **Land Grant** (Planning, city action) assigns the neutral cells of the
-  centered, board-clipped 5 x 5 footprint **that the owner has explored** to
-  a level-3+ city. It requires no siege, no pending reward for the city, and
-  at least one such cell. Each city ID may be granted once ever, even
-  across ownership changes. **Round 4** (`7r47`): unexplored cells are
-  neither claimed nor charged and stay neutral (before, they were claimed
-  for nothing and revealed), so the canonical rule and the offer read the
-  same cells and the reducer refuses a grant with no explored neutral cell
-  (`INVALID_TILE`). **Cost** (round 5, `7r48`): **1 Coin for each claimed
-  cell** (`landGrantCostV7`, `LAND_GRANT_COST_PER_TILE_V7` 1,
-  `LAND_GRANT_MINIMUM_COST_V7` 1), so a full ring of 16 explored cells
-  costs 16. (Tuning 1, `7r46`, made it 2 Coins a cell and at least 6, 32
-  for the full ring, which no hand-played game paid; before that it was a
-  flat 6.)
-  `publicLandGrantPriceV7(view, cityId)` returns the price and cells of the
-  grant a city could take whether or not the player can pay (the city panel
-  shows it when the Coins are short). The public command query offers Land Grant
-  only when an explored footprint cell has no public territory owner (the
-  view hides the city of territory whose center is unexplored, but not its
-  owner) and the player has the cost, so every offer is accepted and no
-  offer depends on hidden cells. `queryLandGrantPreviewV7(view, cityId)`
-  returns the exact cost and the explored cells of an offered grant; the
-  city panel button shows the cost, and `LAND_GRANTED.cost` records it.
+- **Land Grant** (Planning, city action) gives a level-3+ city **every
+  tile of its centered, board-clipped 5 x 5 footprint that no city owns,
+  explored or not**, and **explores the whole footprint** for the buyer, its
+  tiles that others own included (`pulp_wars-9nyy`, `7r148`). Tiles another
+  city owns, the buyer's own other cities included, stay with it. The reveal
+  is an ordinary one (`TILES_REVEALED`: a Gate's partner comes with it, and
+  the Explorer achievement and the Score read the explored tiles and the
+  territory as after any reveal). It requires no siege and no pending reward
+  for the city. Each city ID may be granted once ever, even across ownership
+  changes. A settlement site, chest, or curiosity on a claimed tile is
+  unchanged by the claim (a generated board has no village or curiosity
+  within 2 of a city; a chest is still collected by the unit that enters its
+  tile).
+- **Cost: 1 Coin for each claimed tile** (`landGrantCostV7`,
+  `LAND_GRANT_COST_PER_TILE_V7` 1), so a full ring of 16 tiles costs 16.
+  (Tuning 1, `7r46`, made it 2 Coins a cell and at least 6, 32 for the full
+  ring, which no hand-played game paid; before that it was a flat 6; from
+  `7r47` to `7r147` a grant claimed and charged explored cells only.)
+- **No price or offer depends on hidden ownership.** The price shown counts
+  the footprint tiles the buyer does not know to be owned: an explored tile
+  with no public territory owner, and every unexplored tile that is not
+  publicly an ally's (`landGrantMayClaimV7`; the view hides the city of
+  territory whose center is unexplored, but not its owner). The command is
+  offered, and accepted, only when that count is at least 1 and the player
+  holds that price. The **charge** is the number of tiles actually claimed,
+  so it is never above the price shown; when every unexplored tile turns out
+  to be owned and nothing is claimed, the grant is still accepted: it
+  reveals the square, charges 0 (`LAND_GRANTED` with no tiles), and uses the
+  city's grant and city action.
+- `queryLandGrantPreviewV7(view, cityId)` returns the price shown, the
+  tiles it counts, and how many of them are unexplored, for an offered
+  grant; `publicLandGrantPriceV7(view, cityId)` returns the same for a grant
+  the city could take whether or not the player can pay (the city panel
+  shows it when the Coins are short). The city panel says **"up to N"** only
+  when part of the counted square is unexplored. `LAND_GRANTED.cost` records
+  the charge.
 - **Ice Folk border freeze** (`pulp_wars-5ti.31`, `7r109`): with Rime, a
   Land Grant of an Ice Folk city freezes every freezable water tile of the
   city's whole territory, the old footprint's included, and so does a
@@ -7389,7 +7427,7 @@ benefit of a Port connection.)
 | Embarked unit                                     | none                                                                                                                                                         | —                                                                             |
 | Windmill (Milling)                                | up to 6, every own unit (a Dwarf construct too, since `7r118`); never an Egg or a daemon                                                                     | Start Turn, once per unit                                                     |
 | Troll regeneration (Goblin)                       | up to 4, any tile and form; cures nothing                                                                                                                    | Start Turn, after Windmill healing                                            |
-| Tend Wounded (Captain, Shaman, Engineer's Repair) | up to 2 (the Engineer: 4 on a Dwarf machine; the Shaman: 4 on a hatched dinosaur), and cures Plague, Bitten, and Frozen                                      | Captain, Shaman, or Engineer action, once per unit per owner turn             |
+| Tend Wounded (Captain, Shaman, Engineer's Repair) | up to 2 (the Engineer: 4 on a Dwarf machine; the Shaman: 4 on every target, `7r148`), and cures Plague, Bitten, and Frozen                                   | Captain, Shaman, or Engineer action, once per unit per owner turn             |
 | Sugar Toss (Gumball Gunner)                       | up to 2 on one own land-form unit within 2 tiles; cures nothing ([section 23.7](#237-the-redesign-abilities))                                                | Gunner action, once per target per owner turn                                 |
 | Top-Up (Confectioner)                             | up to 2 on one adjacent own land-form unit; ends its Crash; cures Plague, Bitten, Frozen, Stuck, and Toothache ([section 23.7](#237-the-redesign-abilities)) | Confectioner action                                                           |
 | Promotion, growth stage                           | full heal to the new maximum HP; cures nothing (a Dwarf construct's only full heal)                                                                          | `PROMOTE` (non-growing units); a kill that reaches Big or Alpha (dinosaurs)   |
@@ -7454,13 +7492,13 @@ benefit of a Port connection.)
   ([section 18.3](#183-discipline-field-defense-and-no-healers)); beyond
   recovery and Windmills it heals only by Troll regeneration.
 - **Dinosaur recovery** is the Human rule (Dinosaurs are not Restless), and
-  the Shaman's Tend Wounded cures exactly like the Captain's and heals a
-  Caveman or a Shaman 2. Since the Dinosaur pass's correction (`7r53`) it
-  **heals a hatched dinosaur 4** (a land-form unit with `GROW`; role
-  mechanic `tendGrowingHeal`, `SHAMAN_TEND_DINOSAUR_V7`, the Dinosaur
-  `CAPTAIN` only; `previewTendWoundedV7` reports the amount): resting in
-  its own land restores 4, and Tend 2 on a 20-HP body was never worth the
-  action. A grown dinosaur heals toward its grown maximum HP. Eggs never heal: idle
+  the Shaman's Tend Wounded cures exactly like the Captain's but **heals
+  every target 4**, capped at its maximum HP (`pulp_wars-9nyy`, `7r148`;
+  role mechanic `tendHeal`, `SHAMAN_TEND_HEAL_V7`, the Dinosaur `CAPTAIN`
+  only, so a Shaman a Brain controls heals 4 too;
+  `previewTendWoundedV7` reports the amount). From the Dinosaur pass's
+  correction (`7r53`) to `7r147` only a hatched dinosaur got 4 and a Caveman
+  or a Shaman 2. A grown dinosaur heals toward its grown maximum HP. Eggs never heal: idle
   recovery, Windmill healing, and Tend Wounded skip them.
 - **Martian recovery** is the Human rule (Martians are not Restless). A
   Martian seat has no healer and no cure for Plague or Bitten (the Brain has
@@ -7523,7 +7561,8 @@ benefit of a Port connection.)
   **Repair**): targets every adjacent
   own land-form unit (other than the tender, not yet tended this turn) that
   is damaged, plagued, bitten, or Frozen; such a unit is a target even at
-  full HP. Each target heals `min(2, maxHp - hp)` (possibly 0), loses both
+  full HP. Each target heals `min(2, maxHp - hp)` (possibly 0; a Shaman's
+  Tend `min(4, maxHp - hp)`, `7r148`), loses both
   Plague and Bitten, and a Frozen target thaws (its entry is removed,
   [section 21.2](#212-frozen)): it may move and act this turn
   (`WOUNDED_TENDED` results carry `curedPlague`, `curedBitten`, and
@@ -10371,7 +10410,8 @@ Harbours from it.
 ## 15. Fog and observation
 
 - Each player's explored set only grows: from unit and city sight, Survey,
-  Land Grant, and capture. There is no live re-fog.
+  Land Grant (the city's whole 5 x 5, `7r148`), and capture. There is no
+  live re-fog.
 - A unit is visible to another player exactly when it stands on a cell that
   player has explored. Allies do not share exploration.
 - Unexplored cells expose only their coordinates. Ore stays hidden without

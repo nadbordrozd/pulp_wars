@@ -104,9 +104,9 @@ const ENTRIES = {
     "Tend",
     "Heals the wounded friendly units next to it and cures their ailments.",
   ],
-  TEND_DINOSAUR: [
+  TEND_SHAMAN: [
     "Tend",
-    "Heals the wounded friendly units next to it, dinosaurs most of all, and cures their ailments.",
+    "Heals the wounded friendly units next to it, more than most healers do, and cures their ailments.",
   ],
   REPAIR: [
     "Repair",
@@ -1051,8 +1051,8 @@ export function abilityGlossaryIdV7(
     case "TEND_WOUNDED":
       return faction === "DWARF"
         ? "REPAIR"
-        : mechanics.tendGrowingHeal !== null
-          ? "TEND_DINOSAUR"
+        : mechanics.tendHeal !== null
+          ? "TEND_SHAMAN"
           : "TEND";
     // Zones of control do not stop it: the Raider's trait by another name.
     case "ETHEREAL":

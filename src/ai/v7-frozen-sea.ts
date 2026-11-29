@@ -296,7 +296,9 @@ export function iceSeaSeatV7(view: PlayerViewV7): boolean {
  * viewer's city at `cityAt` would freeze: the explored water of the city's
  * 5 x 5 footprint that is its territory or neutral (the grant claims it)
  * and is not the viewer's own sound ice, Shallow, or Deep with Pack Ice.
- * Each such tile is new ground for a Fishing Hole or a mill. 0 for a seat
+ * Each such tile is new ground for a Fishing Hole or a mill. Unexplored
+ * tiles, which the grant also claims and freezes, are not counted: their
+ * terrain is unknown. 0 for a seat
  * without Rime, so no other seat's grant is valued differently. A
  * planning estimate: it does not test ships or other seats' ice.
  */

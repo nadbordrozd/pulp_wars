@@ -67,9 +67,9 @@ const CELLS = [
 
 describe("ruleset-7 revision-16 identity", () => {
   it("keeps rejecting r15 after the r54 identity and cleans the r15 through r53 save keys", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r147");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r147.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-132, -92)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r148.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-133, -93)).toEqual([
       "pulpWars.save.v7r15.current",
       "pulpWars.save.v7r16.current",
       "pulpWars.save.v7r17.current",
@@ -268,8 +268,9 @@ describe("ruleset-7 prior identities", () => {
     // A Wait never blocks a Heal (`pulp_wars-vtiy`): 7r144. The Martian
     // strength pass (`pulp_wars-bxpj`): 7r145. The Mothership beams one
     // unit at a time, three times a turn (`pulp_wars-eg3k`): 7r146. Fjords,
-    // the default map type (`pulp_wars-muq2`): 7r147.
-    expect(revision).toBe(147);
+    // the default map type (`pulp_wars-muq2`): 7r147. The whole-square Land
+    // Grant and the Shaman's heal of 4 (`pulp_wars-9nyy`): 7r148.
+    expect(revision).toBe(148);
     expect([...PRIOR_RULESET_7_IDS]).toEqual(expectedPrior);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
   });
@@ -304,7 +305,7 @@ describe("ruleset-7 prior identities", () => {
 
   it("still reports an unknown Ruleset 7 identity as INVALID_REPLAY", () => {
     // The next identity after the current one is still unknown.
-    for (const id of ["pulp-wars-poc-7r1", "pulp-wars-poc-7r148", "other"])
+    for (const id of ["pulp-wars-poc-7r1", "pulp-wars-poc-7r149", "other"])
       expect(
         parseReplayFileV7({
           format: "pulp-wars-replay",

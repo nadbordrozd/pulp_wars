@@ -1324,8 +1324,9 @@ rules (`NATURAL_WATER*`) draw it.
   14, 14, 16, 20, 20, 20, 20, 20: one opponent plays 14 x 14, because
   11 x 11 has room for two straight inlets only (it stays selectable under
   Custom game). The difficulty head start uses the Continents reference
-  (33), so one opponent on 14 x 14 gets +10, +20, +20 for Hard, Harder,
-  Brutal and every other opponent count +5, +10, +20.
+  (33) and on Fjords never goes above the base (`pulp_wars-z6tw`, `7r148`),
+  so every opponent count, one on 14 x 14 included, gets +5, +10, +20 for
+  Hard, Harder, Brutal (through `7r147` one opponent got +10, +20, +20).
 
 **Capitals and Ports.** Up to 4 seats on 11 x 11, 5 on 14, 6 on 16, and every
 seat count on 20 and 25 (`fjordPortSeatsV7`), every capital has a Shallow

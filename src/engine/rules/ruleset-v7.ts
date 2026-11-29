@@ -809,11 +809,12 @@ export interface RoleMechanicsV7 {
    */
   readonly repairMachineHeal: number | null;
   /**
-   * The Dinosaur pass, correction (`pulp_wars-w49.15`, 7r53): the Shaman's
-   * Tend Wounded heals a hatched dinosaur (a land-form unit that grows)
-   * this much (null for every other healer, which heals 2).
+   * The Shaman's Tend Wounded heals every target this much (null for every
+   * other healer, which heals 2; the Engineer's `repairMachineHeal` is
+   * apart). `pulp_wars-9nyy`, 7r148 (the Dinosaur pass's correction, `7r53`,
+   * healed only a hatched dinosaur 4).
    */
-  readonly tendGrowingHeal: number | null;
+  readonly tendHeal: number | null;
   /** The Dwarf revision (section 8): the role digs in (Hammerer, Mole). */
   readonly digsIn: boolean;
   /** The Dwarf revision (section 5.1): the Tunnel range, or 0 without. */
@@ -1324,21 +1325,20 @@ export const FIELD_DEFENSE_FORTIFICATION_LEVELS_V7 = 2 as const;
 // Tuning 5 (`pulp_wars-w49.4`, 7r48): Drill, the paid Promotion at a
 // Barracks (`DRILL_UNIT`, 10 Coins), is removed. A Barracks is +1 unit.
 /**
- * Land Grant: 1 Coin per explored tile it claims (tuning 5,
- * `pulp_wars-w49.4`; 2 Coins a tile and at least 6 since tuning 1, a flat 6
- * before that). The minimum is one tile's price.
+ * Land Grant: 1 Coin per tile it claims (tuning 5, `pulp_wars-w49.4`;
+ * 2 Coins a tile and at least 6 since tuning 1, a flat 6 before that). The
+ * minimum is one tile's price; a grant that claims nothing (every
+ * unexplored tile turned out to be owned, `pulp_wars-9nyy`) costs nothing.
  */
 export const LAND_GRANT_COST_PER_TILE_V7 = 1 as const;
 export const LAND_GRANT_MINIMUM_COST_V7 = 1 as const;
-export function landGrantCostV7(exploredClaimableTiles: number): number {
-  if (
-    !Number.isSafeInteger(exploredClaimableTiles) ||
-    exploredClaimableTiles < 0
-  )
+export function landGrantCostV7(claimedTiles: number): number {
+  if (!Number.isSafeInteger(claimedTiles) || claimedTiles < 0)
     throw new RangeError("INVALID_STATE");
+  if (claimedTiles === 0) return 0;
   return Math.max(
     LAND_GRANT_MINIMUM_COST_V7,
-    LAND_GRANT_COST_PER_TILE_V7 * exploredClaimableTiles,
+    LAND_GRANT_COST_PER_TILE_V7 * claimedTiles,
   );
 }
 /**
@@ -2057,7 +2057,7 @@ const mechanics = (
           unflinchingAttack: false,
           repairsAsMachine: false,
           repairMachineHeal: null,
-          tendGrowingHeal: null,
+          tendHeal: null,
           digsIn: false,
           tunnelRange: 0,
           ignoresRoads: false,
@@ -2837,12 +2837,12 @@ export const DINOSAUR_BASELINE_V1_NODES: readonly TechnologyNodeV7[] =
  */
 export const CAVEMAN_PACK_HUNT_BONUS2_V7 = 2 as const;
 /**
- * The Dinosaur pass, correction: the HP a Shaman's Tend Wounded restores
- * to a hatched dinosaur (2 to a Caveman or a Shaman, as every healer). A
- * dinosaur has 20 to 36 HP where a Human unit has 10 to 17, and resting
- * in its own land restores 4.
+ * The HP a Shaman's Tend Wounded restores to every target, capped at its
+ * maximum HP (`pulp_wars-9nyy`, 7r148; the user, 2026-11-29: "healing by
+ * dino shaman is too weak. make it heal +4"). A dinosaur has 20 to 36 HP
+ * where a Human unit has 10 to 17, and resting in its own land restores 4.
  */
-export const SHAMAN_TEND_DINOSAUR_V7 = 4 as const;
+export const SHAMAN_TEND_HEAL_V7 = 4 as const;
 
 /** Revision 19 section 3: the Dinosaur roster. */
 export const DINOSAUR_ROLE_RULES_V7: Readonly<
@@ -3053,7 +3053,7 @@ export const DINOSAUR_ROLE_MECHANICS_V7 = mechanics({
   RAIDER: { hatchTurns: 1 },
   MARKSMAN: { hatchTurns: 1 },
   GUARD: { buildsFieldDefense: false, hatchTurns: 2, armourReduction: 1 },
-  CAPTAIN: { tendGrowingHeal: SHAMAN_TEND_DINOSAUR_V7 },
+  CAPTAIN: { tendHeal: SHAMAN_TEND_HEAL_V7 },
   // Revision 20 section 2.1 names the Triceratops's 2 slots and hatch time 2
   // (replacing the `pulp_wars-c87.8` interim 1 and 1) and its run-up bonus;
   // section 3 names the T-Rex's hatch time 4 (was 3).

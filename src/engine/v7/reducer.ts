@@ -5403,26 +5403,36 @@ function applyLandGrant(
   if (isCityBesiegedV7(state, city)) return rejected(original, "CITY_BESIEGED");
   if (hasCityChoice(state, city.id))
     return rejected(original, "CITY_REWARD_PENDING");
-  // Tuning 4 (`pulp_wars-w49.3`): a Land Grant claims only the neutral
-  // tiles its owner has explored, and charges for each of them (2 Coins a
-  // tile, at least 6). Unexplored tiles stay neutral, so neither the price
-  // nor the claim depends on hidden tiles. (Tuning 1 claimed them free.)
-  const exploredKeys = new Set(player.explored.map(key));
-  const claimed = state.board.tiles
-    .filter(
-      (tile) =>
-        tile.territoryCityId === null &&
-        exploredKeys.has(key(tile.at)) &&
-        Math.abs(tile.at.x - city.at.x) <= 2 &&
-        Math.abs(tile.at.y - city.at.y) <= 2,
-    )
+  // The whole square (`pulp_wars-9nyy`, 7r148): a Land Grant claims every
+  // tile of the city's 5 x 5 that no city owns, explored or not, and
+  // explores the whole square for the buyer.
+  const known = new Set(player.explored.map(key));
+  const square = state.board.tiles.filter(
+    (tile) => chebyshev(tile.at, city.at) <= 2,
+  );
+  // Legality and the price shown count the tiles the buyer does not know
+  // to be owned (an unexplored tile counts unless it is publicly an ally's,
+  // as in the view), so neither depends on hidden ownership.
+  const shown = square.filter((tile) => {
+    if (tile.territoryCityId === null) return true;
+    if (known.has(key(tile.at))) return false;
+    const owner = state.cities.find(
+      (candidate) => candidate.id === tile.territoryCityId,
+    )?.ownerId;
+    return owner === undefined || !arePlayersAlliedV7(state, actor, owner);
+  }).length;
+  if (shown === 0)
+    return rejected(original, "INVALID_TILE", { action: "LAND_GRANT" });
+  const price = landGrantCostV7(shown);
+  if (player.coins < price)
+    return rejected(original, "INSUFFICIENT_COINS", { cost: price });
+  // The charge is the number of tiles claimed, never above the price shown
+  // (nothing when every unexplored tile turns out to be owned).
+  const claimed = square
+    .filter((tile) => tile.territoryCityId === null)
     .map((tile) => tile.at)
     .sort(compareCoords);
-  if (claimed.length === 0)
-    return rejected(original, "INVALID_TILE", { action: "LAND_GRANT" });
   const cost = landGrantCostV7(claimed.length);
-  if (player.coins < cost)
-    return rejected(original, "INSUFFICIENT_COINS", { cost });
   try {
     const claimKeys = new Set(claimed.map(key));
     const board = {
@@ -5433,8 +5443,10 @@ function applyLandGrant(
           : tile,
       ),
     };
-    const known = new Set(player.explored.map(key));
-    const revealed = claimed.filter((at) => !known.has(key(at)));
+    const revealed = square
+      .filter((tile) => !known.has(key(tile.at)))
+      .map((tile) => tile.at)
+      .sort(compareCoords);
     const cities = state.cities.map((candidate) =>
       candidate.id === city.id
         ? {
@@ -7662,11 +7674,8 @@ function applyTendWounded(
     state,
     result.captain,
   ).repairMachineHeal;
-  // The Dinosaur pass, correction: a Shaman heals a hatched dinosaur 4.
-  const growingHeal = unitRoleMechanicsV7(
-    state,
-    result.captain,
-  ).tendGrowingHeal;
+  // A Shaman heals every target 4 (`pulp_wars-9nyy`, 7r148).
+  const tendHeal = unitRoleMechanicsV7(state, result.captain).tendHeal;
   const amounts = new Map(
     targets.map(
       (unit) =>
@@ -7675,9 +7684,7 @@ function applyTendWounded(
           Math.min(
             machineHeal !== null && unitIsMachineV7(state, unit)
               ? machineHeal
-              : growingHeal !== null && unitGrowsV7(state, unit)
-                ? growingHeal
-                : 2,
+              : (tendHeal ?? 2),
             unit.maxHp - unit.hp,
           ),
         ] as const,

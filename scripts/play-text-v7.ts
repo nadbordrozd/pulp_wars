@@ -2281,9 +2281,12 @@ function describeCommandV7(
       const grant = queryLandGrantPreviewV7(view, command.cityId);
       const cost = grant?.cost ?? LAND_GRANT_MINIMUM_COST_V7;
       const claim = grant?.tiles.length ?? 0;
+      // With part of the square unexplored the price is the most it can be
+      // (`pulp_wars-9nyy`): another player may own an unexplored tile.
+      const most = (grant?.unexplored ?? 0) > 0 ? "up to " : "";
       // The Undead pass, correction: the price as charged (it read "2c per
       // tile, at least 6c" since tuning 5 made it 1 Coin a tile).
-      return `Land Grant for ${cost}c (${LAND_GRANT_COST_PER_TILE_V7}c per tile, at least ${LAND_GRANT_MINIMUM_COST_V7}c; coins ${view.viewer.coins}->${view.viewer.coins - cost}): the city claims the ${claim} neutral tiles of its 5x5 area that you have explored; unexplored tiles are not claimed and not charged | once per city | uses the city action`;
+      return `Land Grant for ${most}${cost}c (${LAND_GRANT_COST_PER_TILE_V7}c per claimed tile; coins ${view.viewer.coins}->${most === "" ? "" : "at least "}${view.viewer.coins - cost}): the city claims ${most}${claim} tiles of its 5x5 area that no city owns, explored or not, and explores the whole square | once per city | uses the city action`;
     }
     case "CHOOSE_CITY_REWARD": {
       const special =
@@ -4538,7 +4541,7 @@ function viewLinesV7(session: SessionV7, full: boolean): string[] {
             ? "city action used"
             : "not offered now";
       lines.push(
-        `   land grant: ${grantPrice.cost}c for ${grantPrice.tiles.length} explored neutral tiles (${LAND_GRANT_COST_PER_TILE_V7}c each) ${grantId === undefined ? `(${why})` : `[${grantId}]`}`,
+        `   land grant: ${grantPrice.unexplored > 0 ? "up to " : ""}${grantPrice.cost}c for ${grantPrice.unexplored > 0 ? "up to " : ""}${grantPrice.tiles.length} free tiles of the 5x5 (${LAND_GRANT_COST_PER_TILE_V7}c each, explores it) ${grantId === undefined ? `(${why})` : `[${grantId}]`}`,
       );
     }
     if (cityBarracksV7(city) > 0)

@@ -566,8 +566,11 @@ healed +3 (hp 7->10)` at the start of your turn; a unit at full HP prints
   you have on the board at once (a reward-only unit such as the
   Abomination does not count), `ENGINEER` the highest output of one
   Windmill, Sawmill, Forge, or Workshop (Mines do not count).
-- **Land Grant** lines give the price as charged: `Land Grant for 5c (1c
-per tile, at least 1c; ...)`.
+- **Land Grant** lines give the price shown: `Land Grant for 5c (1c per
+claimed tile; ...)`, and `Land Grant for up to 5c (...)` while part of the
+  city's 5 x 5 is unexplored (`pulp_wars-9nyy`, 7r148: the grant explores
+  the square and charges only the tiles no city owned). The city line reads
+  `land grant: up to 5c for up to 5 free tiles of the 5x5 ...`.
 - **City lines.** `slots 2/3` is used and total unit capacity; `action ready`
   means the city can still train or use Land Grant this turn. The `train`
   line lists every unlocked role with its cost here and either its id or why

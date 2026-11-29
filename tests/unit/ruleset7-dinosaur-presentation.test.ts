@@ -430,7 +430,7 @@ describe("Revision 19 Dinosaur text (spec section 12.2)", () => {
       "a Caveman has +1 Attack against a unit that stands next to one of your dinosaurs, or that a dinosaur of yours attacked this turn.",
     );
     expect(rule("Tend Wounded")).toBe(
-      "a Shaman heals a dinosaur next to it by 4 and a Caveman or a Shaman by 2.",
+      "a Shaman heals each wounded unit next to it by 4.",
     );
     expect(rule("Stampede")).toBe("");
     expect(nestingEggHpBonusV7()).toBeGreaterThan(0);

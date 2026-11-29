@@ -37,7 +37,8 @@ export const DIFFICULTY_REFERENCE_LAND_PER_PLAYER_V7 = 40;
  * The reference on Continents: 33, the 40 above scaled to the 46% land of
  * `7r87` (56% before), which gives every Continents board and opponent
  * count the head start it had. Fjords (`pulp_wars-muq2`, 7r147), with about
- * the same land, take the same reference.
+ * the same land, take the same reference, and never scale above the base
+ * (`pulp_wars-z6tw`, 7r148).
  */
 export const DIFFICULTY_CONTINENTS_REFERENCE_LAND_PER_PLAYER_V7 = 33;
 
@@ -48,6 +49,10 @@ export const DIFFICULTY_CONTINENTS_REFERENCE_LAND_PER_PLAYER_V7 = 33;
  * nearest Coins the engine offers (5, 10, 20, nearest by ratio), never
  * below +5, so only Easy and Normal have none. Non-decreasing with the difficulty and
  * with the land per player.
+ *
+ * Fjords never scale above the base (`pulp_wars-z6tw`, 7r148): the one
+ * opponent default, 14 x 14 with 52 land tiles each, gave Harder and Brutal
+ * the same +20.
  */
 export function difficultyHeadStartCoinsV7(
   difficulty: DifficultyV7,
@@ -65,7 +70,8 @@ export function difficultyHeadStartCoinsV7(
     mapType === "CONTINENTS" || mapType === "FJORDS"
       ? DIFFICULTY_CONTINENTS_REFERENCE_LAND_PER_PLAYER_V7
       : DIFFICULTY_REFERENCE_LAND_PER_PLAYER_V7;
-  const raw = (base * land) / seats / reference;
+  const crowding = land / seats / reference;
+  const raw = base * (mapType === "FJORDS" ? Math.min(1, crowding) : crowding);
   return nearestHeadStartCoinsV7(raw);
 }
 

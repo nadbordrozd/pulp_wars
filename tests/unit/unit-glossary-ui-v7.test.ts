@@ -432,7 +432,7 @@ describe("Ruleset 7 unit glossary", () => {
       if (other !== undefined)
         expect(
           [
-            ["TEND", "TEND_DINOSAUR"],
+            ["TEND", "TEND_SHAMAN"],
             ["TRACTOR_BEAM", "TRACTOR_BEAM_HEAVY"],
             // The Troll heals at its turn's start, the Spider after rounds.
             ["REGENERATE", "SPIDER_REGENERATES"],

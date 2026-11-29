@@ -85,8 +85,8 @@ export const quickBoardSizeV7 = regularBoardSizeV7;
  * The AI head start of each difficulty and its scaling by crowding: the
  * engine's (`src/engine/v7/difficulty.ts`) under the quick start's names.
  * Normal none, then +5, +10 and +20 Coins at one player per 40 land tiles
- * (33 on Fjords and Continents), scaled by the land each player has and snapped to the
- * Coins the engine offers.
+ * (33 on Fjords and Continents), scaled by the land each player has (on Fjords
+ * never above the base) and snapped to the Coins the engine offers.
  */
 export const QUICK_BASE_HEAD_START_V7 = DIFFICULTY_BASE_HEAD_START_V7;
 export const QUICK_REFERENCE_LAND_PER_PLAYER_V7 =

@@ -417,6 +417,50 @@ describe("Ruleset 7 selection dock layout", () => {
     );
     poorApp.destroy();
 
+    // `pulp_wars-9nyy`: with part of the square unexplored the button says
+    // the most it can cost and claim.
+    document.body.innerHTML = '<div id="app"></div>';
+    const hidden = requiredValue(
+      withBarracks.board.tiles.find(
+        (tile) =>
+          tile.territoryCityId === null &&
+          Math.max(
+            Math.abs(tile.at.x - capital.at.x),
+            Math.abs(tile.at.y - capital.at.y),
+          ) === 2,
+      ),
+    ).at;
+    const foggy: GameStateV7 = checkedV7({
+      ...withBarracks,
+      players: withBarracks.players.map((player) =>
+        player.id === actor
+          ? {
+              ...player,
+              coins: 100,
+              explored: player.explored.filter(
+                (where) => where.x !== hidden.x || where.y !== hidden.y,
+              ),
+            }
+          : player,
+      ),
+    });
+    const foggyHost = new RecordingBoardHost();
+    const foggyApp = mount(foggy, foggyHost);
+    foggyHost.callbacks?.onSelection({ kind: "CITY", cityId: capital.id });
+    const upTo = requiredElement<HTMLButtonElement>(
+      '[data-action="command-land_grant"]',
+    );
+    expect(upTo.getAttribute("aria-label")).toBe(
+      "Land grant for up to 16 Coins · claims up to 16 tiles",
+    );
+    expect(upTo.querySelector(".v7-economy-chip.is-cost")?.textContent).toBe(
+      "up to 16",
+    );
+    expect(upTo.title).toBe(
+      "Claims every free tile of the 5×5 around the city and explores the whole square",
+    );
+    foggyApp.destroy();
+
     // An Ore Mountain next to an own unit.
     document.body.innerHTML = '<div id="app"></div>';
     const ore = patchTileV7(

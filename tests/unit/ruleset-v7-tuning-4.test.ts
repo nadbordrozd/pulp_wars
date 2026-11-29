@@ -109,7 +109,7 @@ const moveTargets = (state: GameStateV7, from: CoordV7): readonly string[] => {
 
 describe("tuning 4 keeps the unpublished identity", () => {
   it("is 7r47", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r147");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
   });
 });
 
@@ -538,7 +538,9 @@ describe("Field Defense is two levels", () => {
   });
 });
 
-describe("Land Grant claims and charges explored tiles only", () => {
+// From tuning 4 to 7r147 a grant claimed explored tiles only; since
+// `pulp_wars-9nyy` (7r148) it takes the whole 5 x 5.
+describe("Land Grant takes unexplored tiles too", () => {
   const grantState = (coins = 100): GameStateV7 => {
     const fixture = rewardStateV7("JUGGERNAUT", "ORIGINAL");
     const chosen = applyOkV7(fixture.state, seatIdV7(fixture.state, 0), {
@@ -559,7 +561,7 @@ describe("Land Grant claims and charges explored tiles only", () => {
       .map((tile) => tile.at);
   };
 
-  it("leaves unexplored tiles neutral and unpaid", () => {
+  it("claims, charges and explores them", () => {
     const open = grantState();
     const tiles = footprint(open);
     const hidden = tiles.slice(0, 4);
@@ -569,9 +571,10 @@ describe("Land Grant claims and charges explored tiles only", () => {
       viewForV7(state, seatIdV7(state, 0)),
       city.id,
     );
-    expect(preview?.tiles).toHaveLength(tiles.length - 4);
+    expect(preview?.tiles).toHaveLength(tiles.length);
+    expect(preview?.unexplored).toBe(4);
     // 1 Coin a tile since tuning 5 (`pulp_wars-w49.4`; 2 before).
-    expect(preview?.cost).toBe(tiles.length - 4);
+    expect(preview?.cost).toBe(tiles.length);
     const result = applied(state, { kind: "LAND_GRANT", cityId: city.id });
     const granted = result.events[0];
     if (granted?.kind !== "LAND_GRANTED") throw new Error("no grant");
@@ -582,10 +585,11 @@ describe("Land Grant claims and charges explored tiles only", () => {
         result.state.board.tiles.find(
           (tile) => tile.at.x === where.x && tile.at.y === where.y,
         )?.territoryCityId,
-      ).toBeNull();
-    expect(result.events.some((event) => event.kind === "TILES_REVEALED")).toBe(
-      false,
-    );
+      ).toBe(city.id);
+    expect(result.events[1]).toMatchObject({
+      kind: "TILES_REVEALED",
+      tiles: hidden,
+    });
   });
 
   it("keeps its price visible while the player cannot pay", () => {

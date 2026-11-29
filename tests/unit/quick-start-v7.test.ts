@@ -189,13 +189,19 @@ describe("quick start: the difficulty", () => {
         quickHeadStartCoinsV7(level, "FJORDS", 14, 2),
       ),
     ).toEqual([0, 0, 5, 10, 20]);
-    // One opponent on the 14 x 14 Fjords: 52 land tiles each, so Hard is +10
-    // and Harder already +20.
+    // One opponent on the 14 x 14 Fjords: 52 land tiles each, but Fjords
+    // never scale above the base (pulp_wars-z6tw), so the levels differ.
     expect(
       QUICK_DIFFICULTIES_V7.map((level) =>
         quickHeadStartCoinsV7(level, "FJORDS", 14, 1),
       ),
-    ).toEqual([0, 0, 10, 20, 20]);
+    ).toEqual([0, 0, 5, 10, 20]);
+    // A roomy Custom game board is capped too.
+    expect(
+      QUICK_DIFFICULTIES_V7.map((level) =>
+        quickHeadStartCoinsV7(level, "FJORDS", 25, 1),
+      ),
+    ).toEqual([0, 0, 5, 10, 20]);
     expect(
       QUICK_DIFFICULTIES_V7.map((level) =>
         quickHeadStartCoinsV7(level, "CONTINENTS", 11, 1),

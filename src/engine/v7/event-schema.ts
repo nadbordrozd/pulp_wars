@@ -17,8 +17,6 @@ import {
   BLASTING_ERUPTION_DAMAGE_V7,
   DIVE_BOMB_DAMAGE_V7,
   HEAVY_TRACTOR_PULL_V7,
-  LAND_GRANT_COST_PER_TILE_V7,
-  LAND_GRANT_MINIMUM_COST_V7,
   MONUMENT_POPULATION_V7,
   REWARD_UNIT_LEVEL_V7,
   cityRewardCandidatesV7,
@@ -1352,14 +1350,11 @@ function validPayload(
       return (
         id(e.playerId) &&
         id(e.cityId) &&
-        // Tuning 1 (7r46): 2 Coins per explored claimed tile, at least 6.
+        // One price per claimed tile; a grant that claims nothing (every
+        // unexplored tile was owned, 7r148) charges nothing.
         isSafeIntegerV7(e.cost) &&
-        (e.cost as number) >= LAND_GRANT_MINIMUM_COST_V7 &&
         Array.isArray(e.tiles) &&
-        e.tiles.length > 0 &&
-        (e.cost as number) <= landGrantCostV7(e.tiles.length) &&
-        (e.cost === LAND_GRANT_MINIMUM_COST_V7 ||
-          (e.cost as number) % LAND_GRANT_COST_PER_TILE_V7 === 0) &&
+        e.cost === landGrantCostV7(e.tiles.length) &&
         sortedCoords(e.tiles)
       );
     case "CITY_ECONOMY_CHANGED":

@@ -768,7 +768,10 @@ export function publicTendValueV7(
     const plagued = afflictions.plagued.has(target.id);
     const bitten = afflictions.bitten.has(target.id);
     if (target.hp >= target.maxHp && !plagued && !bitten) continue;
-    heal += Math.min(2, target.maxHp - target.hp);
+    heal += Math.min(
+      unitRoleMechanicsV7(view, captain).tendHeal ?? 2,
+      target.maxHp - target.hp,
+    );
     plagueCures += Number(plagued);
     plagueTurns += afflictions.turnsRemaining.get(target.id) ?? 0;
     bittenCures += Number(bitten);

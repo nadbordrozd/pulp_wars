@@ -1,5 +1,18 @@
 # Greedy Normal AI
 
+## Land Grant and the Shaman's heal (`pulp_wars-9nyy`, `7r148`)
+
+A Land Grant now claims every unowned tile of the city's 5 x 5, explored or
+not ([current rules section 4.1](../product/RULESET_7_CURRENT.md#41-territory)).
+The policy's ground count for it (its priority, its Move-tier value, and its
+city-action utility) is the tiles the grant may claim as far as the seat
+knows (`landGrantMayClaimV7`): unexplored ones count, so a city at the edge
+of the fog is worth more than before. The Ice Folk ice count
+(`landGrantIceTilesV7`) still reads explored water only (an unexplored
+tile's terrain is unknown). A Dinosaur Shaman's Tend Wounded is valued at 4
+HP a target (role mechanic `tendHeal`; 2 for the other healers it scores).
+Not measured in matches (no simulation was run for this bead).
+
 ## The coast war (Fjords) (`pulp_wars-b4go`)
 
 A Fjords board (`pulp_wars-muq2`,

@@ -24,6 +24,7 @@ import {
   SCOUTS_REWARD_TEXT_V7,
   scoutsRewardTextV7,
   BLAST_ORE_WARNING_V7,
+  LAND_GRANT_TOOLTIP_V7,
   landGrantUnaffordableTextV7,
   pillageUnlockTextV7,
 } from "../technology-unlock-text-v7";
@@ -9260,6 +9261,7 @@ export class Ruleset7DomAppView {
             landGrantUnaffordableTextV7(
               grantPrice.cost,
               grantPrice.tiles.length,
+              grantPrice.unexplored > 0,
             ),
             "v7-chip is-warning",
           );
@@ -10395,18 +10397,24 @@ export class Ruleset7DomAppView {
         action.append(economyChips(this.#document, { cost: 3 }));
         price = 3;
       } else if (command.kind === "LAND_GRANT") {
-        // Tuning 5 (7r48): 1 Coin per explored neutral tile.
+        // Tuning 5 (7r48): 1 Coin per claimed tile. With part of the square
+        // unexplored the price and the tiles are the most it can be
+        // (`pulp_wars-9nyy`, 7r148).
         const grant =
           previewView === null
             ? null
             : queryLandGrantPreviewV7(previewView, command.cityId);
         const cost = grant?.cost ?? LAND_GRANT_MINIMUM_COST_V7;
+        const upTo = (grant?.unexplored ?? 0) > 0;
+        const most = upTo ? "up to " : "";
         price = cost;
+        action.title = LAND_GRANT_TOOLTIP_V7;
+        action.setAttribute("aria-description", `${LAND_GRANT_TOOLTIP_V7}.`);
         action.setAttribute(
           "aria-label",
-          `Land grant for ${cost} Coins${grant === null ? "" : ` · claims ${grant.tiles.length} ${grant.tiles.length === 1 ? "tile" : "tiles"}`}`,
+          `Land grant for ${most}${cost} Coins${grant === null ? "" : ` · claims ${most}${grant.tiles.length} ${grant.tiles.length === 1 ? "tile" : "tiles"}`}`,
         );
-        action.append(economyChips(this.#document, { cost }));
+        action.append(economyChips(this.#document, { cost, costUpTo: upTo }));
       } else if (
         command.kind === "TEND_WOUNDED" &&
         this.#snapshot.view !== null &&
@@ -19772,7 +19780,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r147",
+    rulesetId: "pulp-wars-poc-7r148",
     seed,
     width,
     height: width,
@@ -21050,6 +21058,8 @@ function economyChips(
   documentRoot: Document,
   values: {
     readonly cost?: number;
+    /** The cost is the most it can be: "up to 9" (`pulp_wars-9nyy`). */
+    readonly costUpTo?: boolean;
     /** Coins paid at once (`pulp_wars-5ti.14`: Gather Pearls' "+10"). */
     readonly coins?: number;
     readonly population?: number;
@@ -21067,7 +21077,13 @@ function economyChips(
     chips.append(node);
   };
   if (values.cost !== undefined)
-    chip("coin", values.cost === 0 ? "Free" : String(values.cost), "is-cost");
+    chip(
+      "coin",
+      values.cost === 0
+        ? "Free"
+        : `${values.costUpTo === true ? "up to " : ""}${values.cost}`,
+      "is-cost",
+    );
   if (values.coins !== undefined && values.coins > 0)
     chip("coin", `+${values.coins}`, "is-gain is-coins-received");
   if (values.population !== undefined && values.population !== 0)

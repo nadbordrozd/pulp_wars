@@ -113,13 +113,13 @@ describe("tuning 1 identity", () => {
   // Tuning 1 took 7r46; tuning 2 (tests/unit/ruleset-v7-tuning-2.test.ts)
   // took 7r47, so 7r46 is the last prior identity.
   it("was 7r46, after 7r45 in the prior list", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r147");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r147.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-102, -100)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r148.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-103, -101)).toEqual([
       "pulp-wars-poc-7r45",
       "pulp-wars-poc-7r46",
     ]);
-    expect(PRIOR_RULESET_7_IDS).toHaveLength(146);
+    expect(PRIOR_RULESET_7_IDS).toHaveLength(147);
   });
 });
 
@@ -568,8 +568,9 @@ describe("E: the level-reward loop", () => {
   });
 
   // Tuning 5 (`pulp_wars-w49.4`): 1 Coin a tile and no minimum above it
-  // (tuning 1 made it 2 Coins a tile and at least 6).
-  describe("Land Grant costs 1 Coin per explored tile it claims", () => {
+  // (tuning 1 made it 2 Coins a tile and at least 6). Since `pulp_wars-9nyy`
+  // (7r148) the grant takes the whole 5 x 5, explored or not.
+  describe("Land Grant costs 1 Coin per tile it claims", () => {
     /** A level-5 capital at (8, 8): 16 neutral tiles in its 5 x 5. */
     const grantState = (coins = 100): GameStateV7 => {
       const fixture = pendingLevelSix();
@@ -603,7 +604,7 @@ describe("E: the level-reward loop", () => {
 
     it("states the formula", () => {
       expect([0, 1, 3, 4, 8, 13, 16].map(landGrantCostV7)).toEqual([
-        1, 1, 3, 4, 8, 13, 16,
+        0, 1, 3, 4, 8, 13, 16,
       ]);
     });
 
@@ -628,31 +629,29 @@ describe("E: the level-reward loop", () => {
       expect(coins(state) - coins(result.state)).toBe(16);
     });
 
-    // Tuning 4: unexplored tiles are neither claimed nor charged (tuning 1
-    // claimed them free, which told the player what lay in the fog).
-    it("leaves unexplored neutral tiles alone and charges the explored ones", () => {
+    // `pulp_wars-9nyy` (7r148): unexplored tiles are claimed, charged and
+    // explored (from tuning 4 to 7r147 they were left alone).
+    it("claims and charges the unexplored tiles too, and explores them", () => {
       const open = grantState();
       const actor = seatIdV7(open, 0);
       const tiles = footprint(open);
-      for (const [hidden, cost] of [
-        [4, 12],
-        [14, 2],
-      ] as const) {
+      for (const hidden of [4, 14]) {
         const state = unexploreV7(open, 0, tiles.slice(0, hidden));
         const preview = queryLandGrantPreviewV7(
           viewForV7(state, actor),
           cityOfV7(state, 0).id,
         );
-        expect(preview?.cost).toBe(cost);
-        expect(preview?.tiles).toHaveLength(16 - hidden);
+        expect(preview).toMatchObject({ cost: 16, unexplored: hidden });
+        expect(preview?.tiles).toHaveLength(16);
         const result = applied(state, 0, grant(state));
         const granted = result.events[0];
         if (granted?.kind !== "LAND_GRANTED") throw new Error("no grant");
-        expect(granted.cost).toBe(cost);
-        expect(granted.tiles).toHaveLength(16 - hidden);
-        expect(
-          result.events.some((event) => event.kind === "TILES_REVEALED"),
-        ).toBe(false);
+        expect(granted.cost).toBe(16);
+        expect(granted.tiles).toHaveLength(16);
+        expect(result.events[1]).toMatchObject({
+          kind: "TILES_REVEALED",
+          tiles: tiles.slice(0, hidden),
+        });
       }
     });
 

@@ -22,6 +22,7 @@ import {
   navalUnitV7,
   seatV7,
 } from "../fixtures/v7-naval-branch";
+import { unexploreV7 } from "../fixtures/v7-revision20";
 
 // The border freeze (`pulp_wars-5ti.31`; the user, 2026-10-24: "when doing
 // land grant and city boundaries expand any water within city boundaries
@@ -138,6 +139,18 @@ describe("the border freeze on a Land Grant", () => {
     expect(kinds.indexOf("TILES_FROZEN")).toBe(
       kinds.indexOf("LAND_GRANTED") + 1,
     );
+  });
+
+  // `pulp_wars-9nyy` (7r148): the grant takes the whole 5x5, explored or
+  // not, so water the seat had not seen is claimed and freezes too.
+  it("claims, explores and freezes water it had not explored", () => {
+    const hidden = [...row(3, 3, 3), ...row(3, 7, 7)];
+    const state = unexploreV7(scene(RIME), 0, hidden);
+    const result = grant(state);
+    expect(iceTiles(result.state)).toEqual(row(3, 3, 7));
+    expect(
+      result.events.find((event) => event.kind === "TILES_REVEALED"),
+    ).toMatchObject({ tiles: hidden });
   });
 
   it("with Pack Ice the Deep Water of the territory freezes too", () => {

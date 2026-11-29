@@ -19,6 +19,10 @@ import { checkedV7 } from "../fixtures/v7-builders";
  * revision 14) ended in COMMAND_REJECTED:INVALID_TILE when the Normal AI chose
  * a publicly offered Land Grant. The fixture is the canonical state right
  * before that rejected command.
+ *
+ * Since `pulp_wars-9nyy` (7r148) a grant takes the whole 5 x 5, so the
+ * unexplored cells of the square count towards its price and offer; the
+ * rival's explored cells, with a public owner, never do.
  */
 interface Fixture {
   readonly source: {
@@ -85,6 +89,48 @@ function landGrants(state: GameStateV7, actor: PlayerId): readonly CommandV7[] {
   );
 }
 
+/** The city's 5 x 5 as `actor` sees it. */
+function square(state: GameStateV7, actor: PlayerId, command: CommandV7) {
+  const city = state.cities.find(
+    (candidate) =>
+      command.kind === "LAND_GRANT" && candidate.id === command.cityId,
+  );
+  if (city === undefined) throw new Error("no city");
+  return viewForV7(state, actor).board.tiles.filter(
+    (tile) =>
+      Math.abs(tile.at.x - city.at.x) <= 2 &&
+      Math.abs(tile.at.y - city.at.y) <= 2,
+  );
+}
+
+/** The same state with the whole square explored by `actor`. */
+function squareExplored(
+  state: GameStateV7,
+  actor: PlayerId,
+  command: CommandV7,
+): GameStateV7 {
+  const hidden = square(state, actor, command)
+    .filter((tile) => !tile.explored)
+    .map((tile) => tile.at);
+  return checkedV7({
+    ...state,
+    players: state.players.map((player) =>
+      player.id === actor
+        ? {
+            ...player,
+            explored: [...player.explored, ...hidden].sort(
+              (a, b) => a.y - b.y || a.x - b.x,
+            ),
+          }
+        : player,
+    ),
+  });
+}
+
+const ownerAt = (state: GameStateV7, at: CoordV7) =>
+  state.board.tiles.find((tile) => tile.at.x === at.x && tile.at.y === at.y)
+    ?.territoryCityId;
+
 describe("ruleset-7 Land Grant offers near hidden-city territory", () => {
   it("reproduces the matrix state: explored rival territory whose city is unexplored", () => {
     const { state, actor, command } = loaded();
@@ -104,22 +150,36 @@ describe("ruleset-7 Land Grant offers near hidden-city territory", () => {
       territoryCityId: null,
       territoryOwnerId: 4,
     });
-    expect(
-      state.board.tiles.find((tile) => tile.at.x === 10 && tile.at.y === 0)
-        ?.territoryCityId,
-    ).not.toBeNull();
+    expect(ownerAt(state, { x: 10, y: 0 })).not.toBeNull();
     // Canonically no cell of the 5 x 5 footprint is claimable.
+    for (const tile of square(state, actor, command))
+      expect(ownerAt(state, tile.at)).not.toBeNull();
+  });
+
+  it("offers and accepts it while part of the square is unexplored, claiming nothing", () => {
+    const { state, actor, command } = loaded();
+    expect(
+      square(state, actor, command).filter((tile) => !tile.explored).length,
+    ).toBeGreaterThan(0);
+    expect(landGrants(state, actor)).toContainEqual(command);
+    const result = applyCommandV7(state, actor, command);
+    if (!result.accepted) throw new Error(result.error.code);
+    expect(
+      result.events.find((event) => event.kind === "LAND_GRANTED"),
+    ).toMatchObject({ cost: 0, tiles: [] });
+  });
+
+  it("does not offer Land Grant from territory with a public owner, and the AI choice is accepted", () => {
+    const original = loaded();
+    const { actor, command } = original;
+    const state = squareExplored(original.state, actor, command);
+    expect(queryPlayerCommandsV7(viewForV7(state, actor))).not.toContainEqual(
+      command,
+    );
     expect(applyCommandV7(state, actor, command)).toMatchObject({
       accepted: false,
       error: { code: "INVALID_TILE" },
     });
-  });
-
-  it("does not offer Land Grant from territory with a public owner, and the AI choice is accepted", () => {
-    const { state, actor, command } = loaded();
-    expect(queryPlayerCommandsV7(viewForV7(state, actor))).not.toContainEqual(
-      command,
-    );
     for (const grant of landGrants(state, actor))
       expect(applyCommandV7(state, actor, grant).accepted).toBe(true);
     const decision = chooseNormalCommandV7(viewForV7(state, actor));
@@ -131,31 +191,34 @@ describe("ruleset-7 Land Grant offers near hidden-city territory", () => {
   });
 
   it("still offers Land Grant for an explored neutral cell and claims only neutral cells", () => {
-    const { state, actor, command } = loaded();
-    const neutral = neutralized(state, { x: 10, y: 1 });
+    const original = loaded();
+    const { actor, command } = original;
+    const neutral = neutralized(
+      squareExplored(original.state, actor, command),
+      { x: 10, y: 1 },
+    );
     expect(landGrants(neutral, actor)).toContainEqual(command);
     const result = applyCommandV7(neutral, actor, command);
     if (!result.accepted) throw new Error(result.error.code);
     expect(
       result.events.find((event) => event.kind === "LAND_GRANTED"),
-    ).toMatchObject({ tiles: [{ x: 10, y: 1 }] });
+    ).toMatchObject({ cost: 1, tiles: [{ x: 10, y: 1 }] });
   });
 
-  it("neither offers nor accepts a grant whose only neutral cell is unexplored", () => {
+  it("claims and explores a neutral cell the buyer had not seen", () => {
     const { state, actor, command } = loaded();
     const fogged = neutralized(state, { x: 10, y: 3 });
-    expect(
-      viewForV7(fogged, actor).board.tiles.find(
+    const explored = (value: GameStateV7) =>
+      viewForV7(value, actor).board.tiles.find(
         (tile) => tile.at.x === 10 && tile.at.y === 3,
-      )?.explored,
-    ).toBe(false);
-    // Offers are fog-safe: the viewer cannot see that the cell is neutral.
-    expect(landGrants(fogged, actor)).not.toContainEqual(command);
-    // Tuning 4 (`pulp_wars-w49.3`): the reducer claims explored cells only,
-    // so it refuses too (it claimed the hidden cell before).
-    expect(applyCommandV7(fogged, actor, command)).toMatchObject({
-      accepted: false,
-      error: { code: "INVALID_TILE" },
-    });
+      )?.explored;
+    expect(explored(fogged)).toBe(false);
+    expect(landGrants(fogged, actor)).toContainEqual(command);
+    const result = applyCommandV7(fogged, actor, command);
+    if (!result.accepted) throw new Error(result.error.code);
+    expect(
+      result.events.find((event) => event.kind === "LAND_GRANTED"),
+    ).toMatchObject({ cost: 1, tiles: [{ x: 10, y: 3 }] });
+    expect(explored(result.state)).toBe(true);
   });
 });

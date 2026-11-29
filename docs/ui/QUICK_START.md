@@ -176,6 +176,7 @@ for more where players meet early:
 
 ```text
 raw   = base × (land tiles / players) / 40   (33 on Fjords and Continents)
+        on Fjords the factor after base is capped at 1
 coins = the offered amount (5, 10 or 20) nearest to raw by ratio,
         never below 5; Normal is always 0
 ```
@@ -195,15 +196,18 @@ per player.
 
 The Continents reference is 33, the 40 scaled to its 46% land since `7r87`
 (56% before), so every Continents board keeps the head start it had. Fjords
-take the same reference (`pulp_wars-muq2`).
+take the same reference (`pulp_wars-muq2`), but a roomy Fjords board never
+raises a head start above the base (`pulp_wars-z6tw`, `7r148`): one opponent
+on 14 × 14 (52 land tiles each) gets +5, +10 and +20 for Hard, Harder and
+Brutal, as every other opponent count does (it got +10, +20 and +20, so
+Harder and Brutal played alike).
 
 On the quick boards (24 to 55 land tiles per player, 20 to 37 on
-Continents) this is +5, +10 and +20 almost everywhere. The exceptions are
-one opponent on Fjords 14 × 14 (52 land tiles each: +10, +20 and +20, so
-Harder and Brutal start the AI alike there) and seven or eight opponents on
-Continents 20 × 20 (20 to 23 land tiles each: +5, +5 and +10). A board chosen larger under Custom game
-raises it: one opponent on Pangea 20 × 20 (144 land tiles each) is +20 even
-on Hard. The Showcase never has a head start.
+Continents) this is +5, +10 and +20 almost everywhere. The exception is
+seven or eight opponents on Continents 20 × 20 (20 to 23 land tiles each:
++5, +5 and +10). A board chosen larger under Custom game raises it on every
+map type but Fjords: one opponent on Pangea 20 × 20 (144 land tiles each) is
++20 even on Hard. The Showcase never has a head start.
 
 **Stars** (`pulp_wars-2yc.69`). The difficulty also caps the tribe stars a
 win can earn: Easy and Normal 1, Hard and Harder 2, Brutal 3

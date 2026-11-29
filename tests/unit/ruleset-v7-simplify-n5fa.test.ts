@@ -147,11 +147,11 @@ function policyTurn(start: GameStateV7): {
 
 describe("the identity (pulp_wars-n5fa)", () => {
   it("was 7r130 after 7r129, whose save key is obsolete", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r147");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r147.current");
-    expect(PRIOR_RULESET_7_IDS.at(-18)).toBe("pulp-wars-poc-7r129");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r148.current");
+    expect(PRIOR_RULESET_7_IDS.at(-19)).toBe("pulp-wars-poc-7r129");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-18)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-19)).toBe(
       "pulpWars.save.v7r129.current",
     );
   });

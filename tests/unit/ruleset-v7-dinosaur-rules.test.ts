@@ -1678,8 +1678,9 @@ describe("ruleset-7 Dinosaur ability parities", () => {
     expect(tended.events[0]).toMatchObject({
       kind: "WOUNDED_TENDED",
       results: [
-        { unitId: unitAtV7(state, { x: 4, y: 3 }).id, amount: 2, hpAfter: 7 },
-        { unitId: unitAtV7(state, { x: 5, y: 2 }).id, amount: 2, hpAfter: 7 },
+        // The Shaman heals 4 (`pulp_wars-9nyy`, 7r148).
+        { unitId: unitAtV7(state, { x: 4, y: 3 }).id, amount: 4, hpAfter: 9 },
+        { unitId: unitAtV7(state, { x: 5, y: 2 }).id, amount: 4, hpAfter: 9 },
       ],
     });
     // Off a settlement the Shaman is not capture-eligible (it may capture
