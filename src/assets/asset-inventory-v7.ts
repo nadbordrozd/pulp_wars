@@ -247,8 +247,8 @@ function classicEntries(live = false): AssetInventoryEntryV7[] {
         group: id as AssetGroupV7,
       })),
     ),
-    // The Dinosaur jungle look (pulp_wars-i5xw): its trees, karst and
-    // undergrowth (the ground is listed with the grounds above).
+    // The Dinosaur jungle look (pulp_wars-i5xw): its trees and undergrowth
+    // (the ground is listed with the grounds above).
     ...JUNGLE_LOOK_URLS_V7.map((url) => ({
       url,
       group: "DINOSAUR" as AssetGroupV7,

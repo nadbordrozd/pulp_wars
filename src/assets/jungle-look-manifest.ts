@@ -11,8 +11,6 @@ import { chibiArtUrl } from "./chibi-art-manifest";
  *   cell's place on the map like every textured ground.
  * - The **trees** of the canopy: broadleaves, palms and bananas, crowded on
  *   the Forest cells by blue noise (src/render/canvas/jungle-crowd-v7.ts).
- * - The **peaks**: moss-capped limestone karst in five tiers, crowded on
- *   the Mountain cells, the biggest forms first.
  * - The **undergrowth**: ferns, big leaves, creepers, flowers, leaf
  *   litter, a lily puddle, a mossy log, red blossoms and a few small
  *   pieces, sparse on the open Grass.
@@ -30,13 +28,6 @@ export interface JungleSpriteAssetV7 {
 
 export interface JungleTreeAssetV7 extends JungleSpriteAssetV7 {
   readonly species: "broadleaf" | "palm" | "banana";
-}
-
-export type JunglePeakTierV7 =
-  "foothill" | "peak" | "summit" | "massif" | "great";
-
-export interface JunglePeakAssetV7 extends JungleSpriteAssetV7 {
-  readonly tier: JunglePeakTierV7;
 }
 
 /** A flat piece lies on the ground; a clump stands on its foot. */
@@ -106,60 +97,6 @@ export const JUNGLE_TREE_WEIGHTS_V7: Readonly<
   Record<JungleTreeAssetV7["species"], number>
 > = { broadleaf: 3, palm: 2.4, banana: 1 };
 
-const PEAK_ROWS: readonly (readonly [
-  JunglePeakTierV7,
-  number,
-  number,
-  number,
-])[] = [
-  ["foothill", 1, 32, 28],
-  ["foothill", 2, 35, 23],
-  ["foothill", 3, 34, 28],
-  ["foothill", 4, 36, 22],
-  ["foothill", 5, 34, 29],
-  ["foothill", 6, 35, 26],
-  ["foothill", 7, 37, 22],
-  ["foothill", 8, 31, 31],
-  ["foothill", 9, 38, 26],
-  ["foothill", 10, 40, 23],
-  ["peak", 1, 35, 50],
-  ["peak", 2, 38, 50],
-  ["peak", 3, 48, 51],
-  ["peak", 4, 48, 51],
-  ["peak", 5, 40, 51],
-  ["peak", 6, 48, 52],
-  ["peak", 7, 42, 48],
-  ["peak", 8, 58, 48],
-  ["peak", 9, 50, 49],
-  ["peak", 10, 42, 49],
-  ["peak", 11, 64, 49],
-  ["summit", 1, 98, 73],
-  ["summit", 2, 102, 71],
-  ["summit", 3, 75, 75],
-  ["summit", 4, 104, 72],
-  ["summit", 5, 98, 71],
-  ["summit", 6, 76, 76],
-  ["summit", 7, 81, 84],
-  ["summit", 8, 92, 72],
-  ["summit", 9, 102, 74],
-  ["summit", 10, 94, 74],
-  ["massif", 1, 139, 84],
-  ["massif", 2, 140, 80],
-  ["massif", 3, 156, 89],
-  ["great", 1, 256, 166],
-  ["great", 2, 256, 158],
-];
-
-export const JUNGLE_PEAKS_V7: readonly JunglePeakAssetV7[] = PEAK_ROWS.map(
-  ([tier, index, width, height]) => ({
-    key: `peak:${tier}-${index}`,
-    url: url("peaks", `${tier}-${index}`),
-    width,
-    height,
-    tier,
-  }),
-);
-
 const SCENERY_ROWS: readonly (readonly [
   string,
   string,
@@ -200,6 +137,5 @@ export const JUNGLE_LOOK_URLS_V7: readonly string[] = [
   JUNGLE_GROUND_V7.url,
   JUNGLE_GROUND_V7.swatchUrl,
   ...JUNGLE_TREES_V7.map((asset) => asset.url),
-  ...JUNGLE_PEAKS_V7.map((asset) => asset.url),
   ...JUNGLE_SCENERY_V7.map((asset) => asset.url),
 ];

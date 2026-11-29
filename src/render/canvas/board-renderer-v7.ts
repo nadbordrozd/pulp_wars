@@ -536,10 +536,7 @@ import {
 } from "./faction-forests-v7";
 import {
   drawJungleUndergrowthV7,
-  factionMountainCellsOfV7,
-  factionMountainPlanMemberV7,
   jungleUndergrowthCellsV7,
-  type FactionMountainIdV7,
   type JungleArtV7,
 } from "./jungle-look-v7";
 import {
@@ -1205,8 +1202,6 @@ export interface BoardRenderPlanEntryV7 {
   readonly factionGrass?: FactionGrassIdV7;
   /** Faction forests (pulp_wars-2yc.2): a Forest cell's own faction set. */
   readonly factionForest?: FactionForestIdV7;
-  /** Faction mountains (pulp_wars-i5xw): a Mountain cell's own range. */
-  readonly factionMountain?: FactionMountainIdV7;
   readonly label?: string;
   readonly ownerId?: number | null;
   readonly hp?: number;
@@ -1558,7 +1553,6 @@ export function buildBoardRenderPlanV7(
       ...(territoryGround === null ? {} : { territoryGround }),
       ...factionGrassPlanMemberV7(tile.terrain, tileFaction),
       ...factionForestPlanMemberV7(tile.terrain, tileFaction),
-      ...factionMountainPlanMemberV7(tile.terrain, tileFaction),
       ownerId: tile.territoryOwnerId,
       ...ownerPresentation(view, tile.territoryOwnerId),
       ...(seaIce.has(coordKey(tile.at))
@@ -2866,8 +2860,7 @@ export function drawBoardV7(input: {
   /**
    * The jungle look of the Dinosaur territory (pulp_wars-i5xw,
    * jungle-look-v7.ts): here the undergrowth of its open Grass, in the live
-   * look with faction grass on. Its canopy and karst come through
-   * `forestArt` and `mountainArt`.
+   * look with faction grass on. Its canopy comes through `forestArt`.
    */
   readonly jungleArt?: { resolve(): JungleArtV7 | null };
   /** A TRY (pulp_wars-2yc.8): cities and villages on a ground shadow. */
@@ -3297,15 +3290,8 @@ export function drawBoardV7(input: {
     for (const key of forestCells.keys()) splitCells.add(key);
   // Composed mountain ranges (pulp_wars-e9f), the same way.
   const mountainArt = input.mountainArt?.resolve() ?? null;
-  // Faction mountains (pulp_wars-i5xw): the Dinosaur karst, live look only.
   const mountainCells =
-    mountainArt === null
-      ? null
-      : (factionMountainCellsOfV7(
-          composition,
-          mountainArt,
-          direction !== undefined,
-        ) ?? massifCellsOf(terrainPlan, mountainArt));
+    mountainArt === null ? null : massifCellsOf(terrainPlan, mountainArt);
   if (mountainCells !== null)
     for (const key of mountainCells.keys()) splitCells.add(key);
   const iceFolkArt = input.iceFolkArt;

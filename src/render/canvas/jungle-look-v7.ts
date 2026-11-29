@@ -1,40 +1,28 @@
 import {
-  JUNGLE_PEAKS_V7,
   JUNGLE_SCENERY_V7,
   JUNGLE_TREES_V7,
   JUNGLE_TREE_WEIGHTS_V7,
-  type JunglePeakAssetV7,
   type JungleSceneryAssetV7,
   type JungleSpriteAssetV7,
   type JungleTreeAssetV7,
 } from "../../assets/jungle-look-manifest";
-import type { FactionIdV7 } from "../../engine/index";
 import type { ChibiForestCellV7 } from "./chibi-forest-v7";
 import { chibiForestRectV7 } from "./chibi-forest-v7";
 import type { ChibiForestRasterEnvironmentV7 } from "./chibi-forest-v7";
 import { chibiMasterScale, isWholeScale } from "./chibi-geometry-v7";
-import {
-  chibiMassifCellsV7,
-  type ChibiMassifArtV7,
-  type ChibiMassifCellV7,
-} from "./chibi-massif-v7";
 import type { CameraState } from "./geometry";
 import {
   CROWD_CELL_V7,
   JUNGLE_CANOPY_V7,
-  JUNGLE_KARST_V7,
   canopyTintV7,
   composeCrowdV7,
-  karstUnderV7,
   placeJungleCanopyV7,
-  placeJungleKarstV7,
   placeJungleUndergrowthV7,
   spritesOverV7,
   type CanopySpeciesV7,
   type CrowdCellV7,
   type CrowdRasterV7,
   type CrowdRegionV7,
-  type KarstSpriteV7,
   type PlacedSpriteV7,
   type UndergrowthSpriteV7,
 } from "./jungle-crowd-v7";
@@ -48,17 +36,20 @@ import {
  * 1. the ground is Border Marches' jungle ground (faction-grass-manifest.ts);
  * 2. a Forest cell is a canopy of small palms, broadleaves and bananas;
  * 3. open Grass carries a sparse undergrowth of ferns, leaves, creepers,
- *    flowers, leaf litter, a lily puddle and a mossy log;
- * 4. a Mountain cell is a crowd of moss-capped limestone karst peaks.
+ *    flowers, leaf litter, a lily puddle and a mossy log.
+ *
+ * Mountain cells keep the default mountains. Border Marches' karst was
+ * tried on the Dinosaur Mountains and dropped (pulp_wars-8fm1): the user
+ * found it weird for only one faction's mountains to differ.
  *
  * Placement is jungle-crowd-v7.ts. Presentation only: no rule, number,
  * save or identity changed. It follows the territory like the faction
  * forests and grounds (the plan members carry the territory's faction).
  *
  * To turn it off: set JUNGLE_LOOK_ENABLED_V7 to false, or open the game
- * with `?jungle=0`: the Dinosaur ground, forest and mountains are then the
- * ones before the bead. `?faction-forests=0`, `?faction-grass=0` and
- * `?faction-mountains=0` turn off each part with the rest of their kind.
+ * with `?jungle=0`: the Dinosaur ground and forest are then the ones
+ * before the bead. `?faction-forests=0` and `?faction-grass=0` turn off
+ * each part with the rest of their kind.
  */
 
 /** The master switch. False draws the Dinosaur territory as before. */
@@ -94,40 +85,6 @@ function queryFlag(
 
 export function jungleLookEnabledV7(search?: string): boolean {
   return queryFlag(JUNGLE_LOOK_PARAMETER_V7, JUNGLE_LOOK_ENABLED_V7, search);
-}
-
-// --------------------------------------------------------------- mountains
-
-/**
- * Faction mountains: a Mountain cell inside the territory of a faction with
- * mountains of its own is drawn as that faction's range. Only the Dinosaurs
- * have one (the karst). `?faction-mountains=0` turns it off.
- */
-export const FACTION_MOUNTAINS_ENABLED_V7 = true;
-export const FACTION_MOUNTAINS_PARAMETER_V7 = "faction-mountains";
-
-export function factionMountainsEnabledV7(search?: string): boolean {
-  return queryFlag(
-    FACTION_MOUNTAINS_PARAMETER_V7,
-    FACTION_MOUNTAINS_ENABLED_V7,
-    search,
-  );
-}
-
-export type FactionMountainIdV7 = typeof JUNGLE_FACTION_V7;
-
-/**
- * The plan member of a terrain entry: `factionMountain` on a Mountain cell
- * inside Dinosaur territory, nothing otherwise.
- */
-export function factionMountainPlanMemberV7(
-  terrain: string,
-  faction: FactionIdV7 | null | undefined,
-): { readonly factionMountain?: FactionMountainIdV7 } {
-  if (!FACTION_MOUNTAINS_ENABLED_V7 || terrain !== "MOUNTAIN") return {};
-  return faction === JUNGLE_FACTION_V7
-    ? { factionMountain: JUNGLE_FACTION_V7 }
-    : {};
 }
 
 // --------------------------------------------------------------------- art
@@ -166,131 +123,7 @@ export const toneJungleTreeV7: ToneRule = (px) => {
   }
 };
 
-const PEAK_LINE = [48, 60, 44] as const;
-const PEAK_UNDER = JUNGLE_KARST_V7.underRgb;
 const JUNGLE_HUE = [101, 162, 90] as const;
-
-/**
- * Removes the outline from the lower part of a massif's silhouette, so its
- * foot runs into the ground (Border Marches' peak-paint.ts `openFoot`).
- */
-function openFoot(px: Uint8ClampedArray, w: number, h: number): void {
-  const top = Math.floor(h * (1 - 0.45));
-  const alpha = (x: number, y: number): number =>
-    x < 0 || y < 0 || x >= w || y >= h ? 0 : (px[(y * w + x) * 4 + 3] ?? 0);
-  const grey = (o: number): number =>
-    luma(px[o] ?? 0, px[o + 1] ?? 0, px[o + 2] ?? 0);
-  const edge = new Uint8Array(w * h);
-  for (let pass = 0; pass < 2; pass += 1) {
-    const fixes: [number, number][] = [];
-    for (let y = top; y < h; y += 1)
-      for (let x = 0; x < w; x += 1) {
-        const o = (y * w + x) * 4;
-        if (alpha(x, y) === 0 || grey(o) >= OUTLINE_GREY) continue;
-        const outside =
-          alpha(x - 1, y) === 0 ||
-          alpha(x + 1, y) === 0 ||
-          alpha(x, y + 1) === 0 ||
-          alpha(x, y - 1) === 0 ||
-          y === h - 1 ||
-          edge[y * w + x - 1] === 1 ||
-          edge[y * w + x + 1] === 1 ||
-          (y + 1 < h && edge[(y + 1) * w + x] === 1) ||
-          (y > top && edge[(y - 1) * w + x] === 1);
-        if (!outside) continue;
-        for (const [dx, dy] of [
-          [0, -1],
-          [-1, -1],
-          [1, -1],
-          [-1, 0],
-          [1, 0],
-          [0, -2],
-          [0, 1],
-          [-1, 1],
-          [1, 1],
-          [0, 2],
-        ] as const) {
-          const sx = x + dx;
-          const sy = y + dy;
-          if (alpha(sx, sy) === 0) continue;
-          const so = (sy * w + sx) * 4;
-          if (grey(so) < OUTLINE_GREY) continue;
-          fixes.push([o, so]);
-          break;
-        }
-      }
-    for (const [o, so] of fixes) {
-      px[o] = px[so] ?? 0;
-      px[o + 1] = px[so + 1] ?? 0;
-      px[o + 2] = px[so + 2] ?? 0;
-      edge[o / 4] = 1;
-    }
-  }
-}
-
-/**
- * The tone of the karst (Border Marches' peak-paint.ts, the jungle family):
- * the moss lifted toward the jungle floor's green and the pale limestone a
- * little, then 18% toward grey and 26% toward the rock's dark line, the
- * outline turned to that line. A massif keeps more colour and loses the
- * outline along its foot.
- */
-export function toneJungleKarstV7(
-  px: Uint8ClampedArray,
-  w: number,
-  h: number,
-  big: boolean,
-): void {
-  if (big) openFoot(px, w, h);
-  const soft = big ? 0.4 : 0;
-  const line = [0, 1, 2].map(
-    (c) =>
-      (PEAK_LINE[c] ?? 0) + ((PEAK_UNDER[c] ?? 0) - (PEAK_LINE[c] ?? 0)) * soft,
-  ) as [number, number, number];
-  const desaturate = big ? 0.08 : 0.18;
-  const darken = big ? 0 : 0.26;
-  const lift = big
-    ? undefined
-    : { gain: 1.3, share: 0.55, rest: { gain: 1.02, share: 0.32 } };
-  const hueGrey = luma(JUNGLE_HUE[0], JUNGLE_HUE[1], JUNGLE_HUE[2]);
-  for (let o = 0; o < px.length; o += 4) {
-    if ((px[o + 3] ?? 0) === 0) continue;
-    let r = px[o] ?? 0;
-    let g = px[o + 1] ?? 0;
-    let b = px[o + 2] ?? 0;
-    let grey = luma(r, g, b);
-    const step =
-      lift === undefined || grey < OUTLINE_GREY
-        ? undefined
-        : g > r + 8 && g > b + 8
-          ? lift
-          : lift.rest;
-    if (step !== undefined) {
-      const lit = Math.min(255, grey * step.gain);
-      const k = lit / hueGrey;
-      r = Math.min(255, r * step.gain);
-      g = Math.min(255, g * step.gain);
-      b = Math.min(255, b * step.gain);
-      r += (JUNGLE_HUE[0] * k - r) * step.share;
-      g += (JUNGLE_HUE[1] * k - g) * step.share;
-      b += (JUNGLE_HUE[2] * k - b) * step.share;
-      grey = luma(r, g, b);
-    }
-    if (grey < OUTLINE_GREY) {
-      px[o] = line[0];
-      px[o + 1] = line[1];
-      px[o + 2] = line[2];
-      continue;
-    }
-    const tone = (c: number, d: number): number => {
-      const flat = c + (grey - c) * desaturate;
-      return flat + (d - flat) * darken;
-    };
-    px[o] = tone(r, line[0]);
-    px[o + 1] = tone(g, line[1]);
-    px[o + 2] = tone(b, line[2]);
-  }
-}
 
 /**
  * The tone of the undergrowth (Border Marches' scenery-paint.ts): its
@@ -326,27 +159,24 @@ export interface JungleArtV7 {
   /** Every sprite, toned, by key. */
   readonly images: ReadonlyMap<string, CrowdRasterV7>;
   readonly species: readonly CanopySpeciesV7[];
-  readonly peaks: readonly KarstSpriteV7[];
   readonly undergrowth: readonly UndergrowthSpriteV7[];
 }
 
 /**
  * Loads and tones the sprites of the look. Null while they load, and for
- * good when a load or a pixel readback fails: the Dinosaur Forest and
- * Mountain cells are then drawn as the default ones, and no undergrowth.
+ * good when a load or a pixel readback fails: the Dinosaur Forest cells
+ * are then drawn as the default ones, and no undergrowth.
  */
 export function createJungleArtV7(input: {
   readonly environment: ChibiForestRasterEnvironmentV7;
   readonly redraw: () => void;
   readonly trees?: readonly JungleTreeAssetV7[];
-  readonly peaks?: readonly JunglePeakAssetV7[];
   readonly scenery?: readonly JungleSceneryAssetV7[];
 }): { resolve(): JungleArtV7 | null } {
   const { environment } = input;
   const trees = input.trees ?? JUNGLE_TREES_V7;
-  const peaks = input.peaks ?? JUNGLE_PEAKS_V7;
   const scenery = input.scenery ?? JUNGLE_SCENERY_V7;
-  const all: readonly JungleSpriteAssetV7[] = [...trees, ...peaks, ...scenery];
+  const all: readonly JungleSpriteAssetV7[] = [...trees, ...scenery];
   let state: "IDLE" | "LOADING" | "FAILED" | "READY" = "IDLE";
   let art: JungleArtV7 | null = null;
   const loaded = new Map<string, CanvasImageSource>();
@@ -371,18 +201,6 @@ export function createJungleArtV7(input: {
     for (const tree of trees)
       if (!read(tree, (px) => toneJungleTreeV7(px, tree.width, tree.height)))
         return null;
-    for (const peak of peaks)
-      if (
-        !read(peak, (px) =>
-          toneJungleKarstV7(
-            px,
-            peak.width,
-            peak.height,
-            peak.tier === "massif" || peak.tier === "great",
-          ),
-        )
-      )
-        return null;
     for (const piece of scenery)
       if (!read(piece, (px) => toneJungleSceneryV7(px, piece.layer)))
         return null;
@@ -402,12 +220,6 @@ export function createJungleArtV7(input: {
       environment,
       images,
       species,
-      peaks: peaks.map((peak) => ({
-        key: peak.key,
-        w: peak.width,
-        h: peak.height,
-        tier: peak.tier,
-      })),
       undergrowth: scenery.map((piece) => ({
         key: piece.key,
         w: piece.width,
@@ -461,7 +273,6 @@ export interface JunglePlanEntryV7 {
   readonly at: { readonly x: number; readonly y: number };
   readonly artSubject?: string;
   readonly factionForest?: string;
-  readonly factionMountain?: string;
   readonly factionGrass?: string;
   readonly ghost?: boolean;
 }
@@ -540,12 +351,6 @@ function crowdCell(
   sprites: readonly PlacedSpriteV7[],
   up: number,
   bandOn: boolean,
-  under:
-    | ((
-        wx: number,
-        wy: number,
-      ) => readonly [number, number, number, number] | null)
-    | undefined,
   floor: ((wx: number, wy: number) => number) | undefined,
   floorRgb: readonly [number, number, number],
 ): CrowdCellV7 {
@@ -553,17 +358,16 @@ function crowdCell(
   let body: CanvasImageSource | null | undefined;
   let band: CanvasImageSource | null | undefined;
   let shade: CanvasImageSource | null | undefined;
-  const surface = (
-    rect: { x: number; y: number; width: number; height: number },
-    paint?: (
-      wx: number,
-      wy: number,
-    ) => readonly [number, number, number, number] | null,
-  ): CanvasImageSource | null => {
+  const surface = (rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }): CanvasImageSource | null => {
     const over = spritesOverV7(sprites, rect);
-    if (over.length === 0 && paint === undefined) return null;
+    if (over.length === 0) return null;
     return art.environment.createSurface(
-      composeCrowdV7(rect, over, art.images, paint),
+      composeCrowdV7(rect, over, art.images),
       rect.width,
       rect.height,
     );
@@ -573,10 +377,7 @@ function crowdCell(
     up,
     body() {
       if (body === undefined)
-        body = surface(
-          { x: at.x * C, y: at.y * C, width: C, height: C },
-          under,
-        );
+        body = surface({ x: at.x * C, y: at.y * C, width: C, height: C });
       return body;
     },
     band() {
@@ -607,19 +408,16 @@ function crowdCell(
   };
 }
 
-/** The region of a faction's crowd among a plan's entries. */
-function regionOf(
+/** The region of the Dinosaur Forest among a plan's entries. */
+function canopyRegionOf(
   entries: readonly JunglePlanEntryV7[],
-  member: (entry: JunglePlanEntryV7) => boolean,
-  subject: string,
-  sparseKinds: ReadonlySet<string>,
 ): CrowdRegionV7 & { readonly glades: ReadonlySet<string> } {
   const cells = new Set<string>();
   for (const entry of entries)
     if (
       entry.kind === "TERRAIN" &&
-      entry.artSubject === subject &&
-      member(entry)
+      entry.artSubject === "TERRAIN:FOREST" &&
+      entry.factionForest === JUNGLE_FACTION_V7
     )
       cells.add(key(entry.at.x, entry.at.y));
   const sparse = new Set<string>();
@@ -627,7 +425,7 @@ function regionOf(
   for (const entry of entries) {
     const at = key(entry.at.x, entry.at.y);
     if (!cells.has(at)) continue;
-    if (sparseKinds.has(entry.kind)) sparse.add(at);
+    if (FEATURE_KINDS.has(entry.kind)) sparse.add(at);
     else if (entry.kind === "RESOURCE") glades.add(at);
   }
   return { cells, sparse, glades };
@@ -636,10 +434,6 @@ function regionOf(
 const canopyCache = new WeakMap<
   JungleArtV7,
   PlacementCache<ReadonlyMap<string, ChibiForestCellV7>>
->();
-const karstCache = new WeakMap<
-  JungleArtV7,
-  PlacementCache<ReadonlyMap<string, ChibiMassifCellV7>>
 >();
 const undergrowthCache = new WeakMap<
   JungleArtV7,
@@ -667,12 +461,7 @@ export function jungleCanopyCellsV7(
   art: JungleArtV7,
   entries: readonly JunglePlanEntryV7[],
 ): ReadonlyMap<string, ChibiForestCellV7> {
-  const region = regionOf(
-    entries,
-    (entry) => entry.factionForest === JUNGLE_FACTION_V7,
-    "TERRAIN:FOREST",
-    FEATURE_KINDS,
-  );
+  const region = canopyRegionOf(entries);
   if (region.cells.size === 0) return new Map();
   return cacheOf(canopyCache, art).get(
     signatureOf(region.cells, region.sparse, region.glades),
@@ -687,7 +476,6 @@ export function jungleCanopyCellsV7(
           near(x, y),
           JUNGLE_CANOPY_V7.cap,
           !region.cells.has(key(x, y - 1)),
-          undefined,
           (wx, wy) => canopyTintV7(region, wx, wy),
           JUNGLE_CANOPY_V7.tintRgb,
         );
@@ -701,46 +489,6 @@ export function jungleCanopyCellsV7(
           bands: [],
           crowd,
         });
-      }
-      return result;
-    },
-  );
-}
-
-/** The karst cells of the Dinosaur Mountains among `entries`, by "x,y". */
-export function jungleKarstCellsV7(
-  art: JungleArtV7,
-  entries: readonly JunglePlanEntryV7[],
-): ReadonlyMap<string, ChibiMassifCellV7> {
-  const region = regionOf(
-    entries,
-    (entry) => entry.factionMountain === JUNGLE_FACTION_V7,
-    "TERRAIN:MOUNTAIN",
-    new Set([...FEATURE_KINDS, "RESOURCE"]),
-  );
-  if (region.cells.size === 0) return new Map();
-  return cacheOf(karstCache, art).get(
-    signatureOf(region.cells, region.sparse),
-    () => {
-      const near = nearCells(placeJungleKarstV7(region, art.peaks));
-      const [r, g, b] = JUNGLE_KARST_V7.underRgb;
-      const result = new Map<string, ChibiMassifCellV7>();
-      for (const at of region.cells) {
-        const [x = 0, y = 0] = at.split(",").map(Number);
-        const crowd = crowdCell(
-          art,
-          { x, y },
-          near(x, y),
-          JUNGLE_KARST_V7.cap,
-          !region.cells.has(key(x, y - 1)),
-          (wx, wy) => {
-            const alpha = karstUnderV7(region, (wx >> 1) << 1, (wy >> 1) << 1);
-            return alpha <= 0 ? null : [r, g, b, Math.round(alpha * 255)];
-          },
-          undefined,
-          [0, 0, 0],
-        );
-        result.set(at, { mined: null, bodies: [], band: null, crowd });
       }
       return result;
     },
@@ -823,111 +571,11 @@ function undergrowthCells(
       if (over.length === 0) continue;
       result.set(
         at,
-        crowdCell(
-          art,
-          { x, y },
-          over,
-          0,
-          false,
-          undefined,
-          undefined,
-          [0, 0, 0],
-        ),
+        crowdCell(art, { x, y }, over, 0, false, undefined, [0, 0, 0]),
       );
     }
     return result;
   });
-}
-
-// ------------------------------------------------------- faction mountains
-
-const MOUNTAIN_COMPOSITE = Symbol("faction mountains");
-
-interface CompositeMassifArt extends ChibiMassifArtV7 {
-  readonly [MOUNTAIN_COMPOSITE]: {
-    cells(
-      entries: readonly JunglePlanEntryV7[],
-      live: boolean,
-    ): ReadonlyMap<string, ChibiMassifCellV7>;
-  };
-}
-
-/**
- * The massif art of the board with the faction ranges behind it (the
- * Dinosaur karst). `resolve` is null until the default massifs are ready,
- * exactly as the default art is; the karst is drawn once the jungle art is
- * ready, and until then (and for good if it fails) the default massifs.
- * Packing stops at a border: the default massifs never take a Dinosaur
- * Mountain, nor the karst a cell of another territory.
- */
-export function createFactionMountainArtV7(input: {
-  readonly base: { resolve(): ChibiMassifArtV7 | null };
-  readonly jungle: { resolve(): JungleArtV7 | null };
-}): { resolve(): ChibiMassifArtV7 | null } {
-  let built: { base: ChibiMassifArtV7; art: CompositeMassifArt } | null = null;
-  const build = (base: ChibiMassifArtV7): CompositeMassifArt => {
-    const byEntries = new WeakMap<
-      object,
-      {
-        readonly ready: boolean;
-        readonly cells: ReadonlyMap<string, ChibiMassifCellV7>;
-      }
-    >();
-    return {
-      counts: base.counts,
-      minedCount: base.minedCount,
-      body: (piece) => base.body(piece),
-      band: (piece, column) => base.band(piece, column),
-      mined: (index) => base.mined(index),
-      [MOUNTAIN_COMPOSITE]: {
-        cells(entries, live) {
-          const jungle = live ? input.jungle.resolve() : null;
-          const ready = jungle !== null;
-          const cached = byEntries.get(entries);
-          if (cached?.ready === ready) return cached.cells;
-          const own = (entry: JunglePlanEntryV7): boolean =>
-            ready &&
-            entry.kind === "TERRAIN" &&
-            entry.artSubject === "TERRAIN:MOUNTAIN" &&
-            entry.factionMountain === JUNGLE_FACTION_V7;
-          const cells = new Map(
-            chibiMassifCellsV7(
-              entries.filter((entry) => !own(entry)),
-              base.counts,
-              base.minedCount,
-            ),
-          );
-          if (jungle !== null)
-            for (const [at, cell] of jungleKarstCellsV7(jungle, entries))
-              cells.set(at, cell);
-          byEntries.set(entries, { ready, cells });
-          return cells;
-        },
-      },
-    };
-  };
-  return {
-    resolve() {
-      const base = input.base.resolve();
-      if (base === null) return null;
-      if (built?.base !== base) built = { base, art: build(base) };
-      return built.art;
-    },
-  };
-}
-
-/**
- * The massif cells of a plan when `art` is the faction mountains' art
- * object, or null when it is any other (the board then packs as it always
- * did). `live` is false in the classic look: every Mountain is the default.
- */
-export function factionMountainCellsOfV7(
-  entries: readonly JunglePlanEntryV7[],
-  art: ChibiMassifArtV7,
-  live: boolean,
-): ReadonlyMap<string, ChibiMassifCellV7> | null {
-  const composite = (art as Partial<CompositeMassifArt>)[MOUNTAIN_COMPOSITE];
-  return composite === undefined ? null : composite.cells(entries, live);
 }
 
 // ----------------------------------------------------------------- drawing

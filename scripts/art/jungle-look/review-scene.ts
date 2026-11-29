@@ -1,9 +1,9 @@
 /**
  * Offline review of the Dinosaur jungle look (bead pulp_wars-i5xw): a patch
  * of Dinosaur territory drawn by the real board renderer (drawBoardV7) with
- * the real art objects (ground, forests, massifs, the jungle look, the
- * chibi resolver and the live direction) into a software canvas, no
- * browser. Loaded through a Vite server by ../jungle-look-review.ts, since
+ * the real art objects (ground, forests, the default massifs, the jungle
+ * look, the chibi resolver and the live direction) into a software canvas,
+ * no browser. Loaded through a Vite server by ../jungle-look-review.ts, since
  * the manifests build their URLs from Vite's import.meta.env.
  *
  * The software canvas paints images only (drawImage with its clip, alpha
@@ -24,7 +24,6 @@ import {
   FACTION_GRASS_TILES_V7,
 } from "../../../src/assets/faction-grass-manifest";
 import {
-  JUNGLE_PEAKS_V7,
   JUNGLE_SCENERY_V7,
   JUNGLE_TREES_V7,
   JUNGLE_GROUND_V7,
@@ -42,10 +41,7 @@ import { chibiCameraZoom } from "../../../src/render/canvas/chibi-geometry-v7";
 import { createChibiMassifArtV7 } from "../../../src/render/canvas/chibi-massif-v7";
 import { createFactionForestArtV7 } from "../../../src/render/canvas/faction-forests-v7";
 import { createFactionGrassArtV7 } from "../../../src/render/canvas/faction-grass-v7";
-import {
-  createFactionMountainArtV7,
-  createJungleArtV7,
-} from "../../../src/render/canvas/jungle-look-v7";
+import { createJungleArtV7 } from "../../../src/render/canvas/jungle-look-v7";
 import { LIVE_DIRECTION_ART_REGISTRY_V7 } from "../../../src/render/canvas/live-board-look-v7";
 import {
   LIVE_DIRECTION_V7,
@@ -356,7 +352,7 @@ const ASSET: Readonly<Record<string, string>> = {
 const DINO = "#3fae5a";
 const HUMAN = "#f06762";
 
-function entries(jungle: boolean): BoardRenderPlanEntryV7[] {
+function entries(): BoardRenderPlanEntryV7[] {
   const out: BoardRenderPlanEntryV7[] = [];
   ROWS.forEach((row, y) =>
     [...row].forEach((mark, x) => {
@@ -370,9 +366,6 @@ function entries(jungle: boolean): BoardRenderPlanEntryV7[] {
         artSubject: SUBJECT[mark] as ArtSubjectV7,
         ...(dino ? { factionGrass: "DINOSAUR" as const } : {}),
         ...(dino && mark === "F" ? { factionForest: "DINOSAUR" as const } : {}),
-        ...(dino && mark === "M" && jungle
-          ? { factionMountain: "DINOSAUR" as const }
-          : {}),
         ownerId: dino ? 1 : 2,
         ownerColor: dino ? DINO : HUMAN,
       });
@@ -470,15 +463,11 @@ function drawOnce(jungle: boolean): Raster {
     sets: FACTION_FOREST_ART_SETS_V7,
     ...(jungleArt === undefined ? {} : { jungle: jungleArt }),
   });
-  const massifs = createChibiMassifArtV7({
+  const mountains = createChibiMassifArtV7({
     environment: env,
     redraw,
     set: CHIBI_MOUNTAIN_ART_SET_V7,
   });
-  const mountains =
-    jungleArt === undefined
-      ? massifs
-      : createFactionMountainArtV7({ base: massifs, jungle: jungleArt });
   const grass = createFactionGrassArtV7({
     environment: env,
     redraw,
@@ -486,7 +475,7 @@ function drawOnce(jungle: boolean): Raster {
       ? FACTION_GRASS_TILES_V7
       : FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
   });
-  const plan = { version: 7 as const, entries: entries(jungle), targets: [] };
+  const plan = { version: 7 as const, entries: entries(), targets: [] };
   const context = softwareContext(target);
   // Two frames: the first starts every load the scene needs.
   for (let frame = 0; frame < 3; frame += 1) {
@@ -595,11 +584,7 @@ async function writePng(
 
 /** The copied sprites as they are, on the jungle ground, 1:1 and x2. */
 async function contactSheet(out: string): Promise<void> {
-  const sprites = [
-    ...JUNGLE_TREES_V7,
-    ...JUNGLE_PEAKS_V7,
-    ...JUNGLE_SCENERY_V7,
-  ];
+  const sprites = [...JUNGLE_TREES_V7, ...JUNGLE_SCENERY_V7];
   const ground = await decode(JUNGLE_GROUND_V7.url);
   const pad = 8;
   const rows: (typeof sprites)[] = [];

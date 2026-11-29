@@ -538,48 +538,40 @@ its placement ported to the board's cells
    resource, a building, a Road, a city or a village, and only flat pieces
    beside a city or a village. Drawn with the ground, under Roads,
    resources, buildings and units.
-4. **Mountains.** A dense y-sorted crowd of moss-capped limestone karst
-   peaks: great massifs and massifs first where the range is wide enough,
-   then summits, peaks and foothills toward the edge, the holes closed by
-   the biggest form that fits, a rock-toned underlay closing the pinholes.
-   The default massifs are no faction's; these are the first faction
-   mountains (`factionMountain`, [`jungle-look-v7.ts`](../../../src/render/canvas/jungle-look-v7.ts)).
+
+Mountains are the default massifs: Border Marches' karst was tried on the
+Dinosaur Mountains and dropped (bead `pulp_wars-8fm1`), because the user
+found it weird for only one faction's mountains to differ.
 
 What keeps the board readable, and differs from Border Marches:
 
 - **Nothing leaves its cells.** Border Marches lets trees spill onto open
-  ground and its outlines cross cell edges. Here a tree or peak stands with
-  its foot and its sides on its own terrain's cells of the territory, so
-  Forest, Mountain and Grass stay apart; only its top may rise over the
-  cell behind, at most 30 px for a tree and 36 px for a peak, drawn in the
-  foreground like the old bands.
+  ground and its outlines cross cell edges. Here a tree stands with its
+  foot and its sides on the territory's Forest cells, so Forest and Grass
+  stay apart; only its top may rise over the cell behind, at most 30 px,
+  drawn in the foreground like the old bands.
 - **A cell with something on it** (a village, a Treasure, a curiosity, a
-  Grave, a Field Defense; on a Mountain also a resource) keeps its trees
-  or peaks to its back 30 px and its sides 16 px, foothills and peaks only
-  on a Mountain, and the trees and peaks south of it rise at most 18 and
-  14 px into it. A resource in a wood opens the usual glade, and no trunk
-  stands within 22 px of its centre.
-- **A Mine** keeps the mined mountain.
-- **Packing stops at a border**: no tree or peak crosses into another
-  territory, and the other territories' forests and massifs are packed
-  without the Dinosaur cells, as between any two faction forests.
+  Grave, a Field Defense) keeps its trees to its back 30 px and its sides
+  16 px, and the trees south of it rise at most 18 px into it. A resource
+  in a wood opens the usual glade, and no trunk stands within 22 px of its
+  centre.
+- **Packing stops at a border**: no tree crosses into another territory,
+  and the other territories' forests are packed without the Dinosaur
+  cells, as between any two faction forests.
 - **Captures**: the plan members follow `territoryOwnerId`, so the jungle
   turns with the territory in the same redraw; terrain behind the fog is
-  packed with the explored cells (the ghosts carry `factionMountain` too)
-  and drawn only over explored cells.
+  packed with the explored cells and drawn only over explored cells.
 
 **Switches.** `?jungle=0` (or `JUNGLE_LOOK_ENABLED_V7`) draws the Dinosaur
-territory as before the bead: the PixelLab jungle floor, the jungle pieces,
-the default massifs and no undergrowth. `?faction-forests=0`,
-`?faction-grass=0` (the ground and the undergrowth) and
-`?faction-mountains=0` turn each part off with the rest of its kind.
+territory as before the bead: the PixelLab jungle floor, the jungle pieces
+and no undergrowth. `?faction-forests=0` and `?faction-grass=0` (the
+ground and the undergrowth) turn each part off with the rest of its kind.
 
 **Cost.** Drawing is one cached raster a cell, as before. A placement is
 made when the cells of the territory change (a capture) and the rasters on
-first draw: on a 20 x 20 Dinosaur map of 181 Forest and 54 Mountain cells,
-50 ms for the canopy, 25 ms for the karst and 0.4 ms a Forest cell's raster
-(timed in Node over the real placement code). The ground texture holds 7.4 MB
-in memory (144 cells), where the old floor of 6 x 6 cells held 1.8 MB.
+first draw: on a 20 x 20 Dinosaur map of 181 Forest cells, 50 ms for the
+canopy and 0.4 ms a Forest cell's raster (timed in Node over the real
+placement code). The ground texture holds 7.4 MB in memory (144 cells), where the old floor of 6 x 6 cells held 1.8 MB.
 
 **Review.** `npm run art:jungle-look-review -- <out-dir>` draws a patch of
 Dinosaur territory (8 x 8 cells inside Human land: Forest, Mountains, a

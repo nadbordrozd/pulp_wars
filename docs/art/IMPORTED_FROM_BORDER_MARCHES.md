@@ -2,7 +2,7 @@
 
 Bead `pulp_wars-i5xw`. The user, 2026-11-29: "have a look in
 ../border_marches. I like the look of the jungle terrain in that game. Copy
-it". These 75 PNGs were copied byte for byte (no pixel edits, no PixelLab
+it". These 39 PNGs were copied byte for byte (no pixel edits, no PixelLab
 calls) from the user's sibling game Border Marches,
 `/Users/nadbor/projects/border_marches` (working tree of branch `main`,
 commit `e5a34830cf909f3ca3f74679467fe37c81b1fda3`, 2026-11-29), into
@@ -29,14 +29,17 @@ How the board draws them: [the Dinosaur jungle look](factions/DINOSAUR.md#the-ju
 
 ## Counts
 
-| Category                                                               | Border Marches folder                   | Files  |
-| ---------------------------------------------------------------------- | --------------------------------------- | ------ |
-| Ground texture (12 x 12 cells) and its first cell                      | `public/assets/terrain/grounds/`        | 2      |
-| Canopy trees: banana 4, broadleaf 12, palm 8                           | `public/assets/terrain/trees/jungle/`   | 24     |
-| Karst peaks: foothill 10, peak 11, summit 10, massif 3, great massif 2 | `public/assets/terrain/peaks/jungle/`   | 36     |
-| Undergrowth scenery: 5 clumps, 4 patches                               | `public/assets/terrain/scenery/jungle/` | 9      |
-| Small doodads used as low clumps (fern, leaves, boulder, log)          | `public/assets/terrain/doodads/jungle/` | 4      |
-| **Total**                                                              |                                         | **75** |
+| Category                                                      | Border Marches folder                   | Files  |
+| ------------------------------------------------------------- | --------------------------------------- | ------ |
+| Ground texture (12 x 12 cells) and its first cell             | `public/assets/terrain/grounds/`        | 2      |
+| Canopy trees: banana 4, broadleaf 12, palm 8                  | `public/assets/terrain/trees/jungle/`   | 24     |
+| Undergrowth scenery: 5 clumps, 4 patches                      | `public/assets/terrain/scenery/jungle/` | 9      |
+| Small doodads used as low clumps (fern, leaves, boulder, log) | `public/assets/terrain/doodads/jungle/` | 4      |
+| **Total**                                                     |                                         | **39** |
+
+The 36 karst peaks first copied for the Dinosaur Mountains were removed
+(bead `pulp_wars-8fm1`): the user found it weird for only one faction's
+mountains to differ, so those draw the default mountains again.
 
 Not copied: the jungle doodad `palm-a` (a lone palm on open ground would
 read as Forest, which is rules terrain), and every other ground's files.
@@ -74,42 +77,6 @@ paths to this one.
 | `public/assets/terrain/trees/jungle/palm-6.png`         | `public/assets/chibi/terrain/jungle/trees/palm-6.png`         | 37x50   | `4a18b7939f803033aebcc56dfb9a59d02ac55381539dc2d7968b556ea370f2af` |
 | `public/assets/terrain/trees/jungle/palm-7.png`         | `public/assets/chibi/terrain/jungle/trees/palm-7.png`         | 36x48   | `2c4ef27bd23597124c21d297d65011c1cdcb95bdd52c81a44644a5713381f10e` |
 | `public/assets/terrain/trees/jungle/palm-8.png`         | `public/assets/chibi/terrain/jungle/trees/palm-8.png`         | 37x52   | `99bb11ead3c49f31f34437acb7b233c3f0ed8a80e855c6722c831b67ac002e86` |
-| `public/assets/terrain/peaks/jungle/foothill-1.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-1.png`     | 32x28   | `c0d430215c52aef5fb232d817dcf50044f489a149b159e435c1dba32130433d1` |
-| `public/assets/terrain/peaks/jungle/foothill-2.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-2.png`     | 35x23   | `deef53bbb6a0f1ffa3d7983325a9db59a4181bb05f89e1ac3ed275ea3b5a9ff6` |
-| `public/assets/terrain/peaks/jungle/foothill-3.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-3.png`     | 34x28   | `c7c008ea8c3834f8e12cd24b1f336420648bd9ee6b88a1234bcad355af82a6f6` |
-| `public/assets/terrain/peaks/jungle/foothill-4.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-4.png`     | 36x22   | `4e619d1164e4a95db816c8bf2703a1f15d84ca7855ffe00db3f58e9cd8b1bd61` |
-| `public/assets/terrain/peaks/jungle/foothill-5.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-5.png`     | 34x29   | `0fd4c9b20b11db9ee7221b008fed8e927c8361f30e6dcc3ee31a005556545a20` |
-| `public/assets/terrain/peaks/jungle/foothill-6.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-6.png`     | 35x26   | `e1bb87a3e8664e8be39978da0d5297dd06049acdf352cdab4ac286ac063513d9` |
-| `public/assets/terrain/peaks/jungle/foothill-7.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-7.png`     | 37x22   | `f300917c36fc2cea66dacecca185203635c9149a463bfcc58c58383473686250` |
-| `public/assets/terrain/peaks/jungle/foothill-8.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-8.png`     | 31x31   | `cf5f24456ee3adb5e91ebdb1abc866a07e292cecd395514c7940d6193c319aa1` |
-| `public/assets/terrain/peaks/jungle/foothill-9.png`     | `public/assets/chibi/terrain/jungle/peaks/foothill-9.png`     | 38x26   | `4ceade6e50e41e6e9e5de6f5f1fe45c6b9e2b2a10fd283ed2cbb281d8b755bf0` |
-| `public/assets/terrain/peaks/jungle/foothill-10.png`    | `public/assets/chibi/terrain/jungle/peaks/foothill-10.png`    | 40x23   | `991d3a2d0cb53a6dd1224872660b949b91a4c0dd36d82a28d0158f5560786fdf` |
-| `public/assets/terrain/peaks/jungle/great-1.png`        | `public/assets/chibi/terrain/jungle/peaks/great-1.png`        | 256x166 | `62de8caa5b939b1f8441f3a3faeebc93852877e69cfd32749cbda210fecd4791` |
-| `public/assets/terrain/peaks/jungle/great-2.png`        | `public/assets/chibi/terrain/jungle/peaks/great-2.png`        | 256x158 | `c1585e0bd4c00d29258daea96b326d861ea66779b211b430a879954a1aa66b28` |
-| `public/assets/terrain/peaks/jungle/massif-1.png`       | `public/assets/chibi/terrain/jungle/peaks/massif-1.png`       | 139x84  | `2bd4c960024ee3f8d60ac6df6d0d8f4f2d53759f5fb727be236c7baae33d0244` |
-| `public/assets/terrain/peaks/jungle/massif-2.png`       | `public/assets/chibi/terrain/jungle/peaks/massif-2.png`       | 140x80  | `30eed3427bbd802ed8e633628515a27389fe3433644ea76cbaba38dd8f31fa8a` |
-| `public/assets/terrain/peaks/jungle/massif-3.png`       | `public/assets/chibi/terrain/jungle/peaks/massif-3.png`       | 156x89  | `0aba7489a755303399a4b2049ce34c0bb9bbddcd742ee62ac2c276ac1510b74f` |
-| `public/assets/terrain/peaks/jungle/peak-1.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-1.png`         | 35x50   | `e946a19b85b982289cd7d6e2ae78a42459015dc079c0810222e2b8a263150086` |
-| `public/assets/terrain/peaks/jungle/peak-2.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-2.png`         | 38x50   | `4e2e8c0de8db209864dbb7c7f587bdb1954c8e0fa060a4116cd2a0b03e9afbc1` |
-| `public/assets/terrain/peaks/jungle/peak-3.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-3.png`         | 48x51   | `4a5ffe52e670ef23e8d72fa9e827950afba876fa97937177c642e6a99e2a004f` |
-| `public/assets/terrain/peaks/jungle/peak-4.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-4.png`         | 48x51   | `b92be997a02003daa8351b443f384399441ae9bec0ff4ee6431e660029229516` |
-| `public/assets/terrain/peaks/jungle/peak-5.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-5.png`         | 40x51   | `36d8ae6ca98a8f1385a0e94fadb4375edf7db5deb246488883ff1056ddf57eb9` |
-| `public/assets/terrain/peaks/jungle/peak-6.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-6.png`         | 48x52   | `dac329e79964353bfab9bf761de8a7a739a9ecc5a26ff6666c8c9b4d7f2312ab` |
-| `public/assets/terrain/peaks/jungle/peak-7.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-7.png`         | 42x48   | `7f39542ef4bfef1d7c1c07f36525ecf88e369ded523b388ed8b976ec4aef5d75` |
-| `public/assets/terrain/peaks/jungle/peak-8.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-8.png`         | 58x48   | `e6e4d22476f26a314b03568ed5f131ab775ebb7097ed59644b279f45f86257f7` |
-| `public/assets/terrain/peaks/jungle/peak-9.png`         | `public/assets/chibi/terrain/jungle/peaks/peak-9.png`         | 50x49   | `ee7a15556fbb4abde1ff21052325340944c924ff8ee3e8e0b5a75b81643bd33a` |
-| `public/assets/terrain/peaks/jungle/peak-10.png`        | `public/assets/chibi/terrain/jungle/peaks/peak-10.png`        | 42x49   | `fb05f76ab523febe01514dd798ecc780ccc16e16c064fdcbec717bca9fe2772a` |
-| `public/assets/terrain/peaks/jungle/peak-11.png`        | `public/assets/chibi/terrain/jungle/peaks/peak-11.png`        | 64x49   | `f4eb93faeb81291c4cf51e77edc7a323f3196aded1dbb9faf688ea8293b4e7df` |
-| `public/assets/terrain/peaks/jungle/summit-1.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-1.png`       | 98x73   | `6a45c62ffca5ccc82913b67972bf2d2e457abaee12b2dd4b93d83d31046e6824` |
-| `public/assets/terrain/peaks/jungle/summit-2.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-2.png`       | 102x71  | `2839002089cfde24e3f44969f7a33a1d0488dc8425ff9ab4d66f8244305f9e46` |
-| `public/assets/terrain/peaks/jungle/summit-3.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-3.png`       | 75x75   | `2c2c7fc7131eb35c0a3d95908b23cf3c0d06d9b00bf3df1bbe0794b25df2a8a5` |
-| `public/assets/terrain/peaks/jungle/summit-4.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-4.png`       | 104x72  | `bf36749630e8d371551679326babb2ec8da94a879b59e19e3a7986683bf5d917` |
-| `public/assets/terrain/peaks/jungle/summit-5.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-5.png`       | 98x71   | `a3893d78788b5a2cc3f0fcd08df4ee20de3dca8bcda484e6d8763d438e553001` |
-| `public/assets/terrain/peaks/jungle/summit-6.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-6.png`       | 76x76   | `1b9e087a89bd6fe861a3f8e31ad91ea1e65757d0dff56d26d03b1f1d05e3335e` |
-| `public/assets/terrain/peaks/jungle/summit-7.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-7.png`       | 81x84   | `3c3cfbe656c6046e56656305e40104be7d886a831494490af9bdf8e3631a1fb6` |
-| `public/assets/terrain/peaks/jungle/summit-8.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-8.png`       | 92x72   | `fd778439624f9ea94538b7aad3116f585f41acbad510fc9a21b5048ab69cba97` |
-| `public/assets/terrain/peaks/jungle/summit-9.png`       | `public/assets/chibi/terrain/jungle/peaks/summit-9.png`       | 102x74  | `2889033fc721e1ceb5493441484e52988d1bf6b27e87394cf2f103ef7e9ef2d9` |
-| `public/assets/terrain/peaks/jungle/summit-10.png`      | `public/assets/chibi/terrain/jungle/peaks/summit-10.png`      | 94x74   | `a4648a8d9cabcce110fe8b66603848d61699df499ac4ea4a193b2d5d75442aa4` |
 | `public/assets/terrain/scenery/jungle/big-leaves.png`   | `public/assets/chibi/terrain/jungle/scenery/big-leaves.png`   | 60x50   | `908e69bfa3d1093926dc15b534397e94b6593b0e80477d6d55637c3a0002052d` |
 | `public/assets/terrain/scenery/jungle/broad-leaves.png` | `public/assets/chibi/terrain/jungle/scenery/broad-leaves.png` | 62x42   | `4bf751a42ee33c9d4e0813f01d4469baf0a179bbf4ef09637b83d508edfea1d3` |
 | `public/assets/terrain/scenery/jungle/creepers.png`     | `public/assets/chibi/terrain/jungle/scenery/creepers.png`     | 128x37  | `f3c2d88c63003236b0e8ac7e96efdd9e9d06c9c8c86b6586473e0266f087a1a4` |

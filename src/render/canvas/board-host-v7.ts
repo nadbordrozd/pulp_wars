@@ -321,9 +321,7 @@ import {
   factionForestsEnabledV7,
 } from "./faction-forests-v7";
 import {
-  createFactionMountainArtV7,
   createJungleArtV7,
-  factionMountainsEnabledV7,
   jungleLookEnabledV7,
   type JungleArtV7,
 } from "./jungle-look-v7";
@@ -1002,16 +1000,6 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
             redraw: () => this.#draw(),
             set: CHIBI_MOUNTAIN_ART_SET_V7,
           });
-    // The Dinosaur karst (pulp_wars-i5xw): faction mountains.
-    if (
-      this.#jungleArt !== undefined &&
-      factionMountainsEnabledV7() &&
-      this.#artOptions.composedMountains !== false
-    )
-      this.#mountainArt = createFactionMountainArtV7({
-        base: this.#mountainArt,
-        jungle: this.#jungleArt,
-      });
     if (coastSandEnabledV7())
       this.#coastArt = createCoastSandArtV7(
         browserChibiRasterEnvironmentV7(this.#document),

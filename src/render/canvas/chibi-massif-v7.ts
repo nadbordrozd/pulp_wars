@@ -1,12 +1,9 @@
 import { forestHashV7 } from "./chibi-forest-packing-v7";
 import {
   blitShareV7,
-  drawCrowdBandV7,
-  drawCrowdBodyV7,
   type ChibiForestRasterEnvironmentV7,
   type ChibiForestSnowV7,
 } from "./chibi-forest-v7";
-import type { CrowdCellV7 } from "./jungle-crowd-v7";
 import type { CameraState } from "./geometry";
 import type { FogAtV7 } from "./terrain-at-fog-v7";
 
@@ -203,11 +200,6 @@ export interface ChibiMassifCellV7 {
     readonly piece: MassifPlacementV7;
     readonly column: number;
   } | null;
-  /**
-   * A faction's range drawn as a crowd (the Dinosaur karst, bead
-   * pulp_wars-i5xw, jungle-look-v7.ts): its own rasters, no pieces.
-   */
-  readonly crowd?: CrowdCellV7;
 }
 
 /** What every explored Mountain and Mined Mountain cell draws, by "x,y". */
@@ -473,10 +465,6 @@ export function drawChibiMassifBodiesV7(
   cell: ChibiMassifCellV7,
   snow: ChibiForestSnowV7 | null,
 ): void {
-  if (cell.crowd !== undefined) {
-    drawCrowdBodyV7(context, frame, cell.crowd, snow);
-    return;
-  }
   for (const piece of cell.bodies) {
     const body = art.body(piece);
     if (body === null) continue;
@@ -514,10 +502,6 @@ export function drawChibiMassifBandV7(
   cell: ChibiMassifCellV7,
   snow: ChibiForestSnowV7 | null,
 ): void {
-  if (cell.crowd !== undefined) {
-    drawCrowdBandV7(context, frame, cell.crowd, snow);
-    return;
-  }
   if (cell.band === null) return;
   const image = art.band(cell.band.piece, cell.band.column);
   if (image === null) return;

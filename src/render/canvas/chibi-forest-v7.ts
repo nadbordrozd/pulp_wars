@@ -832,10 +832,10 @@ export function drawChibiForestBandsV7(
 }
 
 /**
- * A crowd cell's raster (the jungle canopy and karst, bead pulp_wars-i5xw):
+ * A crowd cell's raster (the jungle canopy, bead pulp_wars-i5xw):
  * the cell itself, with its caps when it is Snow.
  */
-export function drawCrowdBodyV7(
+function drawCrowdBodyV7(
   context: CanvasRenderingContext2D,
   frame: DrawFrame,
   crowd: CrowdCellV7,
@@ -851,7 +851,7 @@ export function drawCrowdBodyV7(
 }
 
 /** A crowd cell's band over the cell behind it, in the foreground. */
-export function drawCrowdBandV7(
+function drawCrowdBandV7(
   context: CanvasRenderingContext2D,
   frame: DrawFrame,
   crowd: CrowdCellV7,

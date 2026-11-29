@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   JUNGLE_GROUND_V7,
   JUNGLE_LOOK_URLS_V7,
-  JUNGLE_PEAKS_V7,
   JUNGLE_SCENERY_V7,
   JUNGLE_TREES_V7,
 } from "../../src/assets/jungle-look-manifest";
@@ -41,11 +40,7 @@ describe("the jungle look's imported files", () => {
     expect(new Set(JUNGLE_LOOK_URLS_V7.map(fileOf))).toEqual(
       new Set(recorded.keys()),
     );
-    for (const sprite of [
-      ...JUNGLE_TREES_V7,
-      ...JUNGLE_PEAKS_V7,
-      ...JUNGLE_SCENERY_V7,
-    ]) {
+    for (const sprite of [...JUNGLE_TREES_V7, ...JUNGLE_SCENERY_V7]) {
       const file = recorded.get(fileOf(sprite.url));
       expect([file?.width, file?.height], sprite.key).toEqual([
         sprite.width,
@@ -64,7 +59,7 @@ describe("the jungle look's imported files", () => {
     expect(source).toContain("border_marches");
     for (const file of files) {
       expect(file.source).toMatch(
-        /^public\/assets\/terrain\/(grounds|trees\/jungle|peaks\/jungle|scenery\/jungle|doodads\/jungle)\//,
+        /^public\/assets\/terrain\/(grounds|trees\/jungle|scenery\/jungle|doodads\/jungle)\//,
       );
       expect(path.basename(file.destination)).toBe(path.basename(file.source));
       expect(file.sha256).toMatch(/^[0-9a-f]{64}$/);

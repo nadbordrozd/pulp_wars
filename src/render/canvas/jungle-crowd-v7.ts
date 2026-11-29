@@ -3,26 +3,22 @@ import { forestHashV7 } from "./chibi-forest-packing-v7";
 /**
  * The jungle crowds of the Dinosaur territory (bead pulp_wars-i5xw,
  * docs/art/IMPORTED_FROM_BORDER_MARCHES.md): placement ported from the
- * user's sibling game Border Marches (its src/render/map/canopy.ts,
- * peaks.ts and scenery.ts), adapted to the board cells of Pulp Wars.
+ * user's sibling game Border Marches (its src/render/map/canopy.ts and
+ * scenery.ts), adapted to the board cells of Pulp Wars.
  *
  * - **The canopy** of a wood: small single trees on blue noise at world
  *   coordinates (one hashed candidate per 8 px square, kept when no valid
  *   candidate of higher priority stands inside its spacing ellipse), inside
  *   a wobbled outline over the Forest cells, thinning toward the outline,
  *   with a dark tint under the crowns that follows the outline.
- * - **The karst** of a range: a dense y-sorted crowd of limestone peaks,
- *   the biggest forms (great massifs, massifs) laid first deep inside the
- *   range, then summits, peaks and foothills toward its edge, and the holes
- *   left closed by the biggest form that fits.
  * - **The undergrowth** of open ground: flat patches and low clumps on a
  *   coarse grid, sparse, never on a cell with anything on it.
  *
  * Every sprite is a pure function of the cells round it, so a map always
  * draws the same jungle. Unlike Border Marches nothing stands outside the
- * cells of its own terrain: Forest, Mountain and open land stay apart (they
- * are rules terrain), and a crown or peak rises at most `cap` px over the
- * cell behind the wood or range (drawn as a band in the foreground).
+ * cells of its own terrain: Forest and open land stay apart (they are rules
+ * terrain), and a crown rises at most `cap` px over the cell behind the
+ * wood (drawn as a band in the foreground).
  *
  * The board draws a crowd cell by cell: each cell's raster holds every
  * sprite over that cell, in base order, cut to the cell (`composeCrowdV7`),
@@ -79,10 +75,10 @@ const byBase = (a: PlacedSpriteV7, b: PlacedSpriteV7): number =>
 const cellKey = (x: number, y: number): string => `${x},${y}`;
 
 /**
- * The cells of one crowd: `cells` are its own (Forest or Mountain cells of
- * the territory), `sparse` those of them with something standing on them
- * (a village, a resource of a range, a Treasure...), where sprites keep to
- * the back and the sides of the cell.
+ * The cells of one crowd: `cells` are its own (the Forest cells of the
+ * territory), `sparse` those of them with something standing on them (a
+ * village, a Treasure...), where sprites keep to the back and the sides of
+ * the cell.
  */
 export interface CrowdRegionV7 {
   readonly cells: ReadonlySet<string>;
@@ -172,8 +168,8 @@ const sparseFootOk = (wx: number, wy: number): boolean => {
 };
 
 /**
- * Whether a sprite rectangle obeys the rules shared by trees and peaks:
- * its foot and its sides at the foot on the region's cells, its top at
+ * Whether a tree's rectangle obeys the rules of the canopy: its foot and
+ * its sides at the foot on the region's cells, its top at
  * most `cap` px above the region's top in each column, and at most
  * `objectRise` px into a sparse cell it does not stand in.
  */
@@ -487,456 +483,6 @@ export function placeJungleCanopyV7(
   return out.sort(byBase);
 }
 
-// ------------------------------------------------------------------- karst
-
-export type KarstTierV7 = "foothill" | "peak" | "summit" | "massif" | "great";
-
-export interface KarstSpriteV7 extends CrowdSpriteV7 {
-  readonly tier: KarstTierV7;
-}
-
-const isBigTier = (tier: KarstTierV7): boolean =>
-  tier === "massif" || tier === "great";
-
-/** Border Marches' range constants, adapted (see the module comment). */
-export const JUNGLE_KARST_V7 = {
-  grid: 12,
-  /** Highest a peak rises above the top of the range's northern cells. */
-  cap: 36,
-  objectRise: 14,
-  shift: 10,
-  wobble: [0.16, 0.09, 0.05],
-  lobes: 0.2,
-  /** The field's value on a cell that is not the range's. */
-  outside: 0,
-  solid: 0.8,
-  xGap: 0.5,
-  yGap: 0.32,
-  fillerSpacing: 1.4,
-  holeGrid: 8,
-  repeatPx: 150,
-  repeatMinPx: 64,
-  edgeDepth: 0.2,
-  underInset: 0.24,
-  massifDepth: 0.1,
-  massifFootStep: 12,
-  massifYGap: 0.5,
-  greatDepth: 0.15,
-  chunkyFillerSpacing: 1.8,
-  chunkyFootSpacing: 1.3,
-  /** The jungle karst needs a little more air than the green mountains. */
-  spacing: 1.08,
-  /** The underlay between the peaks: the ground pulled to this tone. */
-  underRgb: [104, 108, 88],
-  underMix: 0.6,
-} as const;
-
-const SEED_KARST = 0x9e4b;
-
-const TIER_RANK: Readonly<Record<KarstTierV7, number>> = {
-  great: 4,
-  massif: 3,
-  summit: 2,
-  peak: 1,
-  foothill: 0,
-};
-
-function rockField(region: CrowdRegionV7, wx: number, wy: number): number {
-  const fx = (wx - CELL / 2) / CELL;
-  const fy = (wy - CELL / 2) / CELL;
-  const i0 = Math.floor(fx);
-  const j0 = Math.floor(fy);
-  const tx = fx - i0;
-  const ty = fy - j0;
-  const at = (i: number, j: number): number => {
-    const k = cellKey(i, j);
-    return region.cells.has(k) && !region.sparse.has(k)
-      ? 1
-      : JUNGLE_KARST_V7.outside;
-  };
-  const a = at(i0, j0);
-  const b = at(i0 + 1, j0);
-  const c = at(i0, j0 + 1);
-  const d = at(i0 + 1, j0 + 1);
-  const top = a + (b - a) * tx;
-  const bottom = c + (d - c) * tx;
-  return top + (bottom - top) * ty;
-}
-
-function karstWobble(wx: number, wy: number): number {
-  const [a, b, c] = JUNGLE_KARST_V7.wobble;
-  return (
-    a * Math.sin(TURN * (1.1 * wx + 1.9 * wy) + 1.3) +
-    b * Math.sin(TURN * (4 * wx - 5 * wy) + 0.4) +
-    c * Math.sin(TURN * (9 * wy + 11 * wx) + 3.1) +
-    JUNGLE_KARST_V7.lobes *
-      (2 * noise(wx, wy, CELL * 0.8, 0x4d, SEED_KARST) - 1)
-  );
-}
-
-/** How deep a world point lies inside the range, field units; -1 off it. */
-export function karstDepthV7(
-  region: CrowdRegionV7,
-  wx: number,
-  wy: number,
-): number {
-  if (!has(region.cells, wx, wy)) return -1;
-  const f = rockField(region, wx, wy - JUNGLE_KARST_V7.shift);
-  const raw = f + karstWobble(wx, wy) - 0.5;
-  return Math.max(raw, f - JUNGLE_KARST_V7.solid);
-}
-
-function fitPeak(
-  region: CrowdRegionV7,
-  sprite: KarstSpriteV7,
-  bx: number,
-  by: number,
-): PlacedSpriteV7 | null {
-  const x = Math.round(bx - sprite.w / 2);
-  const baseY = Math.round(by);
-  const y = baseY - sprite.h;
-  const right = x + sprite.w - 1;
-  const inset = Math.max(4, Math.round(sprite.w * 0.14));
-  if (
-    !fitsRegion(
-      region,
-      x,
-      y,
-      sprite.w,
-      sprite.h,
-      inset,
-      JUNGLE_KARST_V7.cap,
-      JUNGLE_KARST_V7.objectRise,
-    )
-  )
-    return null;
-  const footY = baseY - 3;
-  // A sparse cell takes a foothill or a peak at its back or sides only.
-  const footCell = cellKey(Math.floor(bx / CELL), Math.floor(footY / CELL));
-  if (region.sparse.has(footCell)) {
-    if (sprite.tier !== "foothill" && sprite.tier !== "peak") return null;
-    if (!sparseFootOk(bx, footY)) return null;
-  }
-  // A massif stands wholly inside its range, its whole foot on rock.
-  if (isBigTier(sprite.tier)) {
-    const step = JUNGLE_KARST_V7.massifFootStep;
-    for (let fx = x + inset; fx <= right - inset + step - 1; fx += step) {
-      const px = Math.min(fx, right - inset);
-      const k = cellKey(Math.floor(px / CELL), Math.floor(footY / CELL));
-      if (!region.cells.has(k) || region.sparse.has(k)) return null;
-      if (karstDepthV7(region, px, footY) < 0) return null;
-    }
-  }
-  return {
-    key: sprite.key,
-    x,
-    y,
-    w: sprite.w,
-    h: sprite.h,
-    baseX: Math.round(bx),
-    baseY,
-  };
-}
-
-function tierAt(inland: number, depth: number, roll: number): KarstTierV7 {
-  if (depth < JUNGLE_KARST_V7.edgeDepth) return "foothill";
-  // Border Marches' chunky ranges (the jungle has great massifs).
-  if (inland <= 1)
-    return roll < 0.3 ? "foothill" : roll < 0.78 ? "peak" : "summit";
-  if (inland === 2)
-    return roll < 0.06 ? "foothill" : roll < 0.5 ? "peak" : "summit";
-  return roll < 0.03 ? "foothill" : roll < 0.3 ? "peak" : "summit";
-}
-
-const TIERS_FROM: Readonly<Record<KarstTierV7, readonly KarstTierV7[]>> = {
-  great: ["great"],
-  massif: ["massif"],
-  summit: ["summit", "peak", "foothill"],
-  peak: ["peak", "foothill"],
-  foothill: ["foothill"],
-};
-
-const NEIGHBOURS_8 = [
-  [0, -1],
-  [0, 1],
-  [-1, 0],
-  [1, 0],
-  [-1, -1],
-  [1, -1],
-  [-1, 1],
-  [1, 1],
-] as const;
-
-/** Cells to the range's edge (1 = an edge cell), by "x,y". */
-function inlandOf(region: CrowdRegionV7): Map<string, number> {
-  const rock = (k: string): boolean =>
-    region.cells.has(k) && !region.sparse.has(k);
-  const inland = new Map<string, number>();
-  let ring: [number, number][] = [];
-  for (const at of region.cells) {
-    if (!rock(at)) continue;
-    const [x = 0, y = 0] = at.split(",").map(Number);
-    if (NEIGHBOURS_8.some(([dx, dy]) => !rock(cellKey(x + dx, y + dy)))) {
-      inland.set(at, 1);
-      ring.push([x, y]);
-    }
-  }
-  for (let depth = 2; ring.length > 0 && depth < 200; depth += 1) {
-    const next: [number, number][] = [];
-    for (const [x, y] of ring)
-      for (const [dx, dy] of NEIGHBOURS_8) {
-        const k = cellKey(x + dx, y + dy);
-        if (rock(k) && !inland.has(k)) {
-          inland.set(k, depth);
-          next.push([x + dx, y + dy]);
-        }
-      }
-    ring = next;
-  }
-  return inland;
-}
-
-/** Whether a peak's body (roughly a blunt triangle) covers a world point. */
-function bodyCovers(
-  peak: PlacedSpriteV7,
-  big: boolean,
-  wx: number,
-  wy: number,
-): boolean {
-  if (wy < peak.y || wy >= peak.baseY) return false;
-  const t = (wy - peak.y) / peak.h;
-  const half = big
-    ? (peak.w / 2) * (0.3 + 0.6 * t)
-    : (peak.w / 2) * (0.25 + 0.65 * t);
-  return Math.abs(wx - (peak.x + peak.w / 2)) <= half;
-}
-
-/** Every peak of a range, sorted by base (north to south). */
-export function placeJungleKarstV7(
-  region: CrowdRegionV7,
-  sprites: readonly KarstSpriteV7[],
-): PlacedSpriteV7[] {
-  if (region.cells.size === 0 || sprites.length === 0) return [];
-  const K = JUNGLE_KARST_V7;
-  const G = K.grid;
-  const tierOf = new Map(sprites.map((s) => [s.key, s.tier]));
-  const big = (p: PlacedSpriteV7): boolean =>
-    isBigTier(tierOf.get(p.key) ?? "peak");
-  const lists = new Map<KarstTierV7, KarstSpriteV7[]>();
-  for (const s of sprites) lists.set(s.tier, [...(lists.get(s.tier) ?? []), s]);
-  const listOf = (tier: KarstTierV7): readonly KarstSpriteV7[] =>
-    lists.get(tier) ?? [];
-  const inland = inlandOf(region);
-  const box = bounds(region.cells);
-  interface Candidate {
-    readonly bx: number;
-    readonly by: number;
-    readonly gi: number;
-    readonly gj: number;
-    readonly tier: KarstTierV7;
-    readonly priority: number;
-  }
-  const order: Candidate[] = [];
-  const gi0 = Math.floor((box.x0 * CELL) / G);
-  const gj0 = Math.floor((box.y0 * CELL) / G);
-  const gi1 = Math.ceil(((box.x1 + 1) * CELL) / G);
-  const gj1 = Math.ceil(((box.y1 + 1) * CELL) / G);
-  for (let gj = gj0; gj <= gj1; gj += 1)
-    for (let gi = gi0; gi <= gi1; gi += 1) {
-      const bx = (gi + unit(gi, gj, 1, SEED_KARST)) * G;
-      const by = (gj + unit(gi, gj, 2, SEED_KARST)) * G;
-      const at = cellKey(Math.floor(bx / CELL), Math.floor((by - 1) / CELL));
-      if (!region.cells.has(at)) continue;
-      const depth = karstDepthV7(region, bx, by - 1);
-      if (depth <= 0 && !region.sparse.has(at)) continue;
-      const tier = region.sparse.has(at)
-        ? unit(gi, gj, 4, SEED_KARST) < 0.5
-          ? "foothill"
-          : "peak"
-        : tierAt(inland.get(at) ?? 0, depth, unit(gi, gj, 4, SEED_KARST));
-      const base = { bx, by, gi, gj };
-      for (const [bigTier, salt, need] of [
-        ["great", 7, K.greatDepth],
-        ["massif", 6, K.massifDepth],
-      ] as const)
-        if (
-          !region.sparse.has(at) &&
-          listOf(bigTier).length > 0 &&
-          depth >= need
-        )
-          order.push({
-            ...base,
-            tier: bigTier,
-            priority: TIER_RANK[bigTier] + unit(gi, gj, salt, SEED_KARST),
-          });
-      order.push({
-        ...base,
-        tier,
-        priority: TIER_RANK[tier] + unit(gi, gj, 5, SEED_KARST),
-      });
-    }
-  order.sort((a, b) => b.priority - a.priority || a.gj - b.gj || a.gi - b.gi);
-  const kept: PlacedSpriteV7[] = [];
-  const BIN = K.repeatPx;
-  const bins = new Map<string, PlacedSpriteV7[]>();
-  const binKey = (x: number, y: number): string =>
-    `${Math.floor(x / BIN)},${Math.floor(y / BIN)}`;
-  const around = (x: number, y: number): PlacedSpriteV7[] => {
-    const out: PlacedSpriteV7[] = [];
-    const bx = Math.floor(x / BIN);
-    const by = Math.floor(y / BIN);
-    for (let dy = -1; dy <= 1; dy += 1)
-      for (let dx = -1; dx <= 1; dx += 1)
-        out.push(...(bins.get(`${bx + dx},${by + dy}`) ?? []));
-    return out;
-  };
-  const keep = (peak: PlacedSpriteV7): void => {
-    kept.push(peak);
-    const k = binKey(peak.baseX, peak.baseY);
-    bins.set(k, [...(bins.get(k) ?? []), peak]);
-  };
-  const crowds = (
-    nearby: readonly PlacedSpriteV7[],
-    bx: number,
-    by: number,
-    w: number,
-    h: number,
-    massif: boolean,
-    k: number,
-  ): boolean =>
-    nearby.some((o) => {
-      const yGap = massif || big(o) ? K.massifYGap : K.yGap;
-      const rx = (k * K.xGap * (o.w + w)) / 2;
-      const ry = (k * yGap * (o.h + h)) / 2;
-      const ex = (o.baseX - bx) / rx;
-      const ey = (o.baseY - by) / ry;
-      return ex * ex + ey * ey < 1;
-    });
-  for (const c of order) {
-    const options: KarstSpriteV7[] = [];
-    TIERS_FROM[c.tier].forEach((tier, t) => {
-      const list = listOf(tier);
-      const start = Math.floor(
-        unit(c.gi, c.gj, 11 + t, SEED_KARST) * list.length,
-      );
-      for (let k = 0; k < list.length; k += 1) {
-        const sprite = list[(start + k) % list.length];
-        if (sprite !== undefined) options.push(sprite);
-      }
-    });
-    if (options.length === 0) continue;
-    const nearby = around(c.bx, c.by);
-    const minW = Math.min(...options.map((s) => s.w));
-    const minH = Math.min(...options.map((s) => s.h));
-    if (
-      crowds(
-        nearby,
-        Math.round(c.bx),
-        Math.round(c.by),
-        minW,
-        minH,
-        isBigTier(c.tier),
-        K.spacing,
-      )
-    )
-      continue;
-    let chosen: PlacedSpriteV7 | null = null;
-    let chosenTier: KarstTierV7 = "foothill";
-    let farthest = -1;
-    for (const sprite of options) {
-      const peak = fitPeak(region, sprite, c.bx, c.by);
-      if (peak === null) continue;
-      let nearest: number = K.repeatPx;
-      for (const o of nearby)
-        if (o.key === peak.key)
-          nearest = Math.min(
-            nearest,
-            Math.hypot(o.baseX - peak.baseX, o.baseY - peak.baseY),
-          );
-      if (nearest > farthest) {
-        farthest = nearest;
-        chosen = peak;
-        chosenTier = sprite.tier;
-      }
-      if (nearest >= K.repeatPx) break;
-    }
-    const minGap = c.tier === "great" ? K.repeatPx : K.repeatMinPx;
-    if (chosen === null || farthest < minGap) continue;
-    const at = cellKey(Math.floor(c.bx / CELL), Math.floor((c.by - 1) / CELL));
-    const filler = chosenTier === "foothill" && (inland.get(at) ?? 0) >= 2;
-    const footK = chosenTier === "foothill" ? K.chunkyFootSpacing : 1;
-    const k = K.spacing * (filler ? K.chunkyFillerSpacing : footK);
-    if (
-      crowds(
-        nearby,
-        chosen.baseX,
-        chosen.baseY,
-        chosen.w,
-        chosen.h,
-        big(chosen),
-        k,
-      )
-    )
-      continue;
-    keep(chosen);
-  }
-  // Holes: a point inside the range no body covers gets the biggest form
-  // whose body covers it.
-  const holeOrder: readonly (readonly [KarstTierV7, number])[] = [
-    ["great", 24],
-    ["massif", 23],
-    ["summit", 25],
-    ["peak", 22],
-    ["foothill", 21],
-  ];
-  const H = K.holeGrid;
-  for (let wy = box.y0 * CELL; wy < (box.y1 + 1) * CELL; wy += H)
-    for (let wx = box.x0 * CELL; wx < (box.x1 + 1) * CELL; wx += H) {
-      const at = cellKey(Math.floor(wx / CELL), Math.floor(wy / CELL));
-      if (!region.cells.has(at) || region.sparse.has(at)) continue;
-      if (karstDepthV7(region, wx, wy) < K.underInset) continue;
-      const nearby = around(wx, wy);
-      if (nearby.some((p) => bodyCovers(p, big(p), wx, wy))) continue;
-      const list: KarstSpriteV7[] = [];
-      for (const [tier, salt] of holeOrder) {
-        const tiers = listOf(tier);
-        const s0 = Math.floor(unit(wx, wy, salt, SEED_KARST) * tiers.length);
-        list.push(...tiers.slice(s0), ...tiers.slice(0, s0));
-      }
-      for (const sprite of list) {
-        const foot = wy + Math.round(sprite.h * 0.45);
-        const peak = fitPeak(region, sprite, wx, foot);
-        if (peak === null || !bodyCovers(peak, isBigTier(sprite.tier), wx, wy))
-          continue;
-        const gap = isBigTier(sprite.tier) ? K.repeatPx : K.repeatMinPx;
-        if (
-          nearby.some(
-            (o) =>
-              o.key === peak.key &&
-              Math.hypot(o.baseX - peak.baseX, o.baseY - peak.baseY) < gap,
-          )
-        )
-          continue;
-        keep(peak);
-        break;
-      }
-    }
-  return kept.sort(byBase);
-}
-
-/** The underlay's alpha at a world point: inside the range, inset. */
-export function karstUnderV7(
-  region: CrowdRegionV7,
-  wx: number,
-  wy: number,
-): number {
-  const at = cellKey(Math.floor(wx / CELL), Math.floor(wy / CELL));
-  if (!region.cells.has(at) || region.sparse.has(at)) return 0;
-  return karstDepthV7(region, wx + 1, wy + 1) < JUNGLE_KARST_V7.underInset
-    ? 0
-    : JUNGLE_KARST_V7.underMix;
-}
-
 // -------------------------------------------------------------- undergrowth
 
 export interface UndergrowthSpriteV7 extends CrowdSpriteV7 {
@@ -1104,8 +650,7 @@ function over(
 
 /**
  * The pixels of a rectangle of the map (world px) with `sprites` drawn in
- * order over `under` (an RGBA paint of the rectangle's own, or nothing),
- * cut to the rectangle. Sprites missing from `images` are skipped.
+ * order, cut to the rectangle. Sprites missing from `images` are skipped.
  */
 export function composeCrowdV7(
   rect: {
@@ -1116,19 +661,9 @@ export function composeCrowdV7(
   },
   sprites: readonly PlacedSpriteV7[],
   images: ReadonlyMap<string, CrowdRasterV7>,
-  under?: (
-    wx: number,
-    wy: number,
-  ) => readonly [number, number, number, number] | null,
 ): Uint8ClampedArray {
   const { width, height } = rect;
   const out = new Uint8ClampedArray(width * height * 4);
-  if (under !== undefined)
-    for (let y = 0; y < height; y += 1)
-      for (let x = 0; x < width; x += 1) {
-        const paint = under(rect.x + x, rect.y + y);
-        if (paint !== null) out.set(paint, (y * width + x) * 4);
-      }
   for (const sprite of sprites) {
     const image = images.get(sprite.key);
     if (image === undefined) continue;

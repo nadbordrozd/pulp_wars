@@ -231,8 +231,6 @@ export interface TerrainGhostV7 {
   readonly artSubject: "TERRAIN:FOREST" | "TERRAIN:MOUNTAIN";
   /** The forest of the territory it lies in, as far as the view tells. */
   readonly factionForest?: FactionForestIdV7;
-  /** The Dinosaur karst (bead pulp_wars-i5xw), as far as the view tells. */
-  readonly factionMountain?: "DINOSAUR";
   readonly ghost: true;
 }
 
@@ -343,9 +341,6 @@ export function terrainGhostsV7(
       typeof faction === "string" &&
       GHOST_FOREST_FACTIONS_V7.has(faction)
         ? { factionForest: faction as FactionForestIdV7 }
-        : {}),
-      ...(kind === "MOUNTAIN" && faction === "DINOSAUR"
-        ? { factionMountain: "DINOSAUR" as const }
         : {}),
       ghost: true,
     });
