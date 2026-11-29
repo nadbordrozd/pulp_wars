@@ -3790,6 +3790,20 @@ html:has(.v7-match-shell) body {
   height: 2.6rem;
 }
 
+/*
+ * `pulp_wars-8l9z`: an elimination is one line ("The Undead eliminated
+ * the Goblins.") in the same plate, slimmer, with the eliminated player's
+ * stripe and emblem.
+ */
+.v7-wave-banner[data-kind="elimination"] {
+  padding: 0.3rem 0.8rem 0.3rem 0.4rem;
+}
+
+.v7-wave-banner[data-kind="elimination"] .v7-faction-emblem {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
 .v7-wave-banner-body {
   display: grid;
   gap: 0.1rem;

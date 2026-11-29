@@ -784,6 +784,8 @@ export const KIND_READER_CLASSES_V7: Readonly<
   // fresh units, so it is named and pictured by the seat's own faction.
   "src/render/reinforcement-presentation-v7.ts::waveArrivalBannerV7": "SEAT",
   "src/render/reinforcement-presentation-v7.ts::waveHeadsUpBannersV7": "SEAT",
+  // `pulp_wars-8l9z`: the eliminated seat's emblem.
+  "src/render/elimination-presentation-v7.ts::eliminationBannersV7": "SEAT",
   "src/render/dom/app-view-v7.ts::Ruleset7DomAppView.#buildWaveBanner": "SEAT",
   // The ninth unit (`pulp_wars-w49.17`, 7r55). The state check: a risen
   // Wight and a Whirligig with attacks made are units of that kind

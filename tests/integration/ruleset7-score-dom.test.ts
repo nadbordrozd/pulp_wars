@@ -21,6 +21,7 @@ import {
   Ruleset7DomAppView,
   type Ruleset7ControllerPortV7,
 } from "../../src/render/dom/app-view-v7";
+import { leaderboardOrderV7 } from "../../src/render/score-presentation-v7";
 import {
   scoreDominationVictoryV7,
   scorePerfectionEndV7,
@@ -54,13 +55,18 @@ describe("Ruleset 7 score in the leaderboard", () => {
     const rows = [
       ...document.querySelectorAll<HTMLElement>(".v7-leaderboard-row"),
     ];
-    // Domination keeps the turn order; every row carries its public score.
+    // Ranked by score in Domination too (`pulp_wars-8l9z`); every row
+    // carries its public score.
+    const ranked = leaderboardOrderV7(view.leaderboard);
     expect(rows.map((row) => Number(row.dataset.score))).toEqual(
-      view.leaderboard.map((entry) => entry.score),
+      ranked.map((entry) => entry.score),
     );
+    expect(rows.map((row) => Number(row.dataset.score))).toEqual([
+      312, 217, 178, 34,
+    ]);
     expect(
       rows.map((row) => row.querySelector(".v7-score-value")?.textContent),
-    ).toEqual(view.leaderboard.map((entry) => String(entry.score)));
+    ).toEqual(ranked.map((entry) => String(entry.score)));
     // Only the viewer's score opens a breakdown while the match runs.
     const toggles = [
       ...document.querySelectorAll<HTMLButtonElement>(

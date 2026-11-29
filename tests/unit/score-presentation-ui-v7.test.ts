@@ -178,14 +178,20 @@ describe("leaderboard order", () => {
     entry(7, 50, 1),
   ];
 
-  it("keeps the turn order in Domination", () => {
-    expect(leaderboardOrderV7("DOMINATION", entries)).toBe(entries);
+  it("ranks by score, then cities, then turn order, the eliminated last, in every mode", () => {
+    expect(leaderboardOrderV7(entries).map((item) => item.playerId)).toEqual([
+      1, 2, 3, 4, 6, 7, 5,
+    ]);
   });
 
-  it("ranks Perfection by score, then cities, then turn order, the eliminated last", () => {
+  it("keeps the eliminated in turn order whatever their score", () => {
     expect(
-      leaderboardOrderV7("PERFECTION", entries).map((item) => item.playerId),
-    ).toEqual([1, 2, 3, 4, 6, 7, 5]);
+      leaderboardOrderV7([
+        entry(1, 10, 0, "ELIMINATED"),
+        entry(2, 5, 1),
+        entry(3, 900, 0, "ELIMINATED"),
+      ]).map((item) => item.playerId),
+    ).toEqual([2, 1, 3]);
   });
 });
 

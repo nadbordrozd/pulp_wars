@@ -28,12 +28,19 @@ import { tribePluralV7 } from "./tribe-stars-presentation-v7";
 export type WaveSideV7 = "OWN" | "ALLY" | "ENEMY";
 
 export interface WaveBannerV7 {
-  /** An arrival, or the scouts' heads-up before one. */
-  readonly kind: "ARRIVAL" | "HEADS_UP";
+  /**
+   * An arrival, or the scouts' heads-up before one; or (`pulp_wars-8l9z`,
+   * elimination-presentation-v7.ts) a player's elimination, shown in the
+   * same style and queue.
+   */
+  readonly kind: "ARRIVAL" | "HEADS_UP" | "ELIMINATION";
   readonly side: WaveSideV7;
   readonly playerId: number;
   readonly faction: FactionIdV7;
-  /** The kicker: "Enemy reinforcements!", "Enemies approaching!". */
+  /**
+   * The kicker: "Enemy reinforcements!", "Enemies approaching!"; empty for
+   * an elimination, which is one line.
+   */
   readonly title: string;
   /** Who and where: "Three Goblin raiders arrive in the north." */
   readonly text: string;

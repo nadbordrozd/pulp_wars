@@ -357,6 +357,32 @@ describe("Quick start on the new-game screen", () => {
     );
   });
 
+  it("opens on the next map when the cycle moved on elsewhere, keeping a map chosen under Custom game", () => {
+    // `pulp_wars-8l9z`: an online game started on Fjords (the lobby shares
+    // the memory) while the menu was open.
+    const settings = new MemoryStorage();
+    boot(settings);
+    press("new-game");
+    expect(fieldValue("v7-map-type")).toBe("FJORDS");
+    press("front-back");
+    settings.setItem(QUICK_LAST_MAP_STORAGE_KEY_V7, "FJORDS");
+    press("new-game");
+    expect(fieldValue("v7-map-type")).toBe("LAKES");
+    expect(quickMap()).toBe(
+      `Lakes · ${quickBoardSizeV7("LAKES", 1)} × ${quickBoardSizeV7("LAKES", 1)}`,
+    );
+    // Back to the menu and in again: nothing started, the same map.
+    press("front-back");
+    press("new-game");
+    expect(fieldValue("v7-map-type")).toBe("LAKES");
+    // A map chosen under Custom game stays when the cycle moves on.
+    choose("v7-map-type", "ARCHIPELAGO");
+    press("front-back");
+    settings.setItem(QUICK_LAST_MAP_STORAGE_KEY_V7, "LAKES");
+    press("new-game");
+    expect(fieldValue("v7-map-type")).toBe("ARCHIPELAGO");
+  });
+
   it("keeps a size or head start set under Advanced, until a new difficulty takes the head start back", async () => {
     const running = boot(new MemoryStorage());
     press("setup-advanced");

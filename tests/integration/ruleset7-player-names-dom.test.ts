@@ -20,6 +20,7 @@ import {
   Ruleset7DomAppView,
   type Ruleset7ControllerPortV7,
 } from "../../src/render/dom/app-view-v7";
+import { leaderboardOrderV7 } from "../../src/render/score-presentation-v7";
 import { tribePluralV7 } from "../../src/render/tribe-stars-presentation-v7";
 import { scorePerfectionEndV7, scoreUiStateV7 } from "../fixtures/v7-score-ui";
 
@@ -48,7 +49,7 @@ describe("players named by tribe", () => {
       ...document.querySelectorAll<HTMLElement>(".v7-leaderboard-row"),
     ];
     expect(rows.map((row) => name(row))).toEqual(
-      view.leaderboard.map((entry) =>
+      leaderboardOrderV7(view.leaderboard).map((entry) =>
         entry.isViewer ? "You" : tribePluralV7(entry.faction),
       ),
     );

@@ -311,16 +311,15 @@ import {
   loadCampaignDifficultyPreferenceV7,
   loadQuickDifficultyPreferenceV7,
   loadQuickLastMapPreferenceV7,
+  noteCycleMapStartedV7,
   storeCampaignDifficultyPreferenceV7,
   storeQuickDifficultyPreferenceV7,
-  storeQuickLastMapPreferenceV7,
   type CampaignDifficultyV7,
 } from "../../app/quick-start-preference-v7";
 import {
   QUICK_DIFFICULTIES_V7,
   QUICK_DIFFICULTY_LABELS_V7,
   QUICK_DIFFICULTY_NOTES_V7,
-  QUICK_MAP_CYCLE_V7,
   nextQuickMapTypeV7,
   quickBoardSizeV7,
   quickGameKindV7,
@@ -1012,6 +1011,7 @@ import {
   waveHeadsUpBannersV7,
   type WaveBannerV7,
 } from "../reinforcement-presentation-v7";
+import { eliminationBannersV7 } from "../elimination-presentation-v7";
 import {
   createBrowserGameAudioV1,
   themeForSceneV1,
@@ -1725,6 +1725,11 @@ interface QueuedBoundaryV7 {
   readonly endSounds: readonly SoundCueV1[];
   /** Bead pulp_wars-2yc.29: the boundary's held feedback animations. */
   readonly feedback: FeedbackTicketsV7;
+  /**
+   * `pulp_wars-8l9z`: the elimination banners shown once the board has
+   * played the boundary (or at once when its playback is cut short).
+   */
+  readonly eliminations: readonly WaveBannerV7[];
 }
 
 /** When a launch's coins land and its level-up shows, in ms from now. */
@@ -3436,6 +3441,7 @@ export class Ruleset7DomAppView {
   #openFrontPage(page: FrontPageV7): void {
     const from = this.#frontPage;
     this.#frontPage = page;
+    if (page === "SETUP") this.#syncQuickDraft();
     if (page === "LEADERBOARD")
       for (const [mode, load] of [...this.#boardLoads])
         if (load !== "LOADING" && !load.ok) this.#boardLoads.delete(mode);
@@ -5719,10 +5725,23 @@ export class Ruleset7DomAppView {
    * remembered as the last one, and the next new game gets fresh defaults.
    */
   #quickGameStarted(mapType: MapTypeV7): void {
-    if (QUICK_MAP_CYCLE_V7.includes(mapType)) {
+    if (noteCycleMapStartedV7(this.#settingsStorage, mapType))
       this.#quickLastMap = mapType;
-      storeQuickLastMapPreferenceV7(this.#settingsStorage, mapType);
-    }
+    this.#draft = this.#quickDraft(this.#draft);
+  }
+
+  /**
+   * `pulp_wars-8l9z`: the new-game screen opens on the next map of the
+   * cycle even when the cycle moved on elsewhere since its draft was made
+   * (an online game started from it, which shares the memory, or another
+   * tab). A map chosen under Custom game is kept.
+   */
+  #syncQuickDraft(): void {
+    const next = nextQuickMapTypeV7(
+      loadQuickLastMapPreferenceV7(this.#settingsStorage) ?? this.#quickLastMap,
+    );
+    if (next === this.#quickMap || this.#draft.mapType !== this.#quickMap)
+      return;
     this.#draft = this.#quickDraft(this.#draft);
   }
 
@@ -7319,7 +7338,7 @@ export class Ruleset7DomAppView {
       fast.setAttribute("aria-label", "Fast forward opponent turns");
       if (this.#snapshot.ai.fastForward) fast.classList.add("is-active");
       fast.onclick = () => {
-        this.#cancelPresentations();
+        this.#cutPresentations();
         this.#controller.setFastForward(true);
       };
       fast.dataset.v7Region = "fast-forward";
@@ -12129,7 +12148,7 @@ export class Ruleset7DomAppView {
       this.#snapshot.phase === "COMPLETE"
         ? null
         : view.turnOrder[view.activeSeatIndex];
-    for (const entry of leaderboardOrderV7(score.gameMode, view.leaderboard)) {
+    for (const entry of leaderboardOrderV7(view.leaderboard)) {
       const row = el(this.#document, "li", "v7-leaderboard-row");
       // The player whose turn it is carries a mark (map scale 8.5).
       if (entry.playerId === playingId) {
@@ -12499,7 +12518,7 @@ export class Ruleset7DomAppView {
         (event.currentTarget as HTMLSelectElement).value === "FAST"
           ? "FAST"
           : "NORMAL";
-      if (this.#animationSpeed === "FAST") this.#cancelPresentations();
+      if (this.#animationSpeed === "FAST") this.#cutPresentations();
       this.#persistSettings();
       this.#render();
     });
@@ -13169,13 +13188,16 @@ export class Ruleset7DomAppView {
    * otherwise by tribe ("Martians", bead pulp_wars-2yc.56).
    */
   #playerLabel(view: PlayerViewV7, playerId: number): string {
-    if (playerId !== view.viewer.id) {
-      const seat = view.players.find((player) => player.id === playerId)?.seat;
-      const name =
-        seat === undefined ? undefined : this.#onlineState()?.names[seat];
-      if (name !== undefined && name !== "") return name;
-    }
-    return playerNameV7(view, playerId);
+    return this.#onlineName(view, playerId) ?? playerNameV7(view, playerId);
+  }
+
+  /** Another seat's online name ("Bob", "AI 1"), or null offline. */
+  #onlineName(view: PlayerViewV7, playerId: number): string | null {
+    if (playerId === view.viewer.id) return null;
+    const seat = view.players.find((player) => player.id === playerId)?.seat;
+    const name =
+      seat === undefined ? undefined : this.#onlineState()?.names[seat];
+    return name === undefined || name === "" ? null : name;
   }
 
   /**
@@ -14442,6 +14464,9 @@ export class Ruleset7DomAppView {
       boundary.playerEvents,
       boundary.afterView,
     );
+    // `pulp_wars-8l9z`: who was eliminated, and by whom, from the public
+    // events of this boundary.
+    const eliminations = this.#eliminationBanners(boundary);
     if (this.#snapshot.ai.fastForward) {
       this.#presentationQueue = [];
       this.#releaseAiPacing();
@@ -14454,6 +14479,7 @@ export class Ruleset7DomAppView {
         boundary.playerEvents.events,
       );
       if (wave !== null) this.#showWaveBanner(wave);
+      for (const banner of eliminations) this.#showWaveBanner(banner);
       this.#showWaveHeadsUps(boundary);
       return;
     }
@@ -14465,10 +14491,11 @@ export class Ruleset7DomAppView {
       boundary,
       endSounds: sounds.end,
       feedback: this.#holdFeedback(boundary),
+      eliminations,
     });
     if (this.#presentationQueue.length > 12) {
-      const latest = this.#presentationQueue.at(-1);
-      this.#cancelPresentations();
+      const latest = this.#presentationQueue.pop();
+      this.#cutPresentations();
       if (latest !== undefined) {
         this.#presentationQueue = [latest];
         this.#presentationActive = true;
@@ -14482,6 +14509,7 @@ export class Ruleset7DomAppView {
     this.#presentationTail = this.#presentationTail.then(async () => {
       while (!this.#destroyed && this.#presentationQueue.length > 0) {
         if (this.#snapshot.ai.fastForward) {
+          this.#showQueuedEliminations(this.#presentationQueue);
           this.#presentationQueue = [];
           this.#releaseAchievementNotices();
           this.#releaseAiPacing();
@@ -14536,6 +14564,10 @@ export class Ruleset7DomAppView {
                 this.#launchFeedback(next.feedback),
               ),
             );
+            // `pulp_wars-8l9z`: who the boundary eliminated, once the board
+            // has shown the capture.
+            for (const banner of next.eliminations)
+              this.#showWaveBanner(banner);
             // `pulp_wars-hmyk.18`: the scouts' heads-up of the turn it began.
             this.#showWaveHeadsUps(next.boundary);
           }
@@ -14551,6 +14583,7 @@ export class Ruleset7DomAppView {
           guardPresentationV7("finishing a failed playback", () =>
             this.#boardHost.finishPresentations?.(),
           );
+          this.#showQueuedEliminations([next]);
           this.#releaseAchievementNotices(next.boundary);
         } finally {
           disarm();
@@ -14634,6 +14667,39 @@ export class Ruleset7DomAppView {
         released = true;
       }
     return released;
+  }
+
+  /**
+   * The playback is cut short in the same match (the queue overflowed,
+   * Fast Forward, the fast speed): the boundaries that will not play still
+   * tell their eliminations (`pulp_wars-8l9z`), then the playback stops.
+   */
+  #cutPresentations(): void {
+    this.#showQueuedEliminations(this.#presentationQueue);
+    this.#cancelPresentations();
+  }
+
+  /** The elimination banners of queued boundaries of this match, now. */
+  #showQueuedEliminations(queued: readonly QueuedBoundaryV7[]): void {
+    for (const entry of queued)
+      if (entry.matchInstance === this.#matchInstance)
+        for (const banner of entry.eliminations) this.#showWaveBanner(banner);
+  }
+
+  /**
+   * `pulp_wars-8l9z`: the elimination banners of a boundary, named as the
+   * leaderboard names players (online by their online names). Online the
+   * viewer's own elimination is left to the "You're out" dialog; a
+   * boundary that ends the match shows none.
+   */
+  #eliminationBanners(
+    boundary: Ruleset7AcceptedBoundary,
+  ): readonly WaveBannerV7[] {
+    const view = boundary.afterView;
+    return eliminationBannersV7(view, boundary.playerEvents.events, {
+      onlineName: (playerId) => this.#onlineName(view, playerId),
+      skipViewer: this.#onlineMatch !== null,
+    });
   }
 
   #cancelPresentations(): void {
@@ -15574,24 +15640,32 @@ export class Ruleset7DomAppView {
   /**
    * A reinforcement banner (`pulp_wars-hmyk.18`): the faction's emblem, a
    * kicker with the side ("Enemy reinforcements!", "Enemies approaching!"), who
-   * arrived and roughly where, and the wave's story line. A tap anywhere on
-   * it takes it down.
+   * arrived and roughly where, and the wave's story line; or an elimination
+   * (`pulp_wars-8l9z`): the eliminated player's emblem and one line. A tap
+   * anywhere on it takes it down.
    */
   #buildWaveBanner(banner: WaveBannerV7): HTMLElement {
     const element = el(this.#document, "aside", "v7-wave-banner");
     element.dataset.v7Region = "wave-banner";
     element.dataset.side = banner.side.toLowerCase();
-    element.dataset.kind = banner.kind === "ARRIVAL" ? "arrival" : "heads-up";
+    element.dataset.kind =
+      banner.kind === "ARRIVAL"
+        ? "arrival"
+        : banner.kind === "HEADS_UP"
+          ? "heads-up"
+          : "elimination";
     element.dataset.faction = banner.faction;
     element.setAttribute("role", "status");
     element.setAttribute("aria-live", "polite");
     element.title = "Tap to dismiss";
     element.style.setProperty("--player", factionColourV7(banner.faction));
     const body = el(this.#document, "div", "v7-wave-banner-body");
-    body.append(
-      text(this.#document, "p", banner.title, "v7-wave-banner-title"),
-      text(this.#document, "p", banner.text, "v7-wave-banner-text"),
-    );
+    // An elimination (`pulp_wars-8l9z`) is one line, without a kicker.
+    if (banner.title !== "")
+      body.append(
+        text(this.#document, "p", banner.title, "v7-wave-banner-title"),
+      );
+    body.append(text(this.#document, "p", banner.text, "v7-wave-banner-text"));
     if (banner.line !== null)
       body.append(
         text(this.#document, "p", `“${banner.line}”`, "v7-wave-banner-line"),

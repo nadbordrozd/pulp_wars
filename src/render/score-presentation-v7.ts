@@ -212,12 +212,12 @@ export function alliedTeamV7(
 }
 
 /**
- * The leaderboard order. Domination keeps the turn order of the view;
- * Perfection ranks by score as section 4.2 does (players still in the
- * match first, more points, then more cities, then the turn order;
- * eliminated players after them), so the row numbers are the standings.
- * Territory, the ranking's second tie-break, is not public, so a tie the
- * score and the cities do not break keeps the turn order.
+ * The leaderboard order, in every mode (`pulp_wars-8l9z`): ranked by score
+ * as section 4.2 ranks Perfection (players still in the match first, more
+ * points, then more cities, then the turn order; eliminated players after
+ * them, in turn order), so the row numbers are the standings. Territory,
+ * the ranking's second tie-break, is not public, so a tie the score and the
+ * cities do not break keeps the turn order.
  */
 export function leaderboardOrderV7<
   T extends {
@@ -226,8 +226,7 @@ export function leaderboardOrderV7<
     readonly score: number;
     readonly cityCount: number;
   },
->(gameMode: GameModeV7, entries: readonly T[]): readonly T[] {
-  if (gameMode !== "PERFECTION") return entries;
+>(entries: readonly T[]): readonly T[] {
   const place = new Map(entries.map((entry, index) => [entry.playerId, index]));
   return [...entries].sort(
     (left, right) =>

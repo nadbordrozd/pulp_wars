@@ -1,6 +1,7 @@
 import type { MapTypeV7 } from "../engine/index";
 import type { StorageAdapter } from "../persistence/index";
 import {
+  nextQuickMapTypeV7,
   QUICK_DEFAULT_DIFFICULTY_V7,
   QUICK_DIFFICULTIES_V7,
   QUICK_MAP_CYCLE_V7,
@@ -15,7 +16,11 @@ import {
  */
 export const QUICK_DIFFICULTY_STORAGE_KEY_V7 =
   "pulpWars.ruleset7.quickStart.difficulty.v1";
-/** The map type of the last quick-cycle game started (Fjords, Lakes, Pangea). */
+/**
+ * The map type of the last quick-cycle game started (Fjords, Lakes,
+ * Pangea), in single player or online (`pulp_wars-8l9z`): both start their
+ * next game on the map after it.
+ */
 export const QUICK_LAST_MAP_STORAGE_KEY_V7 =
   "pulpWars.ruleset7.quickStart.lastMap.v1";
 
@@ -68,6 +73,30 @@ export function storeQuickLastMapPreferenceV7(
   } catch {
     return false;
   }
+}
+
+/**
+ * The map a new game defaults to (`pulp_wars-8l9z`): the next of the cycle
+ * after the last one started here, single player or online; Fjords first.
+ */
+export function nextCycleMapPreferenceV7(
+  storage: StorageAdapter | null,
+): MapTypeV7 {
+  return nextQuickMapTypeV7(loadQuickLastMapPreferenceV7(storage));
+}
+
+/**
+ * A game started on `mapType` (`pulp_wars-8l9z`): a map of the cycle is
+ * remembered as the last one; any other map leaves the cycle where it is.
+ * Returns whether it was a map of the cycle.
+ */
+export function noteCycleMapStartedV7(
+  storage: StorageAdapter | null,
+  mapType: MapTypeV7,
+): boolean {
+  if (!QUICK_MAP_CYCLE_V7.includes(mapType)) return false;
+  storeQuickLastMapPreferenceV7(storage, mapType);
+  return true;
 }
 
 /**

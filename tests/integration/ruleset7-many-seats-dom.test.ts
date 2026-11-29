@@ -27,6 +27,7 @@ import type {
   BoardHostV7,
 } from "../../src/render/canvas/board-host-v7";
 import { FACTION_COLOURS_V7 } from "../../src/render/canvas/faction-colours-v7";
+import { leaderboardOrderV7 } from "../../src/render/score-presentation-v7";
 import { tribePluralV7 } from "../../src/render/tribe-stars-presentation-v7";
 import {
   Ruleset7DomAppView,
@@ -311,8 +312,11 @@ describe("Ruleset 7 interface with nine players", () => {
     ];
     expect(rows).toHaveLength(SEATS);
     const colours = rows.map((row) => row.style.getPropertyValue("--player"));
+    // Ranked by score (`pulp_wars-8l9z`).
     expect(colours).toEqual(
-      view.leaderboard.map((entry) => FACTION_COLOURS_V7[entry.faction]),
+      leaderboardOrderV7(view.leaderboard).map(
+        (entry) => FACTION_COLOURS_V7[entry.faction],
+      ),
     );
     // Nine factions, nine different owner colours.
     expect(new Set(colours).size).toBe(SEATS);

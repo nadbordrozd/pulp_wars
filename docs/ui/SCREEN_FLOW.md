@@ -2663,12 +2663,32 @@ repeated in the interface.
   (`aria-current`). The list scrolls inside its popup when it does not fit.
   A row is the swatch, the name ("You" or the tribe, see Player names
   below), the cities and units, and the score: the same shape for every
-  faction (the Cultists' Favour stays in their own top bar).
+  faction (the Cultists' Favour stays in their own top bar). The rows are
+  ranked by score, highest first, in every mode and online too: players
+  still in the match first, a tie broken by more cities and then the turn
+  order, and eliminated players last in turn order (`pulp_wars-8l9z`).
 - **Results.** Victory and Defeat list every player once, in leaderboard
   order: emblem, "You" or the tribe ("Goblins"), a trophy on
   the winner of a Victory, "Out" on players who lost every city, and the
   city count. The list scrolls inside the dialog. A Defeat shows no trophy:
   the match ends with the other players still in it.
+- **Elimination message** (`pulp_wars-8l9z`). Whenever a player is
+  eliminated, by you, by another player or otherwise, one slim line in the
+  reinforcement banner's plate and queue (`waveArrivalBannerV7`'s place,
+  `pulp_wars-hmyk.18`) names who is out and, when known, by whom: "You
+  eliminated the Goblins.", "The Undead eliminated the Goblins.", "The
+  Goblins are out."; online the players' online names ("Bob eliminated AI
+  1.", "Bob is out."). The eliminated player's emblem and stripe lead it;
+  no kicker, no story line. The eliminator is the captor of the eliminated
+  player's city in the same boundary (`CITY_CAPTURED`, projected to every
+  viewer like `PLAYER_ELIMINATED`), so nothing hidden is named. It shows
+  once the board has played that boundary (at once under Fast Forward or
+  when the playback is cut short), during AI turns as during yours, goes by
+  itself or at a tap, and never takes the focus. A boundary that also ends
+  the match shows none (the end screen says it), nor does your own
+  elimination online (the "You're out" dialog says it). The match has no
+  event log; the text harness (`play:text`) already prints
+  `PLAYER_ELIMINATED`.
 - **Player names** (bead pulp_wars-2yc.56). The interface never says
   "Player N". The viewer is "You" ("you", "your"); every other seat is its
   tribe in the plural: bare as a label ("Martians" on a leaderboard row, a
@@ -3274,7 +3294,8 @@ them is shown in the game.
   once on the defaults: free-for-all, Curiosities on, a new random map,
   random opponents' factions (every faction but the player's), the map
   from the cycle Fjords, Lakes, Pangea (one step per game started,
-  remembered per browser), the size from the map and the opponents (never
+  remembered per browser and shared with Play online, whose new lobby
+  defaults to the same next map, `pulp_wars-8l9z`), the size from the map and the opponents (never
   above 20 × 20) and the AI head start from the difficulty and how crowded
   the board is. The Showcase hides the Difficulty.
 - **Advanced settings.** One button under the quick choices
@@ -3836,8 +3857,9 @@ diagrams and exact formulas.
 ### Live match leaderboard
 
 The match HUD includes one clearly labeled **Leaderboard** control. It opens a
-view-only layer over the live match with every seat exactly once in stored turn
-order. Each row uses player number and its faction's permanent colour (the
+view-only layer over the live match with every seat exactly once, ranked by
+score, highest first, eliminated seats last (`pulp_wars-8l9z`; it was the
+stored turn order before). Each row uses player number and its faction's permanent colour (the
 swatch and the row's left edge, bead `pulp_wars-b5f.4`) together, and shows faction,
 Human/You or Normal AI controller identity, active/eliminated status, total
 owned cities, and total living units. Eliminated players remain present with

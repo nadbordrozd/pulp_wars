@@ -5,6 +5,10 @@ import {
   normalizeLeaderboardNameV7,
 } from "../app/leaderboard-v7";
 import {
+  nextCycleMapPreferenceV7,
+  noteCycleMapStartedV7,
+} from "../app/quick-start-preference-v7";
+import {
   allowedBoardSizesV7,
   GENERATED_MAP_TYPES_V7,
   type GeneratedMapTypeV7,
@@ -244,6 +248,22 @@ export function legalOnlineOptionsV7(
     : { ...defaultOnlineOptionsV7(options.seed, 0) };
 }
 
+/**
+ * The map a new hosted lobby defaults to (`pulp_wars-8l9z`): the next of
+ * the regular cycle (Fjords, Lakes, Pangea) after the last map started in
+ * this browser, the memory the single-player new-game screen keeps too;
+ * Fjords first ({@link ONLINE_DEFAULT_MAP_TYPE_V7}).
+ */
+export function onlineCycleMapTypeV7(
+  storage: StorageAdapter | null,
+): GeneratedMapTypeV7 {
+  const next = nextCycleMapPreferenceV7(storage);
+  return (
+    GENERATED_MAP_TYPES_V7.find((mapType) => mapType === next) ??
+    ONLINE_DEFAULT_MAP_TYPE_V7
+  );
+}
+
 /** The board sizes that hold two humans and `aiSeats` AI seats. */
 export function onlineSizesV7(
   mapType: GeneratedMapTypeV7,
@@ -337,6 +357,9 @@ export class OnlineLobbySessionV7 {
    */
   async enter(): Promise<void> {
     if (this.#state.screen !== "HOME" || this.#state.busy !== null) return;
+    // A game started since (here or in single player) moved the map cycle
+    // on (`pulp_wars-8l9z`).
+    this.#set({ options: this.#storedOptions() });
     this.refreshHistory(true);
     let fromAddress: string | null;
     try {
@@ -563,6 +586,7 @@ export class OnlineLobbySessionV7 {
     if (busy !== null || this.startBlocker() !== null) return;
     const epoch = this.#begin("START");
     const started = await startOnlineMatchV7(this.#transport, match);
+    if (started.ok) this.#noteStarted(started.value);
     if (!this.#current(epoch)) return;
     if (!started.ok) {
       this.#set({
@@ -934,6 +958,10 @@ export class OnlineLobbySessionV7 {
       this.#home({ kind: "info", code: "LEFT", text: "You left the game." });
       return;
     }
+    const startedNow =
+      this.#state.screen === "LOBBY" &&
+      this.#state.match?.status === "LOBBY" &&
+      match.status === "ACTIVE";
     this.#set({
       match,
       offline: false,
@@ -941,6 +969,8 @@ export class OnlineLobbySessionV7 {
         ? {}
         : { options: match.options }),
     });
+    // The guest sees the host start: its cycle moves on too.
+    if (startedNow) this.#noteStarted(match);
     if (match.status === "ACTIVE") void this.#openMatch(match, this.#epoch);
   }
 
@@ -1085,19 +1115,35 @@ export class OnlineLobbySessionV7 {
     }
   }
 
+  /**
+   * The settings a new lobby starts with: the host's remembered ones, on
+   * the next map of the cycle (`pulp_wars-8l9z`, Fjords, Lakes, Pangea,
+   * after the last map started in this browser, single player or online)
+   * rather than the last map picked; a new map takes its regular size.
+   */
   #storedOptions(): OnlineMatchOptionsV7 {
+    const mapType = onlineCycleMapTypeV7(this.#storage);
     const fallback = defaultOnlineOptionsV7(0, 0);
+    const cycled = legalOnlineOptionsV7({ ...fallback, mapType }, "mapType");
     const text = this.#read(ONLINE_OPTIONS_STORAGE_KEY_V7);
-    if (text === null) return fallback;
+    if (text === null) return cycled;
     try {
       const value = JSON.parse(text) as unknown;
       const candidate = { ...fallback, ...(value as object), seed: 0 };
-      return onlineOptionsValidV7(candidate)
-        ? legalOnlineOptionsV7(candidate, "other")
-        : fallback;
+      if (!onlineOptionsValidV7(candidate)) return cycled;
+      return legalOnlineOptionsV7(
+        { ...candidate, mapType },
+        candidate.mapType === mapType ? "other" : "mapType",
+      );
     } catch {
-      return fallback;
+      return cycled;
     }
+  }
+
+  /** A match started on a map of the cycle moves it on (`pulp_wars-8l9z`). */
+  #noteStarted(match: OnlineMatchV7): void {
+    if (match.options !== null)
+      noteCycleMapStartedV7(this.#storage, match.options.mapType);
   }
 
   #storeOptions(options: OnlineMatchOptionsV7): void {

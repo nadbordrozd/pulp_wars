@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { bootstrapRuleset7App } from "../../src/app/index";
 import { FACTION_COLOURS_V7 } from "../../src/render/canvas/faction-colours-v7";
+import { leaderboardOrderV7 } from "../../src/render/score-presentation-v7";
 
 /**
  * Faction colours (bead pulp_wars-b5f.4): the setup offers no colour, and
@@ -52,8 +53,9 @@ describe("Ruleset 7 faction colours in the interface", () => {
       colour: row.style.getPropertyValue("--player"),
       swatch: row.querySelector(".v7-player-swatch") !== null,
     }));
+    // Ranked by score (`pulp_wars-8l9z`).
     expect(shown).toEqual(
-      view.leaderboard.map((entry) => ({
+      leaderboardOrderV7(view.leaderboard).map((entry) => ({
         faction: entry.faction.toLowerCase(),
         colour: FACTION_COLOURS_V7[entry.faction],
         swatch: true,

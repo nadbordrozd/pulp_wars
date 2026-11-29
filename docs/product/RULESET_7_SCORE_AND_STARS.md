@@ -659,7 +659,9 @@ becomes, top to bottom:
 
 - **Leaderboard** (`#leaderboard`): a score column for every player; the
   viewer's row opens a breakdown (each factor's count and points, the
-  penalty, and the cap when it acts). In Perfection the lede reads
+  penalty, and the cap when it acts). The rows are ranked by score in
+  every mode (section 4.2's order, eliminated players last;
+  `pulp_wars-8l9z`). In Perfection the lede reads
   "Highest score after round 30 wins." with "Round N of 30". Phones keep
   one row per player; the breakdown opens below the row.
 - **End of match** (`#resultSeats`): final scores in rank order, every

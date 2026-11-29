@@ -79,7 +79,8 @@ against a real store).
   `difficulty` (of the AI seats), `gameMode`, `curiosities`.
   `defaultOnlineOptionsV7(seed, aiSeats)` gives the new skirmish game's
   defaults: Fjords at the regular size for the seat count,
-  Free-for-all, Normal, Domination, Curiosities on.
+  Free-for-all, Normal, Domination, Curiosities on (a new lobby takes the
+  next map of the cycle instead, section 10.2).
   `buildOnlineSetupV7(options, hostPick, guestPick)` makes the setup; with
   no AI seat it is Normal whatever `difficulty` says.
 
@@ -422,6 +423,16 @@ carries `?join=CODE` (replaced in place, no reload), so a reload, or Play
 online later, resumes it when this browser is seated; a remembered code of
 a lobby this browser no longer sits in is dropped without a word. Nothing
 touches the single-player save, progress or stars.
+
+The map is not remembered (`pulp_wars-8l9z`): a new lobby defaults to the
+next map of the single-player cycle, Fjords → Lakes → Pangea, after the
+last one started in this browser (`onlineCycleMapTypeV7`, the shared key
+`pulpWars.ruleset7.quickStart.lastMap.v1`, docs/ui/QUICK_START.md), at its
+regular size; the other remembered settings stay. The host can still pick
+any map. When a match on a map of the cycle starts, both browsers (the
+host's at Start, the guest's when it sees the start) remember that map, so
+the next game, online or single player, moves on; any other map leaves the
+cycle where it is. Play online reads the cycle again each time it opens.
 
 ### 10.3 Decisions
 

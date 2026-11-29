@@ -80,7 +80,12 @@ const OPTION_KEYS_V7 = [
   "width",
 ] as const;
 
-/** The default map of an online match (the skirmish default). */
+/**
+ * The first map of an online match (the skirmish default). A new hosted
+ * lobby defaults to the next map of the regular cycle after the last one
+ * started in this browser (`onlineCycleMapTypeV7`, `pulp_wars-8l9z`); this
+ * is the first of the cycle.
+ */
 export const ONLINE_DEFAULT_MAP_TYPE_V7: GeneratedMapTypeV7 = "FJORDS";
 
 /**

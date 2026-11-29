@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LEADERBOARD_NAME_STORAGE_KEY_V7 } from "../../src/app/leaderboard-v7";
+import { QUICK_LAST_MAP_STORAGE_KEY_V7 } from "../../src/app/quick-start-preference-v7";
 import {
   createMemoryOnlineServerV7,
   onlineBoardSizeV7,
+  onlineCycleMapTypeV7,
   ONLINE_LOBBY_STORAGE_KEY_V7,
   ONLINE_NAME_STORAGE_KEY_V7,
   ONLINE_OPTIONS_STORAGE_KEY_V7,
@@ -417,5 +419,80 @@ describe("the lobby", () => {
     await settle();
     expect(back.session.state.screen).toBe("STARTED");
     expect(back.session.state.handoff?.mySeat).toBe(1);
+  });
+});
+
+describe("the map cycle (pulp_wars-8l9z)", () => {
+  it("defaults a new lobby to the next map after the last one started, single player or online", () => {
+    const server = createMemoryOnlineServerV7();
+    const storage = new MemoryStorage();
+    storage.setItem(QUICK_LAST_MAP_STORAGE_KEY_V7, "FJORDS");
+    const host = player(server, "host", "Ada", { storage });
+    expect(host.session.state.options.mapType).toBe("LAKES");
+    expect(host.session.state.options.width).toBe(
+      onlineBoardSizeV7("LAKES", 0),
+    );
+    expect(onlineCycleMapTypeV7(storage)).toBe("LAKES");
+    expect(onlineCycleMapTypeV7(null)).toBe("FJORDS");
+    // The remembered settings stay; the map is the cycle's, at its size.
+    storage.setItem(QUICK_LAST_MAP_STORAGE_KEY_V7, "LAKES");
+    const { seed, ...remembered } = onlineOptionsFixtureV7(0, 1);
+    void seed;
+    storage.setItem(
+      ONLINE_OPTIONS_STORAGE_KEY_V7,
+      JSON.stringify({ ...remembered, difficulty: "HARD" }),
+    );
+    const again = player(server, "host", "Ada", { storage });
+    expect(again.session.state.options).toMatchObject({
+      mapType: "PANGEA",
+      aiSeats: 1,
+      difficulty: "HARD",
+      width: onlineBoardSizeV7("PANGEA", 1),
+    });
+  });
+
+  it("moves the cycle on in both browsers when a match on a map of the cycle starts", async () => {
+    const server = createMemoryOnlineServerV7();
+    const host = player(server, "host", "Ada");
+    // The host can still pick any map; Lakes is the cycle's second.
+    host.session.setOptions({ mapType: "LAKES" });
+    await host.session.host();
+    const guest = player(server, "guest", "Bob");
+    guest.storage.setItem(QUICK_LAST_MAP_STORAGE_KEY_V7, "PANGEA");
+    await guest.session.join(host.session.state.code ?? "");
+    expect(host.storage.getItem(QUICK_LAST_MAP_STORAGE_KEY_V7)).toBeNull();
+    await host.session.start();
+    await settle();
+    expect(host.session.state.screen).toBe("STARTED");
+    expect(guest.session.state.screen).toBe("STARTED");
+    expect(host.storage.getItem(QUICK_LAST_MAP_STORAGE_KEY_V7)).toBe("LAKES");
+    expect(guest.storage.getItem(QUICK_LAST_MAP_STORAGE_KEY_V7)).toBe("LAKES");
+    // The next lobby the host opens is on Pangea.
+    host.session.closeMatch();
+    expect(host.session.state.options.mapType).toBe("PANGEA");
+  });
+
+  it("leaves the cycle where it is for a map outside it", async () => {
+    const server = createMemoryOnlineServerV7();
+    const host = player(server, "host", "Ada");
+    host.storage.setItem(QUICK_LAST_MAP_STORAGE_KEY_V7, "FJORDS");
+    smallBoard(host.session);
+    await host.session.host();
+    const guest = player(server, "guest", "Bob");
+    await guest.session.join(host.session.state.code ?? "");
+    await host.session.start();
+    await settle();
+    expect(host.session.state.screen).toBe("STARTED");
+    expect(host.storage.getItem(QUICK_LAST_MAP_STORAGE_KEY_V7)).toBe("FJORDS");
+    expect(guest.storage.getItem(QUICK_LAST_MAP_STORAGE_KEY_V7)).toBeNull();
+  });
+
+  it("sees a game started in single player when Play online opens again", async () => {
+    const server = createMemoryOnlineServerV7();
+    const host = player(server, "host", "Ada");
+    expect(host.session.state.options.mapType).toBe("FJORDS");
+    host.storage.setItem(QUICK_LAST_MAP_STORAGE_KEY_V7, "FJORDS");
+    await host.session.enter();
+    expect(host.session.state.options.mapType).toBe("LAKES");
   });
 });

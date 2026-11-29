@@ -109,7 +109,12 @@ stays custom (the chip says so) until they are set back.
   choice of Custom game). The last map of the cycle started is remembered per
   browser (`pulpWars.ruleset7.quickStart.lastMap.v1`), and in the page when
   storage is blocked; a remembered Continents counts as none. A game started on another map (chosen under Custom game) does not
-  move the cycle.
+  move the cycle. Online play shares the memory (`pulp_wars-8l9z`,
+  docs/MULTIPLAYER.md section 10.2): a new hosted lobby defaults to the
+  next map of the cycle, and an online match started on a map of the
+  cycle moves it on, so the new-game screen opening afterwards shows the
+  map after it (a map chosen under Custom game stays). Restart and Play
+  again replay the same setup and do not move the cycle.
 
 ## Board size
 
