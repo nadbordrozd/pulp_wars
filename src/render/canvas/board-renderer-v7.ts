@@ -485,7 +485,12 @@ import {
   drawChibiMassifMinedV7,
   type ChibiMassifArtV7,
   type ChibiMassifCellV7,
+  type MassifGroundAtV7,
 } from "./chibi-massif-v7";
+import {
+  mountainFootGroundV7,
+  type MountainFootGroundV7,
+} from "./mountain-feet-v7";
 import { compareBoardPlanEntriesV7 } from "./moving-unit-order-v7";
 import {
   coastCellsOfV7,
@@ -3302,6 +3307,14 @@ export function drawBoardV7(input: {
     factionGrassArt === null
       ? null
       : factionGrassCellsOfV7(terrainPlan.entries);
+  // Mountain feet (pulp_wars-ng3a): the ground each Mountain cell's
+  // foothills are toned to (a faction's ground only where it is drawn).
+  // Only explored cells are in the plan; a fog cell's share of a piece is
+  // never painted, so its default is never seen.
+  const mountainGroundAt: MassifGroundAtV7 | null =
+    mountainCells === null
+      ? null
+      : massifGroundsOf(input.plan.entries, factionGrassArt !== null);
   // The jungle undergrowth (pulp_wars-i5xw), on the Dinosaur ground.
   const jungleArt =
     factionGrassArt === null ? null : (input.jungleArt?.resolve() ?? null);
@@ -3560,6 +3573,7 @@ export function drawBoardV7(input: {
             mountainArt,
             ghostMountain,
             forestSnow,
+            mountainGroundAt,
           );
         const ghostForest =
           forestArt === null ? undefined : forestCells?.get(at);
@@ -3697,6 +3711,7 @@ export function drawBoardV7(input: {
               pass === "TALL_BODY" ? "BODY" : "BAND",
               forestSnow,
               (image) => atSaturation(entry, image),
+              mountainGroundAt,
             );
           else if (pass === "TALL_BODY")
             // Low pieces: the footprint. Tall pieces (bead pulp_wars-2o7.1):
@@ -3708,6 +3723,7 @@ export function drawBoardV7(input: {
               mountainArt,
               mountainCell,
               forestSnow,
+              mountainGroundAt,
             );
           else
             drawChibiMassifBandV7(
@@ -8998,6 +9014,44 @@ function massifCellsOf(
   );
   massifCellsByPlan.set(plan, { art, cells });
   return cells;
+}
+
+const massifGroundsByEntries = new WeakMap<
+  readonly BoardRenderPlanEntryV7[],
+  { readonly factionGrounds: boolean; readonly groundAt: MassifGroundAtV7 }
+>();
+
+/**
+ * The foot ground of every Mountain and Mined Mountain cell of a plan
+ * (bead pulp_wars-ng3a), computed once per plan: Snow, else the territory's
+ * ground (`factionGrass`, a terrain cell's, never a unit's faction) when
+ * faction grounds are drawn (`factionGrounds`), else the default.
+ */
+function massifGroundsOf(
+  entries: readonly BoardRenderPlanEntryV7[],
+  factionGrounds: boolean,
+): MassifGroundAtV7 {
+  const cached = massifGroundsByEntries.get(entries);
+  if (cached?.factionGrounds === factionGrounds) return cached.groundAt;
+  const grounds = new Map<string, MountainFootGroundV7>();
+  for (const entry of entries)
+    if (
+      entry.kind === "TERRAIN" &&
+      (entry.artSubject === "TERRAIN:MOUNTAIN" ||
+        entry.artSubject === "TERRAIN:MINED_MOUNTAIN")
+    )
+      grounds.set(
+        coordKey(entry.at),
+        mountainFootGroundV7(
+          factionGrounds
+            ? entry
+            : { ...(entry.snow === undefined ? {} : { snow: entry.snow }) },
+        ),
+      );
+  const groundAt: MassifGroundAtV7 = (x, y) =>
+    grounds.get(`${x},${y}`) ?? "NEUTRAL";
+  massifGroundsByEntries.set(entries, { factionGrounds, groundAt });
+  return groundAt;
 }
 
 /**

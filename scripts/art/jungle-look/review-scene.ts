@@ -51,7 +51,7 @@ import {
 const ROOT = process.cwd();
 const CELL = 80;
 
-interface Raster {
+export interface Raster {
   readonly width: number;
   readonly height: number;
   readonly data: Uint8ClampedArray;
@@ -67,7 +67,7 @@ function fileOf(url: string): string {
   return path.join(ROOT, "public", decodeURIComponent(url.replace(/^\//, "")));
 }
 
-async function decode(url: string): Promise<Raster | null> {
+export async function decode(url: string): Promise<Raster | null> {
   try {
     const { data, info } = await sharp(await readFile(fileOf(url)))
       .ensureAlpha()
@@ -84,7 +84,7 @@ async function decode(url: string): Promise<Raster | null> {
 }
 
 /** A raster environment over the decoded files: settles at once or never. */
-function environment(): ChibiForestRasterEnvironmentV7 {
+export function environment(): ChibiForestRasterEnvironmentV7 {
   return {
     loadImage(url, settle) {
       const known = decoded.get(url);
@@ -129,7 +129,7 @@ interface Box {
  * A software 2D context that paints images (nearest neighbour) and keeps
  * the state they need; every other call is a no-op.
  */
-function softwareContext(target: Raster): CanvasRenderingContext2D {
+export function softwareContext(target: Raster): CanvasRenderingContext2D {
   interface State {
     alpha: number;
     a: number;
@@ -501,11 +501,14 @@ function drawOnce(jungle: boolean): Raster {
   return target;
 }
 
-/** Draws the scene, decoding every file it asks for, until none is new. */
-async function drawScene(jungle: boolean): Promise<Raster> {
+/**
+ * Draws a scene with `drawOnce`, decoding every file it asks for, until
+ * none is new (also used by the mountain-feet review, bead pulp_wars-ng3a).
+ */
+export async function settleScene(drawOnce: () => Raster): Promise<Raster> {
   for (let pass = 0; pass < 8; pass += 1) {
     wanted.clear();
-    const raster = drawOnce(jungle);
+    const raster = drawOnce();
     const missing = [...wanted].filter((url) => !decoded.has(url));
     if (missing.length === 0) return raster;
     for (const url of missing) {
@@ -516,7 +519,12 @@ async function drawScene(jungle: boolean): Promise<Raster> {
       );
     }
   }
-  return drawOnce(jungle);
+  return drawOnce();
+}
+
+/** Draws the scene, decoding every file it asks for, until none is new. */
+async function drawScene(jungle: boolean): Promise<Raster> {
+  return settleScene(() => drawOnce(jungle));
 }
 
 /** The territory border and a move highlight, like the board's. */
@@ -561,7 +569,7 @@ function overlay(raster: Raster): void {
   }
 }
 
-async function writePng(
+export async function writePng(
   raster: Raster,
   file: string,
   scale = 1,

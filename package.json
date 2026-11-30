@@ -26,6 +26,7 @@
     "art:faction-grass": "tsx scripts/art/faction-grass.ts",
     "art:faction-grass-review": "tsx scripts/art/faction-grass-review.ts",
     "art:jungle-look-review": "tsx scripts/art/jungle-look-review.ts",
+    "art:mountain-feet-review": "tsx scripts/art/mountain-feet-review.ts",
     "art:chibi-batch-review": "tsx scripts/art/chibi-batch-review.ts",
     "art:chibi-faction-dry-run-review": "tsx scripts/art/chibi-faction-dry-run-review.ts",
     "art:chibi-goblin-review": "tsx scripts/art/chibi-goblin-review.ts",

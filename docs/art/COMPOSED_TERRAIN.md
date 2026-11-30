@@ -224,6 +224,49 @@ less contrast inside it; its saturation is the Grass's, which now shows
 round the rock. No pixel is outline-dark any more: the slate outline is
 above the measure's threshold.
 
+## Mountain feet
+
+**Bead:** `pulp_wars-ng3a`. The user, 2026-11-30: "make the mountains less
+floaty? make them look like they're growing out of the terrain and not
+copypasted on top of it". The cut foot (above) ended every piece in a bare
+edge on the ground, with no shadow and no transition, so the peaks read as
+stickers. Every massif piece (low and tall, single and ridge) and the mined
+mountain now get a foot drawn at render time from their own pixels, in
+pixel art (stepped tones, no blur, no new raster). The drawing is in
+`src/render/canvas/mountain-feet-v7.ts`.
+
+| Layer          | Where                                         | What                                                                                                                                                                                                                                                                     |
+| -------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Heavy base     | baked into the piece, once per piece          | The lowest four rock pixels of each column darken in steps (62%, 70%, 80%, 90%): occlusion where the rock meets the earth. Only rock: a Mine's timber, tunnel and cart keep their colours.                                                                               |
+| Contact shadow | baked into the piece, under the rock          | The clear pixels under each column's foot take a translucent dark slate in two steps (3 rows at 44%, then 2 to 4 rows at 22%, ragged and a row longer on the east third, the shaded side), so it darkens whatever ground lies there.                                     |
+| Turf           | per placed piece, after the rock and its caps | The ground runs up over the lowest rock rows: 4 to 7 rows in clumps of three columns, with grass blades 2 to 5 rows taller on about a third of the columns, in the shade, mid and light tones of the ground of each cell (a white drift with a blue-grey shade on Snow). |
+| Foothills      | the same raster                               | Along the foot, west to east: tufts (or drifts on Snow), boulders and scree in the rock's own greys, a stamp only where every column under it is a foot.                                                                                                                 |
+
+- **The ground of a cell** is Snow where the cell is Snow, else its
+  faction's ground where faction grounds are drawn (the live look), else the
+  default one. Its colours are the measured means of the ground files the
+  board draws (`MOUNTAIN_FOOT_GROUND_COLOURS_V7`; the Dinosaur ground is the
+  jungle floor, Snow the overlay's wash); a unit test holds them to the
+  files. A ridge over two grounds tones each half to its own cell.
+- **Deterministic:** the turf and the stamps are hashed from the piece's
+  cell, so a map always draws the same feet.
+- **Nothing is covered.** Everything is drawn in the body pass, under every
+  unit, building, resource and marker, inside the piece's own footprint.
+  On a Mine the turf and the stamps keep three columns clear of every column
+  whose foot is timber, tunnel or cart (`keepClear`), so the entrance and
+  the cart stand whole.
+- **Fog:** the feet are drawn through the same share as the rock
+  (`blitShareV7`): nothing is painted on an unexplored cell.
+- **Switch:** `?mountain-feet=0` draws the mountains as before
+  (`MOUNTAIN_FEET_ENABLED_V7`). The tile dock and the Gallery draw their
+  mountain as before.
+
+`npm run art:mountain-feet-review -- <out-dir>` draws a patch of mountains
+(a 2 x 3 massif, a lone mountain, a low ridge, a column of singles with Ore,
+a Mine and two units) with the real board renderer on the default grass,
+Undead, the Dinosaur jungle and Snow, with the feet off and on, at 1:1 and
+x2, and side by side. No browser.
+
 ## Review
 
 `scripts/art/look-switch-review.ts` with

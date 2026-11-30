@@ -5,6 +5,14 @@ import {
   type ChibiForestSnowV7,
 } from "./chibi-forest-v7";
 import type { CameraState } from "./geometry";
+import {
+  MOUNTAIN_FEET_V7,
+  groundedMountainPixelsV7,
+  mountainFootDetailsV7,
+  mountainFootProfileV7,
+  type MountainFootGroundV7,
+  type MountainFootProfileV7,
+} from "./mountain-feet-v7";
 import type { FogAtV7 } from "./terrain-at-fog-v7";
 
 /**
@@ -285,7 +293,24 @@ export interface ChibiMassifArtV7 {
     readonly body: CanvasImageSource;
     readonly band: CanvasImageSource;
   } | null;
+  /**
+   * Mountain feet (bead pulp_wars-ng3a, mountain-feet-v7.ts): the foothills
+   * of a piece on its cells' `grounds` (west first), or of the mined
+   * mountain `mined` on a cell; the bottom `MOUNTAIN_FEET_V7.detailRows` of
+   * the footprint, drawn over the rock. Absent with the feet off.
+   */
+  foot?(
+    piece: MassifPlacementV7,
+    grounds: readonly MountainFootGroundV7[],
+    mined?: number,
+  ): CanvasImageSource | null;
 }
+
+/** The ground of a cell for the mountain feet. */
+export type MassifGroundAtV7 = (x: number, y: number) => MountainFootGroundV7;
+
+/** The most foothill rasters kept at once (one per placed piece). */
+const FEET_CACHE_LIMIT = 4096;
 
 const pieceKey = (columns: number, tall: boolean, variant: number): string =>
   `${columns}${tall ? "T" : "L"}#${variant}`;
@@ -300,11 +325,19 @@ export function createChibiMassifArtV7(input: {
   readonly environment: ChibiForestRasterEnvironmentV7;
   readonly redraw: () => void;
   readonly set: ChibiMassifArtSetV7;
+  /**
+   * Mountain feet (bead pulp_wars-ng3a): contact shadow, a heavy base and
+   * foothills. Off unless asked for; the board host asks with
+   * `mountainFeetEnabledV7()`.
+   */
+  readonly feet?: boolean;
 }): { resolve(): ChibiMassifArtV7 | null } {
   const { environment, set } = input;
+  const feet = input.feet === true;
   let state: "IDLE" | "LOADING" | "FAILED" | "READY" = "IDLE";
   let art: ChibiMassifArtV7 | null = null;
   const images = new Map<string, CanvasImageSource>();
+  const feetCache = new Map<string, CanvasImageSource | null>();
   let pending = 0;
   let failed = false;
 
@@ -330,6 +363,7 @@ export function createChibiMassifArtV7(input: {
 
   const build = (): ChibiMassifArtV7 | null => {
     const counts = { low1: 0, low2: 0, tall1: 0, tall2: 0 };
+    const profiles = new Map<string, MountainFootProfileV7>();
     const bodies = new Map<string, { image: CanvasImageSource; up: number }>();
     const bands = new Map<string, CanvasImageSource>();
     for (const piece of set.pieces) {
@@ -338,9 +372,20 @@ export function createChibiMassifArtV7(input: {
       const up = piece.tall ? MASSIF_TALL_UP_V7 : MASSIF_LOW_UP_V7;
       if (piece.width !== piece.columns * CELL || piece.height !== CELL + up)
         return null;
-      const pixels = environment.readPixels(image, piece.width, piece.height);
-      if (pixels === null) return null;
+      const read = environment.readPixels(image, piece.width, piece.height);
+      if (read === null) return null;
       const id = pieceKey(piece.columns, piece.tall, piece.variant);
+      let pixels = read;
+      if (feet) {
+        const profile = mountainFootProfileV7(read, piece.width, piece.height);
+        profiles.set(id, profile);
+        pixels = groundedMountainPixelsV7(
+          read,
+          piece.width,
+          piece.height,
+          profile,
+        );
+      }
       if (piece.tall) {
         const surface = slice(
           pixels,
@@ -377,12 +422,23 @@ export function createChibiMassifArtV7(input: {
     for (const piece of set.mined) {
       const image = images.get(piece.url);
       if (image === undefined) return null;
-      const pixels = environment.readPixels(
-        image,
-        CELL,
-        CELL + MASSIF_LOW_UP_V7,
-      );
-      if (pixels === null) return null;
+      const read = environment.readPixels(image, CELL, CELL + MASSIF_LOW_UP_V7);
+      if (read === null) return null;
+      let pixels = read;
+      if (feet) {
+        const profile = mountainFootProfileV7(
+          read,
+          CELL,
+          CELL + MASSIF_LOW_UP_V7,
+        );
+        profiles.set(`mine#${mined.length}`, profile);
+        pixels = groundedMountainPixelsV7(
+          read,
+          CELL,
+          CELL + MASSIF_LOW_UP_V7,
+          profile,
+        );
+      }
       const body = slice(pixels, CELL, 0, MASSIF_LOW_UP_V7, CELL, CELL);
       const band = slice(pixels, CELL, 0, 0, CELL, MASSIF_LOW_UP_V7);
       if (body === null || band === null) return null;
@@ -398,6 +454,32 @@ export function createChibiMassifArtV7(input: {
           `${pieceKey(piece.columns, piece.tall, piece.variant)}@${column}`,
         ) ?? null,
       mined: (index) => mined[index] ?? null,
+      ...(feet
+        ? {
+            foot(piece, grounds, minedIndex) {
+              const id =
+                minedIndex === undefined
+                  ? pieceKey(piece.columns, piece.tall, piece.variant)
+                  : `mine#${minedIndex}`;
+              const cacheKey = `${id}@${piece.x},${piece.y}:${grounds.join("/")}`;
+              const known = feetCache.get(cacheKey);
+              if (known !== undefined) return known;
+              const profile = profiles.get(id);
+              const surface =
+                profile === undefined
+                  ? null
+                  : environment.createSurface(
+                      mountainFootDetailsV7(profile, piece, grounds),
+                      profile.width,
+                      MOUNTAIN_FEET_V7.detailRows,
+                    );
+              // A long game explores many cells: keep the cache bounded.
+              if (feetCache.size >= FEET_CACHE_LIMIT) feetCache.clear();
+              feetCache.set(cacheKey, surface);
+              return surface;
+            },
+          }
+        : {}),
     };
   };
 
@@ -464,6 +546,7 @@ export function drawChibiMassifBodiesV7(
   art: ChibiMassifArtV7,
   cell: ChibiMassifCellV7,
   snow: ChibiForestSnowV7 | null,
+  groundAt: MassifGroundAtV7 | null = null,
 ): void {
   for (const piece of cell.bodies) {
     const body = art.body(piece);
@@ -475,9 +558,8 @@ export function drawChibiMassifBodiesV7(
       width: piece.columns * CELL,
       height,
     });
-    if (snow === null) continue;
     let caps: CanvasImageSource | null | undefined;
-    for (let column = 0; column < piece.columns; column += 1) {
+    for (let column = 0; column < piece.columns && snow !== null; column += 1) {
       if (!snow.snowAt(piece.x + column, piece.y)) continue;
       if (caps === undefined) caps = snow.caps(body.image);
       if (caps === null) break;
@@ -490,7 +572,32 @@ export function drawChibiMassifBodiesV7(
         { x: column * CELL, y: 0 },
       );
     }
+    drawFoot(context, frame, art, piece, groundAt);
   }
+}
+
+/** A piece's foothills (bead pulp_wars-ng3a), over its rock and caps. */
+function drawFoot(
+  context: CanvasRenderingContext2D,
+  frame: DrawFrame,
+  art: ChibiMassifArtV7,
+  piece: MassifPlacementV7,
+  groundAt: MassifGroundAtV7 | null,
+  mined?: number,
+): void {
+  if (art.foot === undefined) return;
+  const grounds = Array.from({ length: piece.columns }, (_, column) =>
+    groundAt === null ? "NEUTRAL" : groundAt(piece.x + column, piece.y),
+  );
+  const image = art.foot(piece, grounds, mined);
+  if (image === null) return;
+  const rows = MOUNTAIN_FEET_V7.detailRows;
+  blitShareV7(context, frame, image, piece, {
+    x: 0,
+    y: CELL - rows,
+    width: piece.columns * CELL,
+    height: rows,
+  });
 }
 
 /** The band of a low piece over this cell, in the foreground. */
@@ -530,6 +637,7 @@ export function drawChibiMassifMinedV7(
   part: "BODY" | "BAND",
   snow: ChibiForestSnowV7 | null,
   tint: (image: CanvasImageSource) => CanvasImageSource,
+  groundAt: MassifGroundAtV7 | null = null,
 ): void {
   const mined = art.mined(index);
   if (mined === null) return;
@@ -544,7 +652,17 @@ export function drawChibiMassifMinedV7(
           height: MASSIF_LOW_UP_V7,
         };
   blitShareV7(context, frame, image, at, rect);
-  if (snow === null || !snow.snowAt(at.x, at.y)) return;
-  const caps = snow.caps(image);
-  if (caps !== null) blitShareV7(context, frame, caps, at, rect);
+  if (snow !== null && snow.snowAt(at.x, at.y)) {
+    const caps = snow.caps(image);
+    if (caps !== null) blitShareV7(context, frame, caps, at, rect);
+  }
+  if (part === "BODY")
+    drawFoot(
+      context,
+      frame,
+      art,
+      { x: at.x, y: at.y, columns: 1, tall: false, variant: 0 },
+      groundAt,
+      index,
+    );
 }

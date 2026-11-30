@@ -229,6 +229,7 @@ import {
   createChibiMassifArtV7,
   type ChibiMassifArtV7,
 } from "./chibi-massif-v7";
+import { mountainFeetEnabledV7 } from "./mountain-feet-v7";
 import {
   FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
   FACTION_GRASS_TILES_V7,
@@ -999,6 +1000,9 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
             environment: browserChibiRasterEnvironmentV7(this.#document),
             redraw: () => this.#draw(),
             set: CHIBI_MOUNTAIN_ART_SET_V7,
+            // Mountain feet (pulp_wars-ng3a); `?mountain-feet=0` turns
+            // them off.
+            feet: mountainFeetEnabledV7(),
           });
     if (coastSandEnabledV7())
       this.#coastArt = createCoastSandArtV7(
