@@ -326,8 +326,8 @@ export function createChibiMassifArtV7(input: {
   readonly redraw: () => void;
   readonly set: ChibiMassifArtSetV7;
   /**
-   * Mountain feet (bead pulp_wars-ng3a): contact shadow, a heavy base and
-   * foothills. Off unless asked for; the board host asks with
+   * Mountain feet (beads pulp_wars-ng3a, pulp_wars-3qrr): a heavy base and
+   * foothills, no contact shadow. Off unless asked for; the board host asks with
    * `mountainFeetEnabledV7()`.
    */
   readonly feet?: boolean;

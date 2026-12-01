@@ -42,11 +42,12 @@ import {
 
 /**
  * Mountain feet (bead pulp_wars-ng3a, docs/art/COMPOSED_TERRAIN.md): the
- * massif pieces and the mined mountain grow out of the ground. A stepped
- * contact shadow and a darkened base are baked into each piece; a turf of
- * the local ground, tufts, boulders and scree, placed by the piece's cell,
- * break the base line; nothing touches a Mine's timber or cart, nothing is
- * drawn on fog, and `?mountain-feet=0` brings the old look back.
+ * massif pieces and the mined mountain grow out of the ground. A darkened
+ * base is baked into each piece (no contact shadow, bead pulp_wars-3qrr); a
+ * turf of the local ground, tufts, boulders and scree, placed by the piece's
+ * cell, break the base line with no dark edge at its bottom; nothing
+ * touches a Mine's timber or cart, nothing is drawn on fog, and
+ * `?mountain-feet=0` brings the old look back.
  */
 
 const ROCK_LIT = MOUNTAIN_FOOT_ROCK_V7.lit;
@@ -234,8 +235,7 @@ describe("the grounded body", () => {
   const foot = 70;
   const source = piece(width, height, foot, [20]);
   const grounded = groundedMountainPixelsV7(source, width, height);
-  const { occlusion, shadowInner, shadowOuter, shadowColour } =
-    MOUNTAIN_FEET_V7;
+  const { occlusion } = MOUNTAIN_FEET_V7;
 
   it("darkens the lowest rock rows in steps and leaves the rest alone", () => {
     expect(pixelAt(grounded, width, 40, top + foot)).toEqual([
@@ -261,32 +261,24 @@ describe("the grounded body", () => {
     expect(pixelAt(grounded, width, 20, y)).toEqual([...BROWN, 255]);
   });
 
-  it("casts a stepped contact shadow on the clear pixels under the foot", () => {
-    const alphas = new Set<number>();
+  it("casts no contact shadow: the clear pixels around the foot stay clear", () => {
+    // Bead pulp_wars-3qrr: a dark band under the turf made the mountains
+    // float, so nothing is drawn on the ground under or beside the foot.
+    for (let y = 0; y < height; y += 1)
+      for (let x = 0; x < width; x += 1)
+        if (pixelAt(source, width, x, y)[3] === 0)
+          expect(pixelAt(grounded, width, x, y), `${x},${y}`).toEqual([
+            0, 0, 0, 0,
+          ]);
+    expect(pixelAt(grounded, width, 40, top + foot + 1)).toEqual([0, 0, 0, 0]);
+    // Only rock pixels change, and only by darkening.
     for (let y = top; y < height; y += 1)
       for (let x = 0; x < width; x += 1) {
         const before = pixelAt(source, width, x, y);
         const after = pixelAt(grounded, width, x, y);
-        if (before[3] !== 0 || after[3] === 0) continue;
-        // Shadow is shadow-coloured, translucent, under a painted column.
-        expect(after.slice(0, 3)).toEqual([...shadowColour]);
-        alphas.add(after[3] ?? 0);
-        const low =
-          mountainFootProfileV7(source, width, height).lowest[x] ?? -1;
-        expect(low).toBeGreaterThanOrEqual(0);
-        expect(y - top).toBeGreaterThan(low);
-        expect(y - top - low).toBeLessThanOrEqual(
-          MOUNTAIN_FEET_V7.innerRows + MOUNTAIN_FEET_V7.outerRows + 1,
-        );
+        expect(after[3]).toBe(before[3]);
+        expect(luma(after)).toBeLessThanOrEqual(luma(before));
       }
-    // Two steps, no blur.
-    expect([...alphas].sort()).toEqual(
-      [Math.round(shadowOuter * 255), Math.round(shadowInner * 255)].sort(),
-    );
-    // Directly under the foot is the inner step.
-    expect(pixelAt(grounded, width, 40, top + foot + 1)[3]).toBe(
-      Math.round(shadowInner * 255),
-    );
   });
 });
 
@@ -375,6 +367,38 @@ describe("the foothills", () => {
       painted(snow).filter(([, , px]) => px.slice(0, 3).join(",") === white)
         .length,
     ).toBeGreaterThan(20);
+  });
+
+  it("have no dark edge at the bottom, where the turf meets the ground", () => {
+    // Bead pulp_wars-3qrr: shade pixels at the turf's foot read as a shadow
+    // under it, so every column's lowest ground-toned pixel is mid or light.
+    const cases: [{ x: number; y: number }, MountainFootGroundV7[]][] = [
+      [{ x: 3, y: 5 }, grounds],
+      [{ x: 8, y: 2 }, ["DINOSAUR", "NEUTRAL"]],
+      [{ x: 3, y: 5 }, ["SNOW", "SNOW"]],
+      [{ x: 11, y: 7 }, ["SNOW", "UNDEAD"]],
+    ];
+    for (const [at, cells] of cases) {
+      const data = mountainFootDetailsV7(profile, at, cells);
+      let columns = 0;
+      for (let x = 0; x < width; x += 1) {
+        let lowest: number[] | undefined;
+        for (let row = rows - 1; row >= 0 && lowest === undefined; row -= 1) {
+          const px = pixelAt(data, width, x, row);
+          if ((px[3] ?? 0) > 0) lowest = px;
+        }
+        if (lowest === undefined) continue;
+        columns += 1;
+        const shade = mountainFootTonesV7(
+          cells[Math.min(cells.length - 1, Math.floor(x / CELL))] ?? "NEUTRAL",
+        ).shade;
+        expect(
+          lowest.slice(0, 3),
+          `${cells.join("/")} column ${x}`,
+        ).not.toEqual([...shade]);
+      }
+      expect(columns).toBeGreaterThan(60);
+    }
   });
 
   it("leave a Mine's timber and cart alone", () => {

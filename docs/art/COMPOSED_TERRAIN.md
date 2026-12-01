@@ -235,13 +235,25 @@ mountain now get a foot drawn at render time from their own pixels, in
 pixel art (stepped tones, no blur, no new raster). The drawing is in
 `src/render/canvas/mountain-feet-v7.ts`.
 
-| Layer          | Where                                         | What                                                                                                                                                                                                                                                                     |
-| -------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Heavy base     | baked into the piece, once per piece          | The lowest four rock pixels of each column darken in steps (62%, 70%, 80%, 90%): occlusion where the rock meets the earth. Only rock: a Mine's timber, tunnel and cart keep their colours.                                                                               |
-| Contact shadow | baked into the piece, under the rock          | The clear pixels under each column's foot take a translucent dark slate in two steps (3 rows at 44%, then 2 to 4 rows at 22%, ragged and a row longer on the east third, the shaded side), so it darkens whatever ground lies there.                                     |
-| Turf           | per placed piece, after the rock and its caps | The ground runs up over the lowest rock rows: 4 to 7 rows in clumps of three columns, with grass blades 2 to 5 rows taller on about a third of the columns, in the shade, mid and light tones of the ground of each cell (a white drift with a blue-grey shade on Snow). |
-| Foothills      | the same raster                               | Along the foot, west to east: tufts (or drifts on Snow), boulders and scree in the rock's own greys, a stamp only where every column under it is a foot.                                                                                                                 |
+| Layer      | Where                                         | What                                                                                                                                                                                                                                                                                                          |
+| ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Heavy base | baked into the piece, once per piece          | The lowest four rock pixels of each column darken in steps (62%, 70%, 80%, 90%): occlusion where the rock meets the earth. Only rock: a Mine's timber, tunnel and cart keep their colours.                                                                                                                    |
+| Turf       | per placed piece, after the rock and its caps | The ground runs up over the lowest rock rows: 4 to 7 rows in clumps of three columns, with grass blades 2 to 5 rows taller on about a third of the columns, in the shade, mid and light tones of the ground of each cell (a white drift with a pale crest on Snow). Its bottom two rows take no shade pixels. |
+| Foothills  | the same raster                               | Along the foot, west to east: tufts (or drifts on Snow), boulders and scree in the rock's own greys, a stamp only where every column under it is a foot. A tuft's or drift's lowest pixel in each column is mid or light, never shade.                                                                        |
 
+- **No contact shadow** (bead `pulp_wars-3qrr`; the user, 2026-12-01: "the
+  mountain bases are now covered in snow or vegetation layer and that layer
+  has a drop shadow. I think this drop shadow makes it look even more
+  floaty. Try dropping it."). The first version laid a translucent dark
+  slate on the clear ground under each foot (3 rows at 44%, then 2 to 4 at
+  22%); under the turf it read as a dark band the mountain floated on. It
+  is gone on every ground: nothing is drawn on the ground around a piece,
+  and the turf meets the ground directly. For the same reason the bottom
+  edge of the turf and of the stamps carries no shade tone (a blue-grey
+  line under a drift or a dark row under a tuft read as a small shadow
+  too); the shade stays higher up, between the blades. The heavy base
+  stays: it sits on the rock, mostly under the turf. A unit test holds
+  both.
 - **The ground of a cell** is Snow where the cell is Snow, else its
   faction's ground where faction grounds are drawn (the live look), else the
   default one. Its colours are the measured means of the ground files the

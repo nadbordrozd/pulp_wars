@@ -7,13 +7,10 @@ import type { GroundIdV7 } from "./faction-grass-v7";
  * sitting on it like stickers. Everything is drawn at render time from the
  * pieces' own pixels, in pixel art (stepped tones, no blur):
  *
- * 1. **Contact shadow.** The ground just under each foot is darkened in two
- *    stepped tones, ragged, a row longer on the east (shaded) side. It is
- *    baked into the piece's body raster, under the rock, as translucent
- *    dark pixels, so it darkens whatever ground lies there.
- * 2. **Heavy base.** The bottom rows of rock darken in steps towards the
- *    ground (ambient occlusion where rock meets earth).
- * 3. **Turf and foothills** (per placed piece, by its cell and the ground of
+ * 1. **Heavy base.** The bottom rows of rock darken in steps towards the
+ *    ground (ambient occlusion where rock meets earth), baked into the
+ *    piece's body raster.
+ * 2. **Turf and foothills** (per placed piece, by its cell and the ground of
  *    each of its cells): the ground runs up over the lowest rock rows as a
  *    ragged turf with grass blades in the ground's own shade, mid and light
  *    tones (a snow drift on Snow), and a deterministic scatter of tufts,
@@ -23,6 +20,11 @@ import type { GroundIdV7 } from "./faction-grass-v7";
  * of a Mine's timber, tunnel and ore cart, and everything is drawn in the
  * body pass, under every unit, building and marker. `?mountain-feet=0`
  * draws the mountains as before.
+ *
+ * No contact shadow (bead pulp_wars-3qrr): a dark band on the ground under
+ * the turf made the mountains look as if they floated over it, so nothing
+ * is drawn on the clear ground under a foot; the turf meets the ground
+ * directly.
  */
 
 /** The master switch. False draws the mountains exactly as before. */
@@ -132,17 +134,12 @@ export const MOUNTAIN_FEET_V7 = {
   footReach: 30,
   /** Rock pixels at the bottom of a column, darkened bottom up. */
   occlusion: [0.62, 0.7, 0.8, 0.9] as readonly number[],
-  /** The contact shadow: colour, and the alpha of its two steps. */
-  shadowColour: [26, 30, 42] as Rgb,
-  shadowInner: 0.44,
-  shadowOuter: 0.22,
-  /** Rows of each step under a foot (the outer one ragged by one row). */
-  innerRows: 3,
-  outerRows: 3,
   /** The turf over the foot: rows, in clumps of this many columns. */
   turfBase: 4,
   turfClump: 3,
   turfClumpExtra: 3,
+  /** The turf's bottom rows take no shade pixels (no dark edge). */
+  turfLitRows: 2,
   /** Grass blades: per 100 columns, and their extra height range. */
   bladeShare: 35,
   bladeExtra: [2, 5] as readonly [number, number],
@@ -235,9 +232,9 @@ export function mountainFootProfileV7(
 
 /**
  * A piece's image with its foot grounded: the bottom rock rows darkened in
- * steps, and the stepped contact shadow on the clear pixels under and
- * beside the foot. Only pixels inside the footprint change; rock above the
- * foot and every pixel of a Mine that is not rock stay as they are.
+ * steps. Only rock pixels at the foot change; clear pixels (the ground
+ * around the piece), rock above the foot and every pixel of a Mine that is
+ * not rock stay as they are.
  */
 export function groundedMountainPixelsV7(
   pixels: Uint8ClampedArray,
@@ -247,16 +244,9 @@ export function groundedMountainPixelsV7(
 ): Uint8ClampedArray {
   const out = new Uint8ClampedArray(pixels);
   const top = height - 80;
-  const {
-    occlusion,
-    shadowColour,
-    shadowInner,
-    shadowOuter,
-    innerRows,
-    outerRows,
-  } = MOUNTAIN_FEET_V7;
+  const { occlusion } = MOUNTAIN_FEET_V7;
   const at = (x: number, y: number): number => ((top + y) * width + x) * 4;
-  // 1. Occlusion: the lowest rock pixels of each column, bottom up.
+  // Occlusion: the lowest rock pixels of each column, bottom up.
   for (let x = 0; x < width; x += 1) {
     const low = profile.lowest[x] ?? -1;
     if (low < 0) continue;
@@ -272,28 +262,6 @@ export function groundedMountainPixelsV7(
         out[o + c] = Math.round((out[o + c] ?? 0) * factor);
     }
   }
-  // 2. The contact shadow under each column's lowest paint: two stepped
-  //    tones, the outer one ragged and a row longer on the east third (the
-  //    shaded side). Only clear pixels take it.
-  const shade = (x: number, y: number, alpha: number): void => {
-    if (y < 0 || y >= 80) return;
-    const o = at(x, y);
-    if ((out[o + 3] ?? 0) !== 0) return;
-    out[o] = shadowColour[0];
-    out[o + 1] = shadowColour[1];
-    out[o + 2] = shadowColour[2];
-    out[o + 3] = Math.round(alpha * 255);
-  };
-  for (let x = 0; x < width; x += 1) {
-    const from = profile.lowest[x] ?? -1;
-    if (from < 0) continue;
-    const east = x >= (width * 2) / 3 ? 1 : 0;
-    const ragged = forestHashV7(x, from, 7, 0x6f) % 2;
-    const outer = outerRows + east + ragged - 1;
-    for (let k = 1; k <= innerRows; k += 1) shade(x, from + k, shadowInner);
-    for (let k = 1; k <= outer; k += 1)
-      shade(x, from + innerRows + k, shadowOuter);
-  }
   return out;
 }
 
@@ -301,18 +269,21 @@ export function groundedMountainPixelsV7(
 
 /**
  * Detail stamps, bottom row last. Tufts: d shade, m mid, l light (of the
- * ground). Rocks: o outline, s shade, r lit, h highlight.
+ * ground). Rocks: o outline, s shade, r lit, h highlight. The lowest mark
+ * of every tuft and drift column, where it sits on the ground, is mid or
+ * light, never shade: a dark bottom edge reads as a shadow under it (bead
+ * pulp_wars-3qrr).
  */
 const TUFTS: readonly (readonly string[])[] = [
-  ["..l..", "l.m.l", "m.m.m", "dmdmd", ".ddd."],
-  [".l..", ".m.l", "lmmd", "dddd"],
-  ["...l...", ".l.m..l", ".m.m.lm", "lmdmdmd", "dmdmdmd", ".ddddd."],
-  ["l..", "m.l", "mlm", "dmd"],
+  ["..l..", "l.m.l", "m.m.m", "mdmdm", ".mmm."],
+  [".l..", ".m.l", "lmmd", "mmmm"],
+  ["...l...", ".l.m..l", ".m.m.lm", "lmdmdmd", "mdmdmdm", ".mmmmm."],
+  ["l..", "m.l", "dlm", "mmm"],
 ];
 const DRIFTS: readonly (readonly string[])[] = [
-  ["..lll..", ".llllm.", "lllmmmd", ".mmddd."],
-  [".ll.", "llmm", "mmdd"],
-  ["...ll...", ".llllmm.", "lllmmmmd", ".ddddd.."],
+  ["..lll..", ".llllm.", "lllmmdm", ".mmmmm."],
+  [".ll.", "llmd", "mmmm"],
+  ["...ll...", ".llllmm.", "lllmmmdm", ".mmmmmm."],
 ];
 const ROCKS: readonly (readonly string[])[] = [
   [".hr.", "hrrs", "srso"],
@@ -356,8 +327,14 @@ export function mountainFootDetailsV7(
   // 1. The turf: the ground runs up over the lowest rock rows with a ragged,
   //    bladed top (a drift with a rounded one on Snow), so the rock grows
   //    out of the ground instead of ending on it.
-  const { turfBase, turfClump, turfClumpExtra, bladeShare, bladeExtra } =
-    MOUNTAIN_FEET_V7;
+  const {
+    turfBase,
+    turfClump,
+    turfClumpExtra,
+    turfLitRows,
+    bladeShare,
+    bladeExtra,
+  } = MOUNTAIN_FEET_V7;
   for (let x = 0; x < width; x += 1) {
     const low = footAt(x);
     if (low < 0) continue;
@@ -378,14 +355,16 @@ export function mountainFootDetailsV7(
     for (let k = 0; k < height; k += 1) {
       const y = bottom - k;
       const tip = k === height - 1;
-      // Scattered darker blades, not a regular dither.
-      const shaded = hash(x * 131 + y, 8) % 100 < 34;
+      // Scattered darker blades, not a regular dither. The bottom rows,
+      // where the turf meets the ground, stay in the mid tone: a dark edge
+      // there reads as a shadow under the turf (bead pulp_wars-3qrr). A
+      // drift is mid with a light crest, unshaded.
+      const shaded =
+        !snow && k >= turfLitRows && hash(x * 131 + y, 8) % 100 < 34;
       const colour: Rgb = snow
         ? tip
           ? tones.light
-          : k <= 1 && shaded
-            ? tones.shade
-            : tones.mid
+          : tones.mid
         : tip
           ? blade
             ? tones.light
