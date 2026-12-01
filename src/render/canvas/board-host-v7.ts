@@ -597,6 +597,11 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
     readonly id: number;
     readonly at: CoordV7;
     readonly travels?: true;
+    /**
+     * Bead pulp_wars-hkgx: a lunging unit's home tile, whose resource,
+     * Treasure or curiosity stays covered by its resting sprite.
+     */
+    readonly home?: CoordV7;
   } | null = null;
   #animationFrame: number | null = null;
   #animationResolve: (() => void) | null = null;
@@ -807,6 +812,8 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
   #victoryWaveHeard: number | null = null;
   /** The reduced-motion crossfade's own canvas (see #victoryFadeLayer). */
   #victoryFadeContext: CanvasRenderingContext2D | null = null;
+  /** The lunge cover's own canvas (see #lungeCoverLayer). */
+  #lungeCoverContext: CanvasRenderingContext2D | null | undefined = undefined;
   /** The crossfade's own canvas (see #crossfadeLayer). */
   #crossfadeCanvas: {
     readonly canvas: HTMLCanvasElement;
@@ -2988,6 +2995,14 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
       tileHops: NonNullable<Parameters<typeof drawBoardV7>[0]["tileHops"]>,
       victoryWave: VictoryWaveFrameV7 | null,
     ): void => {
+      // Bead pulp_wars-hkgx: a lunging unit's home tile stays covered.
+      const lunging = this.#animatedUnit;
+      const lungeHomes =
+        lunging !== null &&
+        lunging.travels !== true &&
+        lunging.home !== undefined
+          ? [{ unitKey: `unit:${lunging.id}`, home: lunging.home }]
+          : [];
       drawBoardV7({
         context: target,
         viewport: this.#viewport,
@@ -2997,6 +3012,9 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
         // Bead pulp_wars-2yc.114: a walking, held or hidden unit changes
         // only the units; the terrain packed once per plan is reused.
         ...(presented === terrain ? {} : { terrainPlan: terrain }),
+        ...(lungeHomes.length === 0
+          ? {}
+          : { lungeHomes, lungeLayer: () => this.#lungeCoverLayer() }),
         glowCache: this.#glowCache,
         readinessElapsedMs: now - this.#readinessStartedAt,
         reducedMotion: model.motion === "REDUCED",
@@ -4565,6 +4583,7 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
           x: from.x + (target.x - from.x) * amount,
           y: from.y + (target.y - from.y) * amount,
         },
+        home: from,
       };
       this.#draw();
     });
@@ -5384,6 +5403,24 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
     if (layer.canvas.height !== board.height)
       layer.canvas.height = board.height;
     return layer;
+  }
+
+  /**
+   * Bead pulp_wars-hkgx: the canvas a lunging unit's home-tile piece is cut
+   * out on, made once when first needed (null where no canvas can be
+   * made); the renderer sizes it to the canvas it draws on.
+   */
+  #lungeCoverLayer(): CanvasRenderingContext2D | null {
+    if (this.#lungeCoverContext === undefined) {
+      try {
+        this.#lungeCoverContext = this.#document
+          .createElement("canvas")
+          .getContext("2d");
+      } catch {
+        this.#lungeCoverContext = null;
+      }
+    }
+    return this.#lungeCoverContext;
   }
 
   /**

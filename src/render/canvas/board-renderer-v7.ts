@@ -493,6 +493,12 @@ import {
 } from "./mountain-feet-v7";
 import { compareBoardPlanEntriesV7 } from "./moving-unit-order-v7";
 import {
+  LUNGE_COVERED_KINDS_V7,
+  drawUnderLungeCoverV7,
+  type LungeCoverV7,
+  type LungeHomeV7,
+} from "./lunge-cover-v7";
+import {
   coastCellsOfV7,
   drawCoastSandV7,
   type CoastSandArtV7,
@@ -2756,6 +2762,15 @@ export function drawBoardV7(input: {
    * `plan`'s; without it `plan` is used.
    */
   readonly terrainPlan?: BoardRenderPlanV7;
+  /**
+   * Bead pulp_wars-hkgx: the units lunging this frame and their home
+   * tiles. The resource, Treasure or curiosity of a home tile is drawn
+   * with the unit's resting sprite cut out of it (on `lungeLayer`, a
+   * reused canvas), so the lunge never uncovers it; a curiosity's corner
+   * badge stays.
+   */
+  readonly lungeHomes?: readonly LungeHomeV7[];
+  readonly lungeLayer?: () => CanvasRenderingContext2D | null;
   readonly glowCache?: BoardGlowCacheV7;
   readonly readinessElapsedMs?: number;
   readonly reducedMotion?: boolean;
@@ -3235,14 +3250,31 @@ export function drawBoardV7(input: {
   );
   // A Barricade's HP goes over the target marks (bead pulp_wars-eu3r.9).
   const deferredBarricadeHp: (() => void)[] = [];
-  // The cells a unit stands on (for a curiosity's corner badge).
+  // Bead pulp_wars-hkgx: each unit lunging this frame (and drawn), by key,
+  // with its home tile.
+  const lungeUnits = new Map<
+    string,
+    { readonly entry: BoardRenderPlanEntryV7; readonly home: CoordV7 }
+  >();
+  if (input.lungeHomes !== undefined && input.lungeHomes.length > 0) {
+    const homes = new Map(
+      input.lungeHomes.map((lunge) => [lunge.unitKey, lunge.home] as const),
+    );
+    for (const entry of input.plan.entries) {
+      const home = entry.kind === "UNIT" ? homes.get(entry.key) : undefined;
+      if (home !== undefined) lungeUnits.set(entry.key, { entry, home });
+    }
+  }
+  // The cells a unit stands on (for a curiosity's corner badge); a lunging
+  // unit still stands on its home tile.
   let occupied: ReadonlySet<string> | null = null;
   const occupiedCells = (): ReadonlySet<string> => {
-    occupied ??= new Set(
-      input.plan.entries
+    occupied ??= new Set([
+      ...input.plan.entries
         .filter((item) => item.kind === "UNIT")
         .map((item) => `${item.at.x},${item.at.y}`),
-    );
+      ...[...lungeUnits.values()].map(({ home }) => `${home.x},${home.y}`),
+    ]);
     return occupied;
   };
   // Every road casing is drawn before any road fill, so a corner join
@@ -3438,6 +3470,73 @@ export function drawBoardV7(input: {
       )
       .map((entry) => coordKey(entry.at)),
   );
+  // Bead pulp_wars-hkgx: the resting sprite of each lunging unit, by home
+  // tile: where and how it is drawn standing there (garrisoned, grown,
+  // flying), from the art it has on that tile.
+  const lungeCovers = new Map<string, LungeCoverV7>();
+  for (const { entry, home } of lungeUnits.values()) {
+    // A unit back on its tile covers it as it stands: drawn plainly.
+    if (same(entry.at, home)) continue;
+    const resting = { ...entry, at: home };
+    const chibi = resolveChibi(resting);
+    if (chibi?.kind !== "READY") continue;
+    const centre = {
+      x: camera.offsetX + home.x * TILE_WIDTH * camera.zoom,
+      y: camera.offsetY + home.y * TILE_HEIGHT * camera.zoom,
+    };
+    const base = settlementCells.has(coordKey(home))
+      ? chibiGarrisonDestinationRect(
+          centre,
+          camera,
+          chibi.asset,
+          devicePixelRatio,
+        )
+      : chibiDestinationRect(centre, camera, chibi.asset, devicePixelRatio);
+    const growth =
+      growthSpriteScaleV7(entry.growthStage, chibi.asset.width) *
+      (entry.gingerbreadMan === true ? GINGERBREAD_MAN_SPRITE_SCALE_V7 : 1);
+    const flying =
+      entry.martian?.flyer === true ||
+      entry.dwarf?.flyer === true ||
+      entry.iceFolk?.flyer === true;
+    lungeCovers.set(coordKey(home), {
+      image: chibi.image,
+      rect: {
+        x: base.x - (base.width * (growth - 1)) / 2,
+        y:
+          base.y -
+          base.height * (growth - 1) -
+          (flying ? FLYER_LIFT_MASTER_PX_V7 * chibiMasterScale(camera) : 0),
+        width: base.width * growth,
+        height: base.height * growth,
+      },
+    });
+  }
+  /**
+   * Draws a piece's image; a resource, Treasure or curiosity on a lunging
+   * unit's home tile has the unit's resting sprite cut out of it.
+   */
+  const drawCoveredPiece = (
+    entry: BoardRenderPlanEntryV7,
+    image: CanvasImageSource,
+    rect: LungeCoverV7["rect"],
+  ): void => {
+    const cover = LUNGE_COVERED_KINDS_V7.has(entry.kind)
+      ? lungeCovers.get(coordKey(entry.at))
+      : undefined;
+    if (
+      cover !== undefined &&
+      drawUnderLungeCoverV7(
+        context,
+        input.lungeLayer?.() ?? null,
+        image,
+        rect,
+        cover,
+      )
+    )
+      return;
+    context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+  };
   // CHIBI Mountain ground fringe (pulp_wars-6gd.7): terrain subjects by
   // cell, so a Mountain knows which of its edges border other land.
   const terrainSubjects = new Map<string, ArtSubjectV7>();
@@ -4124,13 +4223,7 @@ export function drawBoardV7(input: {
             context.rect(rect.x, rect.y, rect.width, waterline - rect.y);
             context.clip();
           }
-          context.drawImage(
-            chibi.image,
-            rect.x,
-            rect.y,
-            rect.width,
-            rect.height,
-          );
+          drawCoveredPiece(entry, chibi.image, rect);
           context.restore();
           // A unit on a small curiosity (the Well, the Fountain, the
           // Shrine) hides it: a small copy goes in the cell's corner, over
@@ -4681,8 +4774,7 @@ export function drawBoardV7(input: {
               waterline,
               direction.navalWaterline,
             );
-          else
-            context.drawImage(drooped, rect.x, rect.y, rect.width, rect.height);
+          else drawCoveredPiece(entry, drooped, rect);
           context.restore();
           if (entry.kind === "UNIT" && entry.martian?.controlled === true) {
             const anchor = spriteHeadAnchorV7(image);
