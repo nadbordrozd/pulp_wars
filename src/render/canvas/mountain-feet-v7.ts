@@ -126,12 +126,11 @@ export function mountainFootTonesV7(ground: MountainFootGroundV7): {
 /** The look's numbers, in master pixels. */
 export const MOUNTAIN_FEET_V7 = {
   /**
-   * The details raster: this many bottom rows of a footprint, room for the
-   * tallest blade over the highest foot.
+   * The details raster: the whole footprint. A foot can end anywhere in it
+   * (the tall ridges' flanks end up to 59 rows over the cell's bottom,
+   * bead pulp_wars-hx14), and its turf and blades rise over it.
    */
-  detailRows: 44,
-  /** A column is a foot (turf, tufts) when its rock ends this low. */
-  footReach: 30,
+  detailRows: 80,
   /** Rock pixels at the bottom of a column, darkened bottom up. */
   occlusion: [0.62, 0.7, 0.8, 0.9] as readonly number[],
   /** The turf over the foot: rows, in clumps of this many columns. */
@@ -171,25 +170,34 @@ export interface MountainFootProfileV7 {
   /** The footprint row of each column's lowest paint, or -1. */
   readonly lowest: readonly number[];
   /**
-   * Whether the column is a foot that takes foothills: its lowest paint is
-   * within `footReach` of the bottom, is rock (not a Mine's timber, tunnel
-   * or cart), and no such Mine column lies within `keepClear`.
+   * Whether the column is a foot that takes foothills: it has paint in the
+   * footprint, wherever its lowest paint ends (bead pulp_wars-hx14: the
+   * slanted flank of a tall ridge is a foot like any other); on a Mine, its
+   * lowest paint is rock (not timber, tunnel or cart) and no such column
+   * lies within `keepClear`.
    */
   readonly foot: readonly boolean[];
 }
 
 /**
  * The foot of a piece: `pixels` is its whole image (`width` x `height`),
- * whose footprint is the bottom 80 rows.
+ * whose footprint is the bottom 80 rows. `mine` marks the mined mountain,
+ * the only piece with timber, a tunnel and a cart at its foot: only there
+ * do columns that do not end in rock (and their neighbours) stay clear. A
+ * massif piece is all rock, snow and outline, and every column of it is a
+ * foot (bead pulp_wars-hx14: the dark slate of a crease reaching the foot
+ * read as "not rock" and left 7 or 8 columns either side of it bare).
  */
 export function mountainFootProfileV7(
   pixels: Uint8ClampedArray,
   width: number,
   height: number,
+  options: { readonly mine?: boolean } = {},
 ): MountainFootProfileV7 {
   const top = height - 80;
   const lowest: number[] = [];
   const rocky: boolean[] = [];
+  const guard = options.mine === true;
   for (let x = 0; x < width; x += 1) {
     let low = -1;
     for (let y = 79; y >= 0; y -= 1)
@@ -199,8 +207,8 @@ export function mountainFootProfileV7(
       }
     lowest.push(low);
     let rock = low >= 0;
-    // The lowest four painted pixels must all be rock.
-    for (let y = low, seen = 0; rock && y >= 0 && seen < 4; y -= 1) {
+    // On a Mine, the lowest four painted pixels must all be rock.
+    for (let y = low, seen = 0; guard && rock && y >= 0 && seen < 4; y -= 1) {
       const o = ((top + y) * width + x) * 4;
       if ((pixels[o + 3] ?? 0) === 0) continue;
       seen += 1;
@@ -215,9 +223,9 @@ export function mountainFootProfileV7(
     }
     rocky.push(rock);
   }
-  const { footReach, keepClear } = MOUNTAIN_FEET_V7;
+  const { keepClear } = MOUNTAIN_FEET_V7;
   const foot = lowest.map((low, x) => {
-    if (low < 80 - footReach) return false;
+    if (low < 0) return false;
     for (let k = -keepClear; k <= keepClear; k += 1) {
       const other = x + k;
       if (other < 0 || other >= width) continue;

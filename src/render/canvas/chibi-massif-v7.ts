@@ -430,6 +430,7 @@ export function createChibiMassifArtV7(input: {
           read,
           CELL,
           CELL + MASSIF_LOW_UP_V7,
+          { mine: true },
         );
         profiles.set(`mine#${mined.length}`, profile);
         pixels = groundedMountainPixelsV7(

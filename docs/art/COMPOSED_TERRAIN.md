@@ -254,6 +254,22 @@ pixel art (stepped tones, no blur, no new raster). The drawing is in
   too); the shade stays higher up, between the blades. The heavy base
   stays: it sits on the rock, mostly under the turf. A unit test holds
   both.
+- **Every foot, every piece** (bead `pulp_wars-hx14`; the user, 2026-12-01:
+  "the mountain base now looks ok EXCEPT for some bigger mountain sprites.
+  It's not applied consistently"). Two rules had left bare, hard feet on
+  the bigger pieces. A column took turf only when its rock ended in the
+  bottom 30 rows of the footprint, but the slanted flanks of the tall
+  ridges end 21 to 49 rows down it (44 to 78 columns of four of the six
+  tall ridges, 9 or 10 of every tall single, and the left end of a low
+  ridge). And the Mine's guard
+  (`keepClear`) ran on every piece: the darkest slate of a crease
+  between two peaks is too dark to count as rock, so seven of the
+  ridges lost the turf 7 or 8 columns either side of such a crease. Now
+  every column with paint in the footprint is a foot wherever its rock
+  ends, the foothill raster spans the whole footprint (`detailRows` 80),
+  and only the mined mountain keeps its timber, tunnel and cart clear
+  (`mountainFootProfileV7(..., { mine: true })`). A unit test checks that
+  every column of every piece of the real set takes its turf.
 - **The ground of a cell** is Snow where the cell is Snow, else its
   faction's ground where faction grounds are drawn (the live look), else the
   default one. Its colours are the measured means of the ground files the
@@ -273,11 +289,14 @@ pixel art (stepped tones, no blur, no new raster). The drawing is in
   (`MOUNTAIN_FEET_ENABLED_V7`). The tile dock and the Gallery draw their
   mountain as before.
 
-`npm run art:mountain-feet-review -- <out-dir>` draws a patch of mountains
-(a 2 x 3 massif, a lone mountain, a low ridge, a column of singles with Ore,
-a Mine and two units) with the real board renderer on the default grass,
-Undead, the Dinosaur jungle and Snow, with the feet off and on, at 1:1 and
-x2, and side by side. No browser.
+`npm run art:mountain-feet-review -- <out-dir>` draws four scenes with the
+real board renderer on the default grass, Undead, the Dinosaur jungle and
+Snow, with the feet off and on, at 1:1 and x2, and side by side: a patch of
+mountains (a 2 x 3 massif, a lone mountain, a low ridge, a column of singles
+with Ore, a Mine and two units; files `<ground>-*`), big and irregular
+massifs on every map edge (`massifs-*`), every piece of the set and the
+Mine standing alone (`pieces-*`), and the most mountainous window of a
+generated map (`map-*`). No browser.
 
 ## Review
 

@@ -52,6 +52,9 @@ import {
 
 const ROCK_LIT = MOUNTAIN_FOOT_ROCK_V7.lit;
 const BROWN = [0x6f, 0x49, 0x33] as const;
+/** The darkest slate of a crease at a ridge's foot, from the real set. */
+const SLATE = [0x36, 0x34, 0x37] as const;
+const CREASE = [...SLATE, 255];
 
 /**
  * A hand-built piece `width` wide whose footprint (the bottom 80 of
@@ -191,15 +194,43 @@ describe("the foot profile", () => {
     expect(profile.foot[0]).toBe(false);
   });
 
-  it("keeps a column high above the ground out of the foothills", () => {
-    const pixels = piece(80, 104, 80 - MOUNTAIN_FEET_V7.footReach - 5);
+  it("takes a column whose rock ends high in the footprint as a foot", () => {
+    // Bead pulp_wars-hx14: a tall ridge's flank ends up to 59 rows over the
+    // cell's bottom, and that edge is as bare a foot as any other.
+    const pixels = piece(80, 104, 25);
     const profile = mountainFootProfileV7(pixels, 80, 104);
-    expect(profile.lowest[40]).toBeGreaterThan(0);
-    expect(profile.foot.some(Boolean)).toBe(false);
+    expect(profile.lowest[40]).toBe(25);
+    for (let x = 0; x < 80; x += 1)
+      expect(profile.foot[x], `column ${x}`).toBe(
+        (profile.lowest[x] ?? -1) >= 0,
+      );
+    expect(profile.foot.filter(Boolean).length).toBeGreaterThan(60);
+  });
+
+  it("takes a massif piece's dark crease at the foot as a foot, with its neighbours", () => {
+    // Bead pulp_wars-hx14: the slate of a crease between two peaks is too
+    // dark to count as rock; on a massif piece it cleared seven or eight
+    // columns either side of it as if it were a Mine's timber.
+    const pixels = piece(80, 104, 70);
+    const top = 104 - 80;
+    for (let y = 66; y <= 70; y += 1)
+      pixels.set(CREASE, ((top + y) * 80 + 40) * 4);
+    expect(mountainRockPixelV7(...SLATE)).toBe(false);
+    const profile = mountainFootProfileV7(pixels, 80, 104);
+    for (let x = 0; x < 80; x += 1)
+      expect(profile.foot[x], `column ${x}`).toBe(
+        (profile.lowest[x] ?? -1) >= 0,
+      );
+    // Only a Mine keeps such a column and its neighbours clear.
+    const mine = mountainFootProfileV7(pixels, 80, 104, { mine: true });
+    expect(mine.foot[40]).toBe(false);
+    expect(mine.foot[40 + MOUNTAIN_FEET_V7.keepClear]).toBe(false);
   });
 
   it("keeps a Mine's timber and cart clear, with a margin", () => {
-    const profile = mountainFootProfileV7(piece(80, 104, 70, [40]), 80, 104);
+    const profile = mountainFootProfileV7(piece(80, 104, 70, [40]), 80, 104, {
+      mine: true,
+    });
     const { keepClear } = MOUNTAIN_FEET_V7;
     for (let x = 40 - keepClear; x <= 40 + keepClear; x += 1)
       expect(profile.foot[x], `column ${x}`).toBe(false);
@@ -218,7 +249,9 @@ describe("the foot profile", () => {
 
   it("keeps the real mined mountain's entrance and cart clear", async () => {
     const mine = await decodePng(record.mines[0]?.path ?? "missing-mine.png");
-    const profile = mountainFootProfileV7(mine.data, mine.width, mine.height);
+    const profile = mountainFootProfileV7(mine.data, mine.width, mine.height, {
+      mine: true,
+    });
     // Timber posts at columns 27..34, the cart at 36..51 (master pixels).
     for (let x = 27; x <= 51; x += 1)
       expect(profile.foot[x], `column ${x}`).toBe(false);
@@ -407,6 +440,7 @@ describe("the foothills", () => {
       mine,
       80,
       104,
+      { mine: true },
     );
     const mineDetails = mountainFootDetailsV7(mineProfile, { x: 0, y: 0 }, [
       "NEUTRAL",
@@ -425,6 +459,7 @@ describe("the real set", () => {
         image.data,
         image.width,
         image.height,
+        { mine: record.mines.some((mine) => mine.id === entry.id) },
       );
       expect(profile.foot.filter(Boolean).length, entry.id).toBeGreaterThan(10);
       const grounded = groundedMountainPixelsV7(
@@ -438,6 +473,41 @@ describe("the real set", () => {
       expect(grounded.subarray(0, top * image.width * 4), entry.id).toEqual(
         image.data.subarray(0, top * image.width * 4),
       );
+    }
+  });
+});
+
+describe("every foot of the real set", () => {
+  // Bead pulp_wars-hx14 (the user: "the mountain base now looks ok EXCEPT
+  // for some bigger mountain sprites"): the tall ridges' slanted flanks
+  // (ending 21 to 49 rows down the footprint) and the columns either side
+  // of a dark crease at the foot of seven ridges had no turf.
+  it("gives every column of every massif piece its turf, wherever its rock ends", async () => {
+    for (const entry of record.pieces) {
+      const image = await decodePng(entry.path);
+      const profile = mountainFootProfileV7(
+        image.data,
+        image.width,
+        image.height,
+      );
+      const details = mountainFootDetailsV7(profile, { x: 5, y: 3 }, [
+        "NEUTRAL",
+        "NEUTRAL",
+      ]);
+      const rows = MOUNTAIN_FEET_V7.detailRows;
+      const offset = 80 - rows;
+      for (let x = 0; x < image.width; x += 1) {
+        const low = profile.lowest[x] ?? -1;
+        if (low < 0) continue;
+        expect(profile.foot[x], `${entry.id} column ${x}`).toBe(true);
+        // The turf covers the rock's lowest pixel of the column.
+        const row = low - offset;
+        expect(row, `${entry.id} column ${x}`).toBeGreaterThanOrEqual(0);
+        expect(
+          pixelAt(details, image.width, x, row)[3],
+          `${entry.id} column ${x} row ${low}`,
+        ).toBe(255);
+      }
     }
   });
 });
@@ -473,20 +543,36 @@ function feetArt(): {
         ...art,
         foot(piece, grounds, mined) {
           calls.push([piece, grounds, mined]);
-          return foot(piece, grounds, mined);
+          const image = foot(piece, grounds, mined);
+          if (image !== null) footImages.add(image as object);
+          return image;
         },
       };
     },
   };
 }
 
-const isFoot = (image: { of?: string; height?: number }): boolean =>
-  image.of === "massif" && image.height === MOUNTAIN_FEET_V7.detailRows;
+/**
+ * The foothill rasters the art handed out. The raster is as tall as a
+ * footprint (bead pulp_wars-hx14), like a low piece's body, so it is told
+ * apart by identity, not by size.
+ */
+const footImages = new WeakSet<object>();
+const isFoot = (image: object): boolean => footImages.has(image);
 
 describe("drawing the feet", () => {
   it("draws nothing new without the switch", () => {
-    const paints = paintBoard(terrainBoard(["MM", "MM"]));
-    expect(paints.filter((paint) => isFoot(paint.image))).toEqual([]);
+    expect(terrainArt().mountain.resolve()?.foot).toBeUndefined();
+    const board = terrainBoard(["MM", "MM"]);
+    const paints = paintBoard(board);
+    const mountain = feetArt();
+    const withFeet = paintBoard(board, { art: { ...terrainArt(), mountain } });
+    // The switch adds exactly one foothill raster per piece.
+    expect(mountain.calls.length).toBeGreaterThan(0);
+    expect(withFeet.filter((paint) => isFoot(paint.image)).length).toBe(
+      mountain.calls.length,
+    );
+    expect(withFeet.length - paints.length).toBe(mountain.calls.length);
   });
 
   it("draws a piece's foothills over the bottom of its footprint, after its rock", () => {
@@ -563,6 +649,76 @@ describe("drawing the feet", () => {
       width: CELL,
       height: MOUNTAIN_FEET_V7.detailRows,
     });
+  });
+
+  it("keeps clear only round a Mine's timber, never round a massif piece's crease", () => {
+    // Bead pulp_wars-hx14: the art builds the massif pieces' feet without
+    // the Mine's guard, and the Mine's with it.
+    const top = 104 - 80;
+    const creased = piece(80, 104, 70);
+    for (let y = 66; y <= 70; y += 1)
+      creased.set(CREASE, ((top + y) * 80 + 40) * 4);
+    const timbered = piece(80, 104, 70, [40]);
+    const pixels: Record<string, Uint8ClampedArray> = {
+      "/low.png": creased,
+      "/mine.png": timbered,
+    };
+    const surfaces: Uint8ClampedArray[] = [];
+    const art = createChibiMassifArtV7({
+      environment: {
+        loadImage(url, settle) {
+          settle(true);
+          return { url } as unknown as CanvasImageSource;
+        },
+        readPixels: (image) =>
+          pixels[(image as unknown as { url: string }).url] ?? null,
+        createSurface(data, width, height) {
+          surfaces.push(data);
+          return { data, width, height } as unknown as CanvasImageSource;
+        },
+      },
+      redraw: vi.fn(),
+      set: {
+        pieces: [
+          {
+            id: "low",
+            columns: 1,
+            tall: false,
+            variant: 0,
+            width: 80,
+            height: 104,
+            url: "/low.png",
+          },
+        ],
+        mined: [{ id: "mine", url: "/mine.png" }],
+      },
+      feet: true,
+    }).resolve();
+    expect(art?.foot).toBeDefined();
+    const at = { x: 2, y: 2, columns: 1 as const, tall: false, variant: 0 };
+    const raster = (mined?: number): Uint8ClampedArray =>
+      (
+        art?.foot?.(at, ["NEUTRAL"], mined) as unknown as {
+          data: Uint8ClampedArray;
+        }
+      ).data;
+    const offset = 80 - MOUNTAIN_FEET_V7.detailRows;
+    const painted = (data: Uint8ClampedArray, x: number): boolean => {
+      for (let row = 0; row < MOUNTAIN_FEET_V7.detailRows; row += 1)
+        if ((pixelAt(data, 80, x, row)[3] ?? 0) > 0) return true;
+      return false;
+    };
+    const low = raster();
+    for (let x = 40 - 4; x <= 40 + 4; x += 1)
+      expect(painted(low, x), `massif column ${x}`).toBe(true);
+    expect(pixelAt(low, 80, 40, 70 - offset)[3]).toBe(255);
+    const mine = raster(0);
+    for (
+      let x = 40 - MOUNTAIN_FEET_V7.keepClear;
+      x <= 40 + MOUNTAIN_FEET_V7.keepClear;
+      x += 1
+    )
+      expect(painted(mine, x), `mine column ${x}`).toBe(false);
   });
 
   it("never paints foothills on an unexplored cell", () => {
