@@ -1,5 +1,57 @@
 # Greedy Normal AI
 
+## Early aggression: a front next door (`pulp_wars-g01v`)
+
+The user found the Normal AI "not aggressive enough, not expansionist enough
+in the early game". Three text games were played against it with
+`scripts/play-text` (a 1v1 Human mirror, dry land 11x11 seed 11; five
+Cooperative AIs, dry land 20x20 seed 21, the new `--ai-mode cooperative`;
+a four-seat rival free-for-all, dry land 16x16 seed 31) and stopped by
+round 9 or 10, with the AI ahead or even in each. Most AI seats expanded as
+fast as the player (Goblin seven cities by round 9, Dinosaur five) and the
+first AI attacks came in rounds 5 to 8.
+
+**Root cause fixed.** At war in its opening, an expanding army seat sends
+two or three scouts at the unexplored land around its cities
+(`CAMPAIGN_SCOUTS_EXPANDING_V7`, `CAMPAIGN_SCOUTS_HOME_V7`,
+`pulp_wars-w49.11`) before any wave marches. In the Cooperative game an
+Undead seat whose border was four tiles from the player's capital sent
+three of its four free units to explore and marched on the capital with
+one, for three rounds. Now, with a known enemy city within
+`CAMPAIGN_NEAR_FRONT_STEPS_V7` (8) land-route steps of an own center, an
+army seat with more free capturers than a wave (`CAMPAIGN_WAVE_SIZE_V7`, 3)
+keeps the wave for the march and scouts with the rest, at least one. A seat
+with a wave or fewer, a seat that knows no enemy city, and a seat holding
+units for a port scout as before. Replayed, the Undead seat marched three
+units on the capital from round 6 instead of one; every seat's city count
+and first attack in the three games were unchanged through round 9 (the
+player's Fighter held the capital), and the 1v1 and the free-for-all
+played out move for move as before.
+
+Tests: `tests/unit/ruleset-v7-early-aggression-ai.test.ts` (hand-built
+states, one plan each: four free units give three attackers and one scout,
+five give three and two; three units and no known enemy city are
+unchanged).
+
+**Tried and dropped.** An "expansion rider" (an expanding seat researches
+its fast land capturer, the Raider, Ghoul or Raptor, first in its first ten
+rounds) moved 43 pinned research-order and exploration tests and made no
+difference in the replayed 1v1, where the Human seat was at its unit limit
+from round 4.
+
+**Not done (follow-ups).**
+
+- An allied (Cooperative) seat far from the player never learns his
+  cities, since allies share no exploration: in the five-AI game the
+  Martian seat was not at war through round 10 and sent six Grunts to
+  explore with Coins idle.
+- A seat at its unit limit saves for a dear technology instead of growing:
+  the Dinosaur seat kept three level-1 cities with 6 Coins idle from round
+  6 to 10 while saving 12 for Fortification; a Martian seat sat at three
+  units through rounds 3 to 5 saving for Farming.
+- The Martian Saucer and the Dwarf Gyrocopter fly and capture no villages,
+  so those seats expand only with their Fighters.
+
 ## The freer Bomb Run, Top-Up 4 and Thump 8 (`pulp_wars-0c5f`, `7r149`)
 
 A Gyrocopter may now bomb a unit bombed already this turn, and its landing

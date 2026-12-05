@@ -2241,6 +2241,39 @@ describe("text play: the AI head start (pulp_wars-w49.39)", () => {
   });
 });
 
+describe("text play: the AI alliance mode (pulp_wars-g01v)", () => {
+  it("starts a match with --ai-mode cooperative and refuses any other mode", () => {
+    const session = path.join(root, "ai-mode.json");
+    const output = ok(
+      "new",
+      "--session",
+      session,
+      "--seed",
+      SEED,
+      "--factions",
+      "original,goblin,undead",
+      "--ai-mode",
+      "cooperative",
+    );
+    expect(output).toContain("ai-mode cooperative (AIs allied)");
+    expect(sessionState(session).setup.aiMode).toBe("COOPERATIVE");
+    const rival = path.join(root, "rival.json");
+    expect(ok("new", "--session", rival, "--seed", SEED)).not.toContain(
+      "AIs allied",
+    );
+    expect(sessionState(rival).setup.aiMode).toBe("RIVAL");
+    const refused = run(
+      "new",
+      "--session",
+      path.join(root, "ai-mode-bad.json"),
+      "--ai-mode",
+      "allied",
+    );
+    expect(refused.exitCode).toBe(1);
+    expect(refused.output).toContain("--ai-mode must be rival or cooperative");
+  });
+});
+
 describe("text play: missions and their objectives (pulp_wars-v642.1)", () => {
   it("lists the missions, starts one, and prints its objective, clock, and stars", () => {
     const session = path.join(root, "mission.json");

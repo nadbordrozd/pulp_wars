@@ -386,6 +386,13 @@ export const CAMPAIGN_EARLY_ROUNDS_V7 = 10;
 export const CAMPAIGN_HOME_FRONTIER_RADIUS_V7 = 4;
 /** Scouts an expanding seat sends at the frontier at home, at most. */
 export const CAMPAIGN_SCOUTS_HOME_V7 = 3;
+/**
+ * `pulp_wars-g01v`: a known enemy city at most this many land-route steps
+ * from an own center is a front next door. An army seat with one and more
+ * free capturers than a wave (`CAMPAIGN_WAVE_SIZE_V7`) keeps the wave for
+ * the march and explores with the rest only (at least one scout).
+ */
+export const CAMPAIGN_NEAR_FRONT_STEPS_V7 = 8;
 
 /**
  * The plan side of a mission directive (docs/product/CAMPAIGN.md section
@@ -1091,21 +1098,51 @@ export function campaignPlanForPolicyV7(
       strength: armyFacts6.strength,
     });
   }
+  // `pulp_wars-g01v`: a front next door. Hand-played games: an Undead
+  // seat whose border was four tiles from the player's capital sent three
+  // of its four free units to explore and marched on the capital with one,
+  // for three rounds. With a known enemy city within
+  // `CAMPAIGN_NEAR_FRONT_STEPS_V7` of an own center, an army seat with more
+  // free capturers than a wave keeps the wave for the march and scouts with
+  // the rest; one scout still goes, as before. (A seat with a wave or fewer
+  // scouts as before: the opening's look at the land around its cities,
+  // `pulp_wars-w49.11`, finds the villages it expands to.)
+  const nearFront =
+    facts.army !== undefined &&
+    targets.length > 0 &&
+    !keepsForPort &&
+    targets.some((city) => {
+      const route = field([indexOf(city.at)]);
+      return ownCenters.some(
+        (center) =>
+          (route.get(center) ?? Number.POSITIVE_INFINITY) <=
+          CAMPAIGN_NEAR_FRONT_STEPS_V7,
+      );
+    });
+  const warScouts = (wanted: number): number => {
+    if (!nearFront) return wanted;
+    const capturers = unassigned().filter((unit) => captures(unit)).length;
+    return capturers <= CAMPAIGN_WAVE_SIZE_V7
+      ? wanted
+      : Math.min(wanted, Math.max(1, capturers - CAMPAIGN_WAVE_SIZE_V7));
+  };
   if (!rush && !homeDanger)
     sendScouts(
       targets.length === 0
         ? Math.max(CAMPAIGN_SCOUTS_BEFORE_CONTACT_V7, scoutsWanted) - 1
-        : Math.max(
-            scoutsWanted,
-            facts.army?.expanding === true && !keepsForPort
-              ? Math.max(
-                  CAMPAIGN_SCOUTS_EXPANDING_V7,
-                  // One scout for every stretch of unexplored land at home.
-                  Math.min(CAMPAIGN_SCOUTS_HOME_V7, homeFrontier.length),
-                )
-              : early && !keepsForPort && homeFrontier.length > 0
-                ? CAMPAIGN_SCOUTS_EXPANDING_V7
-                : 1,
+        : warScouts(
+            Math.max(
+              scoutsWanted,
+              facts.army?.expanding === true && !keepsForPort
+                ? Math.max(
+                    CAMPAIGN_SCOUTS_EXPANDING_V7,
+                    // One scout for every stretch of unexplored land at home.
+                    Math.min(CAMPAIGN_SCOUTS_HOME_V7, homeFrontier.length),
+                  )
+                : early && !keepsForPort && homeFrontier.length > 0
+                  ? CAMPAIGN_SCOUTS_EXPANDING_V7
+                  : 1,
+            ),
           ),
     );
   // Before contact the rest of the army follows the first scout, so the

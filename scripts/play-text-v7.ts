@@ -370,7 +370,8 @@ const HELP_V7 = `Pulp Wars text play (Ruleset 7). One command per invocation; st
 
   new     --session S [--map dry-land] [--size 11] [--seed 1] [--factions original,undead[,...]]
           [--seat 0] [--curiosities on|off] [--mode domination|perfection]
-          [--ai-head-start 0|5|10|20] [--difficulty normal|easy] [--overwrite]
+          [--ai-head-start 0|5|10|20] [--difficulty normal|easy]
+          [--ai-mode rival|cooperative] [--overwrite]
   lab     --session S <LAB> [--giant] [--overwrite]
                                         start a staged position (you play the Humans; LAB_GOBLIN_MID: the Goblins; LAB_UNDEAD_MID: the Undead; LAB_MARTIAN_MID: the Martians; LAB_DINOSAUR_MID: the Dinosaurs; LAB_ICE_FOLK_MID: the Ice Folk; LAB_DWARF_MID: the Dwarves; LAB_CULT_MID: the Cultists); lab alone lists them
                                         --giant (a *_MID lab or LAB_BREAKTHROUGH): your faction's reward giant stands at the front, full HP
@@ -423,6 +424,7 @@ const VALUE_FLAGS_V7 = new Set([
   "mode",
   "ai-head-start",
   "difficulty",
+  "ai-mode",
   "unit",
   "city",
   "tile",
@@ -3450,6 +3452,12 @@ function commandNewV7(args: ArgsV7): string {
     throw new TextPlayErrorV7("--difficulty must be normal or easy");
   if (difficultyRaw === "easy" && headStartCoins !== undefined)
     throw new TextPlayErrorV7("--difficulty easy takes no --ai-head-start");
+  // AI alliance (`pulp_wars-g01v`): rival (the default) or cooperative,
+  // in which every AI seat is allied against you, as the browser's
+  // "AIs allied" option.
+  const aiModeRaw = (args.flags.get("ai-mode") ?? "rival").toLowerCase();
+  if (aiModeRaw !== "rival" && aiModeRaw !== "cooperative")
+    throw new TextPlayErrorV7("--ai-mode must be rival or cooperative");
   const setup: MatchSetupV7 = {
     rulesetId: RULESET_7_ID,
     mapGenerationRevision: MAP_GENERATION_REVISION_V7,
@@ -3458,7 +3466,7 @@ function commandNewV7(args: ArgsV7): string {
     height: size as BoardSizeV7,
     aiCount: seats - 1,
     aiDifficulty: difficultyRaw === "easy" ? "EASY" : "NORMAL",
-    aiMode: "RIVAL",
+    aiMode: aiModeRaw === "cooperative" ? "COOPERATIVE" : "RIVAL",
     humanColor: "CORAL",
     factions,
     mapType,
@@ -3498,7 +3506,7 @@ function commandNewV7(args: ArgsV7): string {
   const played = playAiSeatsV7(base, memory);
   saveSessionV7(path, played.session);
   return [
-    `NEW MATCH: ${mapType.toLowerCase()} ${size}x${size} seed ${setup.seed} curiosities ${curiositiesRaw}${headStartTextV7(setup)}${setup.aiDifficulty === "EASY" ? " difficulty easy" : ""} | session ${path}`,
+    `NEW MATCH: ${mapType.toLowerCase()} ${size}x${size} seed ${setup.seed} curiosities ${curiositiesRaw}${headStartTextV7(setup)}${setup.aiDifficulty === "EASY" ? " difficulty easy" : ""}${setup.aiMode === "COOPERATIVE" ? " ai-mode cooperative (AIs allied)" : ""} | session ${path}`,
     ...played.lines,
     ...viewLinesV7(played.session, false),
   ].join("\n");
