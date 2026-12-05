@@ -403,6 +403,11 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // position, the own units near a lone unit, and the friend it walks back
     // to are what stands on the board in the public view.
     "src/ai/v7.ts::armyAssaultV7": "BOARD",
+    // `pulp_wars-9fug`: the allied fighting units weighed at a position and
+    // the own land units that make an army not thin are what stands on the
+    // board in the public view.
+    "src/ai/v7.ts::armyAlliedFightersV7": "BOARD",
+    "src/ai/v7.ts::armySafeGrowthV7": "BOARD",
     // The exploration plan (`pulp_wars-nc6`): the company a scout has.
     "src/ai/v7.ts::explorationHoldsMoveV7": "BOARD",
     "src/ai/v7.ts::armyAloneV7": "BOARD",

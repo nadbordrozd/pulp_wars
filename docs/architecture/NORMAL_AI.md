@@ -1,5 +1,85 @@
 # Greedy Normal AI
 
+## The coalition and growth at war (`pulp_wars-9fug`)
+
+The user played against five allied AI seats (Cooperative) and found them
+too easy: "they could have crushed me from the beginning but didn't", and
+some AI cities did not level up. No rule changed and the identity did not
+move; everything below is read from the seat's public view and draws
+nothing from the PRNG.
+
+**Why it held back.** Each army seat weighed a position
+(`armyAssaultV7`) with its own units only, so five seats that outweighed
+the player together each found his line too strong alone and stood off
+(no commit, no exchange it would accept). The "together" rules
+(`armySupportedV7`, `armyAloneV7`) counted only own units as company, and
+the strategic choice of a front (`campaignPlanForPolicyV7`) knew nothing
+of an ally already fighting at a city.
+
+**Why cities stopped levelling.** The war footing (`armyPressedV7`) is on
+while an enemy army is in the field anywhere near the seat's units, not
+only at its gates; then no construction that costs Coins was a candidate
+while a city could train (a Human, Martian, Dinosaur, Ice Folk, Dwarf,
+Candy, or Cult seat bought growth only with the Coins for its dearest unit
+left over; an Undead or Goblin seat never), a city level included. And a
+Farm, Mine, or Lumber Camp that does not level a city at once scored 1140,
+below training at war (1215). A level-up reward itself is never skipped:
+the engine accepts nothing else while one is pending, and the policy
+always chooses one.
+
+**What changed.**
+
+- **The coalition weighs in.** The visible fighting land units of the
+  seat's allies (`armyAlliedFightersV7`: a Cooperative match's other AI
+  seats, or a mission's team; never one on its owner's center) join the
+  position nearest to them as own units do: in its weights, unit counts,
+  contact, the joined battle, and the massing (where they stand now). They
+  are never moved by the seat, never among the slow units its fast units
+  wait for, and never make the seat's own economy go to war
+  (`ArmyPositionV7.nearUnits` stays its own). A match without allies is
+  unchanged.
+- **Company.** An allied fighting unit counts as a friend in the
+  "together" filter and the "alone among enemies" rule.
+- **One front for the coalition.** An ally's land units within
+  `CAMPAIGN_FRONT_CONTACT_V7` of a city's holders put that city in
+  contact (`CAMPAIGN_FRONT_WAR_STEPS_V7` nearer), as the seat's own units
+  do, so the seat marches on the city its allies fight at; and an ally's
+  units within `CAMPAIGN_FRONT_SIZE_RADIUS_V7` of a target count toward
+  the units already out, so the wave at home sets out to join them.
+- **Growth first when safe** (`armySafeGrowthV7`). With no hostile land
+  unit within `ARMY_NEAR_THREAT_RADIUS_V7` of an own center and at least
+  as many land units as cities and `ARMY_UNDEAD_SPARE_UNITS_V7` more,
+  growth at most `ARMY_SAFE_GROWTH_COINS_V7` (3) Coins a point of
+  population (a Farm, a Mine, a Lumber Camp, a building with enough
+  neighbours) has the cheap growth's priority (1218, above training at
+  1215, below the due research at 1219). With no hostile land unit that
+  near, a city level and such growth also pass the war footing and the
+  savings plan. A city under real threat (an enemy within four tiles of a
+  center) trains first as before, and so does a thin army.
+
+**Tests.** `tests/unit/ruleset-v7-coalition-ai.test.ts`, hand-built
+Cooperative boards, one decision or one turn each: one seat alone does
+not commit while the coalition does (NONE before), the coalition attacks
+two Swordsmen and advances on the player's capital (it attacked nothing
+before), it closes in on a position only the coalition outweighs (it ended
+its turn before), both allied seats march on the player, a wave sets out
+at once to join an ally's units at the player's city (it waited before), a
+seat marches on the city its ally fights at rather than an equally near
+one (the other before), a seat at war far from home builds a Lumber Camp
+before a unit and levels its capital (it trained before), a seat under
+threat or with a thin army still trains, and a pending reward is chosen.
+One pin moved: in `tests/unit/ruleset-v7-goblin-step2.test.ts` a Goblin
+seat with a Knight six tiles off now takes its level-1 capital's two Fruit
+harvests and the level's reward (revision 16) before the urgent Drill (the
+war footing used to hold the harvests back). No match was played (no
+simulations).
+
+**Not done.** Allies share no exploration and may not enter each other's
+territory (current rules section 3): a seat that has not seen the player's
+city does not march on it, and a seat whose only road to the player runs
+through an ally's land has no route. The commit weights themselves are
+unchanged.
+
 ## Land Grant and the Shaman's heal (`pulp_wars-9nyy`, `7r148`)
 
 A Land Grant now claims every unowned tile of the city's 5 x 5, explored or

@@ -493,6 +493,16 @@ export function campaignPlanForPolicyV7(
     (unit) =>
       unit.hp > 0 && unit.form === "LAND" && facts.isHostile(unit.ownerId),
   );
+  // `pulp_wars-9fug`: the visible land units of the seat's allies (none in
+  // a match without allies). The coalition marches on the city its allies
+  // already fight at, and a wave sets out to join them.
+  const alliedLand = view.units.filter(
+    (unit) =>
+      unit.hp > 0 &&
+      unit.form === "LAND" &&
+      unit.ownerId !== view.viewer.id &&
+      facts.isAllied(unit.ownerId),
+  );
   // The garrison: the unit on an own center with a hostile unit in sight
   // nearby stays (a unit sent out against an invader left its city open).
   const garrisons = (unit: PublicUnitV7): boolean =>
@@ -1331,11 +1341,18 @@ export function campaignPlanForPolicyV7(
                     freeStrength,
                 ),
               );
-        const contact = (defenders[order] ?? []).some((hostile) =>
-          free.some(
-            (unit) =>
-              chebyshev(unit.at, hostile.at) <= CAMPAIGN_FRONT_CONTACT_V7,
-          ),
+        const contact = (defenders[order] ?? []).some(
+          (hostile) =>
+            free.some(
+              (unit) =>
+                chebyshev(unit.at, hostile.at) <= CAMPAIGN_FRONT_CONTACT_V7,
+            ) ||
+            // `pulp_wars-9fug`: an ally's army in contact there makes it
+            // the coalition's front.
+            alliedLand.some(
+              (unit) =>
+                chebyshev(unit.at, hostile.at) <= CAMPAIGN_FRONT_CONTACT_V7,
+            ),
         );
         const seat = seatOf(order);
         const fresh =
@@ -1534,6 +1551,11 @@ export function campaignPlanForPolicyV7(
       const units = marching[order] ?? [];
       const home = units.filter((unit) => atHome(unit.at)).length;
       const out = units.length - home;
+      // `pulp_wars-9fug`: an ally's units at the city are a wave already
+      // out: the units at home set out to join them.
+      const alliedOut = alliedLand.filter(
+        (unit) => chebyshev(unit.at, city.at) <= CAMPAIGN_FRONT_SIZE_RADIUS_V7,
+      ).length;
       // Next door there is nothing to wait for: the cities already fight.
       const clash = ownCenters.some(
         (center) =>
@@ -1565,7 +1587,7 @@ export function campaignPlanForPolicyV7(
           clash ||
           raided.has(city.id) ||
           home >= needed ||
-          out >= (facts.temper?.waveOut ?? CAMPAIGN_WAVE_OUT_V7),
+          out + alliedOut >= (facts.temper?.waveOut ?? CAMPAIGN_WAVE_OUT_V7),
       });
     });
   }

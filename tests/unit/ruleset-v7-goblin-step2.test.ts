@@ -370,10 +370,43 @@ describe("step two of the Goblin pass: research", () => {
   });
 
   it("buys it before anything else with a Knight in sight", () => {
-    const { view } = seat([{ seat: 1, role: "KNIGHT", at: at(5, 2) }]);
+    const { state, view } = seat([{ seat: 1, role: "KNIGHT", at: at(5, 2) }]);
     expect(inspectNormalArmyV7(view).research?.tech).toBe("DRILL");
-    const decision = chooseNormalCommandV7(view);
-    expect(decision.command).toEqual({ kind: "RESEARCH", tech: "DRILL" });
+    // `pulp_wars-9fug`: bar the level-1 capital's growth (its two Fruit
+    // harvests, 2 Coins each, revision 16, and the reward of the level they
+    // reach), which the war footing no longer holds back while no enemy is
+    // near an own center (the Knight is six tiles off).
+    const afterGrowth = (
+      start: GameStateV7,
+    ): { readonly growth: readonly string[]; readonly next: CommandV7 } => {
+      const actor = start.turnOrder[start.activeSeatIndex];
+      if (actor === undefined) throw new Error("no active seat");
+      let current = start;
+      const growth: string[] = [];
+      for (let step = 0; step < 8; step += 1) {
+        const command = chooseNormalCommandV7(
+          viewForV7(current, actor),
+        ).command;
+        if (command === null) throw new Error("no decision");
+        if (
+          command.kind !== "HARVEST_FRUIT" &&
+          command.kind !== "CHOOSE_CITY_REWARD"
+        )
+          return { growth, next: command };
+        growth.push(command.kind);
+        current = applyOkV7(current, actor, command).state;
+      }
+      throw new Error("growth without end");
+    };
+    const capitalGrowth = [
+      "HARVEST_FRUIT",
+      "HARVEST_FRUIT",
+      "CHOOSE_CITY_REWARD",
+    ];
+    expect(afterGrowth(state)).toEqual({
+      growth: capitalGrowth,
+      next: { kind: "RESEARCH", tech: "DRILL" },
+    });
     // With the root owned the next step is Fortification itself.
     const rooted = arena(
       [
@@ -383,9 +416,9 @@ describe("step two of the Goblin pass: research", () => {
       ],
       { techs: { 0: [...owned, "DRILL"] }, coins: 30 },
     );
-    expect(chooseNormalCommandV7(rooted.view).command).toEqual({
-      kind: "RESEARCH",
-      tech: "FORTIFICATION",
+    expect(afterGrowth(rooted.state)).toEqual({
+      growth: capitalGrowth,
+      next: { kind: "RESEARCH", tech: "FORTIFICATION" },
     });
   });
 

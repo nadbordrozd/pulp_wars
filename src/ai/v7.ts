@@ -180,6 +180,7 @@ import {
   ARMY_VACATE_PRIORITY_V7,
   ARMY_BREAKTHROUGH_MOVE_PRIORITY_V7,
   ARMY_CHEAP_GROWTH_COINS_V7,
+  ARMY_SAFE_GROWTH_COINS_V7,
   ARMY_COMING_RADIUS_V7,
   ARMY_COMMIT_ADVANCE_PRIORITY_V7,
   ARMY_COMMIT_FIRE_MOVE_PRIORITY_V7,
@@ -5521,6 +5522,90 @@ function armyCheapGrowthV7(preview: {
 }
 
 /**
+ * `pulp_wars-9fug`: the seat may put its cities' growth before its units:
+ * an army seat (not overseas, past its opening harvest) with no hostile
+ * land unit near an own center (`armyUnthreatenedV7`: no immediate
+ * military need) that fields at least as many land units as it owns
+ * cities and `ARMY_UNDEAD_SPARE_UNITS_V7` more (its army is not thin).
+ * At war or not: the war footing (`armyPressedV7`, also on while an enemy
+ * army is in the field far from home) bought nothing but units while a
+ * single city could still train, and a Farm, a Mine, or a Lumber Camp
+ * ranked below training (1140), so the user saw AI cities that did not
+ * level up.
+ */
+function armySafeGrowthV7(context: PolicyContextV7): boolean {
+  if (
+    !context.army ||
+    navalOverseasV7(context) ||
+    context.openingGrowthHarvest ||
+    !armyUnthreatenedV7(context)
+  )
+    return false;
+  const cached = ARMY_SAFE_GROWTH_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  let cities = 0;
+  for (const city of view.cities)
+    if (city.ownerId === view.viewer.id) cities += 1;
+  let units = 0;
+  for (const unit of view.units)
+    if (unit.ownerId === view.viewer.id && unit.form === "LAND") units += 1;
+  const result = units >= cities + ARMY_UNDEAD_SPARE_UNITS_V7;
+  ARMY_SAFE_GROWTH_CACHE_V7.set(context, result);
+  return result;
+}
+
+const ARMY_SAFE_GROWTH_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/**
+ * `pulp_wars-9fug`: growth that the war footing (`armyPressedV7` by an
+ * enemy army in the field) and the savings plan do not hold back: with no
+ * hostile land unit near an own center, a city level or the growth that
+ * goes before training (`armyGrowthFirstV7`).
+ */
+function armySafeGrowthPassesV7(
+  context: PolicyContextV7,
+  preview: {
+    readonly cost: number;
+    readonly levelsReached: readonly unknown[];
+    readonly populationDeltaByCity: readonly { readonly delta: number }[];
+  },
+): boolean {
+  return (
+    context.army &&
+    !navalOverseasV7(context) &&
+    armyUnthreatenedV7(context) &&
+    preview.populationDeltaByCity.some((item) => item.delta > 0) &&
+    armyGrowthFirstV7(context, preview)
+  );
+}
+
+/**
+ * `pulp_wars-9fug`: growth that goes before training: cheap growth
+ * (`armyCheapGrowthV7`: a city level now, or a harvest), or, while the
+ * seat may grow first (`armySafeGrowthV7`), population at most
+ * `ARMY_SAFE_GROWTH_COINS_V7` Coins a point.
+ */
+function armyGrowthFirstV7(
+  context: PolicyContextV7,
+  preview: {
+    readonly cost: number;
+    readonly levelsReached: readonly unknown[];
+    readonly populationDeltaByCity: readonly { readonly delta: number }[];
+  },
+): boolean {
+  if (armyCheapGrowthV7(preview)) return true;
+  const population = sum(
+    preview.populationDeltaByCity.map((item) => item.delta),
+  );
+  return (
+    population > 0 &&
+    preview.cost <= ARMY_SAFE_GROWTH_COINS_V7 * population &&
+    armySafeGrowthV7(context)
+  );
+}
+
+/**
  * The Dinosaur pass (`pulp_wars-w49.15`): a Dinosaur army seat with
  * `ARMY_DINOSAUR_CROWDED_UNITS_V7` units or Eggs and no city with
  * `ARMY_DINOSAUR_CROWDED_FREE_SLOTS_V7` free unit slots (the room of a
@@ -7852,7 +7937,9 @@ function armySupportedV7(
   for (const unit of view.units)
     if (
       unit.id !== actor.id &&
-      unit.ownerId === view.viewer.id &&
+      // `pulp_wars-9fug`: an allied unit beside the tile supports it too.
+      (unit.ownerId === view.viewer.id ||
+        armyAlliedOwnerV7(view, unit.ownerId)) &&
       unit.form === "LAND" &&
       distance(unit.at, to) <= ARMY_SUPPORT_RADIUS_V7 &&
       fights(unit)
@@ -9603,6 +9690,45 @@ function armyCoverPercentV7(
     : 100;
 }
 
+const ARMY_ALLIED_FIGHTERS_CACHE_V7 = new WeakMap<
+  PolicyContextV7,
+  readonly PublicUnitV7[]
+>();
+
+/**
+ * `pulp_wars-9fug`: the visible fighting land units of the seat's allies
+ * (a Cooperative match's other AI seats, or a mission's team) that do not
+ * stand on one of their owner's centers. Empty in every match without
+ * allies, so nothing there changes.
+ */
+function armyAlliedFightersV7(
+  context: PolicyContextV7,
+): readonly PublicUnitV7[] {
+  const cached = ARMY_ALLIED_FIGHTERS_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const result = view.units.filter(
+    (unit) =>
+      unit.ownerId !== view.viewer.id &&
+      unit.form === "LAND" &&
+      unit.hp > 0 &&
+      armyAlliedOwnerV7(view, unit.ownerId) &&
+      context.lookup.citiesByKey.get(coordKey(unit.at))?.ownerId !==
+        unit.ownerId &&
+      armyFightsV7(context, unit),
+  );
+  ARMY_ALLIED_FIGHTERS_CACHE_V7.set(context, result);
+  return result;
+}
+
+/** `pulp_wars-9fug`: another seat allied to the viewer (never neutral). */
+function armyAlliedOwnerV7(view: PlayerViewV7, ownerId: PlayerId): boolean {
+  return (
+    ownerId !== view.viewer.id &&
+    cooperativeAlliesV7(view.setup, view.humanPlayerId, ownerId, view.viewer.id)
+  );
+}
+
 /** The unit stands on an own center (the garrison rules own it). */
 function armyOnOwnCenterV7(
   context: PolicyContextV7,
@@ -9700,7 +9826,44 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
     // Tuning 8: each own unit's distance and weight (`massed` below).
     ranks: [] as { readonly gap: number; readonly strength: number }[],
     underFire: false,
+    // `pulp_wars-9fug`: the allied units at the position (the coalition).
+    alliedNear: 0,
+    alliedNearUnits: 0,
+    alliedComing: 0,
+    alliedComingUnits: 0,
   }));
+  // `pulp_wars-9fug`: the side, not the seat. Allied fighting units off
+  // their own centers weigh in at the position nearest to them, as own
+  // units do: with five allied seats against one player each seat weighed
+  // only its own units against his whole line, and a coalition that
+  // outweighed him together held back seat by seat. They are counted in the
+  // weights, the unit counts, the contact, and the massing (where they
+  // stand now: their
+  // turn is over); never in the units this seat moves, the slow units the
+  // fast ones wait for, or the war footing of the seat's economy.
+  for (const unit of armyAlliedFightersV7(context)) {
+    let nearest: PublicUnitV7 | null = null;
+    let gap = Number.POSITIVE_INFINITY;
+    for (const hostile of hostiles) {
+      const range = distance(hostile.at, unit.at);
+      if (range < gap) {
+        nearest = hostile;
+        gap = range;
+      }
+    }
+    if (nearest === null || gap > ARMY_COMING_RADIUS_V7) continue;
+    const total = totals[groupOf.get(nearest.id) ?? -1];
+    if (total === undefined) continue;
+    const strength = armyFieldStrengthV7(view, unit);
+    total.alliedComing += strength;
+    total.alliedComingUnits += 1;
+    if (gap <= ARMY_NEAR_RADIUS_V7) {
+      total.alliedNear += strength;
+      total.alliedNearUnits += 1;
+    }
+    if (gap <= 1) total.contact = true;
+    total.ranks.push({ gap, strength });
+  }
   for (const unit of fighters) {
     let nearest: PublicUnitV7 | null = null;
     let gap = Number.POSITIVE_INFINITY;
@@ -9781,8 +9944,9 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
     // wounded and an own unit has arrived, or an arrived own unit is
     // wounded: a defender that steps back a tile breaks the contact, not
     // the battle (round 6 asked for contact and so called the assault off).
+    // (`pulp_wars-9fug`: an allied unit that has arrived joins it too.)
     const joined =
-      total.nearUnits > 0 &&
+      total.nearUnits + total.alliedNearUnits > 0 &&
       (group.some((unit) => unit.hp < unit.maxHp) ||
         (total.contact && total.worn));
     const mobile =
@@ -9834,7 +9998,15 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
       group.some((unit) => assaultHoldsTargetV7(context.directive, unit.at))
         ? "COMMIT"
         : armyAssaultModeV7(
-            { ...total, contact: joined },
+            {
+              hostile: total.hostile,
+              hostileUnits: total.hostileUnits,
+              near: total.near + total.alliedNear,
+              coming: total.coming + total.alliedComing,
+              nearUnits: total.nearUnits + total.alliedNearUnits,
+              comingUnits: total.comingUnits + total.alliedComingUnits,
+              contact: joined,
+            },
             personality.commitForcePercent,
           );
     const position: ArmyPositionV7 = {
@@ -9842,8 +10014,8 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
       mode: weighed === "COMMIT" && !massed ? "STAGE" : weighed,
       joined,
       hostile: total.hostile,
-      near: total.near,
-      coming: total.coming,
+      near: total.near + total.alliedNear,
+      coming: total.coming + total.alliedComing,
       nearUnits: total.nearUnits,
       own: total.own,
       ready: mobile || total.contact || 2 * total.slowReady >= total.slow,
@@ -11294,7 +11466,9 @@ function armyAloneV7(
   return !view.units.some(
     (unit) =>
       unit.id !== actor.id &&
-      unit.ownerId === view.viewer.id &&
+      // `pulp_wars-9fug`: not alone beside an allied fighting unit.
+      (unit.ownerId === view.viewer.id ||
+        armyAlliedOwnerV7(view, unit.ownerId)) &&
       unit.form === "LAND" &&
       distance(unit.at, at) <= ARMY_ALONE_RADIUS_V7 &&
       armyFightsV7(context, unit),
@@ -13889,6 +14063,8 @@ function isPolicyCandidate(
     // Tuning 6 (`pulp_wars-w49.6`): nor the growth that costs at most 2
     // Coins per population.
     !(context.army && armyCheapGrowthV7(economic.preview)) &&
+    // `pulp_wars-9fug`: nor the growth that goes before training.
+    !armySafeGrowthPassesV7(context, economic.preview) &&
     // Tuning 7: nor the growth of a seat at its unit limit.
     !(
       context.army &&
@@ -13904,7 +14080,11 @@ function isPolicyCandidate(
     economic.ok &&
     economic.preview.cost > 0 &&
     armyPressedV7(context) &&
-    !armyWarGrowthBuysV7(context, economic.preview)
+    !armyWarGrowthBuysV7(context, economic.preview) &&
+    // `pulp_wars-9fug`: a war far from the seat's cities does not stop
+    // their growth: with no hostile land unit near an own center, a city
+    // level, and the growth that goes before training, are still bought.
+    !armySafeGrowthPassesV7(context, economic.preview)
   )
     return false;
   // Tuning 8: nor with the Coins kept for the due technology (a city
@@ -15793,7 +15973,9 @@ function scoreCommandWithContext(
       context.army &&
       !navalOverseasV7(context) &&
       priority >= 0 &&
-      armyCheapGrowthV7(economic.preview) &&
+      // `pulp_wars-9fug`: and, with no immediate military need and an
+      // army that is not thin, a Farm, a Mine, or a Lumber Camp too.
+      armyGrowthFirstV7(context, economic.preview) &&
       armyUnthreatenedV7(context)
     )
       priority = Math.max(priority, ARMY_GROWTH_PRIORITY_V7);

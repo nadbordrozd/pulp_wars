@@ -244,6 +244,15 @@ export const ARMY_NEAR_THREAT_RADIUS_V7 = 4;
 export const ARMY_PRESSED_RADIUS_V7 = 3;
 /** Coins per population of growth that goes before training. */
 export const ARMY_CHEAP_GROWTH_COINS_V7 = 2;
+/**
+ * `pulp_wars-9fug`: growth that costs at most this many Coins per
+ * population (a Farm, a Mine, a Lumber Camp, a well-placed building) goes
+ * before training too while no hostile land unit is near an own center and
+ * the seat fields its cities and `ARMY_UNDEAD_SPARE_UNITS_V7` more in land
+ * units (`armySafeGrowthV7`), at war or not: cities that only grew from
+ * harvests stopped levelling once the harvests were eaten.
+ */
+export const ARMY_SAFE_GROWTH_COINS_V7 = 3;
 /** Cheap growth: above training while alert (1215) and the step aside. */
 export const ARMY_GROWTH_PRIORITY_V7 = 1218;
 /** The due research, bought before training: above cheap growth. */
