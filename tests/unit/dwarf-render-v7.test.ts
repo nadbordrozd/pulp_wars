@@ -1149,7 +1149,7 @@ describe("Dwarf crowd control on the board (pulp_wars-w49.34)", () => {
     ]);
   });
 
-  it("lands a Bomb Run back home or anywhere its Move reaches (pulp_wars-w49.44)", () => {
+  it("lands a Bomb Run back home or anywhere its Move reaches from the target (pulp_wars-w49.44, pulp_wars-0c5f)", () => {
     const gyro = id(CC.gyrocopter);
     const target = id(CC.bombTarget);
     const plan = aim(CC.gyrocopter, {
@@ -1163,21 +1163,24 @@ describe("Dwarf crowd control on the board (pulp_wars-w49.34)", () => {
         : [],
     );
     expect(plan.targets.map((landing) => landing.at)).toEqual(offered);
-    // The Gyrocopter's own tile is a landing ("Fly back here"), and so is
-    // a tile 3 from its start on the far side from the target.
+    // The Gyrocopter's own tile is a landing ("Fly back here"), and every
+    // other landing is within its Move (3) of the target (`pulp_wars-0c5f`).
     const home = plan.targets.find(
       (landing) =>
         landing.at.x === CC.gyrocopter.x && landing.at.y === CC.gyrocopter.y,
     );
     expect(home?.family).toBe("BOMB_RUN");
     expect(home?.semanticLabel).toMatch(/^Fly back here\. Landing: /);
-    const reach = plan.targets.map((landing) =>
-      Math.max(
-        Math.abs(landing.at.x - CC.gyrocopter.x),
-        Math.abs(landing.at.y - CC.gyrocopter.y),
-      ),
-    );
+    const reach = plan.targets
+      .filter((landing) => landing !== home)
+      .map((landing) =>
+        Math.max(
+          Math.abs(landing.at.x - CC.bombTarget.x),
+          Math.abs(landing.at.y - CC.bombTarget.y),
+        ),
+      );
     expect(Math.max(...reach)).toBe(3);
+    expect(Math.min(...reach)).toBe(1);
     for (const landing of plan.targets)
       if (landing !== home)
         expect(landing.semanticLabel).toMatch(/^Land here\. Landing: /);

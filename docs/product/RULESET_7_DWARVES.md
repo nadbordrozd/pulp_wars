@@ -13,6 +13,15 @@ centers). Boats, Eggs, embarked and burrowed units, and neutral
 curiosities still never capture. See
 [current rules section 4.7](RULESET_7_CURRENT.md#47-siege-and-capture).
 
+**A freer Bomb Run** (`pulp_wars-0c5f`, `pulp-wars-poc-7r149`, user
+direction 2026-12-05): wherever this document says a unit is bombed at most
+once a turn (`bombedThisTurn` as a limit, `ALREADY_BOMBED`), read that any
+Gyrocopter may bomb it again; the list is only the "Bombed this turn" mark.
+Wherever it measures a landing's Move from the Gyrocopter's start, read
+that the Move (3) is measured from the target's tile (its own tile stays a
+landing; the target's tile never is). See
+[current rules section 22.5](RULESET_7_CURRENT.md#225-gyrocopters-and-the-bombing-run).
+
 **Status:** **folded into [Ruleset 7: current rules](RULESET_7_CURRENT.md)
 (kept as history)** by `pulp_wars-78i.8` at `pulp-wars-poc-7r31`: the
 current rules describe the running seven-faction game, with the Dwarves in

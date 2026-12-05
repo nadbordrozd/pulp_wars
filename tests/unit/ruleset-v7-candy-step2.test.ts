@@ -192,7 +192,7 @@ afterEach(() => {
 
 describe("the Candy army seat: no rule changed (the identity moved later, with the Cult registration)", () => {
   it("kept the identity", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r149");
   });
 });
 
@@ -1005,7 +1005,7 @@ describe("the Candy army seat: Top-Up", () => {
     const after = applyOkV7(state, seatIdV7(state, 0), topUp(state)).state;
     const real = queryCombatPreviewV7(viewerViewV7(after), trooper, fighter);
     expect(real?.defenderDies).toBe(true);
-    expect(after.units.find((unit) => unit.id === trooper)?.hp).toBe(8);
+    expect(after.units.find((unit) => unit.id === trooper)?.hp).toBe(10);
     // The policy scored the Top-Up as that kill: one tier above it.
     expect(scoreV7(state, topUp(state)).priority).toBe(TOP_UP_KILL_PRIORITY_V7);
   });

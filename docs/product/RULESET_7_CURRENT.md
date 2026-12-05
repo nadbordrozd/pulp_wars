@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r148`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r149`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,41 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r149` (`pulp_wars-0c5f`, **a freer Bomb Run, a stronger
+Top-Up and a strong Thump**; the user, 2026-12-05: "the gyrocopter has a
+bunch of limitatoins who it can attack. it looks like it can't attack
+someone that would be killed by the attack. drop that limitation. On the
+other hand when it bombs and runs away it looks like the distance it can
+escape to is calculated from the initial position. it should be calculated
+from the bombed position", "the candy kingdom baker guy's healing power is
+puny. it should be the same as all the analogous healers = +4" and "the
+chocolate bunny area attack is puny ... make it meaningful strong attack").
+(1) **A Gyrocopter may bomb a unit bombed already this turn**: the
+per-target limit (row 9 of the Bomb Run, `ALREADY_BOMBED`), which kept a
+second Gyrocopter from finishing off a bombed unit, is gone; the
+`bombedThisTurn` list stays as the "Bombed this turn" mark (and an Idol
+Bearer's disrupting status) and names a unit once. No other rule, query,
+AI or UI filter kept a Gyrocopter from a bomb that kills. (2) **The landing
+is measured from the target's tile**: the Gyrocopter lands back on its own
+tile or on any tile a Move of it (Move 3, the flyer rules) could end on if
+it started from the target's tile; before, that Move was measured from its
+start. The target's tile is never a landing, even when the bomb kills: the
+landings are known before the bomb falls
+([section 22.5](#225-gyrocopters-and-the-bombing-run)). The Normal AI's
+bomb threat on a tile is now the sum of the visible Gyrocopters' bombs in
+range (the largest one before). (3) The **Confectioner's Top-Up heals 4**
+(`TOP_UP_HEAL_V7`, 2 before), the Shaman's Tend Wounded
+([section 23.7](#237-the-redesign-abilities)). (4) The **Chocolate Bunny's
+Thump deals 8** (`THUMP_DAMAGE_V7`, 2 before) to each other enemy around
+it, about a Knight-class blow: it kills every 8-HP unit there and leaves a
+fresh 10-HP unit at 2; its shape, targets, fixed-damage rules and
+Chivalry gating are unchanged. No state, command, event or view shape
+changed. Mission definitions are unchanged. **Where another passage still
+says a unit is bombed at most once a turn, a landing is measured from the
+Gyrocopter's start, a Top-Up heals 2 or a Thump deals 2, this paragraph and
+the sections it names are the rule.** A save, replay, or setup of `7r148` is
+rejected, and the browser autosave has a new key.
 
 `pulp-wars-poc-7r148` (`pulp_wars-9nyy` with `pulp_wars-z6tw`, **the whole
 square Land Grant and a stronger Shaman**; the user, 2026-11-29: "when
@@ -2738,10 +2773,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r148`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r149`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r148.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r149.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -7420,18 +7455,18 @@ benefit of a Port connection.)
 
 ## 10. Recovery and support
 
-| Healing source                                    | Amount                                                                                                                                                       | When                                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Idle recovery, land                               | 4 in own territory (6 for an Ice Folk unit with Deep Winter); 2 elsewhere (Undead: Restless, see below); never a Dwarf construct                             | End Turn, for a unit that did not move or act; or at once by `HEAL` (`7r143`) |
-| Idle recovery, naval                              | 4 on or adjacent to an own active Port/Shipyard; otherwise 0                                                                                                 | same                                                                          |
-| Embarked unit                                     | none                                                                                                                                                         | —                                                                             |
-| Windmill (Milling)                                | up to 6, every own unit (a Dwarf construct too, since `7r118`); never an Egg or a daemon                                                                     | Start Turn, once per unit                                                     |
-| Troll regeneration (Goblin)                       | up to 4, any tile and form; cures nothing                                                                                                                    | Start Turn, after Windmill healing                                            |
-| Tend Wounded (Captain, Shaman, Engineer's Repair) | up to 2 (the Engineer: 4 on a Dwarf machine; the Shaman: 4 on every target, `7r148`), and cures Plague, Bitten, and Frozen                                   | Captain, Shaman, or Engineer action, once per unit per owner turn             |
-| Sugar Toss (Gumball Gunner)                       | up to 2 on one own land-form unit within 2 tiles; cures nothing ([section 23.7](#237-the-redesign-abilities))                                                | Gunner action, once per target per owner turn                                 |
-| Top-Up (Confectioner)                             | up to 2 on one adjacent own land-form unit; ends its Crash; cures Plague, Bitten, Frozen, Stuck, and Toothache ([section 23.7](#237-the-redesign-abilities)) | Confectioner action                                                           |
-| Promotion, growth stage                           | full heal to the new maximum HP; cures nothing (a Dwarf construct's only full heal)                                                                          | `PROMOTE` (non-growing units); a kill that reaches Big or Alpha (dinosaurs)   |
-| Egg                                               | none: no healing source ever heals an Egg                                                                                                                    | —                                                                             |
+| Healing source                                    | Amount                                                                                                                                                                         | When                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Idle recovery, land                               | 4 in own territory (6 for an Ice Folk unit with Deep Winter); 2 elsewhere (Undead: Restless, see below); never a Dwarf construct                                               | End Turn, for a unit that did not move or act; or at once by `HEAL` (`7r143`) |
+| Idle recovery, naval                              | 4 on or adjacent to an own active Port/Shipyard; otherwise 0                                                                                                                   | same                                                                          |
+| Embarked unit                                     | none                                                                                                                                                                           | —                                                                             |
+| Windmill (Milling)                                | up to 6, every own unit (a Dwarf construct too, since `7r118`); never an Egg or a daemon                                                                                       | Start Turn, once per unit                                                     |
+| Troll regeneration (Goblin)                       | up to 4, any tile and form; cures nothing                                                                                                                                      | Start Turn, after Windmill healing                                            |
+| Tend Wounded (Captain, Shaman, Engineer's Repair) | up to 2 (the Engineer: 4 on a Dwarf machine; the Shaman: 4 on every target, `7r148`), and cures Plague, Bitten, and Frozen                                                     | Captain, Shaman, or Engineer action, once per unit per owner turn             |
+| Sugar Toss (Gumball Gunner)                       | up to 2 on one own land-form unit within 2 tiles; cures nothing ([section 23.7](#237-the-redesign-abilities))                                                                  | Gunner action, once per target per owner turn                                 |
+| Top-Up (Confectioner)                             | up to 4 on one adjacent own land-form unit (2 until `7r149`); ends its Crash; cures Plague, Bitten, Frozen, Stuck, and Toothache ([section 23.7](#237-the-redesign-abilities)) | Confectioner action                                                           |
+| Promotion, growth stage                           | full heal to the new maximum HP; cures nothing (a Dwarf construct's only full heal)                                                                                            | `PROMOTE` (non-growing units); a kill that reaches Big or Alpha (dinosaurs)   |
+| Egg                                               | none: no healing source ever heals an Egg                                                                                                                                      | —                                                                             |
 
 - **Windmill healing:** at the owner's Start Turn, each Windmill in the
   owner's territory heals damaged own units (any form) on its eight
@@ -8305,7 +8340,7 @@ The Dwarf (`DWARF`) roster, by mechanical role, with the
 | Unit             | Role          | Tech              | Cost |   HP |    Attack | Defense | Move | Range | Sight | Kind               | Attack after Move    | Capture | Abilities                                                                                                                                                                    |
 | ---------------- | ------------- | ----------------- | ---: | ---: | --------: | ------: | ---: | ----: | ----: | ------------------ | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hammerer         | `FIGHTER`     | start             |    2 |   12 |     2 (4) |   2 (4) |    1 |     1 |     1 | living             | yes                  | yes     | rides the tunnel; Dig In; no Field Defense                                                                                                                                   |
-| Gyrocopter       | `RAIDER`      | Scouting          |    4 | 10¹⁵ | 1.5 (3)¹¹ |   1 (2) |    3 |  bomb |     2 | living; machine    | the bomb is its Move | yes     | flies; Bomb Run (6, Dive 7¹²), once per target per turn                                                                                                                      |
+| Gyrocopter       | `RAIDER`      | Scouting          |    4 | 10¹⁵ | 1.5 (3)¹¹ |   1 (2) |    3 |  bomb |     2 | living; machine    | the bomb is its Move | yes     | flies; Bomb Run (6, Dive 7¹²)                                                                                                                                                |
 | Clockwork Gunner | `MARKSMAN`    | Marksmanship      |    3 |   10 |   1.5 (3) |   1 (2) |    1 |   1–2 |   1¹⁰ | construct; machine | yes, one shot        | yes     | two shots if it has not moved; never moves after firing                                                                                                                      |
 | Steam Mole       | `GUARD`       | Fortification     |    5 |   16 |     2 (4) | 2.5 (5) |  1¹⁶ |     1 |     1 | living; machine    | yes                  | yes     | Tunnel 2 or 3¹⁶ with a rider; Eruption 2 (3); Dig In; no Field Defense                                                                                                       |
 | Engineer         | `CAPTAIN`     | Administration    |    5 |   10 |     1 (2) |   1 (2) |    1 |     1 |     1 | living             | yes                  | yes     | Repair; Assemble; no Rally                                                                                                                                                   |
@@ -9420,7 +9455,7 @@ The audit of every command (`7r107`):
 | Proclaim (`PROCLAIM`)                                                                                                                                                                                                            | the city is Cowed already                                                                                                                            | already refused (`COWED`)                                                                                                                                                        |
 | Join the chant (`JOIN_CHANT`), Anchor (`ANCHOR`)                                                                                                                                                                                 | the cultist chants that star already; the Thing grips already or the cultist is gripped                                                              | already refused (`CHANTING`; `GRIPPING`, `CULTIST`)                                                                                                                              |
 | Channel and Bind again (`CHANNEL`)                                                                                                                                                                                               | an own daemon that has enough strands (or is on its Doorstep)                                                                                        | kept: the strand is a change (it guards against a disruption and pays the trickle, [section 26.5](#265-the-channel-strands-and-the-check)); Bind again only on an Unbound daemon |
-| Seize (`SEIZE`), Tentacle (`TENTACLE`), Bomb Run (`BOMB_RUN`)                                                                                                                                                                    | a healthy victim; a Tentacle that stands already; a target bombed already this turn                                                                  | already refused (`HEALTHY`; `EXISTS`; `ALREADY_BOMBED`)                                                                                                                          |
+| Seize (`SEIZE`), Tentacle (`TENTACLE`), Bomb Run (`BOMB_RUN`)                                                                                                                                                                    | a healthy victim; a Tentacle that stands already; a target bombed already this turn                                                                  | already refused (`HEALTHY`; `EXISTS`; `ALREADY_BOMBED` until `7r149`, when a bombed unit became a target again)                                                                  |
 | Wail (`WAIL`, area)                                                                                                                                                                                                              | every target would take 0                                                                                                                            | kept: a 0 hit counts ([section 17.9](#179-wail)) and a hidden Blizzard can make the public preview higher than the hit, so the offer could not match the rule; rare              |
 | Whirl, Boo!, Raise Dead, Devour, Hatch, Zap, Swallow (an attack), Goblin Toss, Break Off, Stampede, Board (an attack), Sacrifice, Summon, Assemble, Barricade, Re-bake, Tunnel, Beam Down, Moon Gun, rituals, Switcheroo, Attack | none: each deals damage, moves, makes, removes, or spends something, and each needs its target where it has one (`NO_TARGET`, `NOBODY`, `TILE`, ...) | unchanged                                                                                                                                                                        |
 | Kaboom (`KABOOM`)                                                                                                                                                                                                                | none: with nobody around the unit still destroys itself                                                                                              | unchanged (legal by design, [section 18.4](#184-kaboom))                                                                                                                         |
@@ -16300,31 +16335,40 @@ its units (`UNIT_DIED` cause `ELIMINATION`, no Grave, no blast).
 its primary action at once. It is not an `ATTACK` and costs no Coins.
 Legality, in this order (all rejections atomic):
 
-| #   | Requirement                                                                                                                                                                                                                                                                                                                                                      | Rejection                                         |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| 1   | `unitId` is the actor's own unit on the board.                                                                                                                                                                                                                                                                                                                   | the ordinary unit errors                          |
-| 2   | Its role has `BOMB_RUN`.                                                                                                                                                                                                                                                                                                                                         | `UNIT_ROLE_INVALID { role }`                      |
-| 3   | It has not moved, has not used a primary action, and has not landed this turn.                                                                                                                                                                                                                                                                                   | `UNIT_ALREADY_ACTED`                              |
-| 4   | It is in land form.                                                                                                                                                                                                                                                                                                                                              | `BOMB_RUN_NOT_LEGAL { reason: "EMBARKED" }`       |
-| 5   | (removed by `pulp_wars-w49.37`: a Frozen Gyrocopter is refused with `UNIT_FROZEN` before this table)                                                                                                                                                                                                                                                             | —                                                 |
-| 6   | `targetUnitId` is a unit on the board the actor can see.                                                                                                                                                                                                                                                                                                         | `TARGET_NOT_FOUND`                                |
-| 7   | It is hostile to the actor.                                                                                                                                                                                                                                                                                                                                      | `TARGET_ALLIED`                                   |
-| 8   | It is within Chebyshev distance `BOMB_RANGE_V7` (2) of the Gyrocopter; distance 1 is legal.                                                                                                                                                                                                                                                                      | `BOMB_RUN_NOT_LEGAL { reason: "OUT_OF_RANGE" }`   |
-| 9   | It is not in `bombedThisTurn`.                                                                                                                                                                                                                                                                                                                                   | `BOMB_RUN_NOT_LEGAL { reason: "ALREADY_BOMBED" }` |
-| 10  | `to` is the Gyrocopter's own tile, or an explored tile without a treasure chest on which an ordinary `MOVE` of this Gyrocopter could end this turn (within Move 3 under the flyer rules, from its start: no unit, no mound, no Barricade, not a forbidden center, not allied territory). The target does not limit it (the Gyrocopter pass, `pulp_wars-w49.44`). | `BOMB_RUN_NOT_LEGAL { reason: "LANDING" }`        |
+| #   | Requirement                                                                                                                                                                                                                                                                                                                                                   | Rejection                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 1   | `unitId` is the actor's own unit on the board.                                                                                                                                                                                                                                                                                                                | the ordinary unit errors                        |
+| 2   | Its role has `BOMB_RUN`.                                                                                                                                                                                                                                                                                                                                      | `UNIT_ROLE_INVALID { role }`                    |
+| 3   | It has not moved, has not used a primary action, and has not landed this turn.                                                                                                                                                                                                                                                                                | `UNIT_ALREADY_ACTED`                            |
+| 4   | It is in land form.                                                                                                                                                                                                                                                                                                                                           | `BOMB_RUN_NOT_LEGAL { reason: "EMBARKED" }`     |
+| 5   | (removed by `pulp_wars-w49.37`: a Frozen Gyrocopter is refused with `UNIT_FROZEN` before this table)                                                                                                                                                                                                                                                          | —                                               |
+| 6   | `targetUnitId` is a unit on the board the actor can see.                                                                                                                                                                                                                                                                                                      | `TARGET_NOT_FOUND`                              |
+| 7   | It is hostile to the actor.                                                                                                                                                                                                                                                                                                                                   | `TARGET_ALLIED`                                 |
+| 8   | It is within Chebyshev distance `BOMB_RANGE_V7` (2) of the Gyrocopter; distance 1 is legal.                                                                                                                                                                                                                                                                   | `BOMB_RUN_NOT_LEGAL { reason: "OUT_OF_RANGE" }` |
+| 9   | (removed by `pulp_wars-0c5f`, `7r149`: a unit in `bombedThisTurn` may be bombed again; it was `ALREADY_BOMBED`)                                                                                                                                                                                                                                               | —                                               |
+| 10  | `to` is the Gyrocopter's own tile, or an explored tile without a treasure chest, other than the target's tile, on which a `MOVE` of this Gyrocopter could end this turn if it started from the target's tile (within Move 3 under the flyer rules: no unit, no mound, no Barricade, not a forbidden center, not allied territory; `pulp_wars-0c5f`, `7r149`). | `BOMB_RUN_NOT_LEGAL { reason: "LANDING" }`      |
 
 The target may be in any form (a land unit, a flyer, an Egg, an embarked
-unit, or a boat). **The landing** (the Gyrocopter pass, `pulp_wars-w49.44`,
-`pulp-wars-poc-7r102`; the user: "it never lets me land back where i
-started or anywhere close. that means you die straight after"): the
-Gyrocopter flies out over the target and then lands back where it started
-or anywhere else its Move reaches, measured from its start, whatever the
-target. Before it the landing was within 2 of the target and strictly
-farther from the start (Dwarf crowd control, `pulp_wars-w49.33`, widened
-it from the eight tiles next to the target), so a run always ended beyond
-its target, among the enemy, and a Gyrocopter rarely survived the reply.
-The flight's way is not a rule: nothing between the start, the target,
-and the landing matters. **Result,** in order:
+unit, or a boat), and the bomb may kill it: no rule, query, AI or UI
+filter keeps a Gyrocopter from a lethal bomb, and since `pulp_wars-0c5f`
+(`7r149`) a unit bombed already this turn may be bombed again by another
+Gyrocopter. **The landing** (`pulp_wars-0c5f`, `pulp-wars-poc-7r149`; the
+user: "when it bombs and runs away it looks like the distance it can
+escape to is calculated from the initial position. it should be calculated
+from the bombed position"): the Gyrocopter flies out over the target and
+then lands back where it started or anywhere else its Move reaches,
+measured from the target's tile. The target's own tile is never a landing,
+even when the bomb kills it (the landings are offered before the bomb
+falls). From the Gyrocopter pass (`pulp_wars-w49.44`, `7r102`; the user:
+"it never lets me land back where i started or anywhere close. that means
+you die straight after") to `7r148` the Move was measured from the
+Gyrocopter's start, whatever the target. Before that the landing was
+within 2 of the target and strictly farther from the start (Dwarf crowd
+control, `pulp_wars-w49.33`, widened it from the eight tiles next to the
+target), so a run always ended beyond its target, among the enemy, and a
+Gyrocopter rarely survived the reply. The flight's way is not a rule:
+nothing between the start, the target, and the landing matters.
+**Result,** in order:
 
 1. **The flight.** The Gyrocopter stands on `to` (its own tile when it
    flies back). It is not a `MOVE`: the event carries `from` and `to` and
@@ -16339,7 +16383,8 @@ and the landing matters. **Result,** in order:
    Blizzard, Defense, or HP ratio. Armoured takes 1 off, then Plated caps
    it, then a Shield absorbs first; it is capped at the target's HP. **It is
    never answered:** no retaliation.
-3. The target joins `bombedThisTurn`.
+3. The target joins `bombedThisTurn` (once: a unit bombed again stays one
+   entry).
 4. **A kill** has cause `BOMB` and credits the Gyrocopter (Promotion,
    Slayer; a destroyed Egg counts), then the death's Grave or Bitten rising
    under the ordinary rules, and a dead Brain's controlled unit is released. There is no
@@ -16366,10 +16411,13 @@ explored, the target is visible, and the damage is fixed.
 player's End Turn, and an entry leaves it when its unit leaves the board;
 state parsing rejects a duplicate or unsorted entry, an ID that is not a
 unit on the board, and any entry while the active player is not a Dwarf
-seat. The limit is **per target and per turn across all of the seat's
-Gyrocopters**: a unit loses at most 6 HP a turn to bombs (7 with Dive),
-however many Gyrocopters there are, so no swarm of bombs kills a fresh unit
-of 8 HP or more (a Goblin or an Egg, 6 HP, dies to one bomb).
+seat. It limits nothing since `pulp_wars-0c5f` (`7r149`): it is the
+"Bombed this turn" mark and an Idol Bearer's disrupting status. From the
+Dwarf revision to `7r148` it was a limit **per target and per turn across
+all of the seat's Gyrocopters** (a unit lost at most one bomb a turn, so no
+swarm of bombs killed a fresh unit of 8 HP or more); now two Gyrocopters
+in range kill a fresh 12-HP Fighter (6 and 6) and a 10-HP back-liner with
+one bomb to spare.
 
 HP left after one bomb on a fresh target (Shield absorbed in brackets; the
 `7r102` bomb of 6, and 7 with Dive):
@@ -16394,12 +16442,14 @@ Fighter (12 HP, Defense 2) bombed for 6 is at 6, and one fresh Hammerer hit
 on open ground then deals round(2 / (2 + 2 × 6 / 12) × 2 × 4.5) = 6 and
 kills it; after the old bomb of 5 the same hit dealt 6 of its 7 and left
 it at 1. A 10-HP back-liner bombed to 4 dies to any one more hit. The
-Gyrocopter that bombs that Fighter from 2 tiles and flies 3 back ends 5
-from it, out of its reach (Move 1, range 1); before, it landed within 2 of
-the Fighter, which hit it for 5 of its 8 HP (Defense 1), and any second
-hit killed it. It stays a scout: 4 Coins, 10 HP (8 until `pulp_wars-o2g8`,
-`7r122`; the user, 2026-11-05: "the gyrocopter is fun even though it's very
-weak"), Sight 2, Move 3, one bomb a target a turn, and no ordinary attack.
+Gyrocopter that bombs that Fighter and flies 3 on from it ends out of its
+reach (Move 1, range 1; `7r149`, measured from the target: from `7r102` to
+`7r148` it flew 3 from its start, 5 from the Fighter when it bombed from 2
+tiles); before `7r102` it landed within 2 of the Fighter, which hit it for
+5 of its 8 HP (Defense 1), and any second hit killed it. It stays a scout:
+4 Coins, 10 HP (8 until `pulp_wars-o2g8`, `7r122`; the user, 2026-11-05:
+"the gyrocopter is fun even though it's very weak"), Sight 2, Move 3, and
+no ordinary attack.
 With 10 HP a fresh Gyrocopter caught by that Fighter's hit (5) has 5 left
 instead of 3, and it outlives one enemy Gyrocopter's bomb (4 left, 3 after
 a Dive; 2 and 1 before).
@@ -16811,7 +16861,7 @@ empty surfacedThisTurn and bombedThisTurn → income preview → next seat's Sta
   reports the Gunner's second shot.
 - **Errors:** `TUNNEL_NOT_LEGAL` (reasons `EMBARKED`, `SURFACED`,
   `DESTINATION`, `RIDER`, `RIDER_DESTINATION`), `BOMB_RUN_NOT_LEGAL`
-  (`EMBARKED`, `OUT_OF_RANGE`, `ALREADY_BOMBED`, `LANDING`; `SLUGGISH`
+  (`EMBARKED`, `OUT_OF_RANGE`, `LANDING`; `ALREADY_BOMBED` until `7r149`; `SLUGGISH`
   until `pulp_wars-w49.37`),
   `ASSEMBLE_NOT_LEGAL` (`EMBARKED`, `NO_HOME`), and (`pulp_wars-w49.33`)
   `WHIRL_NOT_LEGAL` (`EMBARKED`, `NO_TARGET`; no longer produced since
@@ -17355,11 +17405,11 @@ landing follows every entering rule; a second hop in one path is
 take-off tile (`UNIT_MOVE_INTERRUPTED`, reason `OCCUPIED`). The movement
 search, `previewSugarRushV7`, and `queryThreatenedTilesV7` include hops.
 
-**Thump** (Chocolate Bunny, `thumpDamage` 2, `THUMP`). After every `ATTACK`
+**Thump** (Chocolate Bunny, `thumpDamage` 8 since `7r149`, 2 before, `THUMP`). After every `ATTACK`
 by a land-form Chocolate Bunny (never on retaliation), if it is still on
 the board, every other unit hostile to its owner on the eight tiles around
 its tile after the advance and Bounce (any form but submerged; never an Egg,
-the Giant Spider, or the attack's target) takes `THUMP_DAMAGE_V7` (2) fixed
+the Giant Spider, or the attack's target) takes `THUMP_DAMAGE_V7` (8) fixed
 damage (Armoured −1, Plated cap, Shield first). Event
 `THUMPED { playerId, unitId, hits: [{ unitId, damage, shieldDamage, dies }] }`
 (sorted by unit ID; none when empty); a death is cause `THUMP`, credited
@@ -17391,7 +17441,7 @@ the Jawbreaker's owner); the preview carries `toothacheApplied`.
 | 9   | The target is Crashed, damaged, plagued, bitten, Frozen, Stuck, or has Toothache.                               | `TOP_UP_NOT_LEGAL { reason: "NOTHING_TO_DO" }` |
 
 The target's `CRASHED` entry is removed; it heals
-`min(TOP_UP_HEAL_V7 (2), maxHp − hp)`; Plague and Bitten are cured, a
+`min(TOP_UP_HEAL_V7, maxHp − hp)` (4 since `7r149`, 2 before); Plague and Bitten are cured, a
 Frozen unit thaws (its entry is removed), and Stuck and Toothache are
 removed. A Frozen Confectioner cannot Top Up (`UNIT_FROZEN`). Its activation
 is untouched. The Confectioner has used its primary action and is handled.

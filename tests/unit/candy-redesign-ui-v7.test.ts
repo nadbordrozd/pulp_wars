@@ -451,7 +451,7 @@ describe("Preview lines of the new combat fields (section 14)", () => {
     const { preview, lines: result } = lines(AT.thumpBunny, AT.thumpTarget);
     expect(preview.thump.length).toBe(2);
     expect(result.notes).toContain(thumpPreviewV7(preview.thump));
-    expect(thumpPreviewV7(preview.thump)).toBe("Thump −2 to 2");
+    expect(thumpPreviewV7(preview.thump)).toBe("Thump −8 to 2");
     const target = planFor(view, AT.thumpBunny).targets.find(
       (entry) => entry.family === "ATTACK" && same(entry.at, AT.thumpTarget),
     );
@@ -511,7 +511,7 @@ describe("Top-Up and the Re-bake why-not (section 14)", () => {
       [
         "TOP_UP",
         AT.topUpTarget,
-        "+2 · Crash ends · Cures",
+        "+4 · Crash ends · Cures",
         topUpTargetNameV7(label("FIGHTER"), preview.targets[0] ?? never()),
       ],
     ]);
@@ -584,7 +584,7 @@ describe("Cues and log lines of the redesign (section 14)", () => {
     expect(sounds).toContain("special.boing");
   });
 
-  it("rings a Thump round the Bunny with a −2 over each hit enemy", () => {
+  it("rings a Thump round the Bunny with a −8 over each hit enemy", () => {
     const run = play(state, attack(view, AT.thumpBunny, AT.thumpTarget));
     const thump = run.steps.find(
       (step) => step.kind === "CANDY" && step.effect === "THUMP",
@@ -592,7 +592,7 @@ describe("Cues and log lines of the redesign (section 14)", () => {
     expect(thump).toEqual(
       expect.objectContaining({
         from: AT.thumpBunny,
-        amounts: [2, 2],
+        amounts: [8, 8],
         durationMs: THUMP_DURATION_MS_V7,
       }),
     );
@@ -665,7 +665,7 @@ describe("Cues and log lines of the redesign (section 14)", () => {
       effect: "TOP_UP",
       cells: [AT.topUpTarget],
       from: AT.confectioner,
-      amount: 2,
+      amount: 4,
       durationMs: CANDY_EFFECT_DURATIONS_V7.TOP_UP,
     });
     // A Re-bake from a pile two tiles away flies the crumbs from it.

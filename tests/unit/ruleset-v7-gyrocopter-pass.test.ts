@@ -30,9 +30,10 @@ import { activeIdV7, at } from "../fixtures/v7-revision20";
 // The Gyrocopter pass (`pulp_wars-w49.44`, `pulp-wars-poc-7r102`;
 // docs/product/RULESET_7_CURRENT.md section 22.5): a Bomb Run flies over a
 // visible enemy within 2, drops a bomb of 6 (7 with Dive), and lands on the
-// Gyrocopter's own tile or any tile an ordinary Move of it could end on
-// (before: within 2 of the target and strictly farther from the start, so
-// it always ended among the enemy). The field is tests/fixtures/v7-dwarf.ts:
+// Gyrocopter's own tile or any tile a Move of it could end on (before:
+// within 2 of the target and strictly farther from the start, so it always
+// ended among the enemy). Since `pulp_wars-0c5f` (7r149) that Move is
+// measured from the target's tile. The field is tests/fixtures/v7-dwarf.ts:
 // an 11 x 11 board, seat 0 (Dwarf) capital (8, 8) with territory x 7-9,
 // y 7-9; seat 1 (Human) capital (2, 8) with territory x 1-3, y 7-9;
 // villages (5, 5), (8, 5), (5, 8); open Grass elsewhere; every technology
@@ -64,9 +65,9 @@ describe("the Gyrocopter pass: identity", () => {
   // Map curiosities round 3 A (`pulp_wars-737.20`) took 7r103 after it, and
   // round 3 B (`pulp_wars-737.21`) 7r104.
   it("was pulp-wars-poc-7r102, after 7r101 in the prior list", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r148.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-47, -45)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r149");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r149.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-48, -46)).toEqual([
       "pulp-wars-poc-7r101",
       "pulp-wars-poc-7r102",
     ]);
@@ -122,20 +123,24 @@ describe("the Gyrocopter pass: the landing (section 22.5 row 10)", () => {
   const gyro = unitAtV7(state, at(6, 5));
   const target = unitAtV7(state, at(6, 3));
 
-  it("offers its own tile and every tile its Move reaches, back into its own land too", () => {
+  it("offers its own tile and every tile its Move reaches from the target (pulp_wars-0c5f)", () => {
     const landings = runsOf(state, at(6, 5)).map((command) => command.to);
     expect(landings).toContainEqual(at(6, 5));
-    // Its own territory, 2 and 3 tiles back from the start.
-    expect(landings).toContainEqual(at(7, 7));
-    expect(landings).toContainEqual(at(9, 8));
-    // Beyond the target, as before.
-    expect(landings).toContainEqual(at(6, 2));
-    // Not 4 from the start.
-    expect(landings).not.toContainEqual(at(6, 9));
+    // 3 back from the target, 1 behind the start.
+    expect(landings).toContainEqual(at(6, 6));
+    expect(landings).toContainEqual(at(9, 6));
+    // 3 beyond the target: 5 from the start, out of reach before.
+    expect(landings).toContainEqual(at(6, 0));
+    // Its own territory, 4 from the target: in reach from the start before.
+    expect(landings).not.toContainEqual(at(7, 7));
+    expect(landings).not.toContainEqual(at(9, 8));
+    // Never the target's own tile.
+    expect(landings).not.toContainEqual(at(6, 3));
     for (const to of landings)
-      expect(
-        Math.max(Math.abs(to.x - 6), Math.abs(to.y - 5)),
-      ).toBeLessThanOrEqual(3);
+      if (to.x !== 6 || to.y !== 5)
+        expect(
+          Math.max(Math.abs(to.x - 6), Math.abs(to.y - 3)),
+        ).toBeLessThanOrEqual(3);
   });
 
   it("previews exactly what each landing plays, and every offered run is accepted", () => {
@@ -166,9 +171,9 @@ describe("the Gyrocopter pass: the landing (section 22.5 row 10)", () => {
     }
   });
 
-  it("lands back home out of the Fighter's reach next turn", () => {
-    // From (6, 5) the Fighter at (6, 3) reaches 2 tiles (Move 1, range 1):
-    // the start is in reach; (6, 8), 3 back in its own land, is not.
+  it("lands out of the Fighter's reach next turn", () => {
+    // The Fighter at (6, 3) reaches 2 tiles (Move 1, range 1): the start
+    // (6, 5) is in reach; (6, 6), 3 back from the target, is not.
     const view = viewForV7(state, activeIdV7(state));
     const home = previewBombRunV7(
       view,
@@ -176,14 +181,14 @@ describe("the Gyrocopter pass: the landing (section 22.5 row 10)", () => {
     );
     const back = previewBombRunV7(
       view,
-      bombV7(state, at(6, 5), at(6, 3), at(6, 8)),
+      bombV7(state, at(6, 5), at(6, 3), at(6, 6)),
     );
     expect(home?.landingThreat).toBeGreaterThan(0);
     expect(back?.landingThreat).toBe(0);
-    const played = playV7(state, bombV7(state, at(6, 5), at(6, 3), at(6, 8)));
+    const played = playV7(state, bombV7(state, at(6, 5), at(6, 3), at(6, 6)));
     expect(bombed(played.events)).toMatchObject({
       from: at(6, 5),
-      to: at(6, 8),
+      to: at(6, 6),
       at: at(6, 3),
       targetUnitId: target.id,
     });
@@ -237,7 +242,7 @@ describe("the Gyrocopter pass: the flight on the board", () => {
     ]);
     const viewer = activeIdV7(state);
     const gyro = unitAtV7(state, at(6, 5));
-    const command = bombV7(state, at(6, 5), at(6, 3), at(7, 7));
+    const command = bombV7(state, at(6, 5), at(6, 3), at(7, 6));
     expect(queryPlayerCommandsV7(viewForV7(state, viewer))).toContainEqual(
       command,
     );
@@ -262,7 +267,7 @@ describe("the Gyrocopter pass: the flight on the board", () => {
     expect(steps[1]).toMatchObject({ effect: "BOMB", cells: [at(6, 3)] });
     expect(steps[3]).toMatchObject({
       unitId: gyro.id,
-      path: [at(6, 3), at(7, 4), at(7, 5), at(7, 6), at(7, 7)],
+      path: [at(6, 3), at(7, 4), at(7, 5), at(7, 6)],
       flight: true,
     });
     // The board holds the Gyrocopter at its start before the first leg

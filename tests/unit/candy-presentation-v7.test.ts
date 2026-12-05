@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PEPPERMINT_DAMAGE_V7,
+  THUMP_DAMAGE_V7,
   TECHNOLOGY_IDS_V7,
   applyCommandV7,
   effectiveRoleRuleV7,
@@ -175,7 +176,7 @@ describe("Candy text (section 15.2)", () => {
       `an enemy that eats your Crumbs takes ${PEPPERMINT_DAMAGE_V7} damage.`,
     );
     expect(rule("Thump")).toBe(
-      `every attack a ${label("KNIGHT")} makes thumps 2 into every other enemy around it.`,
+      `every attack a ${label("KNIGHT")} makes thumps ${THUMP_DAMAGE_V7} into every other enemy around it.`,
     );
     expect(rule("Re-bake")).toContain("within two tiles");
     expect(rule("Bounce")).toBe(

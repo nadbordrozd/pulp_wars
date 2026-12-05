@@ -1,6 +1,5 @@
 import {
   BARRICADE_HP_V7,
-  BOMB_RANGE_V7,
   previewAssembleV7,
   previewAttackBarricadeV7,
   previewBombRunV7,
@@ -17,7 +16,6 @@ import {
 } from "../../engine/index";
 import {
   BARRICADE_LABEL_V7,
-  BOMBED_MARK_V7,
   WHIRL_LABEL_V7,
   attackBarricadeLabelV7,
   attackBarricadeSemanticV7,
@@ -567,26 +565,9 @@ export function addDwarfPickEntriesV7(
               lethal: result.dies,
             });
       }
-    } else
-      for (const unit of view.units) {
-        if (
-          !view.bombedThisTurn.includes(unit.id) ||
-          unit.ownerId === actor.ownerId ||
-          Math.max(
-            Math.abs(unit.at.x - actor.at.x),
-            Math.abs(unit.at.y - actor.at.y),
-          ) > BOMB_RANGE_V7
-        )
-          continue;
-        entries.push({
-          key: `ability-target:BOMBED:${unit.id}`,
-          kind: "ABILITY_TARGET",
-          layer: 7.5,
-          at: unit.at,
-          abilityStyle: "BOMBED",
-          label: BOMBED_MARK_V7,
-        });
-      }
+    }
+    // A unit bombed already this turn is a target again (`pulp_wars-0c5f`,
+    // 7r149), so the "Bombed this turn" marks beside the targets are gone.
   }
 }
 

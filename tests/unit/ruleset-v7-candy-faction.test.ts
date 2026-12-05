@@ -238,7 +238,7 @@ describe("Candy registration (sections 2 and 13)", () => {
       TOP_UP_HEAL_V7,
       STUCK_MAX_STEPS_V7,
       GLAZE_STEP_COST_V7,
-    ]).toEqual([2, 2, 2, 2, 1, 2, 1, 1]);
+    ]).toEqual([2, 8, 2, 2, 1, 4, 1, 1]);
     expect(MIND_CONTROLLED_LOST_ABILITIES_V7).toContain("REBAKE");
   });
 
@@ -892,7 +892,7 @@ describe("Candy public unit stats (section 13)", () => {
       rebake: { cost: 2, hp: 9 },
     });
     expect(stats(at(6, 4)).candy).toMatchObject({ splats: true });
-    expect(stats(at(4, 5)).candy).toMatchObject({ hop: true, thumpDamage: 2 });
+    expect(stats(at(4, 5)).candy).toMatchObject({ hop: true, thumpDamage: 8 });
     expect(stats(at(6, 5)).candy).toMatchObject({
       bounces: true,
       rebake: null,

@@ -868,7 +868,7 @@ describe("no Rush perks (the Candy redesign, section 6.1)", () => {
     const state = candyFieldV7([
       { seat: 0, role: "KNIGHT", at: at(2, 3), rush: "RUSHED" },
       { seat: 1, role: "FIGHTER", at: at(3, 3), hp: 1 },
-      { seat: 1, role: "FIGHTER", at: at(4, 3), hp: 3 },
+      { seat: 1, role: "FIGHTER", at: at(4, 3), hp: 12 },
     ]);
     const first = attackV7(state, at(2, 3), at(3, 3));
     expect(first.combat).toMatchObject({

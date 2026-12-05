@@ -771,27 +771,32 @@ export function resolveStartTurnSurfacingV7(
 
 /**
  * Section 6.2 row 10: whether `to` is a legal landing of `gyro`'s bombing
- * run. The Gyrocopter pass (`pulp_wars-w49.44`, `pulp-wars-poc-7r102`):
- * the landing no longer depends on the target (it was within 2 of the
- * target and strictly farther from the start, so a run always ended deep
- * among the enemy): it is the Gyrocopter's own tile (it flies over the
- * target and back), or any explored tile without a treasure chest on which
- * an ordinary `MOVE` of the Gyrocopter could end this turn (Move 3 under
- * the flyer rules, measured from its start).
+ * run on the target standing on `from`. The Gyrocopter pass
+ * (`pulp_wars-w49.44`, `pulp-wars-poc-7r102`): the Gyrocopter's own tile
+ * (it flies over the target and back), or any explored tile without a
+ * treasure chest on which a `MOVE` of the Gyrocopter could end this turn
+ * (Move 3 under the flyer rules). `pulp_wars-0c5f` (7r149; the user: "the
+ * distance it can escape to is calculated from the initial position. it
+ * should be calculated from the bombed position"): that Move is measured
+ * from the target's tile, not from the Gyrocopter's start. The target's
+ * tile is never a landing, even when the bomb kills: the landings are
+ * known before the bomb falls.
  */
 export function bombLandingLegalV7(
   state: GameStateV7,
   actor: PlayerId,
   gyro: UnitStateV7,
+  from: CoordV7,
   to: CoordV7,
 ): boolean {
   if (same(to, gyro.at)) return true;
   if (
+    same(to, from) ||
     !isExploredBy(state, actor, to) ||
     state.treasureChests.some((chest) => same(chest, to))
   )
     return false;
-  return reachableMovementPathsV7(state, gyro).some((path) =>
+  return reachableMovementPathsV7(state, { ...gyro, at: from }).some((path) =>
     same(path.destination, to),
   );
 }
@@ -834,11 +839,10 @@ export function applyBombRunV7(
     return kit.rejected(original, "BOMB_RUN_NOT_LEGAL", {
       reason: "OUT_OF_RANGE",
     });
-  if (state.bombedThisTurn.includes(target.id))
-    return kit.rejected(original, "BOMB_RUN_NOT_LEGAL", {
-      reason: "ALREADY_BOMBED",
-    });
-  if (!bombLandingLegalV7(state, actor, gyro, command.to))
+  // Row 9, a target bombed already this turn (`ALREADY_BOMBED`), is gone
+  // with `pulp_wars-0c5f` (7r149): it kept a second Gyrocopter from
+  // finishing a bombed unit off.
+  if (!bombLandingLegalV7(state, actor, gyro, target.at, command.to))
     return kit.rejected(original, "BOMB_RUN_NOT_LEGAL", { reason: "LANDING" });
   try {
     // The Mind Control revision section 5.2: the bomb damage is a
@@ -1024,9 +1028,12 @@ export function applyBombRunV7(
         shields: chain.shields,
         mindControlled: chain.mindControlled,
         burrowed: chain.burrowed,
-        bombedThisTurn: [...state.bombedThisTurn, target.id].sort(
-          (left, right) => left - right,
-        ),
+        // A unit may be bombed again (`pulp_wars-0c5f`): it is listed once.
+        bombedThisTurn: state.bombedThisTurn.includes(target.id)
+          ? state.bombedThisTurn
+          : [...state.bombedThisTurn, target.id].sort(
+              (left, right) => left - right,
+            ),
       },
       actor,
       events,

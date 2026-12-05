@@ -674,7 +674,7 @@ const ENTRIES = {
   ],
   BOMB_RUN: [
     "Bomb Run",
-    "Flies over an enemy within 2 tiles and bombs it, then flies back or lands anywhere else its Move reaches. Nothing hits back.",
+    "Flies over an enemy within 2 tiles and bombs it, then flies back or lands anywhere its Move reaches from the target. Nothing hits back.",
   ],
   CLOCKWORK: [
     "Clockwork",
@@ -740,7 +740,7 @@ const ENTRIES = {
   ],
   THUMP: [
     "Thump",
-    "Every attack it makes also hurts each other enemy around it a little.",
+    "Every attack it makes also hits each other enemy around it hard.",
   ],
   TOOTHACHE: [
     "Toothache",
@@ -748,7 +748,7 @@ const ENTRIES = {
   ],
   TOP_UP: [
     "Top-Up",
-    "One of your units next to it stops being Crashed, heals a little, and is cured.",
+    "One of your units next to it stops being Crashed, heals a good deal, and is cured.",
   ],
   BOUNCY: [
     "Bouncy",

@@ -187,13 +187,14 @@ export const RIDER_SURFACED_V7 =
   "Just surfaced: cannot enter a city or village this turn";
 export const BOMB_RUN_LABEL_V7 = "Bomb Run";
 /**
- * "Fly over an enemy within 2 tiles, bomb it for {n}, then fly back or land
- * anywhere your Move reaches. No reply" (the Gyrocopter pass,
- * `pulp_wars-w49.44`: the landing is any tile of the Gyrocopter's Move or
- * its own tile, whatever the target).
+ * "Fly over an enemy within 2 tiles and bomb it, then fly back or land
+ * anywhere your Move reaches from it. No reply" (the Gyrocopter pass,
+ * `pulp_wars-w49.44`: the landing is its own tile or any tile of its Move;
+ * `pulp_wars-0c5f`, 7r149: that Move is measured from the target, and the
+ * text carries one number, the range; the preview gives the damage).
  */
-export function bombRunTooltipV7(bombDamage: number): string {
-  return `Fly over an enemy within ${BOMB_RANGE_V7} tiles, bomb it for ${bombDamage}, then fly back or land anywhere your Move reaches. No reply`;
+export function bombRunTooltipV7(): string {
+  return `Fly over an enemy within ${BOMB_RANGE_V7} tiles and bomb it, then fly back or land anywhere your Move reaches from it. No reply`;
 }
 export const BOMB_RUN_PICK_TARGET_V7 = "Choose an enemy to bomb";
 export const BOMB_RUN_PICK_LANDING_V7 = "Choose where the Gyrocopter lands";
@@ -841,7 +842,7 @@ export function dwarfUnitInfoLinesV7(
     lines.push({
       id: "bombed",
       name: BOMBED_MARK_V7,
-      description: "No Gyrocopter can bomb it again this turn.",
+      description: "A Gyrocopter bombed it this turn.",
     });
   const mechanics = stats.dwarf;
   if (mechanics === undefined || unit.form !== "LAND") return lines;
@@ -884,7 +885,7 @@ export function dwarfUnitInfoLinesV7(
     lines.push({
       id: "bomb",
       name: `Bomb ${mechanics.bombDamage}`,
-      description: `${bombRunTooltipV7(mechanics.bombDamage)}.`,
+      description: `${bombRunTooltipV7()}.`,
     });
   if (mechanics.tunnelRange > 0)
     lines.push({

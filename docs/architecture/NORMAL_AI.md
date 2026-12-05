@@ -1,5 +1,19 @@
 # Greedy Normal AI
 
+## The freer Bomb Run, Top-Up 4 and Thump 8 (`pulp_wars-0c5f`, `7r149`)
+
+A Gyrocopter may now bomb a unit bombed already this turn, and its landing
+is measured from the target's tile
+([current rules section 22.5](../product/RULESET_7_CURRENT.md#225-gyrocopters-and-the-bombing-run)).
+`planBombRunsV7` is unchanged: it scores every offered run from its exact
+preview (a kill included), so it sees the new targets and landings without
+a new rule. The bomb threat on a tile (`bombThreatAtV7`) is now the sum of
+the bombs of every visible hostile Gyrocopter in range (only the largest
+counted before, when a unit could be bombed once a turn). The Top-Up (4)
+and the Thump (8) are read from the engine's previews and constants, so
+their new values reach the Candy policy unchanged. Not measured in matches
+(no simulation was run for this bead).
+
 ## The coalition and growth at war (`pulp_wars-9fug`)
 
 The user played against five allied AI seats (Cooperative) and found them

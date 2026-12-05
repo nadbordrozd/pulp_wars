@@ -1493,13 +1493,10 @@ function appendPublicUnitCommandsV7(
       !primaryUsedForQuery(unit) &&
       !unitIsFrozenV7(view, unit)
     ) {
-      // The Gyrocopter pass (`pulp_wars-w49.44`): the landings do not
-      // depend on the target.
-      const targets = publicBombTargetsV7(view, unit);
-      const landings =
-        targets.length === 0 ? [] : publicBombLandingsV7(view, unit);
-      for (const target of targets)
-        for (const to of landings)
+      // `pulp_wars-0c5f` (7r149): the landings are measured from the
+      // target's tile, so each target has its own.
+      for (const target of publicBombTargetsV7(view, unit))
+        for (const to of publicBombLandingsV7(view, unit, target.at))
           candidates.push({
             kind: "BOMB_RUN",
             unitId: unit.id,
@@ -2587,9 +2584,11 @@ function publicTunnelCommandsV7(
 }
 
 /**
- * The Dwarf revision section 6.2 rows 6 to 9: the targets of an own ready
- * Gyrocopter: visible hostile units within `BOMB_RANGE_V7` not bombed this
- * turn, in unit-ID order.
+ * The Dwarf revision section 6.2 rows 6 to 8: the targets of an own ready
+ * Gyrocopter: visible hostile units within `BOMB_RANGE_V7`, in unit-ID
+ * order. `pulp_wars-0c5f` (7r149): a unit bombed already this turn is a
+ * target again (the per-target limit kept a second Gyrocopter from
+ * finishing it off).
  */
 function publicBombTargetsV7(
   view: PlayerViewV7,
@@ -2601,31 +2600,35 @@ function publicBombTargetsV7(
         target.hp > 0 &&
         target.id !== gyro.id &&
         publicHostile(view, gyro.ownerId, target.ownerId) &&
-        chebyshev(target.at, gyro.at) <= BOMB_RANGE_V7 &&
-        !view.bombedThisTurn.includes(target.id),
+        chebyshev(target.at, gyro.at) <= BOMB_RANGE_V7,
     )
     .sort((left, right) => left.id - right.id);
 }
 
 /**
- * The Dwarf revision section 6.2 row 10: the landings of a bombing run, in
- * (y, x) order. The Gyrocopter pass (`pulp_wars-w49.44`): the
- * Gyrocopter's own tile (it flies over the target and back) and every
- * offered Move destination of it that is explored and holds no treasure
- * chest, whatever the target.
+ * The Dwarf revision section 6.2 row 10: the landings of a bombing run on
+ * the target standing on `from`, in (y, x) order: the Gyrocopter's own
+ * tile (it flies over the target and back) and every tile a Move of it
+ * could end on if it started from the target's tile, explored and without
+ * a treasure chest (the Gyrocopter pass, `pulp_wars-w49.44`; measured from
+ * the target since `pulp_wars-0c5f`, 7r149, from the Gyrocopter's start
+ * before). The target's own tile is never a landing, even when the bomb
+ * kills.
  */
 function publicBombLandingsV7(
   view: PlayerViewV7,
   gyro: PublicUnitV7,
+  from: CoordV7,
 ): readonly CoordV7[] {
   return [
     { x: gyro.at.x, y: gyro.at.y },
-    ...reachablePlayerMovementPathsV7(view, gyro)
+    ...reachablePlayerMovementPathsV7(view, { ...gyro, at: from })
       .map((path) => path.destination)
       .filter((at) => {
         const tile = tileAtView(view, at);
         return (
           !same(at, gyro.at) &&
+          !same(at, from) &&
           tile?.explored === true &&
           !view.treasureChests.some((chest) => same(chest, at))
         );

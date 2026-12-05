@@ -265,20 +265,31 @@ describe("Dwarf Normal AI: the Gyrocopter", () => {
     ]);
     // The Gyrocopter pass (`pulp_wars-w49.44`): before it, every landing
     // was beyond the Marksman, between the Fighters, and the AI did not
-    // bomb. Now it lands 4 from the Marksman (range 2 and Move 1), out of
-    // every reach, two tiles back from its start.
+    // bomb. Since `pulp_wars-0c5f` (7r149) every landing but home is
+    // within 3 of the Marksman (its Move measured from the target), so
+    // none is out of the Marksman's reach (Move 1, range 2): it bombs and
+    // takes the safest landing, out of both Fighters' reach.
+    const view = viewerViewV7(state);
     const runs = unitCandidatesV7(state, at(5, 4), "BOMB_RUN");
-    expect(runs[0]?.command).toEqual({
-      kind: "BOMB_RUN",
-      unitId: unitIdAtV7(state, at(5, 4)),
-      targetUnitId: unitIdAtV7(state, at(5, 2)),
-      to: at(3, 6),
-    });
     const command = runs[0]?.command;
     if (command?.kind !== "BOMB_RUN") throw new Error("no Bomb Run");
-    expect(previewBombRunV7(viewerViewV7(state), command)?.landingThreat).toBe(
-      0,
-    );
+    expect(command.targetUnitId).toBe(unitIdAtV7(state, at(5, 2)));
+    for (const fighter of [at(3, 1), at(7, 1)])
+      expect(
+        Math.max(
+          Math.abs(command.to.x - fighter.x),
+          Math.abs(command.to.y - fighter.y),
+        ),
+      ).toBeGreaterThan(2);
+    const threat = previewBombRunV7(view, command)?.landingThreat ?? 99;
+    for (const other of queryPlayerCommandsV7(view))
+      if (
+        other.kind === "BOMB_RUN" &&
+        other.targetUnitId === command.targetUnitId
+      )
+        expect(
+          previewBombRunV7(view, other)?.landingThreat,
+        ).toBeGreaterThanOrEqual(threat);
   });
 });
 

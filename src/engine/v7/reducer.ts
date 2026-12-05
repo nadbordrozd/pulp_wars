@@ -538,7 +538,7 @@ export type RuleErrorCodeV7 =
   | "STAMPEDE_NOT_LEGAL"
   // The Dwarf revision: an illegal Tunnel (`EMBARKED`, `SURFACED`,
   // `DESTINATION`, `RIDER`, `RIDER_DESTINATION`), bombing run (`EMBARKED`,
-  // `OUT_OF_RANGE`, `ALREADY_BOMBED`, `LANDING`), or Assemble
+  // `OUT_OF_RANGE`, `LANDING`; `ALREADY_BOMBED` until 7r148), or Assemble
   // (`EMBARKED`, `NO_HOME`).
   | "TUNNEL_NOT_LEGAL"
   | "BOMB_RUN_NOT_LEGAL"

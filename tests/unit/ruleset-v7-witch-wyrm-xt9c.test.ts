@@ -81,11 +81,11 @@ describe("the identity (pulp_wars-xt9c)", () => {
   // Freezes ice docks (`pulp_wars-jjzz`) took 7r141 after it, and the Ice
   // Folk sea beasts (`pulp_wars-lf1r`) 7r142.
   it("was 7r140 after 7r139, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r148");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r148.current");
-    expect(PRIOR_RULESET_7_IDS.at(-8)).toBe("pulp-wars-poc-7r140");
-    expect(PRIOR_RULESET_7_IDS.at(-9)).toBe("pulp-wars-poc-7r139");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-9)).toBe(
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r149");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r149.current");
+    expect(PRIOR_RULESET_7_IDS.at(-9)).toBe("pulp-wars-poc-7r140");
+    expect(PRIOR_RULESET_7_IDS.at(-10)).toBe("pulp-wars-poc-7r139");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-10)).toBe(
       "pulpWars.save.v7r139.current",
     );
   });

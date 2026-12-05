@@ -239,8 +239,10 @@ describe("Dwarf texts (RULESET_7_DWARVES.md section 16)", () => {
     expect(tunnelTooltipV7(3)).toBe(
       `Dig ${TUNNEL_MIN_RANGE_V7} or ${TUNNEL_RANGE_V7} tiles under anything. Enemies next to the Mole take 3 when it surfaces`,
     );
-    expect(bombRunTooltipV7(6)).toBe(
-      `Fly over an enemy within ${BOMB_RANGE_V7} tiles, bomb it for 6, then fly back or land anywhere your Move reaches. No reply`,
+    // `pulp_wars-0c5f` (7r149): the landing's Move is measured from the
+    // target, and the text carries one number.
+    expect(bombRunTooltipV7()).toBe(
+      `Fly over an enemy within ${BOMB_RANGE_V7} tiles and bomb it, then fly back or land anywhere your Move reaches from it. No reply`,
     );
     expect(STAYS_BEHIND_V7).toBe("Hammerer stays behind");
     // Bead pulp_wars-b5f.8: no text names a tile; the hints and the

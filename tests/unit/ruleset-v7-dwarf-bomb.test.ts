@@ -36,7 +36,9 @@ import {
 // unless a test removes Raiding. The coarse balance (`pulp_wars-78i.7`)
 // raised the bomb from 4 to 5 and the Dive bomb from 5 to 6; the
 // Gyrocopter pass (`pulp_wars-w49.44`) to 6 and 7, and the run lands back
-// home or anywhere the Gyrocopter's Move reaches.
+// home or anywhere the Gyrocopter's Move reaches (from the target's tile
+// since `pulp_wars-0c5f`, 7r149, which also lets a bombed unit be bombed
+// again).
 
 const ENEMY: IcePieceV7 = { seat: 1, role: "FIGHTER", at: at(1, 1) };
 const NO_DIVE = TECHNOLOGY_IDS_V7.filter(
@@ -76,7 +78,7 @@ function bombRun(
 }
 
 describe("the Bomb Run command (section 6.2)", () => {
-  it("bombs a target at range 2 and 1, landing back home or anywhere its Move reaches, unanswered, for the fixed damage", () => {
+  it("bombs a target at range 2 and 1, landing back home or anywhere its Move reaches from the target, unanswered, for the fixed damage", () => {
     const state = dwarfFieldV7(
       [
         { seat: 0, role: "RAIDER", at: at(5, 2) },
@@ -92,32 +94,37 @@ describe("the Bomb Run command (section 6.2)", () => {
         command.kind === "BOMB_RUN" && command.targetUnitId === target.id,
     );
     // The Gyrocopter pass (`pulp_wars-w49.44`): its own tile and every
-    // Move destination, whatever the target (was: within 2 of the target
-    // and farther from the start). The village (5, 5) is a landing too
-    // since any unit can capture (`pulp_wars-ke95`).
-    const moves = offeredOfV7(state, at(5, 2), "MOVE").map((command) =>
-      command.kind === "MOVE" ? command.path.at(-1) : null,
-    );
+    // tile its Move reaches (was: within 2 of the target and farther from
+    // the start). Since `pulp_wars-0c5f` (7r149) the Move is measured from
+    // the target's tile, so each target has its own landings. The village
+    // (5, 5) is a landing too since any unit can capture (`pulp_wars-ke95`).
     const landings = offered.map((command) =>
       command.kind === "BOMB_RUN" ? command.to : null,
     );
-    expect(landings).toEqual(
-      [at(5, 2), ...moves].sort(
-        (left, right) =>
-          (left?.y ?? 0) - (right?.y ?? 0) || (left?.x ?? 0) - (right?.x ?? 0),
-      ),
-    );
-    for (const to of [at(5, 2), at(5, 0), at(2, 2), at(4, 3), at(5, 5)])
+    const from = (to: { x: number; y: number } | null, center = at(5, 4)) =>
+      to === null
+        ? 99
+        : Math.max(Math.abs(to.x - center.x), Math.abs(to.y - center.y));
+    for (const to of [at(5, 2), at(5, 7), at(2, 2), at(4, 3), at(5, 5)])
       expect(landings, JSON.stringify(to)).toContainEqual(to);
-    // The same landings for the other target in reach.
-    expect(
-      offeredOfV7(state, at(5, 2), "BOMB_RUN").flatMap((command) =>
+    // 4 from the target (but 2 or 3 from the start), or the target's tile.
+    for (const to of [at(5, 0), at(2, 0), at(8, 0), at(5, 4)])
+      expect(landings, JSON.stringify(to)).not.toContainEqual(to);
+    for (const to of landings)
+      if (to?.x !== 5 || to.y !== 2)
+        expect(from(to), JSON.stringify(to)).toBeLessThanOrEqual(3);
+    // The other target in reach has its own landings: (5, 7) is 4 from it.
+    const others = offeredOfV7(state, at(5, 2), "BOMB_RUN").flatMap(
+      (command) =>
         command.kind === "BOMB_RUN" &&
         command.targetUnitId === unitAtV7(state, at(6, 3)).id
           ? [command.to]
           : [],
-      ),
-    ).toEqual(landings);
+    );
+    expect(others).toContainEqual(at(5, 2));
+    expect(others).toContainEqual(at(9, 6));
+    expect(others).not.toContainEqual(at(5, 7));
+    expect(landings).not.toContainEqual(at(9, 6));
     const result = bombRun(state, bombV7(state, at(5, 2), at(5, 4), at(4, 5)));
     expect(bombed(result.events)).toEqual({
       kind: "UNIT_BOMBED",
@@ -160,9 +167,13 @@ describe("the Bomb Run command (section 6.2)", () => {
       activation: { moved: true, handled: true, movedPathLength: 0 },
     });
     expect(unitAtV7(home.state, at(5, 4)).hp).toBe(target.hp - 6);
-    // And behind its start, 3 tiles away and 5 from the target.
-    const behind = bombRun(state, bombV7(state, at(5, 2), at(5, 4), at(2, 0)));
-    expect(unitAtV7(behind.state, at(2, 0)).id).toBe(gyro.id);
+    // Beyond the target, 3 from it and 5 from the start (`pulp_wars-0c5f`).
+    const beyond = bombRun(state, bombV7(state, at(5, 2), at(5, 4), at(5, 7)));
+    expect(unitAtV7(beyond.state, at(5, 7)).id).toBe(gyro.id);
+    // Behind its start, 3 tiles away but 4 from the target: refused now.
+    expect(
+      refusalV7(state, bombV7(state, at(5, 2), at(5, 4), at(2, 0))),
+    ).toEqual({ code: "BOMB_RUN_NOT_LEGAL", params: { reason: "LANDING" } });
   });
 
   it("deals 7 with Dive; Armoured takes 1 off; a Shield absorbs first", () => {
@@ -347,13 +358,15 @@ describe("the Bomb Run command (section 6.2)", () => {
     });
     // Row 10: the landing: its own tile or a tile its Move could end on
     // (free, explored), and no chest (the Gyrocopter pass,
-    // `pulp_wars-w49.44`: the target no longer limits it).
+    // `pulp_wars-w49.44`), the Move measured from the target's tile
+    // (`pulp_wars-0c5f`, 7r149).
     const landing = {
       code: "BOMB_RUN_NOT_LEGAL",
       params: { reason: "LANDING" },
     };
-    // 4 from the start; an own unit; an enemy unit (3 from the start).
-    for (const to of [at(5, 6), at(4, 1), at(8, 2)])
+    // 4 from the target (6 and 3 from the start); an own unit and an enemy
+    // unit (3 from the target); the target's own tile.
+    for (const to of [at(5, 8), at(2, 0), at(4, 1), at(8, 2), at(5, 4)])
       expect(
         refusalV7(state, bombV7(state, at(5, 2), at(5, 4), to)),
         JSON.stringify(to),
@@ -366,14 +379,20 @@ describe("the Bomb Run command (section 6.2)", () => {
     expect(
       refusalV7(chest, bombV7(chest, at(5, 2), at(5, 4), at(4, 5))),
     ).toEqual(landing);
-    // Row 9: once per target per turn across all the seat's Gyrocopters.
+    // Row 9 is gone (`pulp_wars-0c5f`, 7r149): a second Gyrocopter bombs
+    // the bombed unit again, and the list names it once.
     const first = bombRun(state, bombV7(state, at(5, 2), at(5, 4), at(4, 5)));
-    expect(
-      refusalV7(first.state, bombV7(first.state, at(3, 2), at(5, 4), at(6, 5))),
-    ).toEqual({
-      code: "BOMB_RUN_NOT_LEGAL",
-      params: { reason: "ALREADY_BOMBED" },
-    });
+    expect(first.state.bombedThisTurn).toEqual([target.id]);
+    const second = bombRun(
+      first.state,
+      bombV7(first.state, at(3, 2), at(5, 4), at(6, 5)),
+    );
+    const again = bombed(second.events);
+    expect(again.targetUnitId).toBe(target.id);
+    const left = target.hp - bombed(first.events).damage;
+    expect(again.damage).toBe(Math.min(left, 7));
+    if (again.killed) expect(second.state.bombedThisTurn).toEqual([]);
+    else expect(second.state.bombedThisTurn).toEqual([target.id]);
     // The list is emptied at the End Turn of the active player.
     const ended = applyCommandV7(first.state, activeIdV7(state), {
       kind: "END_TURN",

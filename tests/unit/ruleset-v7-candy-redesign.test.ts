@@ -500,7 +500,7 @@ describe("Bunny Hop and Thump (section 7.7)", () => {
     expect(unitAtV7(result.state, at(5, 1)).ownerId).toBe(seatIdV7(hidden, 1));
   });
 
-  it("thumps 2 into every other hostile unit around the Bunny after its attack and advance", () => {
+  it("thumps 8 into every other hostile unit around the Bunny after its attack and advance", () => {
     const state = candyFieldV7([
       { seat: 0, role: "KNIGHT", at: at(5, 4) },
       { seat: 1, role: "FIGHTER", at: at(5, 3), hp: 1 },
@@ -514,7 +514,19 @@ describe("Bunny Hop and Thump (section 7.7)", () => {
     expect(run.combat.thump.map((entry) => entry.unitId)).toEqual(
       [...ids].sort((left, right) => left - right),
     );
-    expect(run.combat.thump.every((entry) => entry.damage <= 2)).toBe(true);
+    // `pulp_wars-0c5f` (7r149): 8 each (2 before), capped at the HP: the
+    // fresh Guard loses 8, the 2-HP Fighter its 2.
+    expect(
+      run.combat.thump.map((entry) => [entry.unitId, entry.damage]),
+    ).toEqual(
+      [
+        [unitAtV7(state, at(4, 2)).id, 8],
+        [unitAtV7(state, at(6, 2)).id, 2],
+      ].sort((left, right) => (left[0] ?? 0) - (right[0] ?? 0)),
+    );
+    expect(unitAtV7(run.state, at(4, 2)).hp).toBe(
+      unitAtV7(state, at(4, 2)).hp - 8,
+    );
     const thumped = eventsOf(run.events, "THUMPED");
     expect(thumped).toHaveLength(1);
     expect(thumped[0]?.hits.map((hit) => hit.unitId)).toEqual(
@@ -566,7 +578,7 @@ describe("Top-Up (section 8.2)", () => {
       { factions: ["CANDY", "ICE_FOLK"] },
     );
 
-  it("ends the Crash, heals 2, and cures, so the unit may Rush and act again", () => {
+  it("ends the Crash, heals 4 (pulp_wars-0c5f), and cures, so the unit may Rush and act again", () => {
     // Ice Folk Freeze replaced Chill: a Top-Up thaws a Frozen unit.
     const state = field({ frozen: { turnsLeft: 1 } });
     const confectioner = unitAtV7(state, at(5, 3));
@@ -586,8 +598,8 @@ describe("Top-Up (section 8.2)", () => {
         {
           unitId: trooper.id,
           crashEnded: true,
-          amount: 2,
-          hpAfter: 7,
+          amount: 4,
+          hpAfter: 9,
           cured: true,
         },
       ],
@@ -600,8 +612,8 @@ describe("Top-Up (section 8.2)", () => {
         unitId: confectioner.id,
         targetUnitId: trooper.id,
         crashEnded: true,
-        amount: 2,
-        hpAfter: 7,
+        amount: 4,
+        hpAfter: 9,
         cured: true,
       },
     ]);
@@ -609,7 +621,7 @@ describe("Top-Up (section 8.2)", () => {
     expect(result.state.stuck).toEqual([]);
     expect(result.state.toothache).toEqual([]);
     expect(result.state.frozen).toEqual([]);
-    expect(unitAtV7(result.state, at(5, 4)).hp).toBe(7);
+    expect(unitAtV7(result.state, at(5, 4)).hp).toBe(9);
     expect(unitAtV7(result.state, at(5, 3)).activation).toMatchObject({
       specialActed: true,
       handled: true,

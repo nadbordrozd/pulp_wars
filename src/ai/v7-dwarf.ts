@@ -364,19 +364,17 @@ export function eruptionAtV7(facts: DwarfFactsV7, at: CoordV7): number {
 }
 
 /**
- * The bomb a visible hostile Gyrocopter can drop on a unit at `at` next
- * turn: its owner's public bomb damage when it is within `BOMB_RANGE_V7`,
- * once per unit (the largest, whatever the number of Gyrocopters).
+ * The bombs the visible hostile Gyrocopters can drop on a unit at `at`
+ * next turn: the sum of their owners' public bomb damage over every one
+ * within `BOMB_RANGE_V7` (each may bomb the same unit since
+ * `pulp_wars-0c5f`, 7r149; only the largest counted before).
  */
 export function bombThreatAtV7(facts: DwarfFactsV7, at: CoordV7): number {
-  let worst = 0;
+  let total = 0;
   for (const gyro of facts.hostileGyrocopters)
     if (chebyshev(gyro.at, at) <= BOMB_RANGE_V7)
-      worst = Math.max(
-        worst,
-        facts.statsById.get(gyro.id)?.dwarf?.bombDamage ?? 0,
-      );
-  return worst;
+      total += facts.statsById.get(gyro.id)?.dwarf?.bombDamage ?? 0;
+  return total;
 }
 
 // --- Production -----------------------------------------------------------

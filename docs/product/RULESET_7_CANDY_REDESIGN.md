@@ -12,6 +12,13 @@ and effects (`pulp_wars-jdb.14`) are not built yet. Where this document and
 the [Candy overlay](RULESET_7_CANDY.md) differ, this document wins and the
 overlay is history.
 
+**Numbers since `7r149`** (`pulp_wars-0c5f`, user direction 2026-12-05):
+the Chocolate Bunny's Thump deals **8** (`THUMP_DAMAGE_V7`) and the
+Confectioner's Top-Up heals **4** (`TOP_UP_HEAL_V7`); wherever this
+document says Thump 2 or Top-Up 2, read 8 and 4. Thump's shape, targets
+and fixed-damage rules are unchanged. See
+[current rules section 23.7](RULESET_7_CURRENT.md#237-the-redesign-abilities).
+
 **Ruleset ID:** the engine bead takes the next free identity when it lands
 (written `7rNN` below; `7r59` is current). Identity work is serial: the
 Dwarf step two (`pulp_wars-w49.28`), the giant reward level

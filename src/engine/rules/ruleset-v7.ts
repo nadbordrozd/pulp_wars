@@ -4408,8 +4408,15 @@ export const SUGAR_TOSS_RANGE_V7 = 2;
  * with Toothache, after every other modifier and never below 1 (0.5 Attack).
  */
 export const TOOTHACHE_ATTACK2_V7 = 2;
-/** The Candy redesign (section 7.7): Thump, the Chocolate Bunny's 2. */
-export const THUMP_DAMAGE_V7 = 2;
+/**
+ * The Candy redesign (section 7.7): Thump, the fixed damage a Chocolate
+ * Bunny's attack deals each other enemy around it. 8 since `pulp_wars-0c5f`
+ * (7r149; the user, 2026-12-05: "the chocolate bunny area attack is puny
+ * ... make it meaningful strong attack"): about a Knight-class blow (the
+ * Bunny's own hit on a fresh Toffee Trooper is 10), so it kills every 8-HP
+ * unit around it and leaves a fresh 10-HP one at 2. It was 2.
+ */
+export const THUMP_DAMAGE_V7 = 8;
 /** The Candy redesign (section 7.3): a Ricochet deals `floor(d / 2)`. */
 export const RICOCHET_DIVISOR_V7 = 2;
 /** The Candy redesign (section 8.1): the Re-bake reach (Chebyshev). */
@@ -4419,8 +4426,13 @@ export const REBAKE_REACH_V7 = 2;
  * Confectioner's home city over its capacity (the reward-unit rule).
  */
 export const REBAKE_OVER_CAPACITY_V7 = 1;
-/** The Candy redesign (section 8.2): what a Top-Up heals. */
-export const TOP_UP_HEAL_V7 = 2;
+/**
+ * The Candy redesign (section 8.2): what a Top-Up heals. 4 since
+ * `pulp_wars-0c5f` (7r149; the user, 2026-12-05: "the candy kingdom baker
+ * guy's healing power is puny. it should be the same as all the analogous
+ * healers = +4"), the Dinosaur Shaman's `SHAMAN_TEND_HEAL_V7`. It was 2.
+ */
+export const TOP_UP_HEAL_V7 = 4;
 /** The Candy redesign (section 6.2): the steps a Stuck unit's Move may have. */
 export const STUCK_MAX_STEPS_V7 = 1;
 /**

@@ -767,7 +767,6 @@ import {
   moundInfoLinesV7,
   tunnelDestinationNameV7,
   tunnelTooltipV7,
-  viewerBombDamageV7,
   viewerEruptionDamageV7,
   BOMB_FROZEN_V7,
 } from "../dwarf-presentation-v7";
@@ -8559,7 +8558,7 @@ export class Ruleset7DomAppView {
           dwarfChip(
             BOMBED_MARK_V7,
             "bombed",
-            `${BOMBED_MARK_V7}: no Gyrocopter can bomb it again this turn`,
+            `${BOMBED_MARK_V7}: a Gyrocopter bombed it`,
           );
         const dig = digInChipV7(view, unit, stats);
         if (dig !== null)
@@ -18807,7 +18806,7 @@ export class Ruleset7DomAppView {
         kind: "BOMB_RUN",
         ability: "BOMB_RUN",
         label: BOMB_RUN_LABEL_V7,
-        tooltip: bombRunTooltipV7(viewerBombDamageV7(view)),
+        tooltip: bombRunTooltipV7(),
         icon: "bomb-run",
       },
       {
@@ -19854,7 +19853,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r148",
+    rulesetId: "pulp-wars-poc-7r149",
     seed,
     width,
     height: width,

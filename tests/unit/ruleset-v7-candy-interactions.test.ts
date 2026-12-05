@@ -260,7 +260,9 @@ describe("Mind Control (section 12.5)", () => {
           seat: 1,
           role: "FIGHTER",
           at: at(5, 3),
-          hp: 6,
+          // Full HP: the Bunny's Thump (8 since `pulp_wars-0c5f`) is aimed
+          // while the unit is still controlled.
+          hp: 10,
           controlledBy: BRAIN,
           rush: "RUSHED",
         },
