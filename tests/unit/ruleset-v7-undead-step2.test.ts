@@ -8,6 +8,7 @@ import {
 import {
   ARMY_NECROMANCER_GRAVES_V7,
   ARMY_NECROMANCER_GRAVE_REACH_V7,
+  ARMY_OPENING_ROUNDS_V7,
   ARMY_RESEARCH_BEFORE_CAPTURE_PRIORITY_V7,
   ARMY_UNDEAD_GROWTH_FIRST_TECHNOLOGIES_V7,
   ARMY_UNDEAD_SPARE_UNITS_V7,
@@ -392,15 +393,23 @@ describe("step two of the Undead pass: the Undead Normal AI's opening", () => {
     // One step from the Zombie with 5 Coins, a Coin short of Fortification
     // (6 Coins since 7r81, `pulp_wars-w49.40`; 7 before, and 6 in hand):
     // short of units the Skeleton is trained and no Coins are kept; with
-    // its units the seat keeps them, as since the Industry reshuffle.
+    // its units the seat keeps them, as since the Industry reshuffle, after
+    // the opening (`pulp_wars-phcc`: in the opening, not under attack, it
+    // keeps none and fills its free slot).
     const beforeZombie = techsOf("GATHERING", "HUNTING", "DRILL");
     const poor = policyTurn(opening(2, { coins: 5, techs: beforeZombie }));
     expect(kindsOf(poor.commands)).toContain("TRAIN");
-    const saving = policyTurn(opening(3, { coins: 5, techs: beforeZombie }));
+    const saving = policyTurn({
+      ...opening(3, { coins: 5, techs: beforeZombie }),
+      round: ARMY_OPENING_ROUNDS_V7 + 1,
+    });
     expect(kindsOf(saving.commands)).not.toContain("TRAIN");
     expect(
       saving.state.players.find((player) => player.seat === 0)?.coins,
     ).toBe(5);
+    const early = policyTurn(opening(3, { coins: 5, techs: beforeZombie }));
+    expect(kindsOf(early.commands)).toContain("TRAIN");
+    expect(kindsOf(early.commands)).not.toContain("RESEARCH");
   });
 
   it("holds in a war too, and not with enough units, without the Coins, or for another faction", () => {

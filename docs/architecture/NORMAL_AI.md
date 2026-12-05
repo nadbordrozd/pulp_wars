@@ -1,5 +1,103 @@
 # Greedy Normal AI
 
+## Growth in the opening (`pulp_wars-phcc`)
+
+The user found the allied AIs "not aggressive enough" in the five-AI
+Cooperative game (dry land 20x20, seed 21): their cities did not level up.
+The Dinosaur seat ended rounds 8 and 10 on 6 Coins with three level-1
+cities and free unit slots. In the four-seat free-for-all (dry land 16x16,
+seed 31) the Martian seat bought the root of Industry in round 6 with the
+5 Coins of a Farm that would have levelled its capital, and in round 8 the
+war footing held that Farm back.
+
+**Root cause.** A single Raider of the player, parked three tiles from a
+Dinosaur city, put the seat on the war footing (`armyPressedV7`,
+`armyWarV7`). That footing holds back construction. Its research clock
+also kept the price of Fortification less one turn's income
+(`armyResearchFloorV7`), so the seat trained no unit into its free slots
+and took no Fruit. The defender-first floor of the Industry reshuffle
+(Undead, Martian and Dinosaur seats) does the same at peace. The due
+research before a capture (1341) also outranks a city level-up (1210),
+which is how the Martian seat lost its Farm.
+
+**The fix.** Through round `ARMY_OPENING_ROUNDS_V7` (15), an army seat
+counts as not under attack when all of these hold:
+
+- it is past its opening growth harvest and not overseas;
+- no hostile land unit stands at the gates of an own city;
+- at most `ARMY_OPENING_RAIDERS_V7` (1) hostile is within
+  `ARMY_NEAR_THREAT_RADIUS_V7` of an own center or `ARMY_NEAR_RADIUS_V7`
+  of an own land unit. A lone scout is a raid. Two enemy units in contact
+  are a war, and the war keeps its old rules.
+
+The rule is `armyOpeningGrowthV7`. For a seat that is not under attack:
+
+- The research floor and the savings plan keep no Coins for a technology
+  the seat cannot buy this turn. They still keep them for a growth
+  technology (`ArmyResearchTargetV7.growth`) and for the urgent blocker.
+- The war footing does not hold growth: construction that adds population
+  or levels a city.
+- With no threatened city, a city level-up scores
+  `ARMY_OPENING_LEVEL_PRIORITY_V7` (1342), which puts it before research
+  and captures.
+
+The growth-technology exception came from the replay. Without it, the
+Dinosaur seat filled its slots, then stood at its unit limit on 10 to 11
+Coins and bought Farming in round 16 instead of round 12. At round 15 its
+cities were at levels 3,1,1,1,1 instead of 3,1,2,3,3.
+
+**Replays.** The text player's recorded commands of both sessions were
+replayed on the old and the new build. After the recorded rounds the
+player only trained. The free-for-all diverged in round 7, when a
+recorded reward was no longer offered. The tables show end-of-turn Coins,
+cities and their levels, and income.
+
+| Seed 21 Cooperative | R5 old / new   | R10 old / new              | R15 old / new                             | Coins R1-15 |
+| ------------------- | -------------- | -------------------------- | ----------------------------------------- | ----------- |
+| Dinosaur            | same (0c, 3)   | 6c / 0c; 3,1,1,1; 6u / 10u | 0c / 1c; 3,1,2,3,3 / 3,1,3,3,3; +13 / +14 | 30 / 21     |
+| Undead              | 3c / 0c; 2,2   | 3c / 0c; 2,2 / 2,3,2       | 0c / 11c; 3,3 / 2,4,3,3; +7 / +15         | 23 / 28     |
+| Martian             | same (0c, 2,2) | 6c / 3c; 2,2,2,2; 6u / 11u | 1c / 1c; 3,3,3,2,1 / 3,3,4,2,1; +13 / +15 | 24 / 16     |
+| Goblin              | same (1c, 2,2) | 1c / 0c; 7 cities          | 1c / 1c; +24 / +19; 32u both              | 29 / 30     |
+| Dwarf               | same (2c, 2,2) | 0c / 1c; 3,3,2,2 / 3,3,2,3 | 3c / 1c; 3,3,3,3 / 3,3,2,3; +13 / +16     | 29 / 21     |
+
+| Seed 31 free-for-all | R5   | R10 old / new               | R15 old / new                             | Coins R1-15 |
+| -------------------- | ---- | --------------------------- | ----------------------------------------- | ----------- |
+| Martian              | same | 3,1,2 / 3,2,2; +7 / +8      | 3 cities 4,2,2 +10 / 4 cities 4,3,2,3 +14 | 21 / 15     |
+| Dinosaur             | same | 6 / 5 cities                | 6 cities +9, 8c / 7 cities +11, 0c        | 41 / 37     |
+| Undead               | same | 3,2,1,1 / 3,3,2,1; +8 / +10 | 3,2,2,3 / 3,3,2,3; +11 / +12              | 32 / 30     |
+
+The Goblin seat took the player's city a round earlier (round 12, not
+13). It skipped Forestry and ended round 14 on 14 Coins at its unit limit,
+so its levels trail at round 15.
+
+**Tests.** `tests/unit/ruleset-v7-opening-growth-ai.test.ts` uses
+hand-built states with one turn or one decision each:
+
+- A lone Raider by a city: the seat trains twice and harvests the Fruit.
+- After the opening, and with two raiders: one unit, and the Coins are
+  kept.
+- The level-up Farm comes before the due root of Industry, at 1342.
+- A lone Fighter three tiles off does not hold the Farm.
+- An enemy at the gates: the seat trains first.
+- A growth technology keeps its Coins.
+- There is no savings plan in the opening.
+
+Pinned tests changed deliberately. Each one keeps its old check at round
+`ARMY_OPENING_ROUNDS_V7 + 1` and adds an in-opening check that the seat
+trains instead:
+
+- `tests/unit/ruleset-v7-industry-reshuffle.test.ts`: the defender's
+  research keeps its Coins after the opening.
+- `tests/unit/ruleset-v7-undead-step2.test.ts`: the Undead saving case.
+
+**Not done.**
+
+- Research comes later in the opening while free slots and growth take
+  the Coins (the cooperative Martian had 3 technologies at round 10, not
+  4). Its price rises with every city.
+- A seat at its unit limit with nothing to buy still waits, as the Martian
+  seat did in rounds 3 to 5.
+
 ## Early aggression: a front next door (`pulp_wars-g01v`)
 
 The user found the Normal AI "not aggressive enough, not expansionist enough
@@ -48,7 +146,9 @@ from round 4.
 - A seat at its unit limit saves for a dear technology instead of growing:
   the Dinosaur seat kept three level-1 cities with 6 Coins idle from round
   6 to 10 while saving 12 for Fortification; a Martian seat sat at three
-  units through rounds 3 to 5 saving for Farming.
+  units through rounds 3 to 5 saving for Farming. Done in `pulp_wars-phcc`
+  (growth in the opening, above); the Martian's wait at its unit limit
+  with nothing to buy remains.
 - The Martian Saucer and the Dwarf Gyrocopter fly and capture no villages,
   so those seats expand only with their Fighters.
 

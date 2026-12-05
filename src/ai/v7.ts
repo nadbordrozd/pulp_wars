@@ -292,6 +292,9 @@ import {
   ARMY_NECROMANCER_GRAVE_REACH_V7,
   ARMY_NECROMANCER_TRAINING_VALUE_V7,
   ARMY_RESEARCH_BEFORE_CAPTURE_PRIORITY_V7,
+  ARMY_OPENING_LEVEL_PRIORITY_V7,
+  ARMY_OPENING_RAIDERS_V7,
+  ARMY_OPENING_ROUNDS_V7,
   armyAssaultModeV7,
   armyClassV7,
   armyShareClassV7,
@@ -4978,6 +4981,10 @@ function computeSavingsPlanV7(context: PolicyContextV7): SavingsPlanV7 | null {
         cost: target.cost,
         affordable: true,
       };
+    // `pulp_wars-phcc`: in the opening a seat not under attack does not
+    // save for a technology it cannot buy this turn, but for one that
+    // brings growth (saving for growth is growth).
+    if (armyOpeningGrowthV7(context) && !target.growth) return null;
     return view.viewer.coins + SAVINGS_TURNS_V7 * armyIncomeV7(context) >=
       target.cost
       ? { role: null, tech: target.tech, cost: target.cost, affordable: false }
@@ -5556,6 +5563,81 @@ function armySafeGrowthV7(context: PolicyContextV7): boolean {
 }
 
 const ARMY_SAFE_GROWTH_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/**
+ * `pulp_wars-phcc`: growth in the opening. An army seat (not overseas, past
+ * its opening growth harvest) in round `ARMY_OPENING_ROUNDS_V7` or earlier
+ * that is not under attack: no hostile land unit at the gates of an own
+ * city (`armyAtTheGatesV7`), and at most `ARMY_OPENING_RAIDERS_V7` within
+ * `ARMY_NEAR_THREAT_RADIUS_V7` of an own center or `ARMY_NEAR_RADIUS_V7` of
+ * an own land unit (a lone scout is a raid; two enemy units in contact
+ * are a war, and the war's research clock keeps its Coins as before). Such
+ * a seat
+ *
+ * - keeps no Coins for a technology it cannot buy this turn: neither the
+ *   research floor (`armyResearchFloorV7`) nor the savings plan
+ *   (`savingsPlanV7`) holds its training or its growth, but for a growth
+ *   technology (`ArmyResearchTargetV7.growth`: saving for growth is growth;
+ *   lifted too, the seat filled its slots and then stood at its unit limit
+ *   with Farming four rounds later) and for the urgent blocker;
+ * - is not stopped by the war footing (`armyPressedV7`) from buying growth
+ *   (construction that adds population or levels a city), which still
+ *   comes after its units by priority;
+ * - with no threatened city, buys a city level-up before research and
+ *   captures (`ARMY_OPENING_LEVEL_PRIORITY_V7`).
+ *
+ * In the user's five-AI game a Dinosaur seat with three level-1 cities and
+ * free unit slots ended rounds 8 and 10 on 6 Coins, saving for
+ * Fortification and then Farming, while one Raider three tiles from a city
+ * kept it on the war footing; a Martian seat bought the root of Industry
+ * with the 5 Coins of a Farm that would have levelled its capital.
+ */
+function armyOpeningGrowthV7(context: PolicyContextV7): boolean {
+  const view = context.view;
+  if (
+    !context.army ||
+    view.round > ARMY_OPENING_ROUNDS_V7 ||
+    // (The opening growth harvest of the level-1 capital has its own
+    // rules, as for `armySafeGrowthV7`.)
+    context.openingGrowthHarvest ||
+    navalOverseasV7(context)
+  )
+    return false;
+  const cached = ARMY_OPENING_GROWTH_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const centers = view.cities.filter((city) => city.ownerId === view.viewer.id);
+  const own = view.units.filter(
+    (unit) =>
+      unit.ownerId === view.viewer.id && unit.form === "LAND" && unit.hp > 0,
+  );
+  let near = 0;
+  for (const unit of armyHostilesV7(context))
+    if (
+      centers.some(
+        (city) => distance(unit.at, city.at) <= ARMY_NEAR_THREAT_RADIUS_V7,
+      ) ||
+      own.some((mine) => distance(unit.at, mine.at) <= ARMY_NEAR_RADIUS_V7)
+    )
+      near += 1;
+  const result =
+    near <= ARMY_OPENING_RAIDERS_V7 &&
+    !centers.some((city) => armyAtTheGatesV7(context, city.id));
+  ARMY_OPENING_GROWTH_CACHE_V7.set(context, result);
+  return result;
+}
+
+const ARMY_OPENING_GROWTH_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/** `pulp_wars-phcc`: construction that adds population or levels a city. */
+function armyGrowthPreviewV7(preview: {
+  readonly levelsReached: readonly unknown[];
+  readonly populationDeltaByCity: readonly { readonly delta: number }[];
+}): boolean {
+  return (
+    preview.levelsReached.length > 0 ||
+    preview.populationDeltaByCity.some((item) => item.delta > 0)
+  );
+}
 
 /**
  * `pulp_wars-9fug`: growth that the war footing (`armyPressedV7` by an
@@ -11147,7 +11229,16 @@ function armyResearchFloorV7(context: PolicyContextV7): number {
     (target !== null && armyBlockerResearchV7(context, target.tech))
   ) {
     if (target !== null && context.view.viewer.coins < target.cost)
-      floor = Math.max(0, target.cost - armyIncomeV7(context));
+      floor =
+        // `pulp_wars-phcc`: in the opening a seat not under attack keeps
+        // nothing for a technology it cannot buy this turn, but for one
+        // that brings growth and for the urgent blocker (the answer to
+        // Knights or Raiders in sight).
+        armyOpeningGrowthV7(context) &&
+        !target.growth &&
+        !armyBlockerResearchV7(context, target.tech)
+          ? 0
+          : Math.max(0, target.cost - armyIncomeV7(context));
     // Step two of the Dinosaur pass (`pulp_wars-w49.26`): a Dinosaur seat
     // that can pay for the due technology keeps its price until it is
     // bought. The Coins were kept only while they were short: a seat at war
@@ -14084,7 +14175,10 @@ function isPolicyCandidate(
     // `pulp_wars-9fug`: a war far from the seat's cities does not stop
     // their growth: with no hostile land unit near an own center, a city
     // level, and the growth that goes before training, are still bought.
-    !armySafeGrowthPassesV7(context, economic.preview)
+    !armySafeGrowthPassesV7(context, economic.preview) &&
+    // `pulp_wars-phcc`: nor, in the opening, the growth of a seat that is
+    // not under attack (a lone scout near a city is a raid).
+    !(armyOpeningGrowthV7(context) && armyGrowthPreviewV7(economic.preview))
   )
     return false;
   // Tuning 8: nor with the Coins kept for the due technology (a city
@@ -15990,6 +16084,16 @@ function scoreCommandWithContext(
       !armyCanTrainV7(context)
     )
       priority = Math.max(priority, ARMY_GROWTH_PRIORITY_V7);
+    // `pulp_wars-phcc`: in the opening, with no city threatened, a city
+    // level-up goes before research and captures: a level is a unit slot,
+    // income, and its reward.
+    if (
+      priority >= 0 &&
+      economic.preview.levelsReached.length > 0 &&
+      context.threats.length === 0 &&
+      armyOpeningGrowthV7(context)
+    )
+      priority = Math.max(priority, ARMY_OPENING_LEVEL_PRIORITY_V7);
     // Tuning 8 (`pulp_wars-w49.11`): the capital grows too. Of the growth
     // on offer, an army seat buys the capital's first while the capital is
     // at level 2 or below, or below another own city (an Undead capital

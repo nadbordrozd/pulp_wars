@@ -408,6 +408,10 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // board in the public view.
     "src/ai/v7.ts::armyAlliedFightersV7": "BOARD",
     "src/ai/v7.ts::armySafeGrowthV7": "BOARD",
+    // `pulp_wars-phcc`: the own land units a raider in the opening is near
+    // are what stands on the board in the public view; a burrowed unit is
+    // in contact with no one.
+    "src/ai/v7.ts::armyOpeningGrowthV7": "BOARD",
     // The exploration plan (`pulp_wars-nc6`): the company a scout has.
     "src/ai/v7.ts::explorationHoldsMoveV7": "BOARD",
     "src/ai/v7.ts::armyAloneV7": "BOARD",

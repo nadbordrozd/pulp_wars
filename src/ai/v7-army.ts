@@ -1596,6 +1596,26 @@ export const ARMY_WAR_RESEARCH_SPARE_TURNS_V7 = 1;
 export const ARMY_RESEARCH_FLOOR_GATES_V7 = 2;
 
 /**
+ * `pulp_wars-phcc`: the opening, in rounds. Through this round a seat that
+ * is not under attack (`armyOpeningGrowthV7`) keeps no Coins for a
+ * technology it cannot buy yet: they fill its free unit slots and buy its
+ * growth, and a city level-up goes before research.
+ */
+export const ARMY_OPENING_ROUNDS_V7 = 15;
+/**
+ * `pulp_wars-phcc`: hostile land units within `ARMY_NEAR_THREAT_RADIUS_V7`
+ * of the seat's centers that are a raid and not an attack (a lone scout
+ * parked three tiles from a city put a Dinosaur seat on the war footing for
+ * three rounds).
+ */
+export const ARMY_OPENING_RAIDERS_V7 = 1;
+/**
+ * `pulp_wars-phcc`: a city level-up in the opening: above the due research
+ * bought before a capture (1341), so the level comes first.
+ */
+export const ARMY_OPENING_LEVEL_PRIORITY_V7 = 1342;
+
+/**
  * What a hostile siege unit is worth more than another ranged or support
  * target to a fast, ranged, or siege unit of the seat.
  */

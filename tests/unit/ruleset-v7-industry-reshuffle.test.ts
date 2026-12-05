@@ -4,7 +4,10 @@ import {
   chooseNormalTurnCommandV7,
   inspectNormalArmyV7,
 } from "../../src/ai/v7";
-import { ARMY_RESEARCH_ROLES_V7 } from "../../src/ai/v7-army";
+import {
+  ARMY_OPENING_ROUNDS_V7,
+  ARMY_RESEARCH_ROLES_V7,
+} from "../../src/ai/v7-army";
 import { technologySubjectV7 } from "../../src/assets/chibi-ui-art-v7";
 import {
   FACTION_IDS_V7,
@@ -584,7 +587,7 @@ describe("the Industry reshuffle: the Normal AI", () => {
     }
   });
 
-  it("a seat whose order begins with its defender buys Fortification before its units, and keeps the Coins for it", () => {
+  it("a seat whose order begins with its defender buys Fortification before its units, and after the opening keeps the Coins for it", () => {
     for (const faction of ["UNDEAD", "MARTIAN", "DINOSAUR"] as const) {
       // Step two of the Undead pass (`pulp_wars-w49.24`): an Undead seat
       // with fewer units than its cities and two more trains first
@@ -641,9 +644,12 @@ describe("the Industry reshuffle: the Normal AI", () => {
         ),
         faction,
       ).toBe(true);
-      // One Coin short: no unit that would leave it unable to pay next
-      // turn.
-      const short = policyTurn(seat(cost - 1));
+      // One Coin short, after the opening: no unit that would leave it
+      // unable to pay next turn.
+      const short = policyTurn({
+        ...seat(cost - 1),
+        round: ARMY_OPENING_ROUNDS_V7 + 1,
+      });
       expect(
         short.filter((command) => command.kind === "RESEARCH"),
         faction,
@@ -654,6 +660,19 @@ describe("the Industry reshuffle: the Normal AI", () => {
         ),
         faction,
       ).toEqual([]);
+      // `pulp_wars-phcc`: in the opening, not under attack, it keeps no
+      // Coins for a technology it cannot buy yet: its free slot is filled.
+      const opening = policyTurn(seat(cost - 1));
+      expect(
+        opening.filter((command) => command.kind === "RESEARCH"),
+        faction,
+      ).toEqual([]);
+      expect(
+        opening.some(
+          (command) => command.kind === "TRAIN" || command.kind === "LAY_EGG",
+        ),
+        faction,
+      ).toBe(true);
     }
     // A Human seat (the Marksman first) keeps its order: units before a
     // technology that is not due.
