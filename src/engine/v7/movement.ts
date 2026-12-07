@@ -40,7 +40,7 @@ import {
   unitHopsV7,
 } from "./candy-abilities";
 import {
-  arePlayersAlliedV7,
+  alliedTerritoryClosedV7,
   arePlayersHostileV7,
   cooperativeAlliesV7,
   isActivePortV7,
@@ -442,7 +442,18 @@ function validateMovementPathCoreV7(
     if (spentPoints2 > budget2)
       return { legal: false, reason: "BUDGET_EXCEEDED" };
     const owner = tileOwner(state, tile);
-    if (owner !== null && arePlayersAlliedV7(state, player.id, owner))
+    // Cooperative sharing (`pulp_wars-vfb0`, 7r150): in a Cooperative match
+    // without mission teams only an ally's settlement center is closed.
+    if (
+      owner !== null &&
+      alliedTerritoryClosedV7(
+        state.setup,
+        state.humanPlayerId,
+        player.id,
+        owner,
+        tile.site !== null,
+      )
+    )
       return { legal: false, reason: "ALLY_TERRITORY_FORBIDDEN" };
     // Dwarf crowd control (`pulp_wars-w49.33`): a Barricade blocks every
     // unit's Move through and onto its tile, a flyer's too. One the mover
@@ -1472,7 +1483,13 @@ function validatePlayerMovementPathCoreV7(
     if (
       tile.explored &&
       tile.territoryOwnerId !== null &&
-      publicAllied(view, unit.ownerId, tile.territoryOwnerId)
+      alliedTerritoryClosedV7(
+        view.setup,
+        view.humanPlayerId,
+        unit.ownerId,
+        tile.territoryOwnerId,
+        tile.site !== null,
+      )
     )
       return { legal: false, reason: "ALLY_TERRITORY_FORBIDDEN" };
     // Dwarf crowd control (`pulp_wars-w49.33`): no Move enters a Barricade

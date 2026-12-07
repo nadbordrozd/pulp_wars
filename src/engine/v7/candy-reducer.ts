@@ -40,7 +40,7 @@ import {
 import type { CommandV7 } from "./commands";
 import type { DwarfReducerKitV7 } from "./dwarf-reducer";
 import {
-  arePlayersAlliedV7,
+  alliedTileClosedV7,
   arePlayersHostileV7,
   assignedUnitCountV7,
   cityUnitCapacityV7,
@@ -196,15 +196,8 @@ export function rebakeTileLegalV7(
     })
   )
     return false;
-  const territoryOwner =
-    tile.territoryCityId === null
-      ? undefined
-      : state.cities.find((city) => city.id === tile.territoryCityId)?.ownerId;
-  return !(
-    territoryOwner !== undefined &&
-    territoryOwner !== actor &&
-    arePlayersAlliedV7(state, actor, territoryOwner)
-  );
+  // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+  return !alliedTileClosedV7(state, actor, tile);
 }
 
 /**

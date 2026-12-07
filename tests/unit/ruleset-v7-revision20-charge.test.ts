@@ -1071,9 +1071,12 @@ describe("ruleset-7 revision-20 Charge! push and follow (section 2.4)", () => {
     }
   });
 
-  it("never pushes into territory allied to the target", () => {
-    // Cooperative AI seats 1 and 2 are allies: seat 2's capital territory is
-    // closed to a pushed seat-1 unit.
+  it("pushes into territory allied to the target in a Cooperative match", () => {
+    // Cooperative AI seats 1 and 2 are allies. Seat 2's capital territory
+    // was closed to a pushed seat-1 unit; since `pulp_wars-vfb0` (7r150) a
+    // unit may be pushed wherever it may stop, and Cooperative allies may
+    // stop in each other's territory (only a center, never a Push
+    // destination, stays closed).
     const base = patchTileV7(
       goblinArenaV7(
         ["DINOSAUR", "ORIGINAL", "ORIGINAL"],
@@ -1091,8 +1094,8 @@ describe("ruleset-7 revision-20 Charge! push and follow (section 2.4)", () => {
       base.cities.find((city) => city.id === behind.territoryCityId)?.ownerId,
     ).toBe(seatIdV7(base, 2));
     const run = attackV7(base, at(8, 3), at(9, 3));
-    expect(run.combat).toMatchObject({ push: "BLOCKED", advances: false });
-    expect(run.target?.at).toEqual(at(9, 3));
+    expect(run.combat).toMatchObject({ push: "WILL_PUSH", advances: true });
+    expect(run.target?.at).toEqual(at(10, 3));
   });
 
   it("reports an unexplored tile behind as UNKNOWN_BEHIND_FOG and does not push", () => {

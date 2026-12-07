@@ -523,6 +523,98 @@ export function cooperativeAlliesV7(
   );
 }
 
+/**
+ * Cooperative sharing (`pulp_wars-vfb0`, `pulp-wars-poc-7r150`; current
+ * rules section 3): a match whose allies share exploration and sight and
+ * may cross each other's territory. Exactly a Cooperative match whose
+ * mission (if any) names no `teams`; a mission with teams keeps the closed
+ * alliance (its campaigns are tuned for it), and Rival has no allies.
+ */
+export function cooperativeSharingMatchV7(
+  setup:
+    | MatchSetupV7["aiMode"]
+    | Pick<MatchSetupV7, "aiMode" | "mission" | "humanSeats">,
+): boolean {
+  if (typeof setup === "string") return setup === "COOPERATIVE";
+  if (setup.mission !== undefined && missionTeamsV7(setup.mission) !== null)
+    return false;
+  return setup.aiMode === "COOPERATIVE";
+}
+
+/**
+ * Whether `left` and `right` share exploration and sight: different seats
+ * allied by the Cooperative rule in a sharing match (both AI seats; the
+ * human never shares).
+ */
+export function sharesExplorationV7(
+  setup:
+    | MatchSetupV7["aiMode"]
+    | Pick<MatchSetupV7, "aiMode" | "mission" | "humanSeats">,
+  humanPlayerId: number,
+  left: number,
+  right: number,
+): boolean {
+  return (
+    cooperativeSharingMatchV7(setup) &&
+    cooperativeAlliesV7(setup, humanPlayerId, left, right)
+  );
+}
+
+/**
+ * THE allied-territory rule for every unit that enters, lands on, or is
+ * placed or displaced onto a tile (Move, landing, Beam Down, the Tractor
+ * Beam, Push and the other displacements, Toss, Break Off, Re-bake, tunnel,
+ * reward and treasure placement): whether the tile of `territoryOwner`'s
+ * territory is closed to a unit of `mover`. Allied territory is closed in a
+ * match with mission teams; in a sharing match (`cooperativeSharingMatchV7`)
+ * only an ally's settlement center is (`center`: the tile holds a site), so
+ * a unit never stands on an ally's city. Own and hostile territory are
+ * never closed by this rule.
+ */
+export function alliedTerritoryClosedV7(
+  setup:
+    | MatchSetupV7["aiMode"]
+    | Pick<MatchSetupV7, "aiMode" | "mission" | "humanSeats">,
+  humanPlayerId: number,
+  mover: number,
+  territoryOwner: number,
+  center: boolean,
+): boolean {
+  return (
+    cooperativeAlliesV7(setup, humanPlayerId, mover, territoryOwner) &&
+    (center || !cooperativeSharingMatchV7(setup))
+  );
+}
+
+/**
+ * `alliedTerritoryClosedV7` for a board tile of the canonical state: the
+ * tile lies in the territory of a city whose owner is allied to `mover`,
+ * and that territory is closed to `mover`'s units.
+ */
+export function alliedTileClosedV7(
+  state: Pick<GameStateV7, "setup" | "humanPlayerId" | "cities">,
+  mover: PlayerId,
+  tile: {
+    readonly territoryCityId: CityId | null;
+    readonly site: unknown;
+  },
+): boolean {
+  if (tile.territoryCityId === null) return false;
+  const owner = state.cities.find(
+    (city) => city.id === tile.territoryCityId,
+  )?.ownerId;
+  return (
+    owner !== undefined &&
+    alliedTerritoryClosedV7(
+      state.setup,
+      state.humanPlayerId,
+      mover,
+      owner,
+      tile.site !== null,
+    )
+  );
+}
+
 const MISSION_TEAMS_BY_REF_V7 = new WeakMap<object, readonly number[] | null>();
 /** The teams of a setup's mission, or null (no teams: the mode rule). */
 function missionTeamsV7(

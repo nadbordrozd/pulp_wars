@@ -151,6 +151,7 @@ import {
 } from "./candy-abilities";
 import { compareCommandsV7, type CommandV7 } from "./commands";
 import {
+  alliedTerritoryClosedV7,
   arePlayersAlliedV7,
   arePlayersHostileV7,
   assignedUnitCountV7,
@@ -1154,9 +1155,8 @@ function publicLandingTilesV7(
           view.cities.find((city) => same(city.at, tile.at))?.ownerId ?? null,
           unit.ownerId,
         )) &&
-      (tile.territoryOwnerId === null ||
-        tile.territoryOwnerId === player.id ||
-        !publicAllied(view, player.id, tile.territoryOwnerId)) &&
+      // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+      !publicAlliedTileClosed(view, player.id, tile) &&
       // The Dwarf revision section 5.3: the occupancy predicate.
       !tileOccupiedV7(view, tile.at, unit.id),
   );
@@ -2090,7 +2090,14 @@ function publicGiantTileFactsV7(view: PlayerViewV7): GiantTileFactsV7 {
     chest: (at) => view.treasureChests.some((chest) => same(chest, at)),
     curiosity: (at) => view.curiosities.some((item) => same(item.at, at)),
     ice: (at) => isIceAtV7(view, at),
-    allied: (left, right) => publicAllied(view, left, right),
+    allied: (left, right, center = false) =>
+      alliedTerritoryClosedV7(
+        view.setup,
+        view.humanPlayerId,
+        left,
+        right,
+        center,
+      ),
   };
 }
 
@@ -2501,10 +2508,8 @@ function publicTunnelTileV7(
     }) &&
     !tileOccupiedV7(view, at) &&
     !view.treasureChests.some((chest) => same(chest, at)) &&
-    !(
-      tile.territoryOwnerId !== null &&
-      publicAllied(view, view.viewer.id, tile.territoryOwnerId)
-    )
+    // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+    !publicAlliedTileClosed(view, view.viewer.id, tile)
   );
 }
 
@@ -3700,9 +3705,8 @@ function publicRebakeFactsV7(
           ice: false,
           iceFolk: false,
         }) ||
-        (tile.territoryOwnerId !== null &&
-          tile.territoryOwnerId !== player.id &&
-          publicAllied(view, player.id, tile.territoryOwnerId))
+        // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+        publicAlliedTileClosed(view, player.id, tile)
       )
         continue;
       anyTile = true;
@@ -4176,9 +4180,8 @@ function publicPlacementFactsV7(
     // The Dwarf revision section 5.3: the occupancy predicate.
     occupied: tileOccupiedV7(view, at, exceptUnitId),
     chest: view.treasureChests.some((chest) => same(chest, at)),
-    alliedTerritory:
-      tile.territoryOwnerId !== null &&
-      publicAllied(view, alliedTo, tile.territoryOwnerId),
+    // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+    alliedTerritory: publicAlliedTileClosed(view, alliedTo, tile),
   };
 }
 
@@ -6208,8 +6211,7 @@ function publicBooJumpV7(
     tile.site !== null ||
     (tile.biome === null && !ice) ||
     tileOccupiedV7(view, to, victim.id) ||
-    (tile.territoryOwnerId !== null &&
-      publicAllied(view, victim.ownerId, tile.territoryOwnerId))
+    publicAlliedTileClosed(view, victim.ownerId, tile)
   )
     return "STAYS";
   if (
@@ -7379,12 +7381,8 @@ export function previewRewardArrivalV7(
       })
     )
       return false;
-    if (
-      tile.territoryOwnerId !== null &&
-      tile.territoryOwnerId !== viewer.id &&
-      publicAllied(view, viewer.id, tile.territoryOwnerId)
-    )
-      return false;
+    // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+    if (publicAlliedTileClosed(view, viewer.id, tile)) return false;
     return !tileOccupiedV7(view, at);
   };
   const occupant = view.units.find(
@@ -7420,11 +7418,7 @@ export function previewRewardArrivalV7(
         })
       )
         return false;
-      if (
-        tile.territoryOwnerId !== null &&
-        publicAllied(view, occupant.ownerId, tile.territoryOwnerId)
-      )
-        return false;
+      if (publicAlliedTileClosed(view, occupant.ownerId, tile)) return false;
       return !tileOccupiedV7(view, at, occupant.id);
     };
   const arrivalFor = (engineering: boolean) =>
@@ -13408,10 +13402,7 @@ function publicBounceStateV7(
       iceFolk: unitKindWalksIceV7(view, attacker),
     }) &&
     !tileOccupiedV7(view, destination, attacker.id) &&
-    !(
-      tile.territoryOwnerId !== null &&
-      publicAllied(view, attacker.ownerId, tile.territoryOwnerId)
-    ) &&
+    !publicAlliedTileClosed(view, attacker.ownerId, tile) &&
     !view.treasureChests.some((chest) => same(chest, destination));
   return legal
     ? { bounce: "WILL_BOUNCE", bounceTo: destination }
@@ -13995,8 +13986,7 @@ function publicPushState(
     tile.site !== null ||
     // The Dwarf revision section 5.3: the occupancy predicate.
     tileOccupiedV7(view, behind, defender.id) ||
-    (tile.territoryOwnerId !== null &&
-      publicAllied(view, defender.ownerId, tile.territoryOwnerId))
+    publicAlliedTileClosed(view, defender.ownerId, tile)
   )
     return "BLOCKED";
   // The Rift (RULESET_7_RIFT.md section 4): only a flyer is pushed onto a
@@ -14081,8 +14071,7 @@ function publicKnockbackState(
     tile.site !== null ||
     tileOccupiedV7(view, behind, defender.id) ||
     view.treasureChests.some((chest) => same(chest, behind)) ||
-    (tile.territoryOwnerId !== null &&
-      publicAllied(view, defender.ownerId, tile.territoryOwnerId))
+    publicAlliedTileClosed(view, defender.ownerId, tile)
   )
     return "BLOCKED";
   if (
@@ -14143,6 +14132,44 @@ function publicAllied(
   right: PlayerId,
 ): boolean {
   return cooperativeAlliesV7(view.setup, view.humanPlayerId, left, right);
+}
+
+/**
+ * The public copy of `alliedTileClosedV7` (`pulp_wars-vfb0`, 7r150): the
+ * explored tile lies in territory closed to a unit of `mover` (any allied
+ * territory in a teams match; an ally's settlement center in a Cooperative
+ * match). The Normal AI's route helpers may ask this rather than treating
+ * all allied territory as closed.
+ */
+export function queryAlliedTileClosedV7(
+  view: PlayerViewV7,
+  mover: PlayerId,
+  tile: {
+    readonly territoryOwnerId: PlayerId | null;
+    readonly site: unknown;
+  },
+): boolean {
+  return publicAlliedTileClosed(view, mover, tile);
+}
+
+function publicAlliedTileClosed(
+  view: PlayerViewV7,
+  mover: PlayerId,
+  tile: {
+    readonly territoryOwnerId: PlayerId | null;
+    readonly site: unknown;
+  },
+): boolean {
+  return (
+    tile.territoryOwnerId !== null &&
+    alliedTerritoryClosedV7(
+      view.setup,
+      view.humanPlayerId,
+      mover,
+      tile.territoryOwnerId,
+      tile.site !== null,
+    )
+  );
 }
 
 /**

@@ -32,7 +32,8 @@ import { unitIsCrashedV7, type SugarRushLookupV7 } from "./candy";
 import type { CommandV7 } from "./commands";
 import type { DwarfReducerKitV7 } from "./dwarf-reducer";
 import {
-  arePlayersAlliedV7,
+  alliedTerritoryClosedV7,
+  alliedTileClosedV7,
   arePlayersHostileV7,
   recomputeLiveEconomyV7,
 } from "./economy";
@@ -398,8 +399,18 @@ export interface GiantTileFactsV7 {
   readonly chest: (at: CoordV7) => boolean;
   readonly curiosity: (at: CoordV7) => boolean;
   readonly ice: (at: CoordV7) => boolean;
-  /** The two players are cooperative allies. */
-  readonly allied: (left: PlayerId, right: PlayerId) => boolean;
+  /**
+   * Territory of `right` is closed to a unit of `left` that would stand on
+   * one of its tiles (`center`: the tile holds a settlement site): the
+   * Move's allied-territory rule, `alliedTerritoryClosedV7` (any allied
+   * tile in a teams match; only an ally's center in a Cooperative match
+   * since `pulp_wars-vfb0`, 7r150).
+   */
+  readonly allied: (
+    left: PlayerId,
+    right: PlayerId,
+    center?: boolean,
+  ) => boolean;
 }
 
 /** The canonical tile facts of the actor `actor`. */
@@ -432,7 +443,14 @@ export function canonicalGiantTileFactsV7(
     chest: (at) => state.treasureChests.some((chest) => same(chest, at)),
     curiosity: (at) => state.curiosities.some((item) => same(item.at, at)),
     ice: (at) => isIceAtV7(state, at),
-    allied: (left, right) => arePlayersAlliedV7(state, left, right),
+    allied: (left, right, center = false) =>
+      alliedTerritoryClosedV7(
+        state.setup,
+        state.humanPlayerId,
+        left,
+        right,
+        center,
+      ),
   };
 }
 
@@ -477,7 +495,7 @@ function placementTileLegalV7(
   return !(
     tile.territoryOwnerId !== null &&
     tile.territoryOwnerId !== actor &&
-    facts.allied(actor, tile.territoryOwnerId)
+    facts.allied(actor, tile.territoryOwnerId, tile.site !== null)
   );
 }
 
@@ -1497,7 +1515,7 @@ export function resolveFixedHitsV7(
  * Section 6.2: the regurgitation tile around the Abomination `holder`: the
  * first tile in (y, x) order that is land (not ice), holds no unit, Egg,
  * mound, or chest, is enterable by a Zombie (its owner's `GUARD`) under the
- * holder's owner's research, and is not in territory allied to that owner
+ * holder's owner's research, and is not territory closed to that owner
  * (the reward placement test). Null when there is none.
  */
 export function regurgitationTileV7(
@@ -1530,17 +1548,8 @@ export function regurgitationTileV7(
       })
     )
       continue;
-    const territoryOwner =
-      tile.territoryCityId === null
-        ? undefined
-        : state.cities.find((city) => city.id === tile.territoryCityId)
-            ?.ownerId;
-    if (
-      territoryOwner !== undefined &&
-      territoryOwner !== holder.ownerId &&
-      arePlayersAlliedV7(state, holder.ownerId, territoryOwner)
-    )
-      continue;
+    // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+    if (alliedTileClosedV7(state, holder.ownerId, tile)) continue;
     return at;
   }
   return null;

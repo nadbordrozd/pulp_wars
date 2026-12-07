@@ -36,6 +36,7 @@ import {
   type IceFolkTelemetryStateV7,
 } from "./ice-folk-telemetry-v7";
 import {
+  alliedTileClosedV7,
   arePlayersAlliedV7,
   arePlayersHostileV7,
   assignedUnitCountV7,
@@ -135,7 +136,7 @@ export interface AiCommandRecordV7 {
 }
 
 export interface HeadlessMetricsV7 {
-  readonly rulesetId: "pulp-wars-poc-7r149";
+  readonly rulesetId: "pulp-wars-poc-7r150";
   readonly setupHash: string;
   readonly mapHash: string;
   readonly postGenerationPrngHash: string;
@@ -1114,7 +1115,7 @@ export async function runAiBatchV7(
           const factions = options.factions ?? distinctFactionsV7(aiCount + 1);
           const result = runAiMatchInternalV7(
             {
-              rulesetId: "pulp-wars-poc-7r149",
+              rulesetId: "pulp-wars-poc-7r150",
               mapGenerationRevision: "REGIONAL_BIOMES_NAVAL_V4",
               seed,
               width: size,
@@ -1235,7 +1236,7 @@ function createMetricsV7(state: GameStateV7): HeadlessMetricsV7 {
   for (const tile of state.board.tiles)
     if (tile.resource !== null) generated[tile.resource] += 1;
   return {
-    rulesetId: "pulp-wars-poc-7r149",
+    rulesetId: "pulp-wars-poc-7r150",
     setupHash: canonicalHash(state.setup),
     mapHash: canonicalHash({
       board: state.board,
@@ -2188,11 +2189,11 @@ function auditRelationshipCommandV7(
     metrics.relationships.alliedHostileActions += 1;
   if (command.kind === "MOVE")
     for (const at of command.path) {
+      // Cooperative sharing (`pulp_wars-vfb0`, 7r150): only a step into
+      // territory closed to the actor (any allied tile with mission teams,
+      // an ally's center in a Cooperative match) is a violation.
       const tile = state.board.tiles.find((item) => same(item.at, at));
-      const owner = state.cities.find(
-        (city) => city.id === tile?.territoryCityId,
-      )?.ownerId;
-      if (owner !== undefined && arePlayersAlliedV7(state, actor, owner))
+      if (tile !== undefined && alliedTileClosedV7(state, actor, tile))
         metrics.relationships.alliedTerritoryPathSteps += 1;
     }
 }

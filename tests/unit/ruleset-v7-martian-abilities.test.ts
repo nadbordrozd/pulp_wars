@@ -967,17 +967,20 @@ describe("allied units and territory", () => {
     );
   });
 
-  it("allied territory is never a Beam Down destination; a flyer passes over an allied unit", () => {
+  it("an allied center is never a Beam Down destination; a flyer passes over an allied unit", () => {
     const state = allied([
       { seat: 1, role: "RAIDER", at: at(9, 4) },
       { seat: 1, role: "FIGHTER", at: at(11, 11) },
       { seat: 2, role: "FIGHTER", at: at(8, 4) },
       { seat: 0, role: "FIGHTER", at: at(1, 1) },
     ]);
-    // (10, 3) is territory of the allied capital (11, 2).
+    // (10, 3) is territory of the allied capital (11, 2): closed until
+    // `pulp_wars-vfb0` (7r150), when Cooperative allies may stop (and so be
+    // beamed down) in each other's territory. The center stays closed.
     expect(
-      rejectedV7(state, beam(state, at(9, 4), at(11, 11), at(10, 3))),
+      rejectedV7(state, beam(state, at(9, 4), at(11, 11), at(11, 2))),
     ).toEqual({ code: "INVALID_TILE", params: { action: "BEAM_DOWN" } });
+    playV7(state, beam(state, at(9, 4), at(11, 11), at(10, 3)));
     playV7(state, beam(state, at(9, 4), at(11, 11), at(9, 5)));
     const flown = applyOkV7(state, activeIdV7(state), {
       kind: "MOVE",

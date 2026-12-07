@@ -1,10 +1,70 @@
 import type { PlayerId } from "../model/ids";
-import { arePlayersAlliedV7 } from "./economy";
+import {
+  arePlayersAlliedV7,
+  cooperativeSharingMatchV7,
+  sharesExplorationV7,
+} from "./economy";
 import type { CoordV7, GameStateV7, UnitStateV7 } from "./types";
 
 /**
+ * Cooperative sharing (`pulp_wars-vfb0`, `pulp-wars-poc-7r150`; current
+ * rules section 3): in a sharing match (`cooperativeSharingMatchV7`: a
+ * Cooperative match without mission teams) every active AI seat's
+ * `explored` is the union of all of theirs, so a tile one ally explored is
+ * explored for each, its earlier exploration included. Sight is exploration
+ * in Ruleset 7 (a unit or city on an explored tile is visible), so the
+ * allies also see whatever any of them sees. The reducer applies this to
+ * the state it is given and to every state it accepts (and to the first
+ * state of a match), and the view to any state it projects that the
+ * reducer did not certify, so the rules, the view, and the Normal AI read
+ * the same explored tiles. Returns `state` itself when nothing changes
+ * (every other match, and a state already shared).
+ */
+export function sharedExplorationStateV7(state: GameStateV7): GameStateV7 {
+  if (!cooperativeSharingMatchV7(state.setup)) return state;
+  // Every pair of AI seats is allied in such a match, so the sharing seats
+  // form one group.
+  const sharing = state.players.filter(
+    (player) =>
+      player.status === "ACTIVE" &&
+      state.players.some(
+        (other) =>
+          other.id !== player.id &&
+          other.status === "ACTIVE" &&
+          sharesExplorationV7(
+            state.setup,
+            state.humanPlayerId,
+            player.id,
+            other.id,
+          ),
+      ),
+  );
+  if (sharing.length < 2) return state;
+  const byKey = new Map<number, CoordV7>();
+  for (const player of sharing)
+    for (const at of player.explored) byKey.set(at.y * 65536 + at.x, at);
+  // Each seat's strictly ascending set is a subset of the union, so equal
+  // sizes mean equal sets.
+  if (sharing.every((player) => player.explored.length === byKey.size))
+    return state;
+  const union = [...byKey.keys()]
+    .sort((left, right) => left - right)
+    .map((at) => byKey.get(at) as CoordV7);
+  const ids = new Set(sharing.map((player) => player.id));
+  return {
+    ...state,
+    players: state.players.map((player) =>
+      ids.has(player.id) && player.explored.length !== union.length
+        ? { ...player, explored: union }
+        : player,
+    ),
+  };
+}
+
+/**
  * The players whose pieces and cities contribute detector coverage to a
- * viewer. Cooperative AI allies share detector geometry, but not fog.
+ * viewer. Cooperative AI allies share detector geometry; in a sharing match
+ * they share fog too (`sharedExplorationStateV7`).
  */
 export function detectionSidePlayerIdsV7(
   state: GameStateV7,

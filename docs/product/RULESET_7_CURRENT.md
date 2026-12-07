@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r149`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r150`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,34 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r150` (`pulp_wars-vfb0`, **Cooperative allies share
+their maps and may cross each other's land**; the user: "I play against 5
+AIs and I always win, even when they're allied"; in hand-played
+Cooperative games three of five allied AI seats never found the human in
+ten rounds, boxed in behind each other's borders). In a **Cooperative**
+match whose mission (if any) names no teams: (1) **the allied AI seats
+share exploration**: each one's explored tiles are the union of all of
+theirs, their starting surroundings and every earlier reveal included, and
+since sight is exploration in Ruleset 7 each sees every unit, city and
+improvement any of them sees; the engine shares it after every accepted
+command (and in the first state), so the rules, the views and the Normal
+AI read the same tiles; (2) **an AI seat's units may move through and
+stop in an ally's territory**, and every rule that places or displaces a
+unit follows the Move (landing, Beam Down, the Tractor Beam, Push and the
+other displacements, Toss, Break Off, Re-bake, tunnels, summons, reward
+and treasure placement); **an ally's city or village center stays
+closed** (no unit stands on it, so none captures it), and allies still
+never attack each other, capture each other's cities, build or Blast in
+each other's territory, crack each other's ice, or use each other's docks
+([section 3](#3-players-turns-and-victory)). Rival matches, mission
+matches with teams (allied territory stays closed there), and online
+matches' human seats are unchanged; the human never shares with an AI.
+Sharing may unlock an AI seat's Explorer achievement (and what it pays)
+earlier. No state, command, event or view shape changed. **Where another
+passage says allies never enter each other's territory, this paragraph is
+the rule for Cooperative matches.** A save, replay, or setup of `7r149` is
+rejected, and the browser autosave has a new key.
 
 `pulp-wars-poc-7r149` (`pulp_wars-0c5f`, **a freer Bomb Run, a stronger
 Top-Up and a strong Thump**; the user, 2026-12-05: "the gyrocopter has a
@@ -2773,10 +2801,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r149`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r150`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r149.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r150.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -5469,10 +5497,24 @@ Online multiplayer (`pulp_wars-eqc6.1`, `pulp-wars-poc-7r120`;
   the human (to every human seat of an online match,
   [section 2.8](#28-online-multiplayer-seats)). A mission that names teams replaces both
   ([section 2.6](#26-mission-setup), `pulp-wars-poc-7r82`): seats of one
-  team are allies, and an AI seat may be the human's ally. Allies cannot attack each other, capture each other's cities, or
-  enter each other's territory; they share nothing else. Both modes mean
-  the same at every seat count: with seven AI seats, Cooperative sets seven
-  allies against the human.
+  team are allies, and an AI seat may be the human's ally. Allies cannot
+  attack each other, capture each other's cities, build (or Blast) in each
+  other's territory, crack each other's ice, or use each other's docks.
+  With mission teams, allies also cannot enter each other's territory and share nothing
+  else. **Cooperative sharing** (`pulp_wars-vfb0`, `7r150`): in a
+  Cooperative match without mission teams the allied AI seats **share
+  exploration** (each seat's explored tiles are the union of all of
+  theirs, earlier reveals included, shared after every accepted command and
+  in the first state; since sight is exploration, each sees what any of
+  them sees: `sharedExplorationStateV7`), and an AI seat's units **may move
+  through and stop in an ally's territory**, except on an ally's city or
+  village center, which stays closed (`alliedTerritoryClosedV7`). Every
+  rule that lands, places, or displaces a unit (landing, Beam Down, the
+  Tractor Beam, Push and the other displacements, Toss, Break Off, Re-bake,
+  tunnels, summons, reward and treasure placement) follows the same rule.
+  The human never shares with an AI. Both modes mean the same at every seat
+  count: with seven AI seats, Cooperative sets seven allies against the
+  human.
 - **Start Turn** (in order): set the active seat and reset its units'
   activations and capture eligibility (an Egg keeps its exhausted
   activation); set every owned city's city action available (the Mind
@@ -9206,7 +9248,7 @@ Candy, and Cult campaigns. No match was played.
   empty), and `DISEMBARK` still need an empty cell, and passing a tile never
   captures, besieges, blockades, blocks training, takes treasure, destroys
   Field Defense, or raises or devours a Grave. Allied units are not own
-  units: allies share no exploration, so only the mover's own units, which
+  units: only the mover's own units, which
   its owner always sees, can be passed. The one exception is a Martian
   flyer, which passes over a unit of any owner and still never ends on one
   ([section 20.6](#206-movement-stride-flying-and-crossing-water)); no other
@@ -9251,7 +9293,9 @@ Candy, and Cult campaigns. No match was played.
   tile that could not be entered, or where the new ZOC was met) may be more
   than one cell from the final tile. Every tile revealed up to the
   interruption stays explored.
-- Allied AI units cannot enter each other's territory.
+- Allied AI units cannot enter each other's territory in a match with mission
+  teams; in a Cooperative match they may, except an ally's settlement center
+  (`pulp_wars-vfb0`, `7r150`, [section 3](#3-players-turns-and-victory)).
 - The public movement query offers exactly the legal destinations it can
   know: it expands through the viewer's own units, never returns an occupied
   tile, keeps the cheapest path to each destination, and every offered `MOVE`
@@ -10448,7 +10492,9 @@ Harbours from it.
   Land Grant (the city's whole 5 x 5, `7r148`), and capture. There is no
   live re-fog.
 - A unit is visible to another player exactly when it stands on a cell that
-  player has explored. Allies do not share exploration.
+  player has explored. Allies with mission teams do not share exploration;
+  Cooperative AI allies do (their explored sets are one union, `7r150`,
+  [section 3](#3-players-turns-and-victory)).
 - Unexplored cells expose only their coordinates. Ore stays hidden without
   Drill and Fertile Ground stays hidden without Gathering; Fruit, Game, Fish,
   and Pearls are visible on every explored tile.

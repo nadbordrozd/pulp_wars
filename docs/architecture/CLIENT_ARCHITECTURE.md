@@ -1375,7 +1375,12 @@ cooperative mode, an AI view may mark an otherwise unexplored coordinate only
 as `diplomaticBlock: "ALLIED_TERRITORY"`; that union arm contains no terrain,
 site, resource, improvement, city, unit, wall, or controlling-player identity. Human and
 rival-mode views never receive it. Public queries use the marker solely to
-exclude Move/Escape/reveal paths and must remain pure for equal views.
+exclude Move/Escape/reveal paths and must remain pure for equal views. Since
+`7r150` (`pulp_wars-vfb0`) the marker is set only on territory closed to the
+viewer's units (`alliedTerritoryClosedV7`: any allied tile with mission teams,
+an ally's settlement center in a Cooperative match, which a sharing ally has
+always explored), and a Cooperative AI view's explored tiles are the union of
+its allies' (`sharedExplorationStateV7`).
 
 Rejected commands return the identical state object, emit no domain events,
 consume no random number, do not increment `commandIndex`, and are never saved

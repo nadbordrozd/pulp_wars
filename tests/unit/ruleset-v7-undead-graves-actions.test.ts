@@ -314,7 +314,7 @@ describe("ruleset-7 revision-13 Raise Dead", () => {
     }
   });
 
-  it("places risings in allied territory that ordinary movement cannot enter", () => {
+  it("places risings in allied territory", () => {
     const factions = ["ORIGINAL", "UNDEAD", "ORIGINAL"] as const;
     const probe = arena(factions, [], { aiMode: "COOPERATIVE" });
     const ally = seatPlayer(probe, 2);
@@ -353,12 +353,14 @@ describe("ruleset-7 revision-13 Raise Dead", () => {
       },
     );
     const necromancer = unitAt(state, necromancerAt);
+    // Ordinary movement could not enter it before `pulp_wars-vfb0` (7r150);
+    // Cooperative allies may now stop in each other's territory too.
     expect(
       unitCommands(state, necromancer.id).some(
         (command) =>
           command.kind === "MOVE" && same(required(command.path.at(-1)), grave),
       ),
-    ).toBe(false);
+    ).toBe(true);
     const result = apply(state, necromancer.ownerId, {
       kind: "RAISE_DEAD",
       unitId: necromancer.id,

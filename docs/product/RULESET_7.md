@@ -392,10 +392,18 @@ Original Fighter assigned to that capital, locked/unspent `ENGINEER` and
 
 In Rival mode every different owner is hostile. In Cooperative mode the stored
 `humanPlayerId` is hostile to every AI, every pair of non-human AI seats is
-allied, and no other alliance exists. Allies share detection of Saboteurs but
-do not share exploration, economy, technology, Roads, units, healing, capacity,
-or commands. AI allies cannot attack, capture, enter assigned allied territory,
-or build there. Human-versus-AI relationships remain hostile.
+allied, and no other alliance exists. Allies share detection of Saboteurs and,
+since `pulp-wars-poc-7r150` (`pulp_wars-vfb0`), **exploration and sight**: each
+allied AI seat's explored tiles are the union of all of theirs (earlier reveals
+included), so each sees every unit and city any of them sees. They do not share
+economy, technology, Roads, units, healing, capacity, or commands. AI allies
+cannot attack each other, capture each other's cities or villages, or build in
+each other's territory; since `7r150` their units **may move through and stop
+in an ally's territory** (and be landed, placed, or displaced there), except on
+an ally's settlement center, which stays closed. A mission that names teams
+keeps allied territory closed and shares no exploration (current rules section
+3). Human-versus-AI relationships remain hostile, and the human never shares
+with an AI.
 
 A round ends after every player active at its start has acted or been
 eliminated. End Turn skips eliminated seats and increments `round` after the
@@ -1725,7 +1733,8 @@ redacted arms carry none of the omitted fields.
 Projection rules are exact:
 
 - Unexplored tiles contain coordinate and `explored: false` only, except the
-  content-free allied-territory block. Every explored revision-3 resource is
+  content-free allied-territory block (only on territory closed to the viewer's
+  units since `7r150`). Every explored revision-3 resource is
   exact because all retained resource kinds are visible from match start.
 - `board.territoryBorders` projects each actual owner or visible-city boundary
   once when at least one adjacent tile is explored, including board edges.

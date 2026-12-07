@@ -156,6 +156,7 @@ import {
 } from "./accepted-state-certificate";
 import { parseCommandV7, type CommandV7 } from "./commands";
 import {
+  alliedTileClosedV7,
   arePlayersAlliedV7,
   arePlayersHostileV7,
   assignedUnitCountV7,
@@ -273,7 +274,10 @@ import {
   validateMovementPathV7,
 } from "./movement";
 import { viewForV7 } from "./view";
-import { isUnitVisibleToPlayerV7 } from "./observation";
+import {
+  isUnitVisibleToPlayerV7,
+  sharedExplorationStateV7,
+} from "./observation";
 import { parseGameStateV7 } from "./state-schema";
 import { wailResultEntriesV7, wailTargetsV7 } from "./wail";
 import { isRiftTerrainV7, noRisingAtV7 } from "./rift";
@@ -725,7 +729,9 @@ export function createPlayableGameFromMapStateV7(
     const achievements = evaluateAchievementsV7(started.state, player.id);
     return {
       ok: true,
-      state: checked(achievements.state),
+      // Cooperative sharing (`pulp_wars-vfb0`, 7r150): allied AI seats
+      // know each other's starting surroundings.
+      state: checked(sharedExplorationStateV7(achievements.state)),
       events: [...started.events, ...achievements.events],
       mapAttempt: created.mapAttempt,
     };
@@ -739,6 +745,11 @@ export function applyCommandV7(
   actor: PlayerId,
   input: CommandV7,
 ): ApplyCommandResultV7 {
+  // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the allies' exploration
+  // is shared before the command is judged (a no-op for every state this
+  // reducer returned) and again after it, so each ally knows at once what
+  // the command revealed to one of them. A rejection returns the input.
+  const shared = sharedExplorationStateV7(stateInput);
   // Score and modes (docs/product/RULESET_7_SCORE_AND_STARS.md section
   // 3.3): the command's credited deaths are collected for the score ledger,
   // which is updated after every other step of the command.
@@ -748,23 +759,41 @@ export function applyCommandV7(
   // `pulp_wars-mch9.61`: joining a chant is a soft order, like Wait. Any
   // other order to a joiner first takes it out of the chant (`CHANT_LEFT`),
   // and the order is judged on that state.
-  const left = chantsLeftBeforeV7(stateInput, actor, input);
+  const left = chantsLeftBeforeV7(shared, actor, input);
   const collected = collectScoreCreditsV7(() =>
     withMissionResultV7(
-      stateInput,
+      shared,
       actor,
       withChantsLeftResultV7(
-        stateInput,
+        shared,
         left,
-        applyCommandUnscoredV7(left?.state ?? stateInput, actor, input),
+        applyCommandUnscoredV7(left?.state ?? shared, actor, input),
       ),
     ),
   );
-  return withScoreLedgerResultV7(
-    stateInput,
-    collected.result,
-    collected.credits,
+  const result = withSharedExplorationResultV7(
+    withScoreLedgerResultV7(shared, collected.result, collected.credits),
   );
+  return !result.accepted && result.state !== stateInput
+    ? { ...result, state: stateInput }
+    : result;
+}
+
+/**
+ * Cooperative sharing (`pulp_wars-vfb0`, 7r150): the accepted state with
+ * the allies' exploration shared (`sharedExplorationStateV7`). Only the
+ * sharing seats' `explored` changes, each to the strictly ascending union of
+ * on-board tiles the seats already held, so the checked state stays valid
+ * without a second full parse. Returns `result` itself when nothing changed
+ * or the command was rejected.
+ */
+function withSharedExplorationResultV7(
+  result: ApplyCommandResultV7,
+): ApplyCommandResultV7 {
+  if (!result.accepted) return result;
+  const shared = sharedExplorationStateV7(result.state);
+  if (shared === result.state) return result;
+  return accepted(shared, result.events);
 }
 
 /**
@@ -4074,9 +4103,8 @@ function applyDisembark(
       ice: isIceAtV7(state, command.at),
       iceFolk: unitKindWalksIceV7(state, unit),
     }) ||
-    (territoryOwner !== undefined &&
-      territoryOwner !== actor &&
-      arePlayersAlliedV7(state, actor, territoryOwner)) ||
+    // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+    alliedTileClosedV7(state, actor, tile) ||
     // The Dwarf revision section 5.3: the occupancy predicate.
     tileOccupiedV7(state, command.at)
   )
@@ -4658,9 +4686,8 @@ function applyBeamDown(
         // The Dwarf revision section 5.3: the occupancy predicate.
         occupied: tileOccupiedV7(state, command.to),
         chest: state.treasureChests.some((chest) => same(chest, command.to)),
-        alliedTerritory:
-          territoryOwner !== undefined &&
-          arePlayersAlliedV7(state, actor, territoryOwner),
+        // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+        alliedTerritory: alliedTileClosedV7(state, actor, tile),
       },
     )
   )
@@ -5026,11 +5053,6 @@ function applyTractorBeam(
   const path = tractorBeamPathV7(rule, mothership.at, target.at, (step) => {
     const tile = tileAtV7(state.board, step);
     if (tile === undefined) return false;
-    const territoryOwner =
-      tile.territoryCityId === null
-        ? undefined
-        : state.cities.find((city) => city.id === tile.territoryCityId)
-            ?.ownerId;
     return tractorBeamStepLegalV7(state, target, technology, {
       explored: isExplored(player, step),
       site: tile.site,
@@ -5039,9 +5061,8 @@ function applyTractorBeam(
       // The Dwarf revision section 5.3: the occupancy predicate.
       occupied: tileOccupiedV7(state, step, target.id),
       chest: state.treasureChests.some((chest) => same(chest, step)),
-      alliedTerritory:
-        territoryOwner !== undefined &&
-        arePlayersAlliedV7(state, target.ownerId, territoryOwner),
+      // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+      alliedTerritory: alliedTileClosedV7(state, target.ownerId, tile),
     });
   });
   const to = path.at(-1);
@@ -5412,14 +5433,12 @@ function applyLandGrant(
   );
   // Legality and the price shown count the tiles the buyer does not know
   // to be owned (an unexplored tile counts unless it is publicly an ally's,
-  // as in the view), so neither depends on hidden ownership.
+  // as in the view: `diplomaticBlock`, closed allied territory since
+  // `pulp_wars-vfb0`, 7r150), so neither depends on hidden ownership.
   const shown = square.filter((tile) => {
     if (tile.territoryCityId === null) return true;
     if (known.has(key(tile.at))) return false;
-    const owner = state.cities.find(
-      (candidate) => candidate.id === tile.territoryCityId,
-    )?.ownerId;
-    return owner === undefined || !arePlayersAlliedV7(state, actor, owner);
+    return !alliedTileClosedV7(state, actor, tile);
   }).length;
   if (shown === 0)
     return rejected(original, "INVALID_TILE", { action: "LAND_GRANT" });
@@ -6223,14 +6242,8 @@ function treasureKnightPlacement(
         state.treasureChests.some((chest) => same(chest, candidate))
       )
         continue;
-      const territoryOwner = state.cities.find(
-        (owner) => owner.id === tile.territoryCityId,
-      )?.ownerId;
-      if (
-        territoryOwner !== undefined &&
-        arePlayersAlliedV7(state, actor, territoryOwner)
-      )
-        continue;
+      // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+      if (alliedTileClosedV7(state, actor, tile)) continue;
       return { at: candidate, homeCityId: city.id };
     }
   return null;
@@ -10491,7 +10504,8 @@ function settleCityRewardsV7(
  * it is land, enterable by `unit` (the shared `canEnterTerrainV7`: a
  * Mountain needs its owner's Engineering unless it strides or flies), has
  * no settlement (no village, city, or capital), no treasure chest and no
- * unit, mound, or Barricade, and is not an ally's territory.
+ * unit, mound, or Barricade, and is not closed allied territory
+ * (`alliedTileClosedV7`, the Move's rule since `pulp_wars-vfb0`, 7r150).
  */
 function rewardCellLegalV7(
   state: GameStateV7,
@@ -10520,15 +10534,8 @@ function rewardCellLegalV7(
     })
   )
     return false;
-  const territoryOwner = state.cities.find(
-    (candidate) => candidate.id === tile.territoryCityId,
-  )?.ownerId;
-  if (
-    territoryOwner !== undefined &&
-    territoryOwner !== ownerId &&
-    arePlayersAlliedV7(state, ownerId, territoryOwner)
-  )
-    return false;
+  // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+  if (alliedTileClosedV7(state, ownerId, tile)) return false;
   // The Dwarf revision section 5.3: the occupancy predicate.
   return !tileOccupiedV7(state, at);
 }

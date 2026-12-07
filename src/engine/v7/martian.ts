@@ -843,8 +843,11 @@ export interface PlacementTileFactsV7 {
   /** A treasure chest is on the tile. */
   readonly chest: boolean;
   /**
-   * The tile is in territory allied to the player the rule names: the actor
-   * for a Beam Down, the pulled unit's owner for a Tractor Beam.
+   * The tile is in territory allied to the player the rule names and closed
+   * to it (`alliedTileClosedV7`, the Move's rule: any allied tile in a teams
+   * match, an ally's center in a Cooperative match since `pulp_wars-vfb0`,
+   * 7r150): the actor for a Beam Down, the pulled unit's owner for a
+   * Tractor Beam.
    */
   readonly alliedTerritory: boolean;
 }

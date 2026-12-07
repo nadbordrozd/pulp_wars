@@ -446,7 +446,7 @@ export function summonTileLegalV7(
   return !(
     tile.territoryOwnerId !== null &&
     tile.territoryOwnerId !== actor &&
-    facts.allied(actor, tile.territoryOwnerId)
+    facts.allied(actor, tile.territoryOwnerId, tile.site !== null)
   );
 }
 

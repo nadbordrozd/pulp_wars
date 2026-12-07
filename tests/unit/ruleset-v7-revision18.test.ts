@@ -276,21 +276,21 @@ const MOVER_BY_MOVE: Readonly<Record<1 | 2 | 3, UnitRoleIdV7>> = {
 
 describe("ruleset-7 revision-18 identity", () => {
   it("keeps r17 and r18 among the gap-free prior identities after the r54 identity and cleans their keys", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r149");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r149.current");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r150.current");
     expect([...PRIOR_RULESET_7_IDS]).toEqual([
       "pulp-wars-poc-7",
       ...Array.from(
-        { length: 147 },
+        { length: 148 },
         (_, index) => `pulp-wars-poc-7r${index + 2}`,
       ),
     ]);
-    expect(PRIOR_RULESET_7_IDS.at(-132)).toBe("pulp-wars-poc-7r17");
-    expect(PRIOR_RULESET_7_IDS.at(-131)).toBe("pulp-wars-poc-7r18");
+    expect(PRIOR_RULESET_7_IDS.at(-133)).toBe("pulp-wars-poc-7r17");
+    expect(PRIOR_RULESET_7_IDS.at(-132)).toBe("pulp-wars-poc-7r18");
     expect([...OBSOLETE_SAVE_STORAGE_KEYS_V7]).toEqual([
       "pulpWars.save.v7.current",
       ...Array.from(
-        { length: 147 },
+        { length: 148 },
         (_, index) => `pulpWars.save.v7r${index + 2}.current`,
       ),
     ]);
@@ -327,7 +327,7 @@ describe("ruleset-7 revision-18 identity", () => {
     const setup = goblinSetupV7(["GOBLIN", "ORIGINAL"]);
     const created = createPlayableGameV7(setup);
     if (!created.ok) throw new Error(created.error.code);
-    expect(created.state.rulesetId).toBe("pulp-wars-poc-7r149");
+    expect(created.state.rulesetId).toBe("pulp-wars-poc-7r150");
     const oldSetup = { ...setup, rulesetId: "pulp-wars-poc-7r17" };
     expect(parseMatchSetupV7(setup)).not.toBeNull();
     expect(parseMatchSetupV7(oldSetup)).toBeNull();
@@ -876,7 +876,9 @@ describe("ruleset-7 revision-18 interrupted moves", () => {
       y: 12,
       last: at(3, 12),
       interruptedAt: at(3, 12),
-      // A hidden allied unit projects no zone of control.
+      // A hidden allied unit projects no zone of control. Cooperative
+      // allies share exploration since `pulp_wars-vfb0` (7r150), so the
+      // column is hidden from the ally too.
       build: (role, start) =>
         band(
           [
@@ -888,7 +890,7 @@ describe("ruleset-7 revision-18 interrupted moves", () => {
             factions: ["ORIGINAL", "ORIGINAL", "ORIGINAL"],
             aiMode: "COOPERATIVE",
             activeSeat: 1,
-            hidden: { 1: column(12) },
+            hidden: { 1: column(12), 2: column(12) },
           },
         ),
     },

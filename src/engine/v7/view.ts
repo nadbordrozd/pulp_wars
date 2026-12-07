@@ -11,7 +11,7 @@ import {
   type Revision21AchievementIdV7,
 } from "./achievements";
 import {
-  arePlayersAlliedV7,
+  alliedTerritoryClosedV7,
   combinedNetworkCityIdsV7,
   combinedNetworkRoadKeysV7,
   networkNodeComponentsV7,
@@ -44,7 +44,10 @@ import {
   missionStatusV7,
   type PublicMissionStatusV7,
 } from "./missions/objectives";
-import { isUnitVisibleToPlayerV7 } from "./observation";
+import {
+  isUnitVisibleToPlayerV7,
+  sharedExplorationStateV7,
+} from "./observation";
 import { spatialContributionAtV7 } from "./spatial-economy";
 import { knownWinterV7 } from "./ice-folk";
 import { crumbsBiteV7 } from "./candy";
@@ -717,14 +720,18 @@ const CERTIFIED_VIEWS_V7 = new WeakMap<
 >();
 
 export function viewForV7(
-  state: GameStateV7,
+  input: GameStateV7,
   viewerId: PlayerId,
 ): PlayerViewV7 {
-  const certified = hasAcceptedStateCertificateV7(state);
+  const certified = hasAcceptedStateCertificateV7(input);
   if (certified) {
-    const remembered = CERTIFIED_VIEWS_V7.get(state)?.get(viewerId);
+    const remembered = CERTIFIED_VIEWS_V7.get(input)?.get(viewerId);
     if (remembered !== undefined) return remembered;
   }
+  // Cooperative sharing (`pulp_wars-vfb0`, 7r150): an allied AI seat's view
+  // reads the exploration it shares (already so in every state the reducer
+  // returned; a hand-built state is shared here as the reducer would).
+  const state = sharedExplorationStateV7(input);
   const viewer = state.players.find((player) => player.id === viewerId);
   if (viewer === undefined) throw new RangeError(`Unknown viewer: ${viewerId}`);
   const mission = missionStatusV7(state);
@@ -772,9 +779,18 @@ export function viewForV7(
         ? null
         : citiesById.get(tile.territoryCityId);
     if (!explored.has(key(tile.at))) {
+      // Cooperative sharing (`pulp_wars-vfb0`, 7r150): only territory closed
+      // to the viewer's units is blocked (an ally's center, which a sharing
+      // ally has always explored, or any allied tile in a teams match).
       return territory !== null &&
         territory !== undefined &&
-        arePlayersAlliedV7(state, viewerId, territory.ownerId)
+        alliedTerritoryClosedV7(
+          state.setup,
+          state.humanPlayerId,
+          viewerId,
+          territory.ownerId,
+          tile.site !== null,
+        )
         ? { at: tile.at, explored: false, diplomaticBlock: "ALLIED_TERRITORY" }
         : { at: tile.at, explored: false };
     }
@@ -1453,10 +1469,10 @@ export function viewForV7(
     ...(mission === null ? {} : { mission }),
   });
   if (certified) {
-    let byViewer = CERTIFIED_VIEWS_V7.get(state);
+    let byViewer = CERTIFIED_VIEWS_V7.get(input);
     if (byViewer === undefined) {
       byViewer = new Map();
-      CERTIFIED_VIEWS_V7.set(state, byViewer);
+      CERTIFIED_VIEWS_V7.set(input, byViewer);
     }
     byViewer.set(viewerId, view);
   }

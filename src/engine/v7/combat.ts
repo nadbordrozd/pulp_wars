@@ -79,7 +79,7 @@ import {
   unitThumpDamageV7,
 } from "./candy-abilities";
 import { attackRibbitV7, unitIsFrogV7 } from "./cult-hexes";
-import { arePlayersAlliedV7, arePlayersHostileV7 } from "./economy";
+import { alliedTileClosedV7, arePlayersHostileV7 } from "./economy";
 import { impSwarmsV7 } from "./cult-imp";
 import { idolShieldsV7 } from "./cult-warden";
 import { isUnitVisibleToPlayerV7 } from "./observation";
@@ -1878,7 +1878,9 @@ export function pushedDestinationV7(
  * is not an Egg and `destination` is on the board, not a settlement site,
  * of the same land or water kind as the unit's form, enterable by the unit
  * (the shared `canEnterTerrainV7` with its owner's technologies and its
- * movement mode), empty, and not in territory allied to the unit.
+ * movement mode), empty, and not in territory closed to the unit
+ * (`alliedTileClosedV7`: allied territory in a teams match, an ally's center
+ * in a Cooperative match since `pulp_wars-vfb0`, 7r150).
  */
 export function displacementDestinationLegalV7(
   state: GameStateV7,
@@ -1919,15 +1921,9 @@ export function displacementDestinationLegalV7(
     tileOccupiedV7(state, destination, moved.id)
   )
     return false;
-  const territoryOwner =
-    tile.territoryCityId === null
-      ? null
-      : (state.cities.find((city) => city.id === tile.territoryCityId)
-          ?.ownerId ?? null);
-  return !(
-    territoryOwner !== null &&
-    arePlayersAlliedV7(state, moved.ownerId, territoryOwner)
-  );
+  // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule (closed
+  // allied territory only).
+  return !alliedTileClosedV7(state, moved.ownerId, tile);
 }
 
 /**

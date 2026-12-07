@@ -82,6 +82,9 @@ export const OWNER_READER_CLASSES_V7: Readonly<
   "src/engine/v7/economy.ts::cityUnitCapacityV7": "PLAYER_ONLY",
   // THE Cooperative alliance rule: the neutral owner is never an ally.
   "src/engine/v7/economy.ts::cooperativeAlliesV7": "NEUTRAL_AWARE",
+  // Cooperative sharing (`pulp_wars-vfb0`): a setup check (the mode and the
+  // mission's teams), no alliance test of an owner.
+  "src/engine/v7/economy.ts::cooperativeSharingMatchV7": "PLAYER_ONLY",
   // The naval branch: a dock's owner is a city's owner (a seat); an owner
   // that is no player has no Harbours (0).
   "src/engine/v7/economy.ts::harbourPopulationForV7": "NEUTRAL_SAFE",

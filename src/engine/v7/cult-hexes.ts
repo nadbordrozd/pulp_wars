@@ -219,7 +219,7 @@ export function swapStandLegalV7(
   return !(
     tile.territoryOwnerId !== null &&
     tile.territoryOwnerId !== unit.ownerId &&
-    facts.allied(unit.ownerId, tile.territoryOwnerId)
+    facts.allied(unit.ownerId, tile.territoryOwnerId, tile.site !== null)
   );
 }
 

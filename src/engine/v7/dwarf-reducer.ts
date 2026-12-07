@@ -23,7 +23,7 @@ import {
 import { biteOfV7, recordBittenRisingV7 } from "./afflictions";
 import type { CommandV7 } from "./commands";
 import {
-  arePlayersAlliedV7,
+  alliedTileClosedV7,
   arePlayersHostileV7,
   assignedUnitCountV7,
   cityUnitCapacityV7,
@@ -183,14 +183,8 @@ export function tunnelTileLegalV7(
     gateAtV7(state.curiosities, at) !== null
   )
     return false;
-  const territoryOwner =
-    tile.territoryCityId === null
-      ? undefined
-      : state.cities.find((city) => city.id === tile.territoryCityId)?.ownerId;
-  return !(
-    territoryOwner !== undefined &&
-    arePlayersAlliedV7(state, actor, territoryOwner)
-  );
+  // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
+  return !alliedTileClosedV7(state, actor, tile);
 }
 
 /**

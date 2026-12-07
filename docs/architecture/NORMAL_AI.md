@@ -1,5 +1,32 @@
 # Greedy Normal AI
 
+## Cooperative allies share maps and cross allied land (`pulp_wars-vfb0`, `7r150`)
+
+An engine rule, not a policy change
+([current rules section 3](../product/RULESET_7_CURRENT.md#3-players-turns-and-victory)).
+In a Cooperative match without mission teams the allied AI seats now share
+exploration: every AI seat's `view.viewer.explored` is the union of all the
+allied seats' explored tiles, so each seat's view shows every unit, city and
+improvement any ally has seen, and a seat far from the human learns his
+cities from an ally. Their units may also move through and stop in an
+ally's territory (only an ally's city or village center stays closed), and
+the public movement, landing, Beam Down, Tractor Beam, Push, Toss, Break
+Off, Re-bake, tunnel and reward queries offer those tiles. The view's
+`diplomaticBlock` now marks only territory closed to the viewer's units, and
+`queryAlliedTileClosedV7` (`src/engine/v7/query.ts`) is the public test.
+Mission matches with teams keep allied territory closed and share nothing.
+
+The policy itself was not changed by that bead. Several route helpers still
+treat all allied territory as closed, so they plan around allied land even
+where the engine now lets a unit through: the land route fields of
+`src/ai/v7-campaign.ts`, `src/ai/v7-exploration.ts`,
+`src/ai/v7-chokepoint.ts` and `src/ai/v7-directives.ts`, the coast and ice
+plans of `src/ai/v7-coast.ts` and `src/ai/v7-frozen-sea.ts`, and in
+`src/ai/v7.ts` the land and water route sets and
+`publicMovementTilePossible`. Units still step into allied land wherever a
+reachable-tile query offers it; a follow-up may switch those helpers to
+`queryAlliedTileClosedV7`.
+
 ## Idle Coins at the unit limit, and what the games showed (`pulp_wars-6lw6`)
 
 The user beats five AIs "even when they're allied" and asked for smarter
@@ -221,7 +248,8 @@ from round 4.
 - An allied (Cooperative) seat far from the player never learns his
   cities, since allies share no exploration: in the five-AI game the
   Martian seat was not at war through round 10 and sent six Grunts to
-  explore with Coins idle.
+  explore with Coins idle. The engine now shares Cooperative exploration
+  and opens allied land (`pulp_wars-vfb0`, `7r150`, above).
 - A seat at its unit limit saves for a dear technology instead of growing:
   the Dinosaur seat kept three level-1 cities with 6 Coins idle from round
   6 to 10 while saving 12 for Fortification; a Martian seat sat at three
@@ -323,7 +351,9 @@ simulations).
 territory (current rules section 3): a seat that has not seen the player's
 city does not march on it, and a seat whose only road to the player runs
 through an ally's land has no route. The commit weights themselves are
-unchanged.
+unchanged. (Since `pulp_wars-vfb0`, `7r150`, Cooperative allies share
+exploration and may cross allied land; the route helpers listed in that
+section above still plan around it.)
 
 ## Land Grant and the Shaman's heal (`pulp_wars-9nyy`, `7r148`)
 
