@@ -76,6 +76,14 @@ export const ATTACK_EFFECTS_SCENE_SHOOTERS_V7: Readonly<
     range: 2,
     label: "Gumball Gunner",
   },
+  // Bead pulp_wars-gd8c: the Frost Wyrm's breath (also from the next tile,
+  // `FROST_BREATH-ADJACENT`).
+  FROST_BREATH: {
+    faction: "ICE_FOLK",
+    role: "KNIGHT",
+    range: 2,
+    label: "Frost Wyrm",
+  },
 };
 
 /**
@@ -88,6 +96,11 @@ export interface AttackEffectsCaseV7 {
   readonly shooter: AttackEffectsShooterV7;
   /** BROADSIDE: the Battleship sails, and two more units take the splash. */
   readonly naval: boolean;
+  /**
+   * FROST_BREATH: two more enemy units stand in the 3 x 3 square the
+   * breath freezes.
+   */
+  readonly area?: true;
 }
 
 export const ATTACK_EFFECTS_CASES_V7: readonly AttackEffectsCaseV7[] =
@@ -104,14 +117,22 @@ export const ATTACK_EFFECTS_CASES_V7: readonly AttackEffectsCaseV7[] =
           },
           naval: true,
         }))
-      : [
-          {
-            id: effect,
+      : effect === "FROST_BREATH"
+        ? [2, 1].map((range) => ({
+            id: range === 1 ? `${effect}-ADJACENT` : effect,
             effect,
-            shooter: ATTACK_EFFECTS_SCENE_SHOOTERS_V7[effect],
+            shooter: { ...ATTACK_EFFECTS_SCENE_SHOOTERS_V7[effect], range },
             naval: false,
-          },
-        ],
+            area: true as const,
+          }))
+        : [
+            {
+              id: effect,
+              effect,
+              shooter: ATTACK_EFFECTS_SCENE_SHOOTERS_V7[effect],
+              naval: false,
+            },
+          ],
   );
 
 export function attackEffectsCaseV7(id: string): AttackEffectsCaseV7 {

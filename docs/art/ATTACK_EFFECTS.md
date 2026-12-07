@@ -216,6 +216,38 @@ the blast, the ring over the splash tiles and the splash bursts, since the
 area is what the frame must say. High contrast changes nothing, as for the
 other cues.
 
+## The Frost Wyrm's breath (bead `pulp_wars-gd8c`)
+
+The user (2026-12-07): the Frost Wyrm's ranged area attack "is not
+represented as anything". Its attack was planned as a melee lunge (its
+role, KNIGHT, is not a shooter), even from two tiles away, and only the
+small frost cue on each Frozen unit followed. Now every Frost Wyrm attack,
+from the next tile as from two away, is a `RANGED` step with the
+`FROST_BREATH` cue (480 ms, the hit at 0.5; the fast speed halves it):
+
+- a frost puff and a pale ring open at the Wyrm's jaws (high on the
+  flyer's lifted sprite) and a sparkle flashes there;
+- the icy fireball flies on a low arc (26 world units), swaying a little
+  and speeding up: a halo, a pale-blue flame with three flickering tongues,
+  an icy inner flame and a white core, two frost motes circling it, and a
+  tapering stream of cold fire behind it shedding ice shards and sparkles;
+- at the hit a white eight-point flash, snow puffs and ten ice shards flung
+  over the square; a frost ring (a rounded square, crystal clusters at its
+  corners and sides) runs out over the 3 x 3 square the breath freezes,
+  the area flushing ice-blue, and a snowflake glints on each tile as the
+  ring reaches it (`FROST_BREATH_TILE_DELAY_V7`: the target's at the hit,
+  the four beside it 0.1 later, the corners at the diagonal's distance);
+- everything has faded by the end, and the Ice Folk `FROST` (frost on each
+  Frozen unit) and `ICE_FREEZE` (the snowed ground) cues follow as before,
+  after which the board shows the Frozen state.
+
+Sound: `attack.magic` at the start, `impact.ice` at the hit. Reduced motion
+holds 0.66: the burst, the ring and all nine snowflakes. The cue plays in
+another seat's playback (an AI's turn) like every attack cue. Its frames
+are captured by `npm run art:attack-effects-review -- --only=FROST_BREATH`
+(cases `FROST_BREATH` at range 2 and `FROST_BREATH-ADJACENT`, with two more
+enemies in the square); `--progress=` pins other moments.
+
 ## The giants' signatures (bead `pulp_wars-w49.32`)
 
 Each giant's signature

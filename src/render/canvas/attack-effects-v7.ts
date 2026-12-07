@@ -43,6 +43,14 @@ import { BOARD_LABEL_FONT_FAMILY_V7 } from "./board-label-font-v7";
  * along the hull, a heavy shell arcs over, the target bursts, and a shock
  * ring spreads over the 3 x 3 tiles of the Battleship's splash, bursting
  * again on each splashed unit.
+ *
+ * The Frost Wyrm's Frost Breath (bead pulp_wars-gd8c) is an icy fireball:
+ * a frost puff at the Wyrm's mouth, a pale-blue fireball with a white core
+ * that wobbles over on a low arc shedding ice shards and sparkles, then a
+ * cold flash at the target and a frost ring over the 3 x 3 square its
+ * breath freezes, a snowflake glinting on each tile as the ring reaches it.
+ * The Frozen units' frost and the snowed ground (the Ice Folk FROST and
+ * ICE_FREEZE cues) follow, as before.
  */
 export type AttackEffectIdV7 =
   /** The Lich (Undead CATAPULT): a necromantic orb with a wisp tail. */
@@ -70,7 +78,12 @@ export type AttackEffectIdV7 =
    * The Battleship (every faction, bead pulp_wars-eu3r.4): a broadside, a
    * heavy shell of the faction's own and an area blast over its splash.
    */
-  | "BROADSIDE";
+  | "BROADSIDE"
+  /**
+   * The Frost Wyrm (Ice Folk KNIGHT, bead pulp_wars-gd8c): its Frost Breath,
+   * an icy fireball and a frost burst over the 3 x 3 square it freezes.
+   */
+  | "FROST_BREATH";
 
 export const ATTACK_EFFECT_IDS_V7: readonly AttackEffectIdV7[] = [
   "NECRO_BOLT",
@@ -83,6 +96,7 @@ export const ATTACK_EFFECT_IDS_V7: readonly AttackEffectIdV7[] = [
   "PIE_THROW",
   "GUMBALL_SHOT",
   "BROADSIDE",
+  "FROST_BREATH",
 ];
 
 /**
@@ -181,6 +195,9 @@ export const ATTACK_EFFECT_DURATIONS_V7: Readonly<
   GUMBALL_SHOT: 380,
   // The heaviest shot in the game: a broadside, a long arc, an area blast.
   BROADSIDE: 580,
+  // The Wyrm's breath: a short flight and an area burst, as long as the
+  // rocket (the frost on the Frozen units follows in its own cue).
+  FROST_BREATH: 480,
 };
 
 /**
@@ -199,6 +216,7 @@ export const ATTACK_EFFECT_HIT_V7: Readonly<Record<AttackEffectIdV7, number>> =
     PIE_THROW: 0.58,
     GUMBALL_SHOT: 0.52,
     BROADSIDE: 0.5,
+    FROST_BREATH: 0.5,
   };
 
 /** BROADSIDE: the three guns fire this far apart (share of the cue). */
@@ -220,6 +238,8 @@ const FLIGHT: Readonly<
   GUMBALL_SHOT: { from: 0, to: ATTACK_EFFECT_HIT_V7.GUMBALL_SHOT },
   // The middle gun's shell leaves with its flash.
   BROADSIDE: { from: BROADSIDE_GUN_GAP, to: ATTACK_EFFECT_HIT_V7.BROADSIDE },
+  // The fireball leaves as the frost puff at the Wyrm's mouth opens.
+  FROST_BREATH: { from: 0.04, to: ATTACK_EFFECT_HIT_V7.FROST_BREATH },
 };
 
 /**
@@ -227,6 +247,17 @@ const FLIGHT: Readonly<
  * (share of the cue); each splashed unit bursts from then.
  */
 export const BROADSIDE_SPLASH_DELAY_V7 = 0.09;
+
+/**
+ * FROST_BREATH: the frost ring reaches a tile one step from the target this
+ * long after the hit (share of the cue; a corner tile at its diagonal
+ * distance); the tile's snowflake glints from then for
+ * `FROST_BREATH_GLINT_V7`.
+ */
+export const FROST_BREATH_TILE_DELAY_V7 = 0.1;
+export const FROST_BREATH_GLINT_V7 = 0.34;
+/** FROST_BREATH: how far the frost reaches round its target, in tiles. */
+export const FROST_BREATH_RADIUS_V7 = 1;
 
 /** The gatling's rounds leave this far apart (share of the cue). */
 export const GATLING_ROUND_GAP_V7 = 0.12;
@@ -243,13 +274,17 @@ const ARC: Readonly<Record<AttackEffectIdV7, number>> = {
   PIE_THROW: 64,
   GUMBALL_SHOT: 10,
   BROADSIDE: 76,
+  // A low arc: the Wyrm breathes it, it is not lobbed.
+  FROST_BREATH: 26,
 };
 
 /**
  * The frame reduced motion holds: the shot close to its target with its
  * whole trail behind it (the gatling with one round landed). The broadside
  * holds its blast instead, with the shock ring over the splash tiles and
- * each splashed unit bursting: the area is what the frame must say.
+ * each splashed unit bursting: the area is what the frame must say. So does
+ * the Frost Wyrm's breath: its flash, the frost ring over the 3 x 3 square
+ * and the snowflakes on its tiles.
  */
 export function attackReducedMotionProgressV7(
   effect: AttackEffectIdV7,
@@ -267,7 +302,10 @@ export function attackReducedMotionProgressV7(
       ? 0.42
       : effect === "BROADSIDE"
         ? 0.64
-        : 0.48;
+        : // Once the frost ring has set every tile of the square glinting.
+          effect === "FROST_BREATH"
+          ? 0.66
+          : 0.48;
 }
 
 /**
@@ -295,6 +333,8 @@ export function attackEffectForV7(
   if (faction === "CANDY" && role === "MARKSMAN") return "GUMBALL_SHOT";
   // Bead pulp_wars-eu3r.4: every faction's Battleship fires a broadside.
   if (role === "BATTLESHIP") return "BROADSIDE";
+  // Bead pulp_wars-gd8c: the Frost Wyrm breathes an icy fireball.
+  if (faction === "ICE_FOLK" && role === "KNIGHT") return "FROST_BREATH";
   return null;
 }
 
@@ -346,6 +386,18 @@ export interface AttackRingPlanV7 {
   readonly local: number;
 }
 
+/**
+ * FROST_BREATH: one tile of the 3 x 3 square the breath freezes, and 0 to 1
+ * through its snowflake's glint (from when the frost ring reaches it).
+ */
+export interface AttackFrostTilePlanV7 {
+  /** The tile's centre (on the ground). */
+  readonly at: Point;
+  /** Tiles from the target: 0, 1 or (a corner) the diagonal's 1.41. */
+  readonly distance: number;
+  readonly local: number;
+}
+
 /** What one frame of a cue draws, in screen pixels. */
 export interface AttackEffectPlanV7 {
   readonly effect: AttackEffectIdV7;
@@ -366,8 +418,13 @@ export interface AttackEffectPlanV7 {
   readonly line: number;
   /** BROADSIDE: the guns firing along the hull (else empty). */
   readonly guns: readonly AttackGunPlanV7[];
-  /** BROADSIDE: the shock ring over the splash tiles, or null. */
+  /**
+   * BROADSIDE: the shock ring over the splash tiles; FROST_BREATH: the
+   * frost ring over the square it freezes; else null.
+   */
   readonly ring: AttackRingPlanV7 | null;
+  /** FROST_BREATH: the glinting tiles of the frozen square (else empty). */
+  readonly frostTiles: readonly AttackFrostTilePlanV7[];
 }
 
 function clamp01(value: number): number {
@@ -424,7 +481,9 @@ export function attackEffectPlanV7(
           ? 24
           : effect === "NECRO_BOLT"
             ? 4
-            : 14;
+            : effect === "FROST_BREATH"
+              ? 20
+              : 14;
   const lift =
     effect === "ICE_BOULDER" || effect === "SNOWBALL"
       ? 62
@@ -436,7 +495,10 @@ export function attackEffectPlanV7(
             ? -12
             : effect === "BROADSIDE"
               ? 2
-              : 22;
+              : // The Wyrm's jaws, high on the flyer's lifted sprite.
+                effect === "FROST_BREATH"
+                ? 44
+                : 22;
   const source = {
     x: fromCentre.x + direction.x * reach * zoom,
     y: fromCentre.y + direction.y * reach * zoom - lift * zoom,
@@ -444,11 +506,14 @@ export function attackEffectPlanV7(
   const target = { x: toCentre.x, y: toCentre.y - BODY_LIFT * zoom };
   const arc = ARC[effect] * zoom;
   const point = (t: number, start: Point, end: Point): Point => {
-    // A fireworks rocket wobbles across its path.
+    // A fireworks rocket wobbles across its path; the Wyrm's fireball
+    // sways a little, settling as it nears the target.
     const wobble =
       effect === "FIREWORK_ROCKET"
         ? Math.sin(t * Math.PI * 3) * (1 - t) * 6 * zoom
-        : 0;
+        : effect === "FROST_BREATH"
+          ? Math.sin(t * Math.PI * 2) * (1 - t) * 5 * zoom
+          : 0;
     return {
       x: start.x + (end.x - start.x) * t - direction.y * wobble,
       y:
@@ -458,9 +523,14 @@ export function attackEffectPlanV7(
         direction.x * wobble,
     };
   };
-  // A rocket picks up speed; everything else flies at an even pace.
+  // A rocket picks up speed, and the Wyrm's fireball a little; everything
+  // else flies at an even pace.
   const eased = (t: number): number =>
-    effect === "FIREWORK_ROCKET" ? 0.4 * t + 0.6 * t * t : t;
+    effect === "FIREWORK_ROCKET"
+      ? 0.4 * t + 0.6 * t * t
+      : effect === "FROST_BREATH"
+        ? 0.7 * t + 0.3 * t * t
+        : t;
   const shot = (
     flight: number,
     start: Point,
@@ -515,7 +585,7 @@ export function attackEffectPlanV7(
           effect === "FIREWORK_ROCKET" ? 0.07 : 0.06,
           effect === "HARPOON"
             ? 0
-            : effect === "FIREWORK_ROCKET"
+            : effect === "FIREWORK_ROCKET" || effect === "FROST_BREATH"
               ? 8
               : effect === "PIE_THROW"
                 ? 3
@@ -598,7 +668,9 @@ export function attackEffectPlanV7(
         });
     }
   const ringLocal =
-    effect === "BROADSIDE" ? phase(progress, window.to, 1) : null;
+    effect === "BROADSIDE" || effect === "FROST_BREATH"
+      ? phase(progress, window.to, 1)
+      : null;
   const areaHalfSize = 1.5 * TILE_WIDTH * zoom;
   const ring: AttackRingPlanV7 | null =
     ringLocal === null || progress <= window.to
@@ -606,13 +678,35 @@ export function attackEffectPlanV7(
       : {
           at: toCentre,
           // The ring reaches the splash tiles' centres with the splash
-          // bursts, and the area's edge as it fades.
+          // bursts, and the area's edge as it fades. The frost ring runs a
+          // little ahead of the snowflakes it sets glinting.
           halfSize:
-            areaHalfSize *
-            (0.25 + 0.67 * easeOut(Math.min(1, ringLocal / 0.55))),
+            effect === "FROST_BREATH"
+              ? areaHalfSize *
+                (0.18 + 0.8 * easeOut(Math.min(1, ringLocal / 0.5)))
+              : areaHalfSize *
+                (0.25 + 0.67 * easeOut(Math.min(1, ringLocal / 0.55))),
           areaHalfSize,
           local: ringLocal,
         };
+  // The Frost Breath's square: each tile's snowflake glints as the frost
+  // ring reaches it, the target's at the hit.
+  const frostTiles: AttackFrostTilePlanV7[] = [];
+  if (effect === "FROST_BREATH") {
+    const reach = FROST_BREATH_RADIUS_V7;
+    for (let dy = -reach; dy <= reach; dy += 1)
+      for (let dx = -reach; dx <= reach; dx += 1) {
+        const distance = Math.hypot(dx, dy);
+        const start = window.to + distance * FROST_BREATH_TILE_DELAY_V7;
+        const local = phase(progress, start, start + FROST_BREATH_GLINT_V7);
+        if (local !== null && progress > start)
+          frostTiles.push({
+            at: cellCentre({ x: feedback.to.x + dx, y: feedback.to.y + dy }),
+            distance,
+            local,
+          });
+      }
+  }
   const muzzle =
     effect === "GATLING_BURST"
       ? phase(progress, 0, 0.46)
@@ -622,7 +716,9 @@ export function attackEffectPlanV7(
           ? phase(progress, 0, 0.3)
           : effect === "FIREWORK_ROCKET"
             ? phase(progress, 0, 0.28)
-            : null;
+            : effect === "FROST_BREATH"
+              ? phase(progress, 0, 0.26)
+              : null;
   const line =
     effect !== "HARPOON"
       ? 0
@@ -642,6 +738,7 @@ export function attackEffectPlanV7(
     line,
     guns,
     ring,
+    frostTiles,
   };
 }
 
@@ -744,6 +841,9 @@ export function drawAttackFeedbackV7(
           feedback.undeadViolet === true,
         ),
       );
+      break;
+    case "FROST_BREATH":
+      drawFrostBreath(context, plan);
       break;
   }
   context.restore();
@@ -2450,6 +2550,422 @@ function drawBroadside(
     context.translate(shot.at.x, shot.at.y);
     broadsideShell(context, look, shot.flight, shot.angle, zoom);
     context.restore();
+  }
+}
+
+// ------------------------------------------ The Frost Wyrm's breath ---
+
+/**
+ * The Frost Wyrm's breath (bead pulp_wars-gd8c): the Ice Folk ice and snow
+ * (docs/art/factions/ICE_FOLK.md), with a white-hot core.
+ */
+export const FROST_BREATH_COLOURS_V7 = {
+  core: "#ffffff",
+  pale: ICE.icePale,
+  glow: ICE.iceGlow,
+  ice: ICE.ice,
+  dark: ICE.iceDark,
+  outline: ICE.outline,
+  snow: ICE.snow,
+  snowRim: ICE.snowRim,
+} as const;
+
+/** A twinkle: a four-point white star with an ice-blue rim. */
+function frostSparkle(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  zoom: number,
+): void {
+  const colours = FROST_BREATH_COLOURS_V7;
+  starPath(context, x, y, size, size * 0.3, 4);
+  context.fillStyle = colours.core;
+  context.fill();
+  context.strokeStyle = colours.ice;
+  context.lineWidth = Math.max(1, 1.1 * zoom);
+  context.stroke();
+}
+
+/** A sliver of ice: a long outlined diamond, turned by `spin`. */
+function frostShard(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  spin: number,
+  fill: string,
+  zoom: number,
+): void {
+  const colours = FROST_BREATH_COLOURS_V7;
+  context.save();
+  context.translate(x, y);
+  context.rotate(spin);
+  context.beginPath();
+  context.moveTo(size, 0);
+  context.lineTo(0, -size * 0.42);
+  context.lineTo(-size * 0.7, 0);
+  context.lineTo(0, size * 0.42);
+  context.closePath();
+  context.fillStyle = fill;
+  context.fill();
+  context.strokeStyle = colours.dark;
+  context.lineWidth = Math.max(1, 1.3 * zoom);
+  context.stroke();
+  context.restore();
+}
+
+/** A six-spoked snowflake with a pair of barbs on each spoke. */
+function snowflake(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  twist: number,
+): void {
+  context.beginPath();
+  for (let spoke = 0; spoke < 6; spoke += 1) {
+    const angle = (spoke / 6) * Math.PI * 2 + twist;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    context.moveTo(x, y);
+    context.lineTo(x + cos * radius, y + sin * radius);
+    // Two barbs three fifths of the way out.
+    const bx = x + cos * radius * 0.58;
+    const by = y + sin * radius * 0.58;
+    for (const side of [-1, 1]) {
+      const barb = angle + side * 0.75;
+      context.moveTo(bx, by);
+      context.lineTo(
+        bx + Math.cos(barb) * radius * 0.32,
+        by + Math.sin(barb) * radius * 0.32,
+      );
+    }
+  }
+}
+
+/**
+ * The fireball itself, drawn at the origin heading along +x: a halo, a
+ * flame of pale-blue fire whose three tongues stream back and flicker, an
+ * icy inner flame and a white core.
+ */
+function frostFireball(
+  context: CanvasRenderingContext2D,
+  radius: number,
+  flicker: number,
+  zoom: number,
+): void {
+  const colours = FROST_BREATH_COLOURS_V7;
+  // The tongues' lengths flicker against one another.
+  const tongue = (phase: number): number =>
+    1 + 0.18 * Math.sin(flicker * Math.PI * 2 + phase);
+  const flame = (scale: number): void => {
+    const r = radius * scale;
+    context.beginPath();
+    context.moveTo(0, -r);
+    // The round front of the ball.
+    context.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+    // Back along the lower edge to the lower tongue's tip...
+    context.quadraticCurveTo(
+      -r * 0.9,
+      r * 1.05,
+      -r * 1.75 * tongue(0),
+      r * 0.75,
+    );
+    context.quadraticCurveTo(-r * 1.2, r * 0.38, -r * 1.25, r * 0.22);
+    // ...the long middle tongue...
+    context.quadraticCurveTo(
+      -r * 1.8,
+      r * 0.3,
+      -r * 2.55 * tongue(2.1),
+      -r * 0.02,
+    );
+    context.quadraticCurveTo(-r * 1.8, -r * 0.34, -r * 1.25, -r * 0.26);
+    // ...and the upper tongue, back to the front.
+    context.quadraticCurveTo(
+      -r * 1.2,
+      -r * 0.42,
+      -r * 1.7 * tongue(4.2),
+      -r * 0.8,
+    );
+    context.quadraticCurveTo(-r * 0.9, -r * 1.05, 0, -r);
+    context.closePath();
+  };
+  // A soft cold halo round the ball.
+  context.globalAlpha = 0.32;
+  context.fillStyle = colours.glow;
+  circle(context, -radius * 0.2, 0, radius * 1.9);
+  context.fill();
+  context.globalAlpha = 1;
+  flame(1);
+  context.fillStyle = colours.ice;
+  context.fill();
+  context.strokeStyle = colours.outline;
+  context.lineWidth = Math.max(1.2, 2.4 * zoom);
+  context.stroke();
+  flame(0.72);
+  context.fillStyle = colours.glow;
+  context.fill();
+  context.save();
+  context.translate(radius * 0.12, 0);
+  flame(0.46);
+  context.fillStyle = colours.pale;
+  context.fill();
+  context.restore();
+  // The white-hot core, a little forward, with a glint.
+  circle(context, radius * 0.22, 0, radius * 0.38);
+  context.fillStyle = colours.core;
+  context.fill();
+  context.fillRect(
+    radius * 0.1,
+    -radius * 0.62,
+    Math.max(1, radius * 0.2),
+    Math.max(1, radius * 0.2),
+  );
+}
+
+function drawFrostBreath(
+  context: CanvasRenderingContext2D,
+  plan: AttackEffectPlanV7,
+): void {
+  const colours = FROST_BREATH_COLOURS_V7;
+  const zoom = plan.zoom * plan.scale;
+  // Under everything: the frost ring over the 3 x 3 square, the area
+  // flushing ice-blue, with a twinkle at each corner and side.
+  const ring = plan.ring;
+  if (ring !== null) {
+    const { x, y } = ring.at;
+    const fade = 1 - ring.local;
+    context.globalAlpha = 0.34 * fade * fade;
+    roundedSquare(
+      context,
+      x,
+      y,
+      Math.min(ring.areaHalfSize, ring.halfSize * 1.04),
+      ring.halfSize * 0.3,
+    );
+    context.fillStyle = colours.glow;
+    context.fill();
+    context.globalAlpha = Math.min(1, fade * 1.7);
+    roundedSquare(context, x, y, ring.halfSize, ring.halfSize * 0.3);
+    context.strokeStyle = colours.dark;
+    context.lineWidth = Math.max(1.5, (6 * fade + 2) * zoom);
+    context.stroke();
+    context.strokeStyle = colours.pale;
+    context.lineWidth = Math.max(1, (3 * fade + 1) * zoom);
+    context.stroke();
+    // A cluster of ice crystals rides each corner and side of the ring,
+    // fanning outward, so it reads as frost; a sparkle at its root.
+    const edge = ring.halfSize;
+    const crystal = (6 + 6 * fade) * zoom;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [0, -1],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+    ] as const) {
+      const corner = sx !== 0 && sy !== 0;
+      // The rounded corner's arc sits inside the square's corner.
+      const reach = corner ? 0.82 : 1;
+      const px = x + sx * edge * reach;
+      const py = y + sy * edge * reach;
+      const out = Math.atan2(sy, sx);
+      for (const fan of [-0.55, 0, 0.55]) {
+        const size = crystal * (fan === 0 ? 1 : 0.68) * (corner ? 1.1 : 1);
+        const angle = out + fan;
+        frostShard(
+          context,
+          px + Math.cos(angle) * size * 0.55,
+          py + Math.sin(angle) * size * 0.55,
+          size,
+          angle,
+          fan === 0 ? colours.pale : colours.glow,
+          zoom,
+        );
+      }
+      frostSparkle(context, px, py, (3 + 2 * fade) * zoom, zoom);
+    }
+    context.globalAlpha = 1;
+  }
+  // A snowflake glints on each tile of the square as the ring reaches it,
+  // low on the tile, under the unit standing there.
+  for (const tile of plan.frostTiles) {
+    const local = tile.local;
+    const pop = local < 0.3 ? easeOut(local / 0.3) : 1;
+    const alpha = local < 0.55 ? 1 : 1 - (local - 0.55) / 0.45;
+    if (alpha <= 0) continue;
+    const fx = tile.at.x;
+    const fy = tile.at.y + 16 * plan.zoom;
+    const radius = (tile.distance === 0 ? 12 : 9) * zoom * (0.55 + 0.45 * pop);
+    context.globalAlpha = alpha;
+    snowflake(context, fx, fy, radius, local * 0.6);
+    context.strokeStyle = colours.dark;
+    context.lineWidth = Math.max(2, 3.6 * zoom);
+    context.stroke();
+    context.strokeStyle = colours.pale;
+    context.lineWidth = Math.max(1, 1.6 * zoom);
+    context.stroke();
+    circle(context, fx, fy, 1.8 * zoom);
+    context.fillStyle = colours.core;
+    context.fill();
+    context.globalAlpha = 1;
+  }
+  // The Wyrm's jaws: a frost puff opens as it breathes, a pale ring flares
+  // and snow drifts from it.
+  if (plan.muzzle !== null) {
+    const local = plan.muzzle;
+    const { x, y } = plan.source;
+    const along = plan.direction;
+    context.globalAlpha = 1 - local;
+    context.strokeStyle = colours.glow;
+    context.lineWidth = Math.max(1, (4 * (1 - local) + 1) * zoom);
+    circle(context, x, y, (5 + 13 * easeOut(local)) * zoom);
+    context.stroke();
+    context.globalAlpha = Math.max(0, 0.9 * (1 - local));
+    for (let index = 0; index < 3; index += 1) {
+      const spread = (index - 1) * 0.7;
+      const distance = (4 + 12 * easeOut(local)) * zoom;
+      const angle = Math.atan2(along.y, along.x) + spread;
+      puff(
+        context,
+        x + Math.cos(angle) * distance,
+        y + Math.sin(angle) * distance - local * 6 * zoom,
+        (3 + 4 * easeOut(local)) * zoom,
+        colours.snow,
+        colours.core,
+        colours.snowRim,
+        zoom,
+      );
+    }
+    if (local < 0.5) {
+      context.globalAlpha = 1 - local / 0.5;
+      frostSparkle(context, x, y, (9 - 4 * local) * zoom, zoom);
+    }
+    context.globalAlpha = 1;
+  }
+  for (const shot of plan.shots) {
+    // A tapering stream of cold fire behind the ball.
+    const tail = [shot.at, ...shot.trail];
+    for (const [colour, width, alpha] of [
+      [colours.dark, 18, 0.45],
+      [colours.ice, 12, 0.8],
+      [colours.glow, 7.5, 0.9],
+      [colours.pale, 3.2, 1],
+    ] as const)
+      for (let index = 1; index < tail.length; index += 1) {
+        const head = tail[index - 1];
+        const end = tail[index];
+        if (head === undefined || end === undefined) continue;
+        const fade = 1 - (index - 1) / tail.length;
+        context.globalAlpha = alpha * fade;
+        context.strokeStyle = colour;
+        context.lineWidth = Math.max(1, width * fade * zoom);
+        context.beginPath();
+        context.moveTo(head.x, head.y);
+        context.lineTo(end.x, end.y);
+        context.stroke();
+      }
+    // Ice shards shed along the stream, tumbling and falling away, and
+    // sparkles twinkling between them.
+    shot.trail.forEach((point, index) => {
+      const age = (index + 1) / (shot.trail.length + 1);
+      const side = index % 2 === 0 ? 1 : -1;
+      const off = (5 + 4 * age) * zoom * side;
+      const px = point.x - Math.sin(shot.angle) * off;
+      const py = point.y + Math.cos(shot.angle) * off + age * age * 14 * zoom;
+      context.globalAlpha = Math.max(0, 1 - age);
+      if (index % 3 === 2)
+        frostSparkle(
+          context,
+          px,
+          py,
+          (5.5 - 2 * age) *
+            zoom *
+            (0.75 + 0.25 * Math.sin(shot.flight * 40 + index)),
+          zoom,
+        );
+      else
+        frostShard(
+          context,
+          px,
+          py,
+          (5.5 - 2 * age) * zoom,
+          shot.angle + age * 5 * side,
+          index % 2 === 0 ? colours.pale : colours.glow,
+          zoom,
+        );
+    });
+    context.globalAlpha = 1;
+    context.save();
+    context.translate(shot.at.x, shot.at.y);
+    context.rotate(shot.angle);
+    frostFireball(context, 11.5 * zoom, shot.flight * 4, zoom);
+    context.restore();
+    // Two motes of frost circling the ball.
+    for (let mote = 0; mote < 2; mote += 1) {
+      const angle = shot.flight * Math.PI * 5 + mote * Math.PI;
+      frostSparkle(
+        context,
+        shot.at.x + Math.cos(angle) * 18 * zoom,
+        shot.at.y + Math.sin(angle) * 13 * zoom,
+        3.6 * zoom,
+        zoom,
+      );
+    }
+  }
+  // The hit: a cold white flash, snow bursting out, ice shards flung over
+  // the square.
+  for (const impact of plan.impacts) {
+    const local = impact.local;
+    const { x, y } = impact.at;
+    const alpha = local < 0.45 ? 1 : 1 - (local - 0.45) / 0.55;
+    context.globalAlpha = Math.max(0, alpha);
+    for (let index = 0; index < 6; index += 1) {
+      const angle = (index / 6) * Math.PI * 2 + 0.5;
+      const distance = (8 + 22 * easeOut(local)) * zoom;
+      puff(
+        context,
+        x + Math.cos(angle) * distance,
+        y + Math.sin(angle) * distance * 0.6 - local * 6 * zoom,
+        (5 + 5 * easeOut(local)) * zoom * (1 - 0.4 * local),
+        colours.snow,
+        colours.core,
+        colours.snowRim,
+        zoom,
+      );
+    }
+    for (let shard = 0; shard < 10; shard += 1) {
+      const angle = (shard / 10) * Math.PI * 2 + 0.2;
+      const distance =
+        (10 + (shard % 2 === 0 ? 58 : 42) * easeOut(local)) * zoom;
+      frostShard(
+        context,
+        x + Math.cos(angle) * distance,
+        y + Math.sin(angle) * distance * 0.8 + local * local * 22 * zoom,
+        (shard % 3 === 0 ? 8 : 6) * zoom,
+        angle + local * 6 * (shard % 2 === 0 ? 1 : -1),
+        shard % 2 === 0 ? colours.pale : colours.glow,
+        zoom,
+      );
+    }
+    if (local < 0.32) {
+      const flash = 1 - local / 0.32;
+      context.globalAlpha = flash;
+      circle(context, x, y, (26 + 10 * local) * zoom);
+      context.fillStyle = colours.pale;
+      context.fill();
+      starPath(context, x, y, (24 + 14 * local) * zoom, 8 * zoom, 8, 0.2);
+      context.fillStyle = colours.core;
+      context.fill();
+      context.strokeStyle = colours.glow;
+      context.lineWidth = Math.max(1, 2.2 * zoom);
+      context.stroke();
+    }
+    context.globalAlpha = 1;
   }
 }
 

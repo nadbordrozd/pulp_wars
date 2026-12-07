@@ -163,6 +163,8 @@ describe("Attack cues: which attacks get one (bead pulp_wars-b5f.5)", () => {
       // The Candy UI (bead pulp_wars-jdb.6): the pie and the gumball.
       ["CANDY:CATAPULT", "PIE_THROW"],
       ["CANDY:MARKSMAN", "GUMBALL_SHOT"],
+      // Bead pulp_wars-gd8c: the Frost Wyrm's icy fireball.
+      ["ICE_FOLK:KNIGHT", "FROST_BREATH"],
     ]);
     // Bead pulp_wars-eu3r.4: every faction's Battleship fires a broadside.
     for (const faction of FACTION_IDS_V7)
@@ -476,8 +478,9 @@ describe("Attack cue plans", () => {
       );
       expect(ATTACK_EFFECT_HIT_V7[effect], effect).toBeGreaterThanOrEqual(0.5);
       expect(ATTACK_EFFECT_HIT_V7[effect], effect).toBeLessThan(0.6);
-      // The broadside's reduced-motion frame holds its area blast.
-      if (effect === "BROADSIDE") continue;
+      // The broadside's reduced-motion frame holds its area blast, and the
+      // Frost Wyrm's its frost burst (bead pulp_wars-gd8c).
+      if (effect === "BROADSIDE" || effect === "FROST_BREATH") continue;
       // Reduced motion holds a frame with the shot still in the air.
       const held = attackReducedMotionProgressV7(effect);
       expect(held, effect).toBeLessThan(ATTACK_EFFECT_HIT_V7[effect]);

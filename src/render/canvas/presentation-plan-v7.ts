@@ -1801,9 +1801,12 @@ export function corePresentationPlanV7(
           kindOf(before, attacker),
           attacker.role,
         );
+        // Bead pulp_wars-gd8c: the Frost Wyrm breathes from the next tile
+        // too.
+        const breath = attackEffect === "FROST_BREATH";
         steps.push({
           kind:
-            distance <= 1
+            distance <= 1 && !breath
               ? "MELEE"
               : attacker.role === "CATAPULT"
                 ? "CATAPULT"
@@ -1811,7 +1814,7 @@ export function corePresentationPlanV7(
           unitId: attacker.id,
           from: attacker.at,
           to: event.at,
-          durationMs: distance <= 1 ? 230 : 280,
+          durationMs: distance <= 1 && !breath ? 230 : 280,
           ...(attackEffect === null || attackEffect === "BROADSIDE"
             ? {}
             : { attackEffect }),
@@ -1925,6 +1928,9 @@ export function corePresentationPlanV7(
       const attackEffect = attackEffectForV7(attackerFaction, attacker.role, {
         rockfall,
       });
+      // Bead pulp_wars-gd8c: the Frost Wyrm's Frost Breath is an icy
+      // fireball, from the next tile as from two away, not a lunge.
+      const breath = attackEffect === "FROST_BREATH";
       // The Martian revision: a heat ray is a beam from the shooter (with a
       // thinner beam on to a Pierce victim), not a projectile or a lunge.
       const ray = event.preview.rayPower !== "NONE";
@@ -1969,7 +1975,7 @@ export function corePresentationPlanV7(
             acid ||
             rockfall
               ? "CATAPULT"
-              : ranged
+              : ranged || breath
                 ? "RANGED"
                 : "MELEE",
           unitId: attacker.id,
@@ -1979,7 +1985,7 @@ export function corePresentationPlanV7(
             ? (origins.get(attacker.id) ?? attacker.at)
             : attacker.at,
           to: defender.at,
-          durationMs: ranged || rockfall ? 280 : 230,
+          durationMs: ranged || rockfall || breath ? 280 : 230,
           ...(bomb
             ? { projectile: "BOMB" as const }
             : acid

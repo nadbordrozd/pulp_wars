@@ -19,6 +19,7 @@
  *
  * Usage: npm run art:attack-effects-review -- [--out DIR] [--port 6547]
  *   [--url http://localhost:PORT/] [--only=NECRO_BOLT,HARPOON,BROADSIDE]
+ *   [--progress=0.1,0.3,0.52,0.62,0.9]
  *
  * `--only` takes cue ids (BROADSIDE is every faction's case) or case ids
  * (BROADSIDE-DWARF).
@@ -72,7 +73,13 @@ const VIEWPORTS = [
 ] as const;
 type Viewport = (typeof VIEWPORTS)[number];
 const STEPS = [1, 0.75] as const;
-const PROGRESS = [0.15, 0.35, 0.5, 0.65, 0.85] as const;
+/** `--progress=0.1,0.3` pins other points of the timeline. */
+const PROGRESS: readonly number[] = option("--progress")
+  ?.split(",")
+  .map(Number)
+  .filter((value) => Number.isFinite(value) && value >= 0 && value <= 1) ?? [
+  0.15, 0.35, 0.5, 0.65, 0.85,
+];
 const SCENE = "globalThis.__ATTACK_EFFECTS_SCENE__";
 
 interface Connection {

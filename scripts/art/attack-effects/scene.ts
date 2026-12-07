@@ -17,6 +17,10 @@
  * faction (`BROADSIDE-<FACTION>`): the faction's Battleship on a Shallow
  * Water tile, range 2, and two more enemy Fighters in its splash, one beside
  * the target and one diagonal to it, each with its own burst.
+ *
+ * The Frost Wyrm's breath (bead pulp_wars-gd8c) has the same two Fighters
+ * in the 3 x 3 square it freezes, at range 2 (`FROST_BREATH`) and from the
+ * next tile (`FROST_BREATH-ADJACENT`).
  */
 import type {
   BoardSizeV7,
@@ -69,12 +73,13 @@ export function attackEffectsSceneViewV7(
   const width = 3 + shooter.range;
   const from = { x: 1, y: ROW };
   const to = { x: 1 + shooter.range, y: ROW };
-  const splash = scene.naval
-    ? [
-        { x: to.x, y: ROW - 1 },
-        { x: to.x + 1, y: ROW + 1 },
-      ]
-    : [];
+  const splash =
+    scene.naval || scene.area === true
+      ? [
+          { x: to.x, y: ROW - 1 },
+          { x: to.x + 1, y: ROW + 1 },
+        ]
+      : [];
   const tiles: PlayerViewV7["board"]["tiles"][number][] = [];
   for (let y = 0; y < HEIGHT; y += 1)
     for (let x = 0; x < width; x += 1)

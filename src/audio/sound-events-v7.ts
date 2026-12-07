@@ -71,6 +71,8 @@ const ATTACK_EFFECT_SOUNDS: Readonly<
   GUMBALL_SHOT: { launch: "attack.pop", impact: "impact.hit" },
   // Bead pulp_wars-eu3r.4: the Battleship's broadside and its area blast.
   BROADSIDE: { launch: "attack.cannon", impact: "impact.explosion" },
+  // Bead pulp_wars-gd8c: the Frost Wyrm's icy fireball and its frost burst.
+  FROST_BREATH: { launch: "attack.magic", impact: "impact.ice" },
 };
 
 /**
