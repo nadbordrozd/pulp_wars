@@ -119,6 +119,7 @@ import {
   previewBlastMountainV7,
   previewMonumentV7,
   queryAiReadyCommandsV7,
+  queryAlliedTileClosedV7,
   restrictPublicCommandsV7,
   queryCombatPreviewV7,
   previewSeizeV7,
@@ -2312,7 +2313,6 @@ function bareContext(
     endgame: endgamePlanForPolicyV7(view, (owner) => isHostile(view, owner)),
     chokepoint: chokepointPlanForPolicyV7(view, {
       isHostile: (owner) => isHostile(view, owner),
-      isAllied: (owner) => publicPlayersAllied(view, view.viewer.id, owner),
     }),
     chokepointFocus: undefined,
     chokepointSlots: new Map(),
@@ -3024,11 +3024,8 @@ function* navalPlanWorkV7(
         tile.biome !== null &&
         // The Rift (RULESET_7_RIFT.md section 6): no ground route crosses it.
         tile.terrain !== "RIFT" &&
-        !(
-          tile.territoryOwnerId !== null &&
-          tile.territoryOwnerId !== view.viewer.id &&
-          publicPlayersAllied(view, view.viewer.id, tile.territoryOwnerId)
-        ) &&
+        // `pulp_wars-9s25`: only allied land closed to the seat's units.
+        !queryAlliedTileClosedV7(view, view.viewer.id, tile) &&
         (tile.terrain !== "MOUNTAIN" ||
           view.viewer.researchedTechs.includes("ENGINEERING")),
     )
@@ -3755,9 +3752,7 @@ function* coastNavalPlanWorkV7(
   pathWork?: MutablePolicyPathDiagnosticsV7,
 ): Generator<void, NavalPlanV7> {
   const viewerId = view.viewer.id;
-  const grid = coastGridV7(view, (ownerId) =>
-    ownerId === viewerId ? false : publicPlayersAllied(view, viewerId, ownerId),
-  );
+  const grid = coastGridV7(view);
   const indexOf = (at: CoordV7): number => coastIndexV7(grid, at);
   const tilesByKey = new Map(
     view.board.tiles.map((tile) => [coordKey(tile.at), tile]),
@@ -4323,11 +4318,8 @@ function* publicWaterRouteDistancesV7(
       tile.explored &&
       tile.biome === null &&
       (allowDeep || tile.terrain === "SHALLOW_WATER") &&
-      !(
-        tile.territoryOwnerId !== null &&
-        tile.territoryOwnerId !== view.viewer.id &&
-        publicPlayersAllied(view, view.viewer.id, tile.territoryOwnerId)
-      )
+      // `pulp_wars-9s25`: only allied water closed to the seat's units.
+      !queryAlliedTileClosedV7(view, view.viewer.id, tile)
         ? [coordKey(tile.at)]
         : [],
     ),
@@ -13188,12 +13180,9 @@ function publicMovementTilePossible(
   lookup: PublicThreatLookupV7,
 ): boolean {
   if (!tile.explored) return false;
-  if (
-    tile.territoryOwnerId !== null &&
-    tile.territoryOwnerId !== unit.ownerId &&
-    publicPlayersAllied(view, unit.ownerId, tile.territoryOwnerId)
-  )
-    return false;
+  // `pulp_wars-9s25`: only allied land closed to the unit's owner (all of
+  // it in a teams match, an ally's centers in a Cooperative one).
+  if (queryAlliedTileClosedV7(view, unit.ownerId, tile)) return false;
   // The frozen sea (`pulp_wars-5ti.3`): known ice is closed to a unit
   // afloat; only the Ice Folk walk on ice (`pulp_wars-y242`, 7r132): it is
   // ground for a land-form unit of the Ice Folk kind and for a walker or

@@ -7,6 +7,7 @@ import {
   unitMovementModeV7,
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
+import { queryAlliedTileClosedV7 } from "../engine/v7/query";
 import {
   cityHasWallsV7,
   type CoordV7,
@@ -229,7 +230,7 @@ export interface CampaignPlanV7 {
 
 export interface CampaignFactsV7 {
   readonly isHostile: (ownerId: PlayerId) => boolean;
-  /** Another seat whose territory the viewer does not enter. */
+  /** Another seat allied to the viewer (its army joins the coalition). */
   readonly isAllied: (ownerId: PlayerId) => boolean;
   /** Units that keep their defensive objective (a threatened own city). */
   readonly keepsObjective: (unit: PublicUnitV7) => boolean;
@@ -447,11 +448,9 @@ export function campaignPlanForPolicyV7(
       (tile.terrain === "GRASS" ||
         tile.terrain === "FOREST" ||
         (tile.terrain === "MOUNTAIN" && engineering)) &&
-      !(
-        tile.territoryOwnerId !== null &&
-        tile.territoryOwnerId !== view.viewer.id &&
-        facts.isAllied(tile.territoryOwnerId)
-      )
+      // `pulp_wars-9s25`: only allied land closed to the seat's units (all
+      // of it in a teams match, an ally's centers in a Cooperative one).
+      !queryAlliedTileClosedV7(view, view.viewer.id, tile)
     )
       enterable[index] = 1;
   }
@@ -477,11 +476,7 @@ export function campaignPlanForPolicyV7(
         tile !== undefined &&
         tile.explored &&
         tile.terrain === "MOUNTAIN" &&
-        !(
-          tile.territoryOwnerId !== null &&
-          tile.territoryOwnerId !== view.viewer.id &&
-          facts.isAllied(tile.territoryOwnerId)
-        )
+        !queryAlliedTileClosedV7(view, view.viewer.id, tile)
       )
         enterable[index] = 1;
     }
@@ -648,7 +643,6 @@ export function campaignPlanForPolicyV7(
       ? null
       : explorationSurveyV7(view, {
           isHostile: facts.isHostile,
-          isAllied: facts.isAllied,
           confine,
         });
   const extraScout = (unit: PublicUnitV7): boolean =>

@@ -6,6 +6,7 @@ import {
   unitRoleMechanicsV7,
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
+import { queryAlliedTileClosedV7 } from "../engine/v7/query";
 import type { CoordV7 } from "../engine/v7/types";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
 import {
@@ -91,8 +92,6 @@ export interface ExplorationProfileV7 {
 
 export interface ExplorationFactsV7 {
   readonly isHostile: (ownerId: PlayerId) => boolean;
-  /** Another seat whose territory the viewer does not enter. */
-  readonly isAllied: (ownerId: PlayerId) => boolean;
   /** A `HOLD` directive: only frontier inside the zone. */
   readonly confine: ((at: CoordV7) => boolean) | null;
 }
@@ -167,7 +166,8 @@ export function explorationSurveyV7(
   const { width, height, tiles } = view.board;
   const size = width * height;
   const engineering = view.viewer.researchedTechs.includes("ENGINEERING");
-  // An unexplored tile of an ally's land is never entered: it is no fog.
+  // An unexplored tile of an ally's land closed to the seat's units is
+  // never entered: it is no fog (the view marks it `diplomaticBlock`).
   const fog = new Uint8Array(size);
   let unexplored = 0;
   for (let index = 0; index < size; index += 1) {
@@ -212,11 +212,8 @@ export function explorationSurveyV7(
           (tile.terrain === "MOUNTAIN" &&
             (engineering || terrain !== "GROUND")) ||
           (tile.terrain === "RIFT" && terrain === "FLY")) &&
-        !(
-          tile.territoryOwnerId !== null &&
-          tile.territoryOwnerId !== view.viewer.id &&
-          facts.isAllied(tile.territoryOwnerId)
-        ) &&
+        // `pulp_wars-9s25`: only allied land closed to the seat's units.
+        !queryAlliedTileClosedV7(view, view.viewer.id, tile) &&
         barricades?.[index] !== 2
       )
         result[index] = 1;

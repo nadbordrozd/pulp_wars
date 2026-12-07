@@ -15,6 +15,8 @@ import {
 import {
   canonicalJson,
   applyCommandV7,
+  missionByIdV7,
+  missionMatchSetupV7,
   playerId,
   queryPlayerCommandsV7,
   unitId,
@@ -418,7 +420,9 @@ describe("Ruleset 7 deterministic public naval Normal policy", () => {
   });
 
   it("chooses the canonical reachable Port around an allied water barrier", () => {
-    const view = alternatePortBarrierView();
+    // `pulp_wars-9s25`: allied water is a barrier only in a match with
+    // mission teams; in a Cooperative match it is open (7r150).
+    const view = alternatePortBarrierView(true);
     expect(
       view.board.tiles.filter(
         (tile) =>
@@ -441,6 +445,16 @@ describe("Ruleset 7 deterministic public naval Normal policy", () => {
     expect(chooseNormalCommandV7(view).command).toEqual({
       kind: "BUILD_PORT",
       at: { x: 3, y: 0 },
+    });
+  });
+
+  it("ports over open allied water in a Cooperative match (pulp_wars-9s25)", () => {
+    // The ally's water off (3, 3) is open since 7r150, so the Port nearer
+    // the player's coast is reachable and wins.
+    const view = alternatePortBarrierView(false);
+    expect(chooseNormalCommandV7(view).command).toEqual({
+      kind: "BUILD_PORT",
+      at: { x: 3, y: 3 },
     });
   });
 
@@ -1094,8 +1108,13 @@ function ownedWaterCorridorView(): PlayerViewV7 {
   };
 }
 
-function alternatePortBarrierView(): PlayerViewV7 {
+function alternatePortBarrierView(teams: boolean): PlayerViewV7 {
   const source = navalPolicyView(["SHORECRAFT"]);
+  // DINOSAUR_2 has teams [0, 1, 1]: players 2 and 3 are allies against
+  // player 1, as here, and keep allied territory closed.
+  const mission = missionByIdV7("DINOSAUR_2");
+  const missionSetup = mission === null ? null : missionMatchSetupV7(mission);
+  if (missionSetup?.mission === undefined) throw new Error("mission missing");
   const originalOwnCity = source.cities.find(
     (city) => city.ownerId === source.viewer.id,
   );
@@ -1109,7 +1128,11 @@ function alternatePortBarrierView(): PlayerViewV7 {
   const alliedId = playerId(3);
   return {
     ...source,
-    setup: { ...source.setup, aiMode: "COOPERATIVE" },
+    setup: {
+      ...source.setup,
+      aiMode: "COOPERATIVE",
+      ...(teams ? { mission: missionSetup.mission } : {}),
+    },
     humanPlayerId: humanId,
     activeSeatIndex: 0,
     turnOrder: [viewerId, humanId],

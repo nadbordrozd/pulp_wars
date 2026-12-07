@@ -1,5 +1,63 @@
 # Greedy Normal AI
 
+## Cooperative routes through allied land (`pulp_wars-9s25`)
+
+The policy side of `pulp_wars-vfb0` (7r150, below). In hand-played
+Cooperative games an AI seat whose way to the player ran through an ally's
+land never set out: every route helper still closed all allied territory,
+so the campaign found no land route to the player and the seat explored or
+waited at home while only the seats next to the player fought.
+
+**The rule.** Every allied-land check in `src/ai` now closes exactly the
+tiles the engine closes, `queryAlliedTileClosedV7(view, mover, tile)`: in
+a Cooperative match without mission teams an ally's city or village
+center, in a mission match with teams all allied territory (as before),
+and nothing in a Rival match. Unexplored tiles keep reading the view's
+`diplomaticBlock`, which the engine now sets only on closed land, so those
+checks needed no change.
+
+| Where                                                  | What it plans                                  |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| `v7-campaign.ts` `campaignPlanForPolicyV7`             | land route fields, targets, Mountain fields    |
+| `v7-exploration.ts` `explorationSurveyV7`              | the scouts' enterable land                     |
+| `v7-chokepoint.ts` `chokepointPlanForPolicyV7`         | the corridor search                            |
+| `v7-directives.ts` `zoneRouteFieldV7`                  | a mission directive's zone routes              |
+| `v7-coast.ts` `coastGridV7`                            | the Fjords walk grid                           |
+| `v7-frozen-sea.ts` `computeIcePlan`                    | the Ice Folk plan's land                       |
+| `v7.ts` the naval plan's land components               | which objectives are overseas                  |
+| `v7.ts` `publicWaterRouteDistancesV7`                  | the fleet's water                              |
+| `v7.ts` `publicMovementTilePossible`                   | the threat estimate's movement (for any mover) |
+| `diplomaticBlock` (exploration, campaign, reveal gain) | unchanged: the view marks only closed land     |
+
+`ChokepointFactsV7` and `ExplorationFactsV7` lost their unused `isAllied`;
+`coastGridV7` takes only the view. An ally's center never enters a route,
+and the engine refuses a step onto it anyway. The coalition's own logic
+(`pulp_wars-9fug`) and an ally's ice (`iceRouteStepCostV7`) are unchanged.
+
+**Tests.** `tests/unit/ruleset-v7-cooperative-routes-ai.test.ts`, on a moat
+board where the only land bridge from an AI seat to the player runs
+through its ally's territory: the tile test opens the ally's land and
+closes its center (all of it with mission teams); the campaign gives the
+boxed-in Fighter an `ATTACK` job on the player's capital at 11 route
+steps, over the ally's land and never its center, and with mission teams
+finds no route; the exploration survey enters the ally's land only in the
+Cooperative view; and seat 1, played turn by turn, walks its Fighter
+through the ally's land to the player's side, never onto the ally's city.
+One pinned test changed deliberately: `ruleset-v7-naval-ai.test.ts`'s
+allied water barrier (Port at (3, 0)) now runs as a mission-teams match,
+and a new case shows the Cooperative seat building the nearer Port at
+(3, 3) over the ally's open water. The chokepoint and exploration fixtures
+dropped `isAllied`.
+
+**Games** (`scripts/play-text --ai-mode cooperative`, the player passing
+every turn, old build against new): the 1yv7 setups a (16x16, seed 77)
+and c (20x20, seed 63). The seats nearest the player ended both games by
+round 8 or 9 on either build, so a passive player does not show the
+boxed-in case. On the new build more AI units stood on allied land (game
+c, round 8: 6 against 3; game a, round 7: 7 against 4), and the openings
+were otherwise the same. A replay against an expanding player is still
+to be done.
+
 ## Wide seats keep researching; the Kaboom trade (`pulp_wars-1yv7`)
 
 Items 2 and 4 of `pulp_wars-6lw6` below. An expanding AI with three or
@@ -130,8 +188,8 @@ where the engine now lets a unit through: the land route fields of
 plans of `src/ai/v7-coast.ts` and `src/ai/v7-frozen-sea.ts`, and in
 `src/ai/v7.ts` the land and water route sets and
 `publicMovementTilePossible`. Units still step into allied land wherever a
-reachable-tile query offers it; a follow-up may switch those helpers to
-`queryAlliedTileClosedV7`.
+reachable-tile query offers it; `pulp_wars-9s25` (above) switched those
+helpers to `queryAlliedTileClosedV7`.
 
 ## Idle Coins at the unit limit, and what the games showed (`pulp_wars-6lw6`)
 

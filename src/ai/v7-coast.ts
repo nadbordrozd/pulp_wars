@@ -1,5 +1,5 @@
 import { isIceAtV7 } from "../engine/rules/ruleset-v7";
-import type { PlayerId } from "../engine/model/ids";
+import { queryAlliedTileClosedV7 } from "../engine/v7/query";
 import type {
   CoordV7,
   NavalRoleIdV7,
@@ -129,10 +129,7 @@ function eachNeighbour(
   }
 }
 
-export function coastGridV7(
-  view: PlayerViewV7,
-  isAllied: (ownerId: PlayerId) => boolean,
-): CoastGridV7 {
+export function coastGridV7(view: PlayerViewV7): CoastGridV7 {
   const { width, height } = view.board;
   const size = width * height;
   const walkable = new Uint8Array(size);
@@ -147,10 +144,8 @@ export function coastGridV7(
       walkable[index] = 1;
       continue;
     }
-    const closed =
-      tile.territoryOwnerId !== null &&
-      tile.territoryOwnerId !== view.viewer.id &&
-      isAllied(tile.territoryOwnerId);
+    // `pulp_wars-9s25`: only allied land closed to the seat's units.
+    const closed = queryAlliedTileClosedV7(view, view.viewer.id, tile);
     if (closed) continue;
     if (tile.biome !== null) {
       if (

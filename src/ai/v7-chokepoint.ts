@@ -1,5 +1,6 @@
 import type { PlayerId, UnitId } from "../engine/model/ids";
 import { unitRoleRuleV7 } from "../engine/rules/ruleset-v7";
+import { queryAlliedTileClosedV7 } from "../engine/v7/query";
 import type { CoordV7 } from "../engine/v7/types";
 import type {
   PlayerViewV7,
@@ -163,8 +164,6 @@ export interface ChokepointPlanV7 {
 
 export interface ChokepointFactsV7 {
   readonly isHostile: (ownerId: PlayerId) => boolean;
-  /** Another seat whose territory the viewer does not enter. */
-  readonly isAllied: (ownerId: PlayerId) => boolean;
 }
 
 const chebyshev = (left: CoordV7, right: CoordV7): number =>
@@ -198,11 +197,9 @@ export function chokepointPlanForPolicyV7(
       (tile.terrain === "GRASS" ||
         tile.terrain === "FOREST" ||
         (tile.terrain === "MOUNTAIN" && engineering)) &&
-      !(
-        tile.territoryOwnerId !== null &&
-        tile.territoryOwnerId !== view.viewer.id &&
-        facts.isAllied(tile.territoryOwnerId)
-      )
+      // `pulp_wars-9s25`: only allied land closed to the seat's units (all
+      // of it in a teams match, an ally's centers in a Cooperative one).
+      !queryAlliedTileClosedV7(view, view.viewer.id, tile)
     )
       enterable[index] = 1;
   }

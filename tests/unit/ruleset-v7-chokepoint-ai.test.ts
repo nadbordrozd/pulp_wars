@@ -157,7 +157,6 @@ function viewFor(state: GameStateV7): PlayerViewV7 {
 function planFor(view: PlayerViewV7): ChokepointPlanV7 | null {
   return chokepointPlanForPolicyV7(view, {
     isHostile: (owner) => owner !== view.viewer.id,
-    isAllied: () => false,
   });
 }
 

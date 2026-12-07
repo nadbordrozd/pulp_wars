@@ -18,6 +18,7 @@ import {
   previewColdWakeV7,
   previewCrackIceV7,
   publicIceLinkPopulationGainV7,
+  queryAlliedTileClosedV7,
   queryCombatPreviewV7,
   type CrackIcePreviewV7,
 } from "../engine/v7/query";
@@ -583,10 +584,11 @@ function findCrossing(
  * objective (a hostile city, a neutral village) is overseas, or the nearest
  * objective can be walked to but the way over the water is more than three
  * steps shorter. Land is every explored land tile but a Rift (Mountains
- * included: the Ice Folk are Mountain-born); a tile in an ally's territory
- * is closed. Home is the land the seat's cities stand on, so "overseas" is
- * judged by land alone and a bridge does not end the plan it serves. The
- * plan is computed once per view.
+ * included: the Ice Folk are Mountain-born); allied land closed to the
+ * seat's units (`queryAlliedTileClosedV7`) is closed. Home is the land the
+ * seat's cities stand on, so "overseas" is judged by land alone and a
+ * bridge does not end the plan it serves. The plan is computed once per
+ * view.
  */
 export function iceSeaPlanV7(
   view: PlayerViewV7,
@@ -608,10 +610,9 @@ function computeIcePlan(
   if (forbidden.has("SHORECRAFT")) return null;
   const width = view.board.width;
   const indexOf = (at: CoordV7): number => at.y * width + at.x;
+  // `pulp_wars-9s25`: only allied land closed to the seat's units.
   const closed = (tile: ExploredTileV7): boolean =>
-    tile.territoryOwnerId !== null &&
-    tile.territoryOwnerId !== view.viewer.id &&
-    tools.isAllied(tile.territoryOwnerId);
+    queryAlliedTileClosedV7(view, view.viewer.id, tile);
   const iceKeys = new Set(view.ice.map((entry) => indexOf(entry.at)));
   const land = new Set<number>();
   let anyWater = false;

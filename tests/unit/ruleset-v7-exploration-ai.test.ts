@@ -618,7 +618,6 @@ describe("ruleset-7 Normal AI exploration plan (pulp_wars-nc6)", () => {
 function factsFor(view: PlayerViewV7): ExplorationFactsV7 {
   return {
     isHostile: (ownerId) => ownerId !== view.viewer.id,
-    isAllied: () => false,
     confine: null,
   };
 }

@@ -3,6 +3,7 @@ import type { CommandV7 } from "../engine/v7/commands";
 import { unitMayEnterMountainV7 } from "../engine/rules/ruleset-v7";
 import { cooperativeAlliesV7 } from "../engine/v7/economy";
 import { missionDirectiveProblemV7 } from "../engine/v7/missions/directives";
+import { queryAlliedTileClosedV7 } from "../engine/v7/query";
 import {
   missionDefinitionV7,
   missionSeatDirectivesV7,
@@ -179,8 +180,9 @@ function allied(view: PlayerViewV7, ownerId: PlayerId): boolean {
 
 /**
  * Land-route steps from every tile to the nearest zone tile, over explored
- * Grass and Forest (and Mountains when `mountains`), never an ally's
- * territory: the campaign routes' land for one class of unit.
+ * Grass and Forest (and Mountains when `mountains`), never allied land
+ * closed to the seat's units (`queryAlliedTileClosedV7`): the campaign
+ * routes' land for one class of unit.
  */
 function zoneRouteFieldV7(
   view: PlayerViewV7,
@@ -198,11 +200,8 @@ function zoneRouteFieldV7(
       (tile.terrain === "GRASS" ||
         tile.terrain === "FOREST" ||
         (tile.terrain === "MOUNTAIN" && mountains)) &&
-      !(
-        tile.territoryOwnerId !== null &&
-        tile.territoryOwnerId !== view.viewer.id &&
-        allied(view, tile.territoryOwnerId)
-      )
+      // `pulp_wars-9s25`: only allied land closed to the seat's units.
+      !queryAlliedTileClosedV7(view, view.viewer.id, tile)
     )
       enterable[index] = 1;
   }
