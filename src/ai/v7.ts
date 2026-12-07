@@ -5204,13 +5204,26 @@ function armyResearchTargetV7(
       firstRole === undefined
         ? null
         : effectiveRoleRuleV7(firstRole, faction).technology;
-    const growth =
+    const stalledGrowth =
       firstTechnology === null ||
       view.viewer.researchedTechs.includes(firstTechnology) ||
       // Step two of the Undead pass: growth first.
       armyUndeadGrowthFirstV7(context)
         ? armyGrowthResearchV7(context)
         : null;
+    // `pulp_wars-6lw6`: an opening seat at its unit limit that cannot pay
+    // its first unit's technology buys the growth it can pay now. (Not in
+    // place of a dearer growth technology: an Undead seat replayed with
+    // Gathering in place of Forestry had its cities a level lower by
+    // round 8.)
+    const growth =
+      stalledGrowth ??
+      armyIdleOpeningGrowthV7(
+        context,
+        firstTechnology === null
+          ? null
+          : (toward(firstTechnology)?.cost ?? null),
+      );
     if (growth !== null) chosen = { ...growth, unlocks: null, growth: true };
     // Tuning 8 (`pulp_wars-w49.11`): no Roads and no Commerce while an
     // enemy army is in the field (a lab attacker bought both in the middle
@@ -5627,6 +5640,78 @@ function armyOpeningGrowthV7(context: PolicyContextV7): boolean {
 }
 
 const ARMY_OPENING_GROWTH_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/**
+ * `pulp_wars-6lw6`: the growth technology of an opening seat that would
+ * otherwise end its turn with its Coins idle. In the opening
+ * (`armyOpeningGrowthV7`: through round 15, not under attack) a seat at its
+ * unit limit (`armyAtLimitV7`) that cannot pay the first step toward the
+ * first unit of its order (`unitStepCost`, null when it has none) buys the
+ * growth technology it can pay now: one step, whose action has targets on
+ * its land and which it does not own yet, the most population first (a
+ * Farm or a Mine is 2, the rest 1; ties in tree order). Nothing when the
+ * technologies it owns leave growth on its land to buy. The unit's step
+ * comes after it. Prices rise with every city, so the technology bought
+ * now is the cheapest it will be.
+ *
+ * In a played game (`pulp_wars-6lw6`, rival, dry land 20x20 seed 52) a
+ * Human seat ended round 3 on 5 Coins at its limit, saving for 6-Coin
+ * Marksmanship, with Gathering at 5 and Fruit on its land. A seat saving
+ * for a growth technology (`armyGrowthResearchV7`) is left to it: the
+ * cheaper growth in its place cost a replayed Undead seat its Forestry.
+ */
+function armyIdleOpeningGrowthV7(
+  context: PolicyContextV7,
+  unitStepCost: number | null,
+): { readonly tech: TechnologyIdV7; readonly cost: number } | null {
+  const view = context.view;
+  const coins = view.viewer.coins;
+  if (
+    unitStepCost === null ||
+    coins >= unitStepCost ||
+    !armyAtLimitV7(context) ||
+    !armyOpeningGrowthV7(context)
+  )
+    return null;
+  const forbidden = forbiddenTechnologiesV7(view.setup, view.viewer.seat);
+  let best: {
+    readonly tech: TechnologyIdV7;
+    readonly gain: number;
+    readonly cost: number;
+  } | null = null;
+  for (const potential of queryPublicEconomicPotentialsV7(view)) {
+    const kind = armyGrowthKindsV7(view).find(
+      (item) => item === potential.command,
+    );
+    if (kind === undefined || potential.targets <= 0) continue;
+    const basic = kind in BASIC_ECONOMIC_ACTIONS_V7;
+    const technology = basic
+      ? BASIC_ECONOMIC_ACTIONS_V7[kind as BasicEconomicCommandKindV7].technology
+      : SPATIAL_ECONOMIC_ACTIONS_V7[kind as SpatialEconomicCommandKindV7]
+          .technology;
+    // Growth it can buy already: no technology for idle Coins.
+    if (view.viewer.researchedTechs.includes(technology)) return null;
+    const chain = researchChain(view, technology);
+    if (chain.length !== 1 || forbidden.has(technology)) continue;
+    const cost = totalResearchCost(view, chain);
+    if (cost > coins) continue;
+    const gain =
+      potential.targets *
+      (basic
+        ? BASIC_ECONOMIC_ACTIONS_V7[kind as BasicEconomicCommandKindV7]
+            .population
+        : 1);
+    if (
+      best === null ||
+      gain > best.gain ||
+      (gain === best.gain &&
+        TECHNOLOGY_IDS_V7.indexOf(technology) <
+          TECHNOLOGY_IDS_V7.indexOf(best.tech))
+    )
+      best = { tech: technology, gain, cost };
+  }
+  return best === null ? null : { tech: best.tech, cost: best.cost };
+}
 
 /** `pulp_wars-phcc`: construction that adds population or levels a city. */
 function armyGrowthPreviewV7(preview: {

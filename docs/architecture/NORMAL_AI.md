@@ -1,5 +1,84 @@
 # Greedy Normal AI
 
+## Idle Coins at the unit limit, and what the games showed (`pulp_wars-6lw6`)
+
+The user beats five AIs "even when they're allied" and asked for smarter
+AIs. Two six-seat text games were played with `scripts/play-text`, both on
+dry land 20x20, and stopped by round 11. The hidden state of every seat was
+read with `debrief --reveal-hidden`, and the idle turns by replaying an AI
+seat's turn to its candidates.
+
+| Game | Setup                                                          | Player | Stopped  | Who was winning                                             |
+| ---- | -------------------------------------------------------------- | ------ | -------- | ----------------------------------------------------------- |
+| 1    | Cooperative, seed 41; Goblin, Undead, Martian, Dinosaur, Dwarf | Human  | round 11 | the AIs: the player two cities to the Goblin seat's six     |
+| 2    | Rival, seed 52; Human, Undead, Martian, Dinosaur, Ice Folk     | Goblin | round 7  | even: the player two cities to the AIs' two to four; no war |
+
+In game 1 the player was boxed in by Mountains between a Martian and a
+Goblin seat. The Martian seat focus-fired a Fighter and then a Raider with
+three Grunts each, and the Goblin seat chipped with lone Goblins and
+finished with a Kaboom: neither trickled in nor left a wounded unit to die.
+
+**What the AIs got wrong, by what it cost them.**
+
+1. **Three of five allied seats never fought** (game 1). The Undead (12
+   units), Dwarf (10) and Dinosaur (8) seats made no attack in eleven
+   rounds: they never saw the player's land. Allies share no exploration
+   and may not cross each other's territory; that is the rules decision
+   pending with the user, so nothing changed here.
+2. **Wide seats stop researching.** A technology costs more with every
+   city, so the Goblin seat with six cities at round 8 owned two
+   technologies and needed 16 Coins for Marksmanship; at round 10 every AI
+   army was its basic unit (Goblins, Hammerers, Cavemen, Skeletons,
+   Grunts) with three or four technologies. Not changed: whether an AI
+   should buy technologies before it expands is a balance call.
+3. **Idle Coins at the unit limit in the opening** (fixed, below). A Human
+   seat ended round 3 of game 2 on 5 Coins with its slots full, saving for
+   6-Coin Marksmanship; an Undead seat of game 1 ended round 5 on 7 Coins
+   saving for 8-Coin Forestry; a Dwarf seat round 9 on 9 Coins saving for
+   12-Coin Fortification (nothing cheaper to buy).
+4. **A Kaboom that kills its own.** In game 1 round 8 a Goblin blew up
+   beside a Fighter with 2 HP left and killed a full Goblin of its own.
+   Not changed.
+
+**The fix** (`armyIdleOpeningGrowthV7`). In the opening
+(`armyOpeningGrowthV7`: through round 15, not under attack), a seat at its
+unit limit (`armyAtLimitV7`) that cannot pay the first step toward the
+first unit of its order, and is not saving for a growth technology, takes
+as its research the growth technology it can pay now: one step, not
+owned, whose action has targets on its land, the most population first.
+Nothing changes when the technologies it owns leave growth on its land to
+buy. Prices rise with every city, so it is also the cheapest that
+technology will be. The Human seat of game 2 now buys Gathering in round 3.
+
+The first version also replaced a dear growth technology with a cheaper
+one. Replayed, the Undead seat of game 1 bought Gathering in round 5 in
+place of Forestry, had not bought Forestry by round 10, and had its cities
+at levels 2,2,2,1 in round 8 where they had been 3,2,2,2. A seat saving
+for growth now keeps saving.
+
+**Replays** (the player's recorded commands on the old and the new build;
+a recorded command the new position refuses is skipped):
+
+| Game 2 seat   | R3        | R4                 | R6                       | R7                                       |
+| ------------- | --------- | ------------------ | ------------------------ | ---------------------------------------- |
+| Human, old    | 5c idle   | 2 cities (2,2), 4u | 2 cities, Marksmanship   | 3 cities (2,2,1), 6u; Marksmanship owned |
+| Human, new    | Gathering | 2 cities (2,1), 3u | 3 cities (2,2,1)         | 3 cities (2,2,1), 7u; Gathering owned    |
+| Dinosaur, old |           | R5 Drill           | 3 cities (2,1,1), 4u, 5c | 4 cities (2,1,1,1), 4u                   |
+| Dinosaur, new |           | R5 Forestry        | 3 cities (2,2,1), 6u, 0c | 3 cities (2,2,1), 7u                     |
+
+Game 1 replays move for move as before. The player's recorded moves stop
+fitting in round 5 of game 2, so its later rows mix the policy with the
+player's changed moves: read them as no worse, not as a measured gain.
+
+**Tests.** `tests/unit/ruleset-v7-idle-coins-ai.test.ts`, one decision
+each on a hand-built board: a Human seat at its limit with 5 Coins and
+Fruit buys Gathering (it ended its turn before); with 6 Coins it buys
+Marksmanship; after the opening, below its limit, and with no growth on
+its land it does as before; an Undead seat saving for Forestry keeps
+saving. No pinned test changed.
+
+**Not done (follow-ups).** Items 1, 2 and 4 above.
+
 ## Growth in the opening (`pulp_wars-phcc`)
 
 The user found the allied AIs "not aggressive enough" in the five-AI
