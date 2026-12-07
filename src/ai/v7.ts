@@ -295,6 +295,11 @@ import {
   ARMY_OPENING_LEVEL_PRIORITY_V7,
   ARMY_OPENING_RAIDERS_V7,
   ARMY_OPENING_ROUNDS_V7,
+  ARMY_FIRST_OF_KIND_PRIORITY_V7,
+  ARMY_FIRST_OF_KIND_VALUE_V7,
+  ARMY_WIDE_RESEARCH_CITIES_V7,
+  ARMY_WIDE_RESEARCH_PRIORITY_V7,
+  ARMY_WIDE_RESEARCH_ROUNDS_V7,
   armyAssaultModeV7,
   armyClassV7,
   armyShareClassV7,
@@ -4730,6 +4735,13 @@ export function inspectNormalArmyV7(view: PlayerViewV7): {
    * for every other seat.
    */
   readonly bodiesFirst: boolean;
+  /**
+   * `pulp_wars-1yv7`: the research clock of a wide seat in the opening is
+   * due (`armyWideResearchClockDueV7`).
+   */
+  readonly wideResearchClock: boolean;
+  /** Tuning 8: the Coins kept for the due technology (`armyResearchFloorV7`). */
+  readonly researchFloor: number;
   /** Tuning 7: the positions, each with its weights. */
   readonly positions: readonly {
     readonly hostileIds: readonly UnitId[];
@@ -4758,6 +4770,8 @@ export function inspectNormalArmyV7(view: PlayerViewV7): {
     expanding: armyExpandingV7(context),
     war: armyWarV7(context),
     bodiesFirst: armyUndeadBodiesFirstV7(context),
+    wideResearchClock: armyWideResearchClockDueV7(context),
+    researchFloor: armyResearchFloorV7(context),
     positions: [...new Set(armyAssaultV7(context).positionByHostile.values())]
       .map((position) => ({
         hostileIds: position.hostiles
@@ -4984,7 +4998,13 @@ function computeSavingsPlanV7(context: PolicyContextV7): SavingsPlanV7 | null {
     // `pulp_wars-phcc`: in the opening a seat not under attack does not
     // save for a technology it cannot buy this turn, but for one that
     // brings growth (saving for growth is growth).
-    if (armyOpeningGrowthV7(context) && !target.growth) return null;
+    // (`pulp_wars-1yv7`: a wide seat on its opening clock saves.)
+    if (
+      armyOpeningGrowthV7(context) &&
+      !target.growth &&
+      !armyWideResearchClockDueV7(context)
+    )
+      return null;
     return view.viewer.coins + SAVINGS_TURNS_V7 * armyIncomeV7(context) >=
       target.cost
       ? { role: null, tech: target.tech, cost: target.cost, affordable: false }
@@ -11280,6 +11300,146 @@ function armyResearchClockDueV7(context: PolicyContextV7): boolean {
 }
 
 /**
+ * `pulp_wars-1yv7`: the research clock of a wide seat in the opening. An
+ * army seat in its opening that is not under attack (`armyOpeningGrowthV7`)
+ * with `ARMY_WIDE_RESEARCH_CITIES_V7` cities or more and an army that is
+ * not thin (its cities and `ARMY_UNDEAD_SPARE_UNITS_V7` more in land
+ * units) is due one technology every `ARMY_WIDE_RESEARCH_ROUNDS_V7` rounds:
+ * the round has reached that many times the technologies it owns (the
+ * root of Industry not counted, `armyTempoTechnologiesV7`). Then its next
+ * technology is bought before training and captures, and the research
+ * floor keeps its price less one turn's income (`armyResearchFloorV7`).
+ *
+ * A technology costs more with every city, and the opening kept no Coins
+ * for one the seat could not buy that turn (`pulp_wars-phcc`), so a wide
+ * seat spent every turn's income on its basic unit and on buildings: in
+ * the five-AI game of `pulp_wars-6lw6` a Goblin seat with six cities owned
+ * two technologies in round 8, and at round 10 every AI army was its basic
+ * unit with three or four technologies.
+ */
+function armyWideResearchClockDueV7(context: PolicyContextV7): boolean {
+  if (!context.army) return false;
+  const cached = ARMY_WIDE_RESEARCH_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  let due = false;
+  const view = context.view;
+  if (
+    view.round <= ARMY_OPENING_ROUNDS_V7 &&
+    armyResearchTargetV7(context) !== null &&
+    view.round >=
+      ARMY_WIDE_RESEARCH_ROUNDS_V7 * armyTempoTechnologiesV7(view) &&
+    armyOpeningGrowthV7(context)
+  ) {
+    let cities = 0;
+    for (const city of view.cities)
+      if (city.ownerId === view.viewer.id) cities += 1;
+    let units = 0;
+    for (const unit of view.units)
+      if (
+        unit.ownerId === view.viewer.id &&
+        unit.form === "LAND" &&
+        unit.hp > 0
+      )
+        units += 1;
+    due =
+      cities >= ARMY_WIDE_RESEARCH_CITIES_V7 &&
+      units >= cities + ARMY_UNDEAD_SPARE_UNITS_V7 &&
+      !armyUntrainedRoleV7(context);
+  }
+  ARMY_WIDE_RESEARCH_CACHE_V7.set(context, due);
+  return due;
+}
+
+const ARMY_WIDE_RESEARCH_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/**
+ * `pulp_wars-1yv7`: the units of the seat's research order it has the
+ * technology for and fields none of (an Egg of one counts as one). The
+ * research and the training are the seat's (`SEAT` reads); a unit counts as
+ * fielded only when it is of the seat's own kind, so a mind-controlled
+ * enemy of the same role does not stand in for the seat's own unit.
+ */
+function armyUnfieldedRolesV7(
+  context: PolicyContextV7,
+): readonly UnitRoleIdV7[] {
+  const cached = ARMY_UNFIELDED_ROLES_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const faction = view.viewer.faction;
+  const result: UnitRoleIdV7[] = [];
+  for (const role of armyMartianResearchRolesV7(context)) {
+    const rule = effectiveRoleRuleV7(role, faction);
+    if (
+      rule.technology === null ||
+      rule.cost === null ||
+      !view.viewer.researchedTechs.includes(rule.technology) ||
+      !factionUnlocksRoleV7(faction, role) ||
+      view.units.some(
+        (unit) =>
+          unit.ownerId === view.viewer.id &&
+          unit.role === role &&
+          policyUnitFactionV7(view, unit) === faction,
+      )
+    )
+      continue;
+    result.push(role);
+  }
+  ARMY_UNFIELDED_ROLES_CACHE_V7.set(context, result);
+  return result;
+}
+
+const ARMY_UNFIELDED_ROLES_CACHE_V7 = new WeakMap<
+  PolicyContextV7,
+  readonly UnitRoleIdV7[]
+>();
+
+/**
+ * `pulp_wars-1yv7`: a unit of the seat's research order that it has the
+ * technology for, fields none of, and has a city with the free slots for
+ * (`armyUnfieldedRolesV7`). The wide seat's clock waits for it: a
+ * technology is worth its units, and with the clock running a Dwarf seat
+ * bought Fortification in round 9 and still fielded no Steam Mole in round
+ * 12. The slots, not the Coins: the clock that kept them would never let
+ * the unit be paid for.
+ */
+function armyUntrainedRoleV7(context: PolicyContextV7): boolean {
+  const view = context.view;
+  return armyUnfieldedRolesV7(context).some((role) => {
+    const slots = roleMechanicsV7(role, view.viewer.faction).capacitySlots;
+    return view.cities.some(
+      (city) =>
+        city.ownerId === view.viewer.id && freeCapacity(view, city.id) >= slots,
+    );
+  });
+}
+
+/**
+ * `pulp_wars-1yv7`: the first unit of a kind. In the opening, a seat not
+ * under attack (`armyOpeningGrowthV7`) with `ARMY_WIDE_RESEARCH_CITIES_V7`
+ * cities or more trains a unit of its order it has the technology for and
+ * fields none of before growth and the due research
+ * (`ARMY_FIRST_OF_KIND_PRIORITY_V7`), its city chooses it
+ * (`ARMY_FIRST_OF_KIND_VALUE_V7`), and the Coins kept for the next
+ * technology do not hold it. City levels and growth at 1218 and 1342 took
+ * the Coins first, so the wide seats of the replayed five-AI game owned
+ * Fortification for three rounds and fielded no defender.
+ */
+function armyFirstOfKindV7(
+  context: PolicyContextV7,
+  role: UnitRoleIdV7,
+): boolean {
+  if (!context.army || !armyUnfieldedRolesV7(context).includes(role))
+    return false;
+  const view = context.view;
+  return (
+    view.round <= ARMY_OPENING_ROUNDS_V7 &&
+    view.cities.filter((city) => city.ownerId === view.viewer.id).length >=
+      ARMY_WIDE_RESEARCH_CITIES_V7 &&
+    armyOpeningGrowthV7(context)
+  );
+}
+
+/**
  * Tuning 8: the Coins a seat at war keeps for the technology its clock
  * says is due and it cannot pay yet: the price less one turn's income, so
  * that it can pay in its next turn. An enemy at the gates
@@ -11303,6 +11463,8 @@ function armyResearchFloorV7(context: PolicyContextV7): number {
   // 3-Coin unit every turn and bought its 9-Coin Forestry in round 8).
   if (
     (armyWarV7(context) && armyResearchClockDueV7(context)) ||
+    // `pulp_wars-1yv7`: and for a wide seat's opening clock.
+    armyWideResearchClockDueV7(context) ||
     (target !== null &&
       armyCorrectionSeatV7(context) &&
       armyEconomyResearchV7(context, target.tech)) ||
@@ -11319,9 +11481,11 @@ function armyResearchFloorV7(context: PolicyContextV7): number {
         // nothing for a technology it cannot buy this turn, but for one
         // that brings growth and for the urgent blocker (the answer to
         // Knights or Raiders in sight).
+        // (`pulp_wars-1yv7`: nor the wide seat's opening clock.)
         armyOpeningGrowthV7(context) &&
         !target.growth &&
-        !armyBlockerResearchV7(context, target.tech)
+        !armyBlockerResearchV7(context, target.tech) &&
+        !armyWideResearchClockDueV7(context)
           ? 0
           : Math.max(0, target.cost - armyIncomeV7(context));
     // Step two of the Dinosaur pass (`pulp_wars-w49.26`): a Dinosaur seat
@@ -11361,6 +11525,8 @@ function armyFloorHoldsTrainingV7(
   return (
     context.army &&
     !armyAtTheGatesV7(context, command.cityId) &&
+    // `pulp_wars-1yv7`: nor the first unit of a kind.
+    !armyFirstOfKindV7(context, command.role) &&
     context.view.viewer.coins - trainingCostV7(context.view, command) <
       armyResearchFloorV7(context)
   );
@@ -15593,7 +15759,11 @@ function* sharedCityContextWorkV7(
                 threatened ||
                   (city !== undefined && armyFrontCenterV7(context, city.at)),
               ) +
-              trainingAdjustment(command.role) -
+              trainingAdjustment(command.role) +
+              // `pulp_wars-1yv7`: the first unit of a kind.
+              (armyFirstOfKindV7(context, command.role)
+                ? ARMY_FIRST_OF_KIND_VALUE_V7
+                : 0) -
               // Step two of the Martian pass (`pulp_wars-w49.25`): a Shock
               // Trooper for every two Grunts, no more
               // (`armyMartianHeavyCappedV7`).
@@ -16546,6 +16716,14 @@ function scoreCommandWithContext(
       context.commands.some((offered) => offered.kind === "CAPTURE")
     )
       priority = ARMY_RESEARCH_BEFORE_CAPTURE_PRIORITY_V7;
+    // `pulp_wars-1yv7`: the technology of a wide seat's opening clock
+    // (`armyWideResearchClockDueV7`) goes before a city level-up and a
+    // capture (bodies first still puts it after the turn's training).
+    if (
+      armyWideResearchClockDueV7(context) &&
+      !armyUndeadBodiesFirstV7(context)
+    )
+      priority = ARMY_WIDE_RESEARCH_PRIORITY_V7;
     strategicValue = Math.max(strategicValue, 100);
   }
 
@@ -16598,6 +16776,9 @@ function scoreCommandWithContext(
     const savings = savingsPlanV7(context);
     if (savings?.affordable === true && savings.role === command.role)
       priority = Math.max(priority, SAVINGS_BUY_PRIORITY_V7);
+    // `pulp_wars-1yv7`: the first unit of a kind before growth.
+    if (armyFirstOfKindV7(context, command.role))
+      priority = Math.max(priority, ARMY_FIRST_OF_KIND_PRIORITY_V7);
     immediateValue = -trainingCostV7(view, command);
     strategicValue = trainingStrategicValue(context, command);
     // Tuning 5 (`pulp_wars-w49.4`): an alert army seat trains before any
@@ -22359,6 +22540,16 @@ function kaboomScoreV7(
   const savesCity = context.threats.some((threat) =>
     chain.hostileKilledIds.includes(threat.unitId),
   );
+  // `pulp_wars-1yv7`: a blast with one kill and no other enemy in it is not
+  // a trade of healthy own units for a cheaper or nearly dead enemy.
+  if (
+    context.army &&
+    !capture &&
+    chain.hostileKills === 1 &&
+    clusterHits <= 1 &&
+    goblinKaboomTradeRefusedV7(context, actor, chain, doomed, savesCity)
+  )
+    return none;
   const city = context.lookup.citiesByKey.get(coordKey(actor.at));
   if (
     city !== undefined &&
@@ -22418,6 +22609,79 @@ function kaboomScoreV7(
       coins,
   };
 }
+
+/**
+ * `pulp_wars-1yv7`: an army seat's Kaboom whose whole gain is one kill
+ * (`kaboomScoreV7`: no capture, no other enemy hit) is refused when
+ *
+ * - it kills own or allied units and the enemy is worth less than what is
+ *   lost: the enemy at its full value (price and full HP, as if healed:
+ *   a nearly dead unit heals) and `KABOOM_CITY_SAVE_VALUE_V7` when it
+ *   threatens an own city, against the exploder's value (a third of it
+ *   when visible enemies would kill it anyway) and the full value of each
+ *   own unit killed; or
+ * - another own unit finishes the enemy with its ordinary attack this
+ *   turn (an offered attack that kills and survives, or a Move and an
+ *   attack, `goblinStepBackKillV7`). Even an exploder the visible enemies
+ *   would kill: the enemy may be the one that would, and once it is dead
+ *   the blast is weighed again on what is left.
+ *
+ * In the five-AI game of `pulp_wars-6lw6` (round 8) a Goblin beside a
+ * Fighter with 2 HP left blew up and killed a full Goblin of its own with
+ * it: two Goblins for a Fighter that another Goblin could have finished.
+ */
+function goblinKaboomTradeRefusedV7(
+  context: PolicyContextV7,
+  actor: PublicUnitV7,
+  chain: {
+    readonly friendlyKills: number;
+    readonly friendlyKilledIds: readonly UnitId[];
+    readonly hostileKilledIds: readonly UnitId[];
+  },
+  doomed: boolean,
+  savesCity: boolean,
+): boolean {
+  const view = context.view;
+  const victim = context.lookup.unitsById.get(
+    chain.hostileKilledIds[0] as UnitId,
+  );
+  if (victim === undefined) return false;
+  if (chain.friendlyKills > 0) {
+    const full = (unit: PublicUnitV7): number =>
+      retainedUnitValue(view, { ...unit, hp: unit.maxHp });
+    let lost = doomed
+      ? Math.floor(retainedUnitValue(view, actor) / 3)
+      : full(actor);
+    for (const unitId of chain.friendlyKilledIds) {
+      const unit = context.lookup.unitsById.get(unitId);
+      if (unit !== undefined) lost += full(unit);
+    }
+    if (full(victim) + (savesCity ? KABOOM_CITY_SAVE_VALUE_V7 : 0) < lost)
+      return true;
+  }
+  for (const attack of goblinAttacksOnV7(context, victim.id)) {
+    if (attack.unitId === actor.id) continue;
+    const preview = queryCombatPreviewV7(view, attack.unitId, victim.id);
+    if (preview !== null && preview.defenderDies && !preview.attackerDies)
+      return true;
+  }
+  for (const unit of view.units)
+    if (
+      unit.ownerId === view.viewer.id &&
+      unit.id !== actor.id &&
+      unit.form === "LAND" &&
+      distance(unit.at, victim.at) <= ARMY_KABOOM_FINISHER_REACH_V7 &&
+      goblinStepBackKillV7(context, unit, victim.id)
+    )
+      return true;
+  return false;
+}
+
+/**
+ * `pulp_wars-1yv7`: own units this close to the enemy a Kaboom would kill
+ * are asked whether a Move and an attack finish it instead.
+ */
+const ARMY_KABOOM_FINISHER_REACH_V7 = 4;
 
 /** Own offered attacks by target, built once per decision (Goblin viewer). */
 function goblinAttacksOnV7(

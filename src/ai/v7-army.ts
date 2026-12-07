@@ -1603,6 +1603,39 @@ export const ARMY_RESEARCH_FLOOR_GATES_V7 = 2;
  */
 export const ARMY_OPENING_ROUNDS_V7 = 15;
 /**
+ * `pulp_wars-1yv7`: a wide seat keeps researching. In the opening an army
+ * seat with this many cities or more, and an army that is not thin (its
+ * cities and `ARMY_UNDEAD_SPARE_UNITS_V7` more in land units), runs a
+ * research clock of `ARMY_WIDE_RESEARCH_ROUNDS_V7` rounds a technology
+ * (`armyWideResearchClockDueV7` in `src/ai/v7.ts`): while the round has
+ * reached that many times the technologies it owns (the root of Industry
+ * not counted), its next technology is bought before training and the
+ * Coins for it are kept, whatever its war footing. A technology costs more
+ * with every city: in a five-AI game a Goblin seat with six cities owned
+ * two technologies in round 8, and at round 10 every AI army was its basic
+ * unit.
+ */
+export const ARMY_WIDE_RESEARCH_CITIES_V7 = 3;
+export const ARMY_WIDE_RESEARCH_ROUNDS_V7 = 2;
+/**
+ * `pulp_wars-1yv7`: the technology of a wide seat's opening clock, once it
+ * can pay for it: above a city level-up in the opening (1342) and a
+ * capture (1340), below the attack on a unit on an own center (1345). A
+ * Martian seat with the 14 Coins of Fortification in hand built the
+ * Workshop that levelled a city first, then trained, and bought it a
+ * round later; a capture first makes it dearer.
+ */
+export const ARMY_WIDE_RESEARCH_PRIORITY_V7 = 1343;
+/**
+ * `pulp_wars-1yv7`: the first unit of a kind of a wide seat in the opening
+ * (`armyFirstOfKindV7` in `src/ai/v7.ts`): trained above the due research
+ * (1219) and cheap growth (1218), below a threatened city's training
+ * (1260); and the value its city's choice adds to it (a share deficit is
+ * counted in percent of the army, so this outweighs any).
+ */
+export const ARMY_FIRST_OF_KIND_PRIORITY_V7 = 1220;
+export const ARMY_FIRST_OF_KIND_VALUE_V7 = 200;
+/**
  * `pulp_wars-phcc`: hostile land units within `ARMY_NEAR_THREAT_RADIUS_V7`
  * of the seat's centers that are a raid and not an attack (a lone scout
  * parked three tiles from a city put a Dinosaur seat on the war footing for

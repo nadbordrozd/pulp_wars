@@ -375,6 +375,12 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // weighed in its own function.
     "src/ai/v7.ts::armyBombSplashAcceptedV7": "BOARD",
     "src/ai/v7.ts::armyStrikerNearV7": "BOARD",
+    // `pulp_wars-1yv7`: the wide research clock counts the land army on
+    // the board, the unfielded kinds are those with no unit on the board,
+    // and the Kaboom trade looks for an own finisher on the board.
+    "src/ai/v7.ts::armyWideResearchClockDueV7": "BOARD",
+    "src/ai/v7.ts::armyUnfieldedRolesV7": "BOARD",
+    "src/ai/v7.ts::goblinKaboomTradeRefusedV7": "BOARD",
     "src/ai/v7.ts::waaaghUsefulV7": "BOARD",
     // Tuning 8 (`pulp_wars-w49.11`): the units that storm or cover a
     // hostile center, the own units an attack would free a shot for, and

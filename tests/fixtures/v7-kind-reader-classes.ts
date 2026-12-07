@@ -261,6 +261,11 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/ai/v7-army.ts::armyRoleScoreV7": "SEAT",
   "src/ai/v7.ts::bareContext": "SEAT",
   "src/ai/v7.ts::armyResearchTargetV7": "SEAT",
+  // `pulp_wars-1yv7`: the seat's own role rules and slots for the units its
+  // research bought; whether one is fielded reads each unit's kind through
+  // `policyUnitFactionV7`.
+  "src/ai/v7.ts::armyUnfieldedRolesV7": "SEAT",
+  "src/ai/v7.ts::armyUntrainedRoleV7": "SEAT",
   // The Undead pass (`pulp_wars-w49.13`): an Undead seat keeps the Coins for
   // a Lich (the seat's own plan).
   "src/ai/v7.ts::armyDearUnitFloorV7": "SEAT",

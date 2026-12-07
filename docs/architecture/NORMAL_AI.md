@@ -1,5 +1,111 @@
 # Greedy Normal AI
 
+## Wide seats keep researching; the Kaboom trade (`pulp_wars-1yv7`)
+
+Items 2 and 4 of `pulp_wars-6lw6` below. An expanding AI with three or
+more cities owned two to four technologies at round 10 and fielded only
+its basic unit; a Goblin blew itself up beside a 2-HP Fighter and killed a
+full Goblin of its own.
+
+**Root cause (research).** A technology costs its tier base plus a step
+for every city past the first (`technologyResearchCostV7`). Through round
+15 a seat not under attack keeps no Coins for a technology it cannot buy
+this turn (`pulp_wars-phcc`), so every Coin went to a city level-up
+(1342) or safe growth (1218) first and research got the leftovers, which
+never reached the rising price. When a technology did land, training its
+new unit (1080) lost to growth and level-ups, so the slots filled with
+basic units.
+
+**The fix.**
+
+- **The wide research clock** (`armyWideResearchClockDueV7`). It is due
+  in the opening (`armyOpeningGrowthV7`, through round 15) when the seat
+  has a research target, `ARMY_WIDE_RESEARCH_CITIES_V7` (3) or more
+  cities, a land army of at least its cities plus two, the round is at
+  least `ARMY_WIDE_RESEARCH_ROUNDS_V7` (2) times the tempo technologies
+  it owns, and no unfielded unit kind waits for a free slot. When due:
+  - the research floor keeps the price less one turn's income again
+    (the phcc zeroing is lifted), and the savings plan keeps its goal;
+  - the target scores `ARMY_WIDE_RESEARCH_PRIORITY_V7` (1343), before an
+    opening level-up and captures (not while an Undead seat raises bodies
+    first).
+- **The first of its kind** (`armyFirstOfKindV7`). In the opening, a wide
+  army seat (3+ cities) that owns a unit kind it has not fielded trains
+  it at `ARMY_FIRST_OF_KIND_PRIORITY_V7` (1220, above growth), the floor
+  does not hold that training, and the shared-city choice adds
+  `ARMY_FIRST_OF_KIND_VALUE_V7` (200). The clock pauses while such a kind
+  has a city with a free slot, so a seat does not research again before
+  it fields what it bought; the pause counts slots, not Coins, so it
+  cannot deadlock.
+- `inspectNormalArmyV7` reports `wideResearchClock` and `researchFloor`.
+
+**The Kaboom trade** (`goblinKaboomTradeRefusedV7`). An army Kaboom that
+kills one enemy, hits no cluster and captures nothing is refused when:
+
+- it kills an own unit and the victim's full value (plus
+  `KABOOM_CITY_SAVE_VALUE_V7` when it saves a city) is less than what is
+  lost: the exploder (a third of its value when it is doomed anyway) and
+  every own unit killed, each at full health; or
+- another own unit's offered attack kills the victim and survives; or
+- an own land unit within `ARMY_KABOOM_FINISHER_REACH_V7` (4) tiles can
+  step in and kill it (`goblinStepBackKillV7`).
+
+A blast that kills two or more, or a lone valuable target with no
+finisher, still goes off. In the game 1 replay of `pulp_wars-6lw6` the
+round-8 double-Goblin Kaboom (a city save) becomes an attack that
+finishes the Fighter.
+
+**Replays** of the 6lw6 sessions on the old and the new build (cities c,
+technologies t; units F basic, M/R/G the tier-2 roles; a recorded player
+command the new position refuses is skipped):
+
+| Game, seat  | Round | Old                 | New              |
+| ----------- | ----- | ------------------- | ---------------- |
+| g1 Goblin   | R8    | 6c 2t; F16          | 6c 3t; F12       |
+| g1 Goblin   | R10   | 4t; F18 M1          | 4t; F14 M3       |
+| g1 Goblin   | R12   | (R11) 4t; F17 M2 R1 | 7c 5t; F17 M4 R3 |
+| g1 Dwarf    | R10   | 4t; F10             | 4t; F8 G1        |
+| g1 Dwarf    | R12   | 5t; F11 R1          | 5t; F8 G2 R2     |
+| g1 Undead   | R10   | 3t; F11 R1          | 4t; F6 R1 G1     |
+| g1 Undead   | R12   | 4t; F11 R2 G1       | 5t; F7 R1 G1 M1  |
+| g1 Martian  | R12   | 4t; F9 R4           | 4t; F7 R4 G1     |
+| g1 Dinosaur | R10   | 4t; F8              | 4t; F5 G1        |
+| g2 Martian  | R12   | 5t; F6 R3 G3        | 5t; F6 R2 G2 M2  |
+| g2 Undead   | R12   | 4t; F7 G1           | 5t; F8           |
+
+Research spend, rounds 1-12 of g1: Goblin 31 to 49 Coins, Undead 27 to
+39, Dinosaur 20 to 32. Game 2's Human, Dinosaur and Ice Folk seats are
+unchanged (at war, or not wide). City levels and counts held.
+
+**Games** (`scripts/play-text`, five AIs):
+
+| Game | Setup                                                                 | Player | Stopped | Who was winning                                                                     |
+| ---- | --------------------------------------------------------------------- | ------ | ------- | ----------------------------------------------------------------------------------- |
+| a    | Cooperative, 16x16, seed 77; Goblin, Undead, Martian, Dinosaur, Dwarf | Human  | round 7 | the AIs: the Undead and Dinosaur neighbours focus-fired and besieged the capital    |
+| b    | Rival, 20x20, seed 88; Goblin, Martian, Ice Folk, Undead, Dinosaur    | Human  | round 8 | the AIs: Undead Skeletons and Ice Folk Yetis killed two Fighters by focus fire      |
+| c    | Cooperative, 20x20, seed 63; Human, Martian, Undead, Ice Folk, Dwarf  | Goblin | round 8 | the AIs, decisively: a Dwarf Hammerer took the capital; player 86 points to 136-182 |
+
+AI mistakes seen: in game a the AI left two captured city centers empty
+(no player unit could reach them); in game b a 3-HP Goblin attacked a full
+Yeti to set up a gang-up kill and the Ice Folk then killed the finisher
+(two Goblins for one Yeti). No costly mistake stood out; the allied seats
+of a and c fought together.
+
+**Tests.** `tests/unit/ruleset-v7-wide-research-ai.test.ts`: the
+thresholds; a three-city Human seat at the clock keeps the floor and buys
+Marksmanship before training or growth; two cities, a thin army, an early
+round and round 16 leave it off; an owned Marksmanship trains a Marksman
+first, even before cheap Fruit; with a Marksman fielded the clock moves
+to Drill. `tests/unit/ruleset-v7-kaboom-trade-ai.test.ts`: a finisher next
+to a 2-HP Fighter attacks instead; two Goblins for a 2-HP Fighter are
+refused; two enemies (1181) and a lone Knight (1178) still blow; a
+finisher refuses the blast on a 1-HP Knight. No pinned test changed.
+
+**Not done.** No seat fields a tier-3 unit by round 12: a tier-3 chain
+costs about 45 Coins on five or six cities against about 100 Coins of
+income. After the first two roles, Roads and growth technologies such as
+Forestry interleave with the army order.
+
 ## Cooperative allies share maps and cross allied land (`pulp_wars-vfb0`, `7r150`)
 
 An engine rule, not a policy change
@@ -104,7 +210,8 @@ Marksmanship; after the opening, below its limit, and with no growth on
 its land it does as before; an Undead seat saving for Forestry keeps
 saving. No pinned test changed.
 
-**Not done (follow-ups).** Items 1, 2 and 4 above.
+**Not done (follow-ups).** Item 1 above; items 2 and 4 are addressed by
+`pulp_wars-1yv7`.
 
 ## Growth in the opening (`pulp_wars-phcc`)
 
