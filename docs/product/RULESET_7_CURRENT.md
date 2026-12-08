@@ -10362,7 +10362,11 @@ primary action, not an exchange, and costs no Coins.
   Submarine 5, Battleship 9; promoted 6, 6, 11), so it cannot be boarded
   back without a new hit. It keeps its ID, role, maximum HP, kills,
   `veteran`, tile, and every status entry, so a prize with three kills may
-  be promoted by its new owner like any unit. The boarder is marked like a
+  be promoted by its new owner like any unit, except the marks of its old
+  side (`pulp_wars-4k1j`): it is hunted no more (Pack Hunt marks only
+  another seat's unit), and a prize whose new kind is not Candy loses its
+  Sugar Rush entry, as one whose new kind has no Shield loses its Shield
+  entry. The boarder is marked like a
   unit that used a special action (`specialActed` and `handled`).
 - **Not a kill:** no kill credit, Slayer, Plunder, Grave, or growth. Sea
   Dog and Muster count the prize for its new owner.

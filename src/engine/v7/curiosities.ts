@@ -155,6 +155,37 @@ export function curiosityTerrainLegalV7(
   return CURIOSITY_TERRAINS_V7[kind].includes(terrain);
 }
 
+/**
+ * The tile commands a curiosity tile marker refuses (`pulp_wars-4k1j`):
+ * `BUILD` stands for every command that puts an improvement or a Monument
+ * on the tile; `CULTIVATE_FOREST` leaves Fertile Ground on it, and
+ * `REPLANT_FOREST` turns it to Forest.
+ */
+export type CuriosityTileActionV7 =
+  "BUILD" | "CULTIVATE_FOREST" | "REPLANT_FOREST";
+
+/**
+ * Whether the curiosity tile marker on `at`, if any, refuses `action`
+ * (`pulp_wars-4k1j`). A curiosity tile holds no resource, improvement, or
+ * Monument and stays on its kind's terrain (section 4.3 and the Fountain's
+ * tile rule, section 5). Generated curiosities are never in territory, so
+ * this only matters on a mission board, whose hand-placed curiosities may
+ * lie inside a city's territory (CAMPAIGN.md section 10.9). A Road, Clear
+ * Forest (every Forest kind also stands on Grass), and Units entering are
+ * unaffected. The engine and the public command enumeration share it.
+ */
+export function curiosityRefusesTileActionV7(
+  curiosities: readonly Pick<CuriosityV7, "kind" | "at">[],
+  at: CoordV7,
+  action: CuriosityTileActionV7,
+): boolean {
+  const marker = curiosities.find((curiosity) => sameCoordV7(curiosity.at, at));
+  if (marker === undefined) return false;
+  return action === "REPLANT_FOREST"
+    ? !curiosityTerrainLegalV7(marker.kind, "FOREST")
+    : true;
+}
+
 // ---------------------------------------------------------- Monster ---
 
 /** Section 8.2: the Giant Spider's maximum HP. */

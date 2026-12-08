@@ -441,7 +441,16 @@ export function withGrabAfterSlapV7(
       at: { x: tentacle.at.x, y: tentacle.at.y },
     });
   const grabbedUnitId = held?.id ?? null;
-  if (entry.grabbedUnitId === grabbedUnitId) return state;
+  // `pulp_wars-4k1j`: one Tentacle holds a unit at a time, the one that
+  // slapped it last; another Tentacle that held it lets go.
+  const takenFromOther =
+    grabbedUnitId !== null &&
+    state.cult.tentacles.some(
+      (candidate) =>
+        candidate.unitId !== tentacleId &&
+        candidate.grabbedUnitId === grabbedUnitId,
+    );
+  if (entry.grabbedUnitId === grabbedUnitId && !takenFromOther) return state;
   return {
     ...state,
     cult: {
@@ -449,7 +458,9 @@ export function withGrabAfterSlapV7(
       tentacles: state.cult.tentacles.map((candidate) =>
         candidate.unitId === tentacleId
           ? { ...candidate, grabbedUnitId }
-          : candidate,
+          : takenFromOther && candidate.grabbedUnitId === grabbedUnitId
+            ? { ...candidate, grabbedUnitId: null }
+            : candidate,
       ),
     },
   };

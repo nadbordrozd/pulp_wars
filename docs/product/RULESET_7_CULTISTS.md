@@ -981,7 +981,9 @@ beside it."**
   the Tentacle, may move only to tiles next to that Tentacle (a Move that
   leaves its side is `MOVEMENT_ILLEGAL { reason: "GRABBED" }`). Shoves
   still move it (and end the grab). The grab ends when the Tentacle dies or
-  sinks, or slaps another unit.
+  sinks, or slaps another unit. One Tentacle holds a unit at a time
+  (`pulp_wars-4k1j`): when a second Tentacle slaps a held unit, the second
+  holds it and the first lets go.
 - **Numbers.** It kills a full-HP Catapult on arrival (10 of 10), leaves a
   Marksman at 2, an Initiate at 1, a Fighter at 4 (and takes 4). On water
   it slaps ships. Kills are credited to nobody.
@@ -3327,7 +3329,8 @@ is in the engine. The choices E6 made where this spec left room:
    four times at most.
 10. **Grab.** After each slap the Tentacle holds the unit it slapped when
     both survive and the unit stands next to it (`UNIT_GRABBED`), and
-    nobody otherwise. **Every step of a held unit's Move must be a tile
+    nobody otherwise; another Tentacle that held that unit lets it go
+    (one holder at a time, `pulp_wars-4k1j`). **Every step of a held unit's Move must be a tile
     next to that Tentacle** (`MOVEMENT_ILLEGAL` reason `GRABBED`; the Move
     enumeration offers no other). Anything else that takes the unit from
     its side ends the grab: a shove, a swap, a Boo!, the advance after a

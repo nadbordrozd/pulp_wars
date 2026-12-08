@@ -237,13 +237,18 @@ export function hatchedUnitV7(
  * output runs through this before validation.
  */
 export function prunedEggsV7(input: GameStateV7): GameStateV7 {
-  // The Dinosaur pass, correction: the hunted units that left the board.
+  // The Dinosaur pass, correction: the hunted units that left the board,
+  // and (`pulp_wars-4k1j`) those that came to the active seat (a ship it
+  // boarded), as for Terror below.
   const hunted =
     input.huntedThisTurn.length === 0
       ? input
       : ((): GameStateV7 => {
+          const activePlayerId = input.turnOrder[input.activeSeatIndex];
           const onBoard = new Set(
-            input.units.filter((unit) => unit.hp > 0).map((unit) => unit.id),
+            input.units
+              .filter((unit) => unit.hp > 0 && unit.ownerId !== activePlayerId)
+              .map((unit) => unit.id),
           );
           const huntedThisTurn = input.huntedThisTurn.filter((unitId) =>
             onBoard.has(unitId),

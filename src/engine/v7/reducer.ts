@@ -23,6 +23,7 @@ import {
   neutralBountyV7,
   neutralRegenerationV7,
   neutralStepsV7,
+  curiosityRefusesTileActionV7,
   moonGunAtV7,
   moonGunLandingRejectionV7,
   moonGunLoadedV7,
@@ -2659,6 +2660,9 @@ function applyBasic(
     (tile) =>
       !state.treasureChests.some((chest) => same(chest, command.at)) &&
       tile.site === null &&
+      // `pulp_wars-4k1j`: nothing is built on a mission's curiosity in
+      // territory (a harvest finds no resource there anyway).
+      !curiosityRefusesTileActionV7(state.curiosities, command.at, "BUILD") &&
       (kind === "BUILD_FISHING_HOLE"
         ? // The frozen sea redesign (RULESET_7_ICE_REDESIGN.md section
           // 2.6): the Fishing Hole stands on the Ice Folk seat's own ice
@@ -2802,6 +2806,8 @@ function applySpatial(
   if (
     site === "NEVER" ||
     state.treasureChests.some((chest) => same(chest, command.at)) ||
+    // `pulp_wars-4k1j`: nor on a mission's curiosity in territory.
+    curiosityRefusesTileActionV7(state.curiosities, command.at, "BUILD") ||
     tile.site !== null ||
     tile.improvement !== null
   )
@@ -2943,7 +2949,9 @@ function applyMonument(
     site === "NEVER" ||
     tile.site !== null ||
     tile.improvement !== null ||
-    state.treasureChests.some((chest) => same(chest, command.at))
+    state.treasureChests.some((chest) => same(chest, command.at)) ||
+    // `pulp_wars-4k1j`: nor on a mission's curiosity in territory.
+    curiosityRefusesTileActionV7(state.curiosities, command.at, "BUILD")
   )
     return rejected(original, "INVALID_TILE", { action: "BUILD_MONUMENT" });
   const entitlement = player.achievementEntitlements.find(
@@ -3263,8 +3271,22 @@ function applyInfrastructure(
     observedResourceV7(player, tile) === null &&
     tile.improvement === null &&
     ((command.kind === "CLEAR_FOREST" && tile.terrain === "FOREST") ||
-      (command.kind === "REPLANT_FOREST" && tile.terrain === "GRASS") ||
-      (command.kind === "CULTIVATE_FOREST" && tile.terrain === "FOREST"));
+      (command.kind === "REPLANT_FOREST" &&
+        tile.terrain === "GRASS" &&
+        // `pulp_wars-4k1j`: a mission's Grass-only curiosity in territory
+        // stays Grass, and none takes Fertile Ground.
+        !curiosityRefusesTileActionV7(
+          state.curiosities,
+          command.at,
+          "REPLANT_FOREST",
+        )) ||
+      (command.kind === "CULTIVATE_FOREST" &&
+        tile.terrain === "FOREST" &&
+        !curiosityRefusesTileActionV7(
+          state.curiosities,
+          command.at,
+          "CULTIVATE_FOREST",
+        )));
   if (
     ["CLEAR_FOREST", "REPLANT_FOREST", "CULTIVATE_FOREST"].includes(
       command.kind,
@@ -3574,7 +3596,9 @@ function applyPort(
     tile.improvement !== null ||
     tile.site !== null ||
     tile.road ||
-    !touchesLand
+    !touchesLand ||
+    // `pulp_wars-4k1j`: nor on a mission's Wreck in territory.
+    curiosityRefusesTileActionV7(state.curiosities, at, "BUILD")
   )
     return rejected(original, "INVALID_TILE", { action: "BUILD_PORT" });
   if (isTileEnemyOccupiedV7(state, actor, at))
@@ -6704,6 +6728,12 @@ function applyBoard(
       roleMechanicsV7(target.role, playerFactionV7(state, actor)).shield > 0
         ? state.shields
         : state.shields.filter((entry) => entry.unitId !== target.id);
+    // `pulp_wars-4k1j`: likewise a prize whose new kind is not Candy loses
+    // its Sugar Rush entry (Sugar Rush is a Candy ship's, with Sugar Sails).
+    const sugarRush =
+      playerFactionV7(state, actor) === "CANDY"
+        ? state.sugarRush
+        : state.sugarRush.filter((entry) => entry.unitId !== target.id);
     const events: DomainEventV7[] = [
       {
         kind: "SHIP_BOARDED",
@@ -6749,6 +6779,7 @@ function applyBoard(
         players: setExplored(state.players, actor, reveal.explored),
         units,
         shields,
+        sugarRush,
         // Bolder abilities (`pulp_wars-w49.42`, 7r99): a Brain may hold a
         // ship; a prize boarded from its controller is the boarder's now,
         // of the boarder's kind, and no Brain holds it any more.
@@ -8800,6 +8831,10 @@ function applyCapture(
         frozen: daemonState.frozen,
         stuck: daemonState.stuck,
         toothache: daemonState.toothache,
+        // `pulp_wars-4k1j`: an Unbound daemon is plagued and bitten no
+        // more (7r139).
+        plagued: daemonState.plagued,
+        bitten: daemonState.bitten,
         splattedThisTurn: daemonState.splattedThisTurn,
         terrorThisTurn: daemonState.terrorThisTurn,
         huntedThisTurn: daemonState.huntedThisTurn,

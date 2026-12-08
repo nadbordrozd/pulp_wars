@@ -491,6 +491,7 @@ import {
   MONSTER_HOME_RADIUS_V7,
   SEA_SERPENT_AREA_RADIUS_V7,
   SEA_SERPENT_MOVE_V7,
+  curiosityRefusesTileActionV7,
   gateAtV7,
   gateDisplacementTileV7,
   monsterAreaV7,
@@ -871,6 +872,8 @@ function appendPublicTileCommandsV7(
     // rule (no Mountain; a Forest with Forestry; no land resource blocks).
     publicGeneralBuildingTileV7(view, tile) &&
     !view.treasureChests.some((chest) => same(chest, tile.at)) &&
+    // `pulp_wars-4k1j`: nor on a mission's curiosity in territory.
+    !curiosityRefusesTileActionV7(view.curiosities, tile.at, "BUILD") &&
     tile.site === null &&
     // Any number of Monuments per city (pulp_wars-d8xm).
     tile.improvement === null
@@ -12074,6 +12077,21 @@ function publicTileCommandLegal(
   if (!unlocked.has(kind)) return false;
   // The Rift (RULESET_7_RIFT.md section 3): no tile command targets a Rift.
   if (tile.terrain === "RIFT") return false;
+  // `pulp_wars-4k1j`: a mission's curiosity in territory takes no building,
+  // Fertile Ground, or (a Grass-only kind) Forest; as the reducer refuses.
+  const curiosityAction =
+    kind in BASIC_ECONOMIC_ACTIONS_V7 ||
+    kind in SPATIAL_ECONOMIC_ACTIONS_V7 ||
+    kind === "BUILD_PORT"
+      ? "BUILD"
+      : kind === "CULTIVATE_FOREST" || kind === "REPLANT_FOREST"
+        ? kind
+        : null;
+  if (
+    curiosityAction !== null &&
+    curiosityRefusesTileActionV7(view.curiosities, tile.at, curiosityAction)
+  )
+    return false;
   // The frozen sea redesign (RULESET_7_ICE_REDESIGN.md section 2.6): an Ice
   // Folk seat builds on its own ice; any improvement on water (a dock, or a
   // building on ice) may be redeveloped.

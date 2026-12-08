@@ -2409,6 +2409,12 @@ with at least 16 water tiles within 3; Bigfoot's home in a habitat of 12
 Forest tiles; a camp's guards of its breeds within 2 of it; one of each
 kind and one danger per board (the Spider, a camp or the Serpent); no
 Downed Saucer with a Martian seat and no Graveyard with an Undead seat.
+An authored tile marker may therefore lie inside a city's territory; it
+still holds no resource, improvement or Monument and keeps its kind's
+terrain (`pulp_wars-4k1j`): a Monument, a building or any other
+improvement, or a Port on it is `INVALID_TILE`, and Cultivate Forest on it, or Replant
+Forest on a Grass-only kind, `FOREST_ACTION_INVALID_TILE`; none is
+offered. A Road and Clear Forest are as anywhere.
 
 **Identity.** No ruleset identity change: no rule of play changed, every
 existing setup and state parses as before, and a mission that places
