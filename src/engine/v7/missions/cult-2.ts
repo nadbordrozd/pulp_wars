@@ -52,6 +52,10 @@ import type { MissionDefinitionV7 } from "./types";
  * The dead have thirteen (two Wights by Cinderfield and one at Barrow
  * Camp) and 3 Coins: thirteen hold to round 3, then six stay and the rest
  * rush; the three waves are cut. The clock is 20 (star 15).
+ *
+ * After the Cult buff (`pulp_wars-55cx`, CAMPAIGN.md section 30,
+ * hand-played): Favour 8 (was 5); the dead have twelve, Barrow Camp's Wight
+ * cut and one of its Zombies a Skeleton; all twelve hold to round 3.
  */
 export const CULT_2_V7: MissionDefinitionV7 = {
   id: "CULT_2",
@@ -59,7 +63,10 @@ export const CULT_2_V7: MissionDefinitionV7 = {
   // a rushing, reinforced archive guard.
   // Revision 3 (`pulp_wars-hmyk.33`, the fourth retune): eased toward the
   // middle.
-  revision: 3,
+  // Revision 4 (`pulp_wars-55cx`, after the Cult buff): Favour 8, and
+  // Barrow Camp has no Wight and a Skeleton for a Zombie (hand play: every
+  // daemon a Zombie killed rose as a Zombie, and the dead never shrank).
+  revision: 4,
   seed: 20261902,
   // <map>
   size: 14,
@@ -154,8 +161,9 @@ export const CULT_2_V7: MissionDefinitionV7 = {
     {
       faction: "CULT",
       // Retune 4: 5 Coins and Favour 5 (retune 3 3 and 4, was 5 and 6).
+      // `pulp_wars-55cx`: Favour 8, two Horrors in the first round.
       coins: 5,
-      favour: 5,
+      favour: 8,
       // Leadership (the Summoner) and Hexers; Gibbering Masses are a
       // research away through Drill, Engineering and Metallurgy.
       technologies: [
@@ -218,9 +226,9 @@ export const CULT_2_V7: MissionDefinitionV7 = {
         { role: "GUARD", at: { x: 4, y: 5 } },
         { role: "FIGHTER", at: { x: 5, y: 6 }, home: 1 },
         { role: "FIGHTER", at: { x: 6, y: 5 }, home: 1 },
-        { role: "GUARD", at: { x: 7, y: 7 }, home: 1 },
-        // Retune 4: a Wight holds Barrow Camp.
-        { role: "SWORDSMAN", at: { x: 5, y: 5 }, home: 1 },
+        // `pulp_wars-55cx`: a Skeleton, not a Zombie (a Zombie's kill rises
+        // as a Zombie), and retune 4's Wight at Barrow Camp is gone.
+        { role: "FIGHTER", at: { x: 7, y: 7 }, home: 1 },
       ],
       reveal: { radius: 2, rects: [{ x0: 7, y0: 4, x1: 12, y1: 8 }] },
       // Step 2 keeps to the lesson: Skeletons, Zombies and a Banshee; no
@@ -239,13 +247,13 @@ export const CULT_2_V7: MissionDefinitionV7 = {
         "EXPLOSIVES",
       ],
       // The archive keeps six at home (retune 3: was four); from round 3 the
-      // rest of the dead march on Greyhood (retune 4: all thirteen hold
+      // rest of the dead march on Greyhood (retune 4: all of them hold
       // until then).
       directive: [
         {
           kind: "GUARD",
           zone: [{ x0: 2, y0: 3, x1: 4, y1: 5 }],
-          garrison: 13,
+          garrison: 12,
           untilRound: 3,
         },
         {

@@ -34,6 +34,7 @@ export const CHAPTER_CULT_V7: CampaignChapterV7 = Object.freeze({
       hints: Object.freeze([
         "Hobb rides the road: an Imp is fast enough to catch him.",
         "An Imp needs no channeller, and it can take villages.",
+        "Two Imps beside a foe: it cannot strike back.",
       ]),
       closing:
         "Sergeant Hobb was lost in the marsh. Marshal Steele signs the letter to his mother that Mr. Pettigrew drafted for her. It is a very kind letter.",
@@ -53,7 +54,7 @@ export const CHAPTER_CULT_V7: CampaignChapterV7 = Object.freeze({
         "Item one: Brother Mallory is dead, and the Lodge has elected a new Hierophant, Mr. Pettigrew, by a show of hands (one hand). Item two: the Ashen Marquis has found a Lullaby that would put the Guest back to sleep. Item three: the Lodge will borrow it from his archive at Cinderfield, change one note, and put it back. Item four: the Marquis is to believe we came for the silver.",
       objective: "Take Cinderfield by turn 20.",
       hints: Object.freeze([
-        "Skeletons shrug off shots: send a Horror in.",
+        "A Zombie's kill rises: two Imps beside it, no answer.",
         "A frog loses its walls: a Hexer's shot frogs, then strike.",
         "An Offering trades two people for 6 Favour.",
       ]),
@@ -74,7 +75,7 @@ export const CHAPTER_CULT_V7: CampaignChapterV7 = Object.freeze({
         "Item one: the Grey Book says a Herald is paid for in old blood, and the oldest blood in the world is a dinosaur egg. Item two: the brethren at Greyhood were overrun by dinosaurs, and only one egg got away, aboard the Galleon of the Eye. Item three: the Galleon must sail the Lost Sea to Lamplight Cove, past the sea-beasts and the Martian skimmers. Item four: it is not to sink.",
       objective: "Bring the egg to Lamplight Cove by turn 12.",
       hints: Object.freeze([
-        "Beside the Kraken, an enemy ship moves only one tile.",
+        "A torpedo is never struck back: strike first.",
         "The Galleon moves or shoots: never both in one turn.",
         "A Tentacle slaps the weakest beside it, even yours.",
       ]),
@@ -95,7 +96,7 @@ export const CHAPTER_CULT_V7: CampaignChapterV7 = Object.freeze({
         "Item one: Mr. Pettigrew has been appointed the Crown's Inspector of Works, by himself, with a very good stamp. Item two: the Inspector and four brethren with toolbags will replace each bolt of the Great Seal with one of black wax. Item three: on the fourth day the dwarves will notice, and so will the goblin who refused our gold, now an Honorary Dwarf. Item four: hold the Seal-works.",
       objective: "Hold the Seal-works for 12 turns.",
       hints: Object.freeze([
-        "Research Metallurgy: a Gibbering Mass needs no strand.",
+        "A Gibbering Mass beside your town needs no strand.",
         "A hurt cultist drops its strand: keep them out of reach.",
         "Enemies beside an Idol Bearer can strike only the Bearer.",
       ]),
@@ -118,7 +119,7 @@ export const CHAPTER_CULT_V7: CampaignChapterV7 = Object.freeze({
       hints: Object.freeze([
         "Chanters beside a Stargazer make its star hit harder.",
         "Rime never leaves her Crown: bring the star to her.",
-        "A chanter who is hurt or moved drops out of the chant.",
+        "The star lands as your turn ends: no one steps out.",
       ]),
       closing:
         "The star falls on the summit at midnight, and the Winter Crown breaks into a thousand pieces of hail. By morning the snow on the Hollow Mountain is melting. The Ice Folk carry the pieces down, and say, as Ice Folk do, that Mother Rime will be back with the first snow.",

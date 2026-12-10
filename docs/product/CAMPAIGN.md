@@ -8376,3 +8376,85 @@ The pins of `ICE_FOLK_3` moved to revision 7 in both tables of
 known; no other mission's pin moved), and
 `tests/unit/campaign-ice-folk-v7.test.ts` asserts that I3's player no
 longer knows Naval Engineering and has it forbidden.
+
+## 30. The Cult campaign after the Cult buff (`pulp_wars-55cx`)
+
+The user could not win CU1 with the old Cult: it was too weak and too slow
+to field useful units. The Cult buff (`pulp_wars-k1li`, ruleset `7r152`,
+[RULESET_7_CULTISTS.md](RULESET_7_CULTISTS.md) section 23.7) starts every
+Cult seat with Leadership (Gathering and Administration) and 4 Favour,
+lands Star-fall at the casting seat's End Turn, frees the Imp from strands
+(it captures villages and cities and has 8 HP; two Imps beside a foe stop
+its retaliation against Imps), and gives each undisrupted Summoner 1 Favour
+a turn. This pass recalibrated the chapter for it and played it by hand
+with `scripts/play-text`.
+
+**Seat technologies.** A mission seat's own technology list and Favour
+replace the buff's start, so every Cult seat in the registry was checked.
+All of them know Gathering and Administration except three enemy Lodges
+that hand play kept Summoner-free on purpose: `MARTIAN_5` seat 1,
+`MARTIAN_6` seat 1 and `DWARF_5` seat 1, which forbid Administration. No
+definition needed a technology change.
+`tests/unit/campaign-cult-v7.test.ts` now pins this (every Cult seat holds
+both technologies unless the seat or the mission forbids Administration,
+and exactly those three do) and that every player seat of the chapter
+starts with at least the buff's 4 Favour. The enemy Cult seats of other
+chapters keep their hand-tuned Favour (`HUMAN_4` 3, `DWARF_3` 3, `CANDY_4`
+2, `ICE_FOLK_5` 1); raising it would make those missions harder and is
+left to their own chapters.
+
+**Changes.** Only CU1 and CU2 changed definitions; both are re-pinned in
+both pin tables of `tests/unit/ruleset-v7-missions.test.ts`. Hints changed
+in `src/campaign/chapter-cult.ts` (text only, no revision).
+
+| Mission              | Definition change                                                                                                                                                                                        | Hints                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| CU1 (**revision 5**) | Favour 4 (was 2), the buff's own: two Imps or a Horror in the first rounds                                                                                                                               | three now: Hobb and the Imp; "An Imp needs no channeller, and it can take villages."; "Two Imps beside a foe: it cannot strike back." |
+| CU2 (**revision 4**) | Favour 8 (was 5); the dead twelve (were thirteen): Barrow Camp's Wight cut and one of its Zombies a Skeleton, two Wights left by Cinderfield; all twelve hold to round 3, then six stay, the rest `RUSH` | the first is now "A Zombie's kill rises: two Imps beside it, no answer."                                                              |
+| CU3                  | none (the seat already had Leadership and 4 Favour)                                                                                                                                                      | the first is now "A torpedo is never struck back: strike first."                                                                      |
+| CU4                  | none (Leadership, 8 Favour)                                                                                                                                                                              | the first is now "A Gibbering Mass beside your town needs no strand." (a Mass off the doorstep needs a strand)                        |
+| CU5                  | none (Leadership, 16 Favour)                                                                                                                                                                             | the third is now "The star lands as your turn ends: no one steps out."                                                                |
+| CU6                  | none (Leadership, 10 Favour)                                                                                                                                                                             | unchanged                                                                                                                             |
+
+**Hand play** (authorised for this pass; no other simulation was run).
+
+| Mission | Definition     | Attempts and results                                                                                                                                                                                                                                                                                                                                                                         |
+| ------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CU1     | r4 (Favour 2)  | win, round 9 of 12, 2 stars (Pettigrew lived, the round-8 star missed), the first attempt: an Imp took the village by Greyhood, Harvest Rites and an Offering paid for Horrors, two Horrors were lost auto-advancing into the patrol, and two Imps beside Hobb (no retaliation) killed him                                                                                                   |
+| CU1     | r5 (Favour 4)  | win, round 9 of 12, 2 stars, the first attempt: Imps took both villages (rounds 3 and 5) and Summoners were trained there; a Guard reached Greyhood's centre after round 8 and three Imps swarmed it off; a Horror slipped past the escort and killed Hobb in round 9. A Horror and four Imps lost                                                                                           |
+| CU2     | r3 (Favour 5)  | two losses: abandoned in round 5 (single-strand Horrors went Unbound when their channeller was hit and killed both Summoners) and stopped in round 10 at a stalemate (every daemon a Zombie killed rose for the dead, who stayed at about fourteen)                                                                                                                                          |
+| CU2     | r4             | win, round 14 of 20, 3 stars, the first attempt on the definition: Harvest Rites and Offerings paid for two Horrors a round, a village was taken in round 5 and Barrow Camp in round 6; Horrors and Imp swarms ground the dead to five by round 11, and two Horrors and an Imp killed the walled centre's Zombie in round 13. Four Horrors and three Imps lost, two of them risen as Zombies |
+| CU3     | r4 (unchanged) | two losses: an early sally into the fleets sank a Kraken and left the Galleon at 8 of 25 in round 4 (abandoned); a second attempt thinned the fleets with unanswered torpedoes and the Galleon's shots, but the War Raft shot the Cove's Summoner from three tiles, a Martian Grunt took the Cove in round 9, and a wasted turn (a tool slip) left the Galleon unable to arrive by round 12  |
+| CU4     | r3 (unchanged) | win, held 12, 2 stars, the first attempt: Metallurgy in round 1, Gibbering Masses round the Seal-works and two Idol Bearers held; Hood Hollow fell to a Steam Tank in round 7; two Masses summoned off the doorstep went Unbound and killed a Summoner, the Hexer and an Idol Bearer, and the last round left Pettigrew and two others                                                       |
+| CU5     | r4 (unchanged) | abandoned in round 10 as a loss: twice a Gumball Gunner's ricochet or a Yeti's Rockfall hurt a Horror's channellers, and the Unbound Horror killed an Initiate, an Idol Bearer and then Vole; with Vole dead and Hood Hollow's slots full (eight units on three slots) no Stargazer could be trained, and the guard healed the one Star-fall (6 to a Walrus and a Yeti)                      |
+| CU6     | r3 (unchanged) | not played (budget)                                                                                                                                                                                                                                                                                                                                                                          |
+
+What decided them:
+
+- **CU1** is the opener it should be: both attempts won in round 9 on the
+  first try, with losses and Greyhood threatened once. The Imp changes the
+  mission: it takes the two villages for two more Summoners and their
+  trickle, and two Imps or a Horror catch Hobb when his escort is busy.
+- **CU2** sits between two losses on revision 3 and a 3-star win on
+  revision 4 with one round to spare on the time star. The Undead bite is
+  what made revision 3 a stalemate: every daemon lost to a Zombie came back
+  for the dead. Section 23.5 recorded a comfortable win on a twelve-unit
+  dead before the buff; this one was not comfortable early, but it may
+  still be on the easy side.
+- **CU3 and CU5** were lost to the player's mistakes, not to the buff, and
+  their definitions did not change (the buff gives their seats only the
+  free Imp, the trickle and the end-of-turn Star-fall). CU3's lessons:
+  strike first (a torpedo is never answered either way), keep Summoners
+  out of the War Raft's three tiles, and garrison the Cove. CU5's:
+  channel every Horror twice and keep both channellers out of shot range,
+  because one ricochet over both frees it among your own units.
+- **CU4** held on the first attempt with a narrow end; the goblins spent
+  the match taking villages instead of assaulting the Seal-works.
+
+Follow-ups (not in this bead): the Unbound daemon is a large trap for a
+human (one hit on a lone channeller, or one ricochet over two, turns a
+Horror on the nearest cultist); Horrors and Imps auto-advance after a kill,
+which drags a Horror into the enemy stack; the Gibbering Mass summon offers
+tiles off the doorstep without saying that it then needs a strand; a city
+whose placed units fill its slots cannot retrain a lost unit (CU5's Vole);
+CU4's goblin `ASSAULT` drifted to villages; CU6 is unplayed after the buff.

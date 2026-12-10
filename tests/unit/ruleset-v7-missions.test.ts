@@ -256,11 +256,12 @@ const PINNED_MISSION_HASHES: Readonly<Record<string, string>> = {
   // 11 HP (was 06b2157121f3e1dd…).
   "ICE_FOLK_6@5:ICE_FOLK":
     "d9c29e21f0840cfc5048fadc2b071251552221f2ca7f1b56b98c7af27a33682b",
-  // The Cult campaign, "The Long Night" (`pulp_wars-hmyk.12`).
-  "CULT_1@4:CULT":
-    "520e53094ca20029c5929a970ecd963eff74be1554c427b0491d725553e4dc72",
-  "CULT_2@3:CULT":
-    "8432a9f5755352b31df1aa0ce7eaba5a2ecfc3d4e08cfd586ddc42b478d04b57",
+  // The Cult campaign, "The Long Night" (`pulp_wars-hmyk.12`); CULT_1 r5 and
+  // CULT_2 r4 recalibrated after the Cult buff (`pulp_wars-55cx`).
+  "CULT_1@5:CULT":
+    "aedb5d2c4042f0fe5fafb7667536d3200cd8ce5587b0afb2ab636eb264b7c79f",
+  "CULT_2@4:CULT":
+    "2ada0d9e9fca32af91d4cae201617acc043562248efcdbab4f7505e7c4d4977f",
   "CULT_3@4:CULT":
     "6867c5e474f3af90d37d54e7166bcdd3728512072e4014960c6825bf81ee0e0d",
   "CULT_4@3:CULT":
@@ -688,10 +689,10 @@ const PRE_CURIOSITY_MISSION_HASHES: Readonly<Record<string, string>> = {
   "ICE_FOLK_6@5:ICE_FOLK":
     "7009a422e662b3e467cbf7f66f02526541c418a239497842270d6d38b7f1adab",
   // The Cult campaign, "The Long Night" (`pulp_wars-hmyk.12`).
-  "CULT_1@4:CULT":
-    "d3b84ca2491f2f7a450a12683b961667837cc6ee0ecb2d1fa4e81083b5da803c",
-  "CULT_2@3:CULT":
-    "4629b586524bf0bd5925f3dda5e82a21e985e0dfe79a91587177cfaf4cbd4a02",
+  "CULT_1@5:CULT":
+    "2b1c634f799a214631a83a4b9a26811f5a928f416bad14df990d8515d1e0eb65",
+  "CULT_2@4:CULT":
+    "a1660647e04ac3697f19ebf215e67ad7d3b0cd334eaa68608bb4f07a5e3ae380",
   "CULT_3@4:CULT":
     "996459f2537738c9a96b77c0d92051c0d2ed91e97272b3f4ffd3c6f82758eedb",
   "CULT_4@3:CULT":

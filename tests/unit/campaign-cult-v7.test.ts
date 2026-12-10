@@ -3,6 +3,9 @@ import { validateMissionDirectivesV7 } from "../../src/ai/v7-directives";
 import { CAMPAIGNS_V7 } from "../../src/campaign/campaigns";
 import { CHAPTER_CULT_V7 } from "../../src/campaign/chapter-cult";
 import {
+  CULT_STARTING_FAVOUR_V7,
+  CULT_STARTING_TECH_IDS_V7,
+  MISSION_REGISTRY_V7,
   missionByIdV7,
   missionSeatFactionsV7,
   type MissionDefinitionV7,
@@ -295,17 +298,18 @@ describe("The Long Night", () => {
         others: expect.objectContaining({ kind: "ASSAULT" }) as unknown,
       }),
     ]);
-    // CU2: one town (no Masses yet), five units; thirteen dead with three
-    // Wights; all hold to round 3, then six stay and the rest rush.
+    // CU2: one town (no Masses yet), five units; twelve dead with two
+    // Wights (`pulp_wars-55cx`); all hold to round 3, then six stay and
+    // the rest rush.
     expect(seat("CULT_2", 0).cities).toHaveLength(1);
     expect(seat("CULT_2", 0).units).toHaveLength(5);
     expect(seat("CULT_2", 0).technologies).not.toContain("METALLURGY");
-    expect(seat("CULT_2", 1).units).toHaveLength(13);
+    expect(seat("CULT_2", 1).units).toHaveLength(12);
     expect(
       seat("CULT_2", 1).units.filter((unit) => unit.role === "SWORDSMAN"),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     expect(seat("CULT_2", 1).directive).toEqual([
-      expect.objectContaining({ kind: "GUARD", garrison: 13, untilRound: 3 }),
+      expect.objectContaining({ kind: "GUARD", garrison: 12, untilRound: 3 }),
       expect.objectContaining({
         kind: "GUARD",
         garrison: 6,
@@ -410,6 +414,39 @@ describe("The Long Night", () => {
       { kind: "NORMAL", untilRound: 6 },
       expect.objectContaining({ kind: "ASSAULT" }),
     ]);
+  });
+
+  it("gives every mission's Cult seat the Cult buff's Leadership, and the player its Favour", () => {
+    // The Cult buff (`pulp_wars-k1li`, 7r152) starts a Cult seat with
+    // Gathering and Leadership; a mission seat's own list replaces that, so
+    // every Cult seat in every mission keeps both unless the seat or the
+    // mission forbids Leadership on purpose (`pulp_wars-55cx`).
+    const withheld: string[] = [];
+    for (const definition of MISSION_REGISTRY_V7)
+      definition.seats.forEach((candidate, index) => {
+        if (candidate.faction !== "CULT") return;
+        const label = `${definition.id} seat ${String(index)}`;
+        if (
+          definition.forbiddenTechnologies.includes("ADMINISTRATION") ||
+          (candidate.forbiddenTechnologies ?? []).includes("ADMINISTRATION")
+        ) {
+          withheld.push(label);
+          return;
+        }
+        for (const tech of CULT_STARTING_TECH_IDS_V7)
+          expect(candidate.technologies, label).toContain(tech);
+      });
+    // The enemy Lodges that hand play kept Summoner-free on purpose.
+    expect(withheld.sort()).toEqual([
+      "DWARF_5 seat 1",
+      "MARTIAN_5 seat 1",
+      "MARTIAN_6 seat 1",
+    ]);
+    // The player's Cult starts with at least the buff's Favour.
+    for (const id of ORDER)
+      expect(seat(id, 0).favour ?? 0, id).toBeGreaterThanOrEqual(
+        CULT_STARTING_FAVOUR_V7,
+      );
   });
 
   it("names every place and unit an objective talks about", () => {

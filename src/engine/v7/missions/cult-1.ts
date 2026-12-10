@@ -47,6 +47,10 @@ import type { MissionDefinitionV7 } from "./types";
  * more (one of retune 3's four extra cut, a Marksman among them) with 3
  * Coins, marching from round 3; the second patrol is cut. The clock is 12
  * (star 8): the opener's clock is lax.
+ *
+ * After the Cult buff (`pulp_wars-55cx`, CAMPAIGN.md section 30,
+ * hand-played): Favour 4, the buff's own (was 2). Two hand-played wins in
+ * round 9, 2 stars each.
  */
 export const CULT_1_V7: MissionDefinitionV7 = {
   id: "CULT_1",
@@ -54,7 +58,8 @@ export const CULT_1_V7: MissionDefinitionV7 = {
   // Revision 3 (`pulp_wars-hmyk.21`, the third retune): a skirmish start.
   // Revision 4 (`pulp_wars-hmyk.33`, the fourth retune): eased toward the
   // middle.
-  revision: 4,
+  // Revision 5 (`pulp_wars-55cx`, after the Cult buff): Favour 4.
+  revision: 5,
   seed: 20261901,
   // <map>
   size: 11,
@@ -126,9 +131,9 @@ export const CULT_1_V7: MissionDefinitionV7 = {
     {
       faction: "CULT",
       coins: 5,
-      // A little Favour: an Imp. A Horror waits on a Sacrifice, or on the
-      // Summoner's trickle while its strand holds.
-      favour: 2,
+      // The Cult buff's 4 (`pulp_wars-55cx`; was 2): two Imps in the first
+      // round, or a Horror.
+      favour: 4,
       // Leadership (the Summoner) and Hunting (retune 4; retune 3 Leadership
       // only).
       technologies: ["GATHERING", "ADMINISTRATION", "HUNTING"],
