@@ -845,6 +845,12 @@ export function cowedAfterCapturesV7(
  * `seats.onlySeat` judges only that seat's rituals (its Start Turn step);
  * `seats.skipSeat` leaves a seat out (the seat whose Start Turn step ran in
  * this command: its rituals were judged there, then completed).
+ *
+ * `reported` (the Cult buff, `pulp_wars-k1li`): the events the command has
+ * already made. An `END_TURN` lands the actor's stars first and judges
+ * their circles there (`resolveEndTurnStarfallsV7`), so a ritual it
+ * already settled (`STAR_FELL` or `RITUAL_FIZZLED`) and a participant it
+ * already took out (`RITUAL_DISRUPTED`) are not judged again.
  */
 export function ritualDisruptionsV7(
   before: DisruptionStateV7,
@@ -854,11 +860,21 @@ export function ritualDisruptionsV7(
     readonly onlySeat?: PlayerId;
     readonly skipSeat?: PlayerId | null;
   } = {},
+  reported: readonly DomainEventV7[] = [],
 ): { readonly cult: CultStateV7; readonly events: readonly DomainEventV7[] } {
+  const settled = new Set<UnitId>();
+  const takenOut = new Set<UnitId>();
+  for (const event of reported) {
+    if (event.kind === "STAR_FELL" || event.kind === "RITUAL_FIZZLED")
+      settled.add(event.unitId);
+    if (event.kind === "RITUAL_DISRUPTED")
+      takenOut.add(event.participantUnitId);
+  }
   const watched = before.cult.rituals.filter(
     (ritual) =>
       (seats.onlySeat === undefined || ritual.playerId === seats.onlySeat) &&
-      ritual.playerId !== seats.skipSeat,
+      ritual.playerId !== seats.skipSeat &&
+      !settled.has(ritual.leaderUnitId),
   );
   if (watched.length === 0) return { cult: after.cult, events: [] };
   const beforeStatuses = disruptingStatusKeysV7(before);
@@ -874,6 +890,7 @@ export function ritualDisruptionsV7(
     );
     const gone = new Set<UnitId>();
     for (const unitId of [ritual.leaderUnitId, ...ritual.chanterUnitIds]) {
+      if (takenOut.has(unitId)) continue;
       const cause = unitDisruptionCausesV7(
         before,
         after,
@@ -1547,11 +1564,11 @@ function completeGreatSummoningV7(
  *    just broke loose) take their participants out of the seat's rituals,
  *    and a ritual left without its leader or its chanters fizzles.
  * 2. Each ritual of the seat still under way completes, in leader unit-ID
- *    order: a star lands; the Great Summoning consumes or is blocked, and
- *    the Herald arrives. What one completion hurts is disrupted before the
- *    next ritual completes (a star on the seat's own second circle), and a
- *    strand of the Herald's arrival that a later star breaks is broken for
- *    the next check.
+ *    order: the Great Summoning consumes or is blocked, and the Herald
+ *    arrives. (Since the Cult buff, `pulp_wars-k1li`, 7r152, a star lands
+ *    when its seat ends its turn, {@link resolveEndTurnStarfallsV7}, so
+ *    none is left here; one would land as before.) What one completion
+ *    hurts is disrupted before the next ritual completes.
  * 3. The live economy follows what the step did to the board.
  *
  * Returns the state itself and no event for a seat with no ritual.
@@ -1571,10 +1588,60 @@ export function resolveStartTurnRitualsV7(
     onlySeat: playerId,
   });
   events.push(...judged.events);
-  let current: GameStateV7 =
+  const current: GameStateV7 =
     judged.cult === state.cult ? state : { ...state, cult: judged.cult };
+  return completeRitualsV7(kit, current, playerId, null, events);
+}
+
+/**
+ * The Cult buff (`pulp_wars-k1li`, 7r152; docs/product/RULESET_7_CURRENT.md
+ * section 26.8): the stars of the seat `playerId` land when it ends its
+ * turn, at the start of its `END_TURN` (before idle recovery and the next
+ * seat's Start Turn), so the enemy gets no turn to step out from under the
+ * mark. Each pending Star-fall of the seat completes in leader unit-ID
+ * order, counting the chanters still in it then; what one star hurts is
+ * disrupted before the next lands (a star on the seat's own second
+ * Stargazer fizzles it), and the strands and circles it breaks are broken
+ * at once. The Great Summoning is not touched (it completes at the seat's
+ * next Start Turn). Every command before the `END_TURN` was judged by the
+ * disruption step already, so nothing is judged first. Returns the state
+ * itself and no event for a seat with no star.
+ */
+export function resolveEndTurnStarfallsV7(
+  kit: CultReducerKitV7,
+  state: GameStateV7,
+  playerId: PlayerId,
+): { readonly state: GameStateV7; readonly events: readonly DomainEventV7[] } {
+  if (
+    !state.cult.rituals.some(
+      (ritual) => ritual.playerId === playerId && ritual.kind === "STARFALL",
+    )
+  )
+    return { state, events: [] };
+  return completeRitualsV7(kit, state, playerId, "STARFALL", []);
+}
+
+/**
+ * The completion loop of {@link resolveStartTurnRitualsV7} and
+ * {@link resolveEndTurnStarfallsV7}: each ritual of the seat `playerId`
+ * (of the kind `only`, or of any kind for null) completes in leader unit-ID
+ * order; what one completion hurts is disrupted before the next (strands
+ * and circles), and the live economy follows when anything completed.
+ */
+function completeRitualsV7(
+  kit: CultReducerKitV7,
+  state: GameStateV7,
+  playerId: PlayerId,
+  only: RitualV7["kind"] | null,
+  events: DomainEventV7[],
+): { readonly state: GameStateV7; readonly events: readonly DomainEventV7[] } {
+  let current = state;
   let completed = false;
-  for (const { leaderUnitId } of mine(current.cult)) {
+  const queue = current.cult.rituals.filter(
+    (ritual) =>
+      ritual.playerId === playerId && (only === null || ritual.kind === only),
+  );
+  for (const { leaderUnitId } of queue) {
     const ritual = current.cult.rituals.find(
       (candidate) => candidate.leaderUnitId === leaderUnitId,
     );

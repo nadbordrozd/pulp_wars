@@ -204,6 +204,7 @@ describe("Ruleset 7 browser persistence", () => {
       ["pulpWars.save.v7r148.current", "r148"],
       ["pulpWars.save.v7r149.current", "r149"],
       ["pulpWars.save.v7r150.current", "r150"],
+      ["pulpWars.save.v7r151.current", "r151"],
       ...preserved,
     ]);
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).toEqual([
@@ -357,10 +358,11 @@ describe("Ruleset 7 browser persistence", () => {
       "pulpWars.save.v7r148.current",
       "pulpWars.save.v7r149.current",
       "pulpWars.save.v7r150.current",
+      "pulpWars.save.v7r151.current",
     ]);
     expect(cleanupObsoleteRuleset7Saves(storage)).toEqual({
       removedKeys: OBSOLETE_SAVE_STORAGE_KEYS_V7,
-      removedCount: 150,
+      removedCount: 151,
       warning: null,
     });
     for (const [key, value] of preserved)

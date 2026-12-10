@@ -230,24 +230,28 @@ describe("the summons on their tiles", () => {
 });
 
 describe("the Imp's and the Mass's cards", () => {
-  it("lists Brood and Swarm with their icons on an Imp's card, Doorstep and Drag on the Mass's", () => {
+  it("lists Swarm with its icon on an Imp's card, Doorstep and Drag on the Mass's", () => {
     const scene = rig(cultSummonsUiFixtureV7());
     for (const [where, abilities] of [
-      [A.broodImp, ["brood", "swarm"]],
+      [A.broodImp, ["swarm"]],
       [A.mass, ["doorstep", "drag"]],
     ] as const) {
       select(scene, where);
-      // A held daemon's chip carries the icon of what holds it.
+      // A held Mass's chip carries the icon of what holds it; an Imp needs
+      // no strand (the Cult buff, `pulp_wars-k1li`) and has no such chip.
       const control = dock().querySelector<HTMLElement>(
         '[data-unit-status="control"]',
       );
-      expect(control).not.toBeNull();
+      expect(control === null).toBe(where === A.broodImp);
       requiredButton("unit-help").click();
       const lines = [
         ...document.querySelectorAll<HTMLElement>(
           ".v7-unit-help-dialog .v7-unit-ability",
         ),
       ];
+      expect(lines.some((entry) => entry.dataset.ability === "brood")).toBe(
+        false,
+      );
       for (const ability of abilities) {
         const line = lines.find((entry) => entry.dataset.ability === ability);
         expect(line, ability).toBeDefined();

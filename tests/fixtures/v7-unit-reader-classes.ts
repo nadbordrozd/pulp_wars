@@ -1328,7 +1328,9 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/engine/v7/cult-rituals.ts::applyProclaimV7": "BOARD",
     "src/engine/v7/cult-rituals.ts::completeStarfallV7": "BOARD",
     "src/engine/v7/cult-rituals.ts::completeGreatSummoningV7": "BOARD",
-    "src/engine/v7/cult-rituals.ts::resolveStartTurnRitualsV7": "BOARD",
+    // The Cult buff (`pulp_wars-k1li`): the completion loop moved out of
+    // the Start Turn so a Star-fall can land at End Turn.
+    "src/engine/v7/cult-rituals.ts::completeRitualsV7": "BOARD",
     "src/engine/v7/query.ts::publicStarfallForecastV7": "BOARD",
     "src/engine/v7/query.ts::publicSummoningForecastV7": "BOARD",
     "src/engine/v7/query.ts::previewBeginRitualV7": "BOARD",

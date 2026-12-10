@@ -501,7 +501,9 @@ export function cultUpkeepV7(view: PlayerViewV7): number {
   for (const entry of cult.daemons) {
     const unit = view.units.find((item) => item.id === entry.unitId);
     const mine = unit?.ownerId === view.viewer.id && unit.form === "LAND";
-    if (unit === undefined || !mine) continue;
+    // The Cult buff (`pulp_wars-k1li`, 7r152): a daemon of Control 0 (the
+    // Imp) needs no strand and asks for no body.
+    if (unit === undefined || !mine || entry.control === 0) continue;
     if (entry.role === "IMP") {
       imps.push({ id: unit.id, at: unit.at });
       control.set(unit.id, entry.control);

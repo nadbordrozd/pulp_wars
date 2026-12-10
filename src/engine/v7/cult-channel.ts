@@ -36,6 +36,10 @@ import {
 import { unitIsFrogV7, type TrickListsV7 } from "./cult-hexes";
 import { massOnDoorstepV7 } from "./cult-mass";
 import {
+  unitHasDisruptingStatusV7,
+  type WardenStatusListsV7,
+} from "./cult-warden";
+import {
   daemonIsFuriousV7,
   unitIsUnboundV7,
   withDaemonBoundV7,
@@ -275,6 +279,32 @@ export function impBroodV7<U extends ChannelUnitFactsV7>(
     lent.set(lender.id, (lent.get(lender.id) ?? 0) + 1);
   }
   return held;
+}
+
+/**
+ * The Cult buff (`pulp_wars-k1li`, 7r152; docs/product/RULESET_7_CURRENT.md
+ * section 26.5): the Summoners of the seat `playerId` that pay the trickle
+ * at its check, as `units` (a state's or a view's) stand: each own unit
+ * with Summon on the board as a robed cultist in land form (an embarked or
+ * mind-controlled one has no Summon) that is **not disrupted**: it has no
+ * status of the disruption rule (`unitHasDisruptingStatusV7`, the test
+ * that puts an idol down). Channelling no longer matters. In unit-ID order.
+ */
+export function trickleSummonersV7<U extends ChannelUnitFactsV7>(
+  lookup: FactionRosterV7 & WardenStatusListsV7,
+  units: readonly U[],
+  playerId: PlayerId,
+): readonly U[] {
+  return units
+    .filter(
+      (unit) =>
+        unit.hp > 0 &&
+        unit.ownerId === playerId &&
+        isRobedCultistV7(lookup, unit) &&
+        unitRoleRuleV7(lookup, unit).abilities.includes("SUMMON") &&
+        !unitHasDisruptingStatusV7(lookup, unit.id),
+    )
+    .sort((left, right) => left.id - right.id);
 }
 
 /**
@@ -538,7 +568,9 @@ export type ChannelRejectionV7 =
  * again": `FURIOUS` in the turn it broke loose), within `CHANNEL_RANGE_V7`
  * tiles. An Unbound daemon of a breed no seat can command (none today: the
  * Horror and, from `pulp_wars-mch9.7`, the Herald both can be) is no
- * target.
+ * target. Since the Cult buff (`pulp_wars-k1li`, 7r152) an own bound daemon
+ * of Control 0 (the Imp) is no target either (an Unbound Imp is: one strand
+ * binds it).
  */
 export function channelRejectionV7(
   lookup: ChannelTargetLookupV7,
@@ -560,7 +592,12 @@ export function channelRejectionV7(
       return { code: "CHANNEL_NOT_LEGAL", reason: "DAEMON" };
     if (daemonIsFuriousV7(lookup, daemon.id))
       return { code: "CHANNEL_NOT_LEGAL", reason: "FURIOUS" };
-  } else if (daemon.ownerId !== cultist.ownerId)
+  } else if (
+    daemon.ownerId !== cultist.ownerId ||
+    // The Cult buff (`pulp_wars-k1li`, 7r152): an own daemon of Control 0
+    // (the Imp) needs no strand, so none is offered or accepted.
+    daemonControlV7(daemon) === 0
+  )
     return { code: "CHANNEL_NOT_LEGAL", reason: "DAEMON" };
   if (chebyshev(cultist.at, daemon.at) > CHANNEL_RANGE_V7)
     return { code: "CHANNEL_NOT_LEGAL", reason: "RANGE" };
@@ -1016,11 +1053,12 @@ export type RampageResolverV7 = (
  *    and **rampages at once** (`rampage`). What the rampage disrupts breaks
  *    before the next daemon is checked, so one break can start another; a
  *    daemon an earlier rampage killed is not checked.
- * 3. **The trickle:** each own Summoner (a unit with Summon) whose strand
- *    held at its daemon's check, for a daemon still bound now and while the
- *    Summoner is still on the board as the seat's own, pays
- *    `SUMMONER_TRICKLE_FAVOUR_V7` (once, whatever it held): one
- *    `FAVOUR_GAINED` source `TRICKLE` for them all, up to the cap.
+ * 3. **The trickle:** each own Summoner still on the board after the
+ *    check that is not disrupted ({@link trickleSummonersV7}; the Cult
+ *    buff, `pulp_wars-k1li`, 7r152: whether or not it channels; until
+ *    7r151 only one whose strand held, for a daemon still bound) pays
+ *    `SUMMONER_TRICKLE_FAVOUR_V7`: one `FAVOUR_GAINED` source `TRICKLE`
+ *    for them all, up to the cap.
  * 4. **Hunger:** each still bound Herald of the seat, in unit-ID order,
  *    costs `HERALD_HUNGER_FAVOUR_V7` (`FAVOUR_SPENT` purpose `HUNGER`); one
  *    the seat cannot pay for is Unbound at once (`DAEMON_UNBOUND` reason
@@ -1057,7 +1095,11 @@ export function resolveStartTurnChannelV7(
         !isMindControlledV7(state, unit.id),
     )
     .sort((left, right) => left.id - right.id);
-  if (!hasChannel && daemons.length === 0)
+  if (
+    !hasChannel &&
+    daemons.length === 0 &&
+    trickleSummonersV7(state, state.units, playerId).length === 0
+  )
     return { state, events: [], unboundUnitIds: [] };
   const events: DomainEventV7[] = [];
   const disrupted = cultDisruptionsV7(original, state, null);
@@ -1104,36 +1146,22 @@ export function resolveStartTurnChannelV7(
         unit.ownerId === playerId &&
         daemonIsBoundV7(unit),
     );
-  // The trickle's ledger: the cultists whose strands held, by daemon.
-  const held: { readonly daemonId: UnitId; readonly holders: UnitId[] }[] = [];
   // Brood (`pulp_wars-mch9.36`): the Imps each lender's strand holds.
+  // Inert since the Cult buff (`pulp_wars-k1li`, 7r152): an Imp's Control
+  // is 0, so it is never short and never asks.
   const lent = new Map<UnitId, number>();
   for (const candidate of daemons) {
     const daemon = ownBound(candidate.id);
     if (daemon === undefined) continue;
     const control = daemonControlV7(daemon);
     const strands = holdingStrandsV7(current, current.units, daemon);
-    if (strands >= control) {
-      held.push({
-        daemonId: daemon.id,
-        holders: holdingChannellersV7(current, current.units, daemon).map(
-          (unit) => unit.id,
-        ),
-      });
-      continue;
-    }
+    if (strands >= control) continue;
     // Brood: an Imp short of its own strands is held by the strand of an
     // own Imp beside it that its own strands hold and that has held fewer
-    // than two others; the lender's channellers' strands counted for it.
+    // than two others.
     const lender = broodLenderV7(current, current.units, daemon, lent);
     if (lender !== undefined) {
       lent.set(lender.id, (lent.get(lender.id) ?? 0) + 1);
-      held.push({
-        daemonId: daemon.id,
-        holders: holdingChannellersV7(current, current.units, lender).map(
-          (unit) => unit.id,
-        ),
-      });
       continue;
     }
     // Doorstep (`pulp_wars-mch9.37`, section 7.4): a Gibbering Mass short
@@ -1143,24 +1171,12 @@ export function resolveStartTurnChannelV7(
       continue;
     breakLoose(daemon, strands, control, "STRANDS");
   }
-  // The trickle: one Summoner pays once, for a daemon still bound.
-  const payers = new Set<UnitId>();
-  for (const entry of held) {
-    if (ownBound(entry.daemonId) === undefined) continue;
-    for (const holderId of entry.holders) {
-      const holder = current.units.find(
-        (unit) =>
-          unit.id === holderId && unit.hp > 0 && unit.ownerId === playerId,
-      );
-      if (
-        holder !== undefined &&
-        unitRoleRuleV7(current, holder).abilities.includes("SUMMON")
-      )
-        payers.add(holderId);
-    }
-  }
-  if (payers.size > 0) {
-    const amount = SUMMONER_TRICKLE_FAVOUR_V7 * payers.size;
+  // The trickle (the Cult buff, `pulp_wars-k1li`, 7r152): every own
+  // Summoner still on the board that is not disrupted pays once, whether or
+  // not it channels.
+  const payers = trickleSummonersV7(current, current.units, playerId);
+  if (payers.length > 0) {
+    const amount = SUMMONER_TRICKLE_FAVOUR_V7 * payers.length;
     const cult = withFavourGainedV7(current.cult, playerId, amount);
     events.push(
       favourGainedEventV7(current.cult, cult, playerId, "TRICKLE", amount),
@@ -1404,12 +1420,15 @@ export function applySummonV7(
       summoned: role,
     };
     // The summoners (the Summoner, and the helper of a Horror), in unit-ID
-    // order: each channels the daemon.
+    // order: each channels the daemon. The Cult buff (`pulp_wars-k1li`,
+    // 7r152): a daemon of Control 0 (the Imp) is channelled by nobody; its
+    // Summoner has still used its action.
     const summoners = (helper === undefined ? [summoner] : [summoner, helper])
       .slice()
       .sort((left, right) => left.id - right.id);
+    const channellers = (registration.control ?? 0) > 0 ? summoners : [];
     let cult = withFavourSpentV7(state.cult, actor, cost);
-    for (const channeller of summoners)
+    for (const channeller of channellers)
       cult = withStrand(cult, channeller.id, daemon.id);
     const events: DomainEventV7[] = [
       {
@@ -1429,7 +1448,7 @@ export function applySummonV7(
         at: daemon.at,
         hp: daemon.hp,
       },
-      ...summoners.map((channeller): DomainEventV7 => ({
+      ...channellers.map((channeller): DomainEventV7 => ({
         kind: "STRAND_FORMED",
         playerId: actor,
         unitId: channeller.id,

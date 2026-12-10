@@ -399,11 +399,11 @@ describe("A ritual under way, for every viewer", () => {
     expect(countdown.cultMark).toEqual({
       kind: "COUNTDOWN",
       ritual: "STARFALL",
-      turns: 1,
+      turns: 0,
       damage: 12,
     });
     expect(countdown.label).toMatch(
-      /^Star-fall lands here at the start of your next turn: 12 damage/,
+      /^Star-fall lands here when you end your turn: 12 damage/,
     );
     expect(entries(scene, "ability-area:STARFALL:")).toHaveLength(9);
     expect(entries(scene, "ability-target:STARFALL:")).toHaveLength(3);
@@ -442,7 +442,7 @@ describe("A ritual under way, for every viewer", () => {
       ),
     );
     expect(countdown.label).toMatch(
-      /^Star-fall lands here at the start of the Cultists' next turn: 9 damage/,
+      /^Star-fall lands here at the end of the Cultists' turn: 9 damage/,
     );
     // The viewer's own units under the star wear the warning stripes.
     expect(

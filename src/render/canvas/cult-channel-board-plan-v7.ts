@@ -276,6 +276,8 @@ export function cultUnitMarkersV7(
       mark(target, { eye: true });
   };
   for (const daemon of channel.daemons) {
+    // The Cult buff (`pulp_wars-k1li`): an Imp (Control 0) has no pips.
+    if (daemon.control === 0) continue;
     // Brood (the Cult redesign, `pulp_wars-mch9.36`, section 13): an Imp
     // a neighbour's strand holds has its pip lit; so has a Gibbering Mass
     // on its Doorstep (`pulp_wars-mch9.37`), whose pip is a small house

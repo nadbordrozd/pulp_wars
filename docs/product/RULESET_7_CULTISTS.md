@@ -3489,7 +3489,7 @@ a summon.
 | (vacant)            | `KNIGHT`     | nothing                          |         — |   — |      — |       — |    — |     — | The Caller is retired; its Tentacle is the Summoner's                                               |
 | (vacant)            | `SWORDSMAN`  | nothing                          |         — |   — |      — |       — |    — |     — | The Chosen is retired, with Martyr and Pick Me!                                                     |
 | Thing in the Cellar | `JUGGERNAUT` | reward only (levels 5 and up)    |         — |  40 |      4 |     3.5 |    1 |     1 | Anchor; captures                                                                                    |
-| Imp                 | summoned     | Administration (Leadership)      |  2 Favour |   6 |      2 |       1 |    3 |     1 | Control 1; Brood; Swarm; advances; never captures; worth 2                                          |
+| Imp                 | summoned     | Administration (Leadership)      |  2 Favour |   8 |      2 |       1 |    3 |     1 | Control 0 (no strand); Swarm; advances; captures while bound; worth 2                               |
 | Horror              | summoned     | Administration (Leadership)      |  4 Favour |  18 |      4 |       2 |    2 |     1 | Control 1; Boo!; advances; captures while bound; worth 6                                            |
 | Gibbering Mass      | summoned     | Metallurgy (Gibbering Masses)    |  5 Favour |  30 |      2 |       3 |    1 |     1 | Control 1, none on its Doorstep; Drag; immovable; never advances or captures; worth 6               |
 | Herald              | summoned     | Explosives (The Stars Are Right) | 18 Favour |  60 |      7 |       4 |    2 |     1 | Control 3; Ravage; Unstoppable; Proclaim; advances; Hunger 2 a turn; captures while bound; worth 24 |
@@ -3505,16 +3505,21 @@ trains, rewards, hires, or places a unit of them (`factionFieldsRoleV7`).
 
 ### 23.2 Favour, the cap, and the Hunger
 
-- **Start:** 2 Favour (`CULT_STARTING_FAVOUR_V7`; a mission seat's own
-  Favour, clamped to the cap, replaces it), so the first Summoner can
-  summon an Imp at once.
+- **Start:** 4 Favour (`CULT_STARTING_FAVOUR_V7`; 2 before `7r152`; a
+  mission seat's own Favour, clamped to the cap, replaces it), so the
+  first Summoner can summon an Imp at once, and another the next turn. A
+  Cult seat also starts with **Leadership** (Administration, with
+  Gathering) researched since `7r152`, so it trains a Summoner from turn 1;
+  its first tier-1 research is still free (section 23.7).
 - **Cap:** 30 (`FAVOUR_CAP_V7`). Any gain above it is lost (the
   `forfeited` of its `FAVOUR_GAINED`). Favour is public and not scored.
 - **Sources:** a Sacrifice (the unit's value), a Seizure (twice the
   value), an **Offering of 2 population for 6** (3 before), a bound
   daemon's kill (the victim's value), a consumption on the Great
   Summoning's mark, and **the trickle**: at the check, +1 from each own
-  Summoner whose strand held for a daemon still bound. Martyr is gone.
+  Summoner on the board that is not disrupted (no status of the
+  disruption rule), whether or not it channels (since `7r152`; before,
+  only a Summoner whose strand held a daemon still bound). Martyr is gone.
 - **Sinks:** Imp 2, Horror **4** (5 before), Gibbering Mass 5, the Great
   Summoning **18** (20 before), and **Hunger**: at each check after the
   trickle, 2 for each bound Herald, in unit-ID order; a Herald whose 2
@@ -3555,10 +3560,10 @@ strand ([the redesign, section 3](RULESET_7_CULT_REDESIGN.md#3-the-variance-rule
   nearest unit in reach that is no summon; else the nearest summon in
   reach; else it walks toward the nearest non-summon. Ties: its own seat's
   unit, then the fewest HP, then the lowest ID.
-- **The Imp:** **Brood**, one holding strand to an Imp also holds up to
-  two other own bound Imps beside it at the check; **Swarm**, a unit with
-  two or more of a seat's bound Imps beside it does not strike back at
-  their attacks. It never captures.
+- **The Imp:** **Swarm**, a unit with two or more of a seat's bound Imps
+  beside it does not strike back at their attacks. Since `7r152` it needs
+  **no strand** (Control 0; its Brood is inert) and **captures** (section
+  23.7).
 - **The Gibbering Mass:** **Doorstep**, at the check it needs no strand on
   or beside an own city center or beside an own standing idol; **Drag**, a
   hostile unit that begins a Move beside it moves one tile. Immovable (a
@@ -3617,6 +3622,41 @@ and campaign mission 10 was retuned and hand-played at revision 4 (C-R1,
 [the campaign design, section 11.17](CAMPAIGN.md#1117-mission-10-on-the-redesigned-cult-pulp_wars-mch946)).
 No number was tuned by simulation, and `LAB_CULT_MID` (revision 2) has
 still not been played.
+
+### 23.7 The Cult buff (`pulp_wars-k1li`, `7r152`)
+
+The user wants the Cult to get its strong tools early. Five changes, built
+in [section 26 of the current rules](RULESET_7_CURRENT.md#26-cultist-faction-rules):
+
+1. **A Leadership start.** A Cult seat starts with Administration
+   (Leadership) researched, with its prerequisite Gathering (the player
+   schema keeps a researched list closed under prerequisites), and with 4
+   Favour. A mission seat's own technology list and Favour replace them.
+   The free tech is not held against the seat: its first tier-1 research
+   is still free, because the free opener and the research price count
+   only technologies beyond the faction's start (`researchedBeyondStartV7`;
+   since `7r54` a price grows with cities, not with technologies). The
+   technology card says "Known from the start".
+2. **Star-fall lands at the end of the casting turn**, in End Turn right
+   after idle recovery and before `TURN_ENDED`, so the enemy cannot walk out
+   from under it; joining the chant still happens in the casting turn. A
+   star that hurts its own seat's channellers breaks their strands at
+   once, so they do not hold at the next check. The Great Summoning is
+   unchanged (it completes at the next Start Turn, with the enemy's turn to
+   answer).
+3. **The Imp**: Control 0, so it needs no channeller and never breaks loose
+   at the check; summoning it forms no strand, and a Channel on an own
+   bound Imp is refused. Brood is kept in the code but can never fire (no
+   Imp is ever short). It captures villages and cities, and has 8 HP (6).
+   An Unbound Imp (its seat eliminated) still rampages, and one strand
+   binds it again.
+4. **The trickle** pays 1 for each own Summoner on the board with no
+   status of the disruption rule, channelling or not; a hurt Summoner
+   still pays. The cap stays 30.
+5. **The Normal AI** summons an Imp for each free village near its
+   Summoner (and a pack of up to four for the front), sends its Imps to
+   free villages through the campaign errands like any capturer, channels
+   no Imp, and no longer channels for the trickle alone.
 
 ## Appendix A. The proposal's fifteen decisions, answered
 

@@ -114,13 +114,13 @@ describe("the Cult redesign E-R2 and E-R3: the identity (7r89)", () => {
   // the Imp (`pulp_wars-mch9.36`) took 7r90 after it, and the Gibbering
   // Mass (`pulp_wars-mch9.37`) 7r91.
   it("was 7r89 after 7r88, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-63, -61)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-64, -62)).toEqual([
       "pulp-wars-poc-7r88",
       "pulp-wars-poc-7r89",
     ]);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-63, -61)).toEqual([
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-64, -62)).toEqual([
       "pulpWars.save.v7r88.current",
       "pulpWars.save.v7r89.current",
     ]);
@@ -174,29 +174,20 @@ describe("the trickle (section 6)", () => {
       expect(parseEventV7(event).ok, event.kind).toBe(true);
   });
 
-  it("pays nothing for a strand that did not hold, or for a daemon that broke loose", () => {
-    // The Summoner stands 4 tiles from the Horror: its strand does not
-    // hold, and the Initiate's alone keeps the Horror bound.
+  it("pays 1 for a Summoner whose strand did not hold, too (the Cult buff)", () => {
+    // `pulp_wars-k1li` (7r152): every Summoner on the board with no status
+    // of the disruption rule pays, channelling or not. The Summoner stands
+    // 4 tiles from the Horror: its strand does not hold, and the
+    // Initiate's alone keeps the Horror bound; it still pays (before, it
+    // paid nothing).
     const far = channelled([summoner(at(5, 0)), initiate(at(5, 5))], 0, [
       { where: at(5, 4), role: "HORROR", by: [at(5, 0), at(5, 5)] },
     ]);
     const kept = check(far);
     expect(kindsV7(kept.events)).not.toContain("DAEMON_UNBOUND");
-    expect(eventsOf(kept.events, "FAVOUR_GAINED")).toEqual([]);
-    // A Herald on two strands (a Summoner's among them) breaks loose: no
-    // Summoner held anything.
-    const short = channelled([summoner(RING[0]), initiate(RING[1])], 0, [
-      { where: HERALD, role: "HERALD", by: [RING[0], RING[1]] },
+    expect(eventsOf(kept.events, "FAVOUR_GAINED")).toMatchObject([
+      { source: "TRICKLE", amount: 1 },
     ]);
-    const lost = check(short);
-    expect(eventsOf(lost.events, "DAEMON_UNBOUND")).toMatchObject([
-      { reason: "STRANDS", strands: 2, control: 3 },
-    ]);
-    expect(
-      eventsOf(lost.events, "FAVOUR_GAINED").filter(
-        (event) => event.source === "TRICKLE",
-      ),
-    ).toEqual([]);
   });
 
   it("pays 1 a Summoner: two Summoners on one Herald pay 2", () => {

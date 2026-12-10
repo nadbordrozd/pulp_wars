@@ -215,6 +215,9 @@ export const KIND_READER_CLASSES_V7: Readonly<
   // the Ram: a seafaring seat); a ship's Ram is read by its kind
   // (`navalRammerV7`, through `unitCapabilitiesV7`).
   "src/ai/v7-naval.ts::navalBranchResearchV7": "SEAT",
+  // The Cult buff (`pulp_wars-k1li`): the free opener counts research
+  // beyond the seat faction's starting technologies.
+  "src/ai/v7-opening.ts::normalOpeningResearchPendingV7": "SEAT",
   // Themed naval branches (`pulp_wars-5ti.17`): Pestilence for the viewer's
   // own Plague Galleon, its seat's tree and research (a ship is never
   // mind-controlled; a Galleon's Plague reads its own kind's role).

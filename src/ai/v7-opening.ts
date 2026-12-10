@@ -1,4 +1,8 @@
-import { queryAlliedV7, queryTechnologyTreeV7 } from "../engine/v7/query";
+import {
+  queryAlliedV7,
+  queryTechnologyTreeV7,
+  researchedBeyondStartV7,
+} from "../engine/v7/query";
 import {
   TECHNOLOGY_IDS_V7,
   type CoordV7,
@@ -53,9 +57,17 @@ export interface NormalOpeningScoreV7 {
   readonly score: number;
 }
 
-/** True while the viewer's next tier-1 research is the free opener. */
+/**
+ * True while the viewer's next tier-1 research is the free opener (the Cult
+ * buff, `pulp_wars-k1li`: a faction's starting technologies keep it).
+ */
 export function normalOpeningResearchPendingV7(view: PlayerViewV7): boolean {
-  return view.viewer.researchedTechs.length === 0;
+  return (
+    researchedBeyondStartV7(
+      view.viewer.faction,
+      view.viewer.researchedTechs,
+    ) === 0
+  );
 }
 
 /** Deterministic observation-only scores for every offered tier-1 opener. */

@@ -178,7 +178,7 @@ describe("the neutral registration by breed (sections 25.2, 29.1, 32.3)", () => 
       // `pulp_wars-mch9.8`: a Caller's Tentacle, wild from birth.
       TENTACLE: ["JUGGERNAUT", "Tentacle", 8, 6, 2, 1],
       // The Cult redesign (`pulp_wars-mch9.36`): an Unbound Imp.
-      IMP: ["RAIDER", "Unbound Imp", 6, 4, 2, 1],
+      IMP: ["RAIDER", "Unbound Imp", 8, 4, 2, 1],
       // `pulp_wars-mch9.37`: an Unbound Gibbering Mass.
       MASS: ["GUARD", "Unbound Gibbering Mass", 30, 4, 6, 1],
       // Map curiosities round 3, bead B (`pulp_wars-737.21`).

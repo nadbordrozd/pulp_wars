@@ -166,7 +166,7 @@ const ENTRIES = {
   // The Cult redesign (`pulp_wars-mch9.36`, section 7): the Imp alone.
   SUMMON: [
     "Summon",
-    "Calls a daemon next to it for Favour and channels it this turn: an Imp alone, or a Horror or a Gibbering Mass with a robed cultist beside it.",
+    "Calls a daemon next to it for Favour: an Imp alone, or a Horror or a Gibbering Mass with a robed cultist beside it, both channelling it this turn.",
   ],
   // The Imp (the Cult redesign, `pulp_wars-mch9.36`, section 7.3).
   BROOD: [
@@ -176,6 +176,11 @@ const ENTRIES = {
   SWARM: [
     "Swarm",
     "An enemy beside two or more of your Imps cannot strike back when one of them attacks it.",
+  ],
+  // The Cult buff (`pulp_wars-k1li`): the Imp needs no strand.
+  NO_STRAND: [
+    "No strand",
+    "It stays yours without a channeller, so it never breaks loose on its own.",
   ],
   NEVER_CAPTURES: [
     "Never captures",
@@ -205,7 +210,7 @@ const ENTRIES = {
   // docs/product/RULESET_7_CULT_REDESIGN.md sections 6 and 7.6).
   TRICKLE: [
     "Trickle",
-    "At the start of your turn, a Summoner whose strand still holds a daemon pays you 1 Favour.",
+    "At the start of your turn, each of your Summoners pays you 1 Favour, unless it is hexed, frozen, plagued or otherwise disrupted.",
   ],
   FAVOUR_CAP: [
     "Favour cap",
@@ -238,7 +243,7 @@ const ENTRIES = {
   ],
   DAEMON: [
     "Daemon",
-    "Summoned, never trained: it stays yours only while cultists channel it each turn. It never heals or fills a city slot, and Zombies take it like anyone.",
+    "Summoned, never trained: cultists channel it each turn to keep it (an Imp needs none). It never heals or fills a city slot, and Zombies take it like anyone.",
   ],
   // Unbound (`pulp_wars-mch9.6`, sections 6.4, 6.5, and 8.3).
   DAEMONS_FEED: [
@@ -260,7 +265,7 @@ const ENTRIES = {
   // Rituals and the Herald (`pulp_wars-mch9.7`, sections 7, 4.2, and 8.6).
   STARFALL: [
     "Star-fall",
-    "If it has not moved, it calls a star alone onto a tile nearby. Next turn it hurts everything there and around it.",
+    "If it has not moved, it calls a star alone onto a tile nearby. When you end your turn it hurts everything there and around it.",
   ],
   // The Cult redesign (`pulp_wars-mch9.34`, section 8.2).
   JOIN_CHANT: [
@@ -321,7 +326,7 @@ const ENTRIES = {
   // The chip of a ritual's leader and chanters (`pulp_wars-mch9.19`).
   STATUS_CHANTING: [
     "Chanting",
-    "It takes part in a ritual that completes when its owner's next turn starts. Hurt, move or hex it and it leaves the circle.",
+    "It takes part in a ritual: a star lands as its owner's turn ends, the Great Summoning as the next starts. Hurt, move or hex it and it leaves the circle.",
   ],
 
   // ------------------------------------------------------------------ ships
@@ -1226,8 +1231,9 @@ export function summonedGlossaryV7(
       ids.push(ability as GlossaryIdV7);
   // The Cult redesign (`pulp_wars-mch9.32`): the Herald's upkeep.
   if (summoned === "HERALD") ids.push("HUNGER");
-  // The Imp (`pulp_wars-mch9.36`): it never captures.
-  if (summoned === "IMP") ids.push("NEVER_CAPTURES");
+  // The Imp (`pulp_wars-mch9.36`): since the Cult buff (`pulp_wars-k1li`)
+  // it needs no strand, and it captures (it never did before).
+  if (summoned === "IMP") ids.push("NO_STRAND");
   // The Gibbering Mass (`pulp_wars-mch9.37`): it holds its ground and
   // never captures.
   if (summoned === "MASS") ids.push("HOLDS_GROUND", "NEVER_CAPTURES");

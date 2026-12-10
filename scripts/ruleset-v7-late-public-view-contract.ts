@@ -324,10 +324,10 @@ export function upgradeRetainedPublicViewV7(
   });
   return {
     ...retained,
-    rulesetId: "pulp-wars-poc-7r151",
+    rulesetId: "pulp-wars-poc-7r152",
     setup: {
       ...retained.setup,
-      rulesetId: "pulp-wars-poc-7r151",
+      rulesetId: "pulp-wars-poc-7r152",
       mapType: "DRY_LAND",
       mapGenerationRevision: "REGIONAL_BIOMES_NAVAL_V4",
       curiosities: false,

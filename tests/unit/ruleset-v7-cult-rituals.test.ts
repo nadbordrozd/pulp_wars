@@ -246,6 +246,26 @@ const heraldField = (
 /** Ends turns until the Cult's turn has started (its Start Turn has run). */
 const toCultTurn = (state: GameStateV7) => endTurnUntilV7(state, cultId(state));
 
+/**
+ * The Cult buff (`pulp_wars-k1li`, 7r152): a star lands as its seat ends
+ * the turn it was cast in, so none waits through the enemy's turn. The
+ * circle's rule (a disrupted participant leaves) is the same for every
+ * ritual under way; to judge it in the Human's turn, these tests carry the
+ * begun rituals over the Cult's End Turn by hand. A leftover star completes
+ * at the Cult's next Start Turn.
+ */
+const heldOver = (begun: GameStateV7): GameStateV7 => {
+  const ended = applyOkV7(
+    { ...begun, cult: { ...begun.cult, rituals: [] } },
+    cultId(begun),
+    { kind: "END_TURN" },
+  ).state;
+  return checkedV7({
+    ...ended,
+    cult: { ...ended.cult, rituals: begun.cult.rituals },
+  });
+};
+
 /** Every technology but `without`. */
 const techsWithout = (without: TechnologyIdV7): readonly TechnologyIdV7[] =>
   TECHNOLOGY_IDS_V7.filter((tech) => tech !== without);
@@ -257,13 +277,13 @@ describe("rituals: identity", () => {
   // took 7r89 after it, and its Imp (`pulp_wars-mch9.36`) 7r90, and its
   // Gibbering Mass (`pulp_wars-mch9.37`) 7r91.
   it("was 7r88 for Star-fall alone and the daemons' advance, 7r87 refused", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-64, -62)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-65, -63)).toEqual([
       "pulp-wars-poc-7r87",
       "pulp-wars-poc-7r88",
     ]);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-64, -62)).toEqual([
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-65, -63)).toEqual([
       "pulpWars.save.v7r87.current",
       "pulpWars.save.v7r88.current",
     ]);
@@ -1180,8 +1200,7 @@ describe("rituals: breaking the circle (section 7.1)", () => {
    * the given enemies.
    */
   const underWay = (enemies: readonly GoblinPieceV7[]): GameStateV7 => {
-    const begun = chantedStar(cultFieldV7([...circle, ...enemies]));
-    return applyOkV7(begun, cultId(begun), { kind: "END_TURN" }).state;
+    return heldOver(chantedStar(cultFieldV7([...circle, ...enemies])));
   };
 
   it("takes a chanter that is hurt out of the ritual, which goes on with the rest", () => {
@@ -1281,9 +1300,7 @@ describe("rituals: breaking the circle (section 7.1)", () => {
       [CHANTER_WEST, CHANTER_EAST],
       STAR,
     );
-    const turn = applyOkV7(raised, cultId(raised), {
-      kind: "END_TURN",
-    }).state;
+    const turn = heldOver(raised);
     const shot = attackV7(turn, at(2, 4), CHANTER_WEST);
     expect(eventsOf(shot.events, "RITUAL_DISRUPTED")).toMatchObject([
       { participantUnitId: idAt(state, CHANTER_WEST), cause: "HP_LOSS" },
@@ -1298,8 +1315,7 @@ describe("rituals: breaking the circle (section 7.1)", () => {
       [...circle, { seat: 1, role: "CAPTAIN", at: at(3, 2) }],
       { factions: ["CULT", "ICE_FOLK"] },
     );
-    const begun = chantedStar(iced);
-    const turn = applyOkV7(begun, cultId(begun), { kind: "END_TURN" }).state;
+    const turn = heldOver(chantedStar(iced));
     const bolt = playV7(turn, {
       kind: "COLD_SNAP",
       unitId: idAt(turn, at(3, 2)),
@@ -1395,16 +1411,17 @@ describe("rituals: breaking the circle (section 7.1)", () => {
 });
 
 describe("Star-fall (section 7.4)", () => {
-  it("lands at the Cult's next Start Turn on everything in its area, friend and foe", () => {
+  it("lands as the Cult ends its turn on everything in its area, friend and foe", () => {
     const state = fieldDefenseV7(
       cultFieldV7([
         ...circle,
         { seat: 1, role: "FIGHTER", at: STAR },
         // A Guard on Field Defense: the star ignores fortification.
         { seat: 1, role: "GUARD", at: at(4, 6) },
-        // A hurt Knight dies (it rests to 7 HP at the end of its own turn
-        // first); an own Idol Bearer in the area is hit too (an Initiate of
-        // 7 HP would die since the Cult redesign, `pulp_wars-mch9.31`).
+        // A hurt Knight dies (the Cult buff, `pulp_wars-k1li`: the star
+        // lands at the Cult's End Turn, before the Knight's own turn could
+        // rest it); an own Idol Bearer in the area is hit too (an Initiate
+        // of 7 HP would die since the Cult redesign, `pulp_wars-mch9.31`).
         { seat: 1, role: "KNIGHT", at: at(6, 7), hp: 5 },
         { seat: 0, role: "GUARD", at: at(6, 5) },
         // Just outside the area.
@@ -1415,7 +1432,7 @@ describe("Star-fall (section 7.4)", () => {
     const leader = idAt(state, GAZER);
     // One Initiate joins (the Cult redesign, `pulp_wars-mch9.34`): 6 + 3.
     const begun = chantedStar(state, [CHANTER_WEST]);
-    const round = toCultTurn(begun);
+    const round = applyOkV7(begun, cultId(state), { kind: "END_TURN" });
     const fell = eventsOf(round.events, "STAR_FELL");
     expect(fell).toEqual([
       {
@@ -1450,8 +1467,8 @@ describe("Star-fall (section 7.4)", () => {
           {
             unitId: idAt(state, at(6, 7)),
             at: at(6, 7),
-            // All its 7 HP.
-            damage: 7,
+            // All its 5 HP.
+            damage: 5,
             dies: true,
             shieldDamage: 0,
           },
@@ -1465,13 +1482,17 @@ describe("Star-fall (section 7.4)", () => {
     expect(parseGameStateV7(JSON.parse(JSON.stringify(round.state)))).toEqual(
       round.state,
     );
-    // It lands inside the Cult's Start Turn, before its income.
+    // It lands in the Cult's End Turn, after idle recovery and before its
+    // turn ends, so the Human never moves under it.
     const kinds = kindsV7(round.events);
-    expect(kinds.lastIndexOf("TURN_STARTED")).toBeLessThan(
+    expect(kinds.lastIndexOf("UNIT_RECOVERED")).toBeLessThan(
       kinds.indexOf("STAR_FELL"),
     );
     expect(kinds.indexOf("STAR_FELL")).toBeLessThan(
-      kinds.lastIndexOf("INCOME_AWARDED"),
+      kinds.indexOf("TURN_ENDED"),
+    );
+    expect(round.state.turnOrder[round.state.activeSeatIndex]).toBe(
+      otherId(state),
     );
     // The Field Defense is gone, the Knight is dead (a death of the star,
     // credited to the Stargazer), and the others are hurt by 9.
@@ -1490,6 +1511,7 @@ describe("Star-fall (section 7.4)", () => {
     expect(need(unitOf(round.state, leader)).kills).toBe(1);
     expect(unitAtV7(round.state, STAR).hp).toBe(12 - 9);
     expect(unitAtV7(round.state, at(4, 6)).hp).toBe(17 - 9);
+    // (The own Idol Bearer's idle recovery came first, at full HP.)
     expect(unitAtV7(round.state, at(6, 5)).hp).toBe(16 - 9);
     expect(unitAtV7(round.state, at(3, 6)).hp).toBe(12);
     // The Score: a Kill for the Cult, a Loss for the Knight's seat.
@@ -1497,9 +1519,11 @@ describe("Star-fall (section 7.4)", () => {
     expect(ledger(round.state, cultId(state)).killValue).toBe(knightValue);
     expect(ledger(round.state, otherId(state)).lossValue).toBe(knightValue);
     // The ritual is over, and the Stargazer, which has not moved, may begin
-    // again at once.
+    // again on its next turn.
     expect(round.state.cult.rituals).toEqual([]);
-    expect(offeredV7(round.state, "BEGIN_RITUAL").length).toBeGreaterThan(0);
+    expect(
+      offeredV7(toCultTurn(round.state).state, "BEGIN_RITUAL").length,
+    ).toBeGreaterThan(0);
   });
 
   it("destroys every Barricade in its area, and hits ships and Eggs", () => {
@@ -1560,10 +1584,10 @@ describe("Star-fall (section 7.4)", () => {
     expect(
       projectEventsV7(state, begun.state, human, begun.events).events,
     ).toEqual(begun.events);
-    const turn = applyOkV7(begun.state, cultId(state), { kind: "END_TURN" });
-    const landing = applyOkV7(turn.state, human, { kind: "END_TURN" });
+    // It lands at the Cult's End Turn (the Cult buff, `pulp_wars-k1li`).
+    const landing = applyOkV7(begun.state, cultId(state), { kind: "END_TURN" });
     const seen = projectEventsV7(
-      turn.state,
+      begun.state,
       landing.state,
       human,
       landing.events,
@@ -1575,7 +1599,7 @@ describe("Star-fall (section 7.4)", () => {
     // own hits.
     const hidden = [GAZER, CHANTER_WEST, CHANTER_EAST, STAR, at(6, 6)];
     const blind = projectEventsV7(
-      unexploreV7(turn.state, 1, hidden),
+      unexploreV7(begun.state, 1, hidden),
       unexploreV7(landing.state, 1, hidden),
       human,
       landing.events,
@@ -1772,7 +1796,9 @@ describe("the Great Summoning (section 7.3)", () => {
     // A Herald that arrives at this Start Turn eats nothing yet: the check
     // and its Hunger come before the rituals (`pulp_wars-mch9.32`).
     expect(eventsOf(arriving.events, "FAVOUR_SPENT")).toEqual([]);
-    expect(favourOfV7(arriving.state, cultId(state))).toBe(2);
+    // 2, and the leading Summoner's trickle (the Cult buff,
+    // `pulp_wars-k1li`: it pays without a strand).
+    expect(favourOfV7(arriving.state, cultId(state))).toBe(3);
     const arrived = arriving.state;
     const herald = unitAtV7(arrived, MARK);
     // The Human breaks one strand: three hold.
@@ -1781,8 +1807,8 @@ describe("the Great Summoning (section 7.3)", () => {
     expect(eventsOf(one.events, "STRAND_BROKEN")).toHaveLength(1);
     const held = toCultTurn(one.state);
     expect(kindsV7(held.events)).not.toContain("DAEMON_UNBOUND");
-    // Its leader's strand held: +1; then its Hunger: -2.
-    expect(favourOfV7(held.state, cultId(state))).toBe(1);
+    // 3, its leading Summoner's trickle: +1; then its Hunger: -2.
+    expect(favourOfV7(held.state, cultId(state))).toBe(2);
     expect(need(unitOf(held.state, herald.id)).ownerId).toBe(cultId(state));
     // Two broken strands leave two against its Control of three.
     const two = attackV7(one.state, at(8, 1), at(6, 1));
@@ -1833,14 +1859,15 @@ describe("the Great Summoning (section 7.3)", () => {
         source: "CONSUMPTION",
         amount: 3,
         forfeited: 0,
-        favour: 3,
+        // 1 from the leading Summoner's trickle before it (the Cult buff).
+        favour: 4,
       },
     ]);
     for (const event of round.events)
       expect(parseEventV7(event).ok, event.kind).toBe(true);
     expect(
       eventsOf(round.events, "FAVOUR_GAINED").map((event) => event.source),
-    ).toEqual(["CONSUMPTION"]);
+    ).toEqual(["TRICKLE", "CONSUMPTION"]);
     expect(kindsV7(round.events)).not.toContain("GRAVE_CREATED");
     // The Herald stands where the Idol Bearer stood, channelled by the rest.
     const herald = unitAtV7(round.state, MARK);
@@ -1905,7 +1932,8 @@ describe("the Great Summoning (section 7.3)", () => {
       unitId: knight,
       cause: "CONSUMED",
     });
-    expect(favourOfV7(round.state, cultId(state))).toBe(18);
+    // 18, and the leading Summoner's trickle (the Cult buff).
+    expect(favourOfV7(round.state, cultId(state))).toBe(19);
     expect(unitAtV7(round.state, MARK).summoned).toBe("HERALD");
     expect(need(unitOf(round.state, leader)).kills).toBe(1);
     expect(ledger(round.state, cultId(state)).killValue).toBe(value);
@@ -1955,7 +1983,8 @@ describe("the Great Summoning (section 7.3)", () => {
         label,
       ).toBe(false);
       expect(round.state.cult.rituals, label).toEqual([]);
-      expect(favourOfV7(round.state, cultId(state)), label).toBe(0);
+      // Only the leading Summoner's trickle (the Cult buff).
+      expect(favourOfV7(round.state, cultId(state)), label).toBe(1);
       // The circle keeps its turn: nobody channelled anything.
       expect(round.state.cult.strands, label).toEqual([]);
       for (const event of round.events)
@@ -2054,10 +2083,12 @@ describe("the Great Summoning (section 7.3)", () => {
     });
   });
 
-  it("lets a later star break a strand of the Herald that arrived just before it", () => {
-    // One Start Turn, two rituals in leader-ID order: the Great Summoning
-    // (the Summoner's ID is lower), then a Star-fall whose area holds one
-    // of the Herald's new channellers. The strand breaks for the next check.
+  it("lands a star at End Turn before a Great Summoning, and breaks the circle it hits", () => {
+    // The Cult buff (`pulp_wars-k1li`): a star lands as its seat ends the
+    // turn, a Great Summoning at the next Start Turn. A star whose area
+    // holds the Summoner's circle hurts it first: the leader is disrupted
+    // and the Summoning fizzles. (Before 7r152 both waited for the Start
+    // Turn, the Herald came first, and the star broke its new strands.)
     const state = withFavourV7(
       cultFieldV7([
         ...lodge,
@@ -2078,35 +2109,30 @@ describe("the Great Summoning (section 7.3)", () => {
       "GREAT_SUMMONING",
       "STARFALL",
     ]);
-    const round = toCultTurn(star);
-    const kinds = kindsV7(round.events);
-    expect(kinds.indexOf("HERALD_ARRIVED")).toBeLessThan(
-      kinds.indexOf("STAR_FELL"),
-    );
+    const ended = applyOkV7(star, cultId(state), { kind: "END_TURN" });
+    const kinds = kindsV7(ended.events);
     expect(kinds.indexOf("STAR_FELL")).toBeLessThan(
-      kinds.indexOf("STRAND_BROKEN"),
+      kinds.indexOf("RITUAL_FIZZLED"),
     );
-    const herald = unitAtV7(round.state, MARK);
-    // The star's area is x 5 to 7, y 0 to 2: the Summoner on (5, 2) and
-    // the chanters on (5, 1) and (6, 1).
-    expect(
-      eventsOf(round.events, "STRAND_BROKEN")
-        .map((event) => [event.unitId, event.daemonUnitId, event.cause])
-        .sort(),
-    ).toEqual(
-      [SUMMONER, at(5, 1), at(6, 1)]
-        .map((where) => [idAt(state, where), herald.id, "HP_LOSS"])
-        .sort(),
+    expect(kinds.indexOf("RITUAL_FIZZLED")).toBeLessThan(
+      kinds.indexOf("TURN_ENDED"),
     );
-    expect(round.state.cult.strands).toEqual([
-      { cultistUnitId: idAt(state, at(4, 1)), daemonUnitId: herald.id },
+    expect(eventsOf(ended.events, "RITUAL_FIZZLED")).toMatchObject([
+      {
+        ritual: "GREAT_SUMMONING",
+        unitId: idAt(state, SUMMONER),
+        reason: "LEADER",
+      },
     ]);
+    expect(ended.state.cult.rituals).toEqual([]);
+    const round = toCultTurn(ended.state);
+    expect(kindsV7(round.events)).not.toContain("HERALD_ARRIVED");
     expect(parseGameStateV7(JSON.parse(JSON.stringify(round.state)))).toEqual(
       round.state,
     );
   });
 
-  it("takes a chanter out of a circle that an earlier star of the same Start Turn hurts", () => {
+  it("takes a chanter out of a circle that an earlier star of the same End Turn hurts", () => {
     // Two stars: the first (lower leader ID) lands on the second circle.
     const state = cultFieldV7([
       ...circle,
@@ -2125,7 +2151,7 @@ describe("the Great Summoning (section 7.3)", () => {
     }).state;
     const joined = playV7(begun, joinChant(begun, at(4, 6), at(5, 6))).state;
     const second = playV7(joined, joinChant(joined, at(6, 6), at(5, 6))).state;
-    const round = toCultTurn(second);
+    const round = applyOkV7(second, cultId(state), { kind: "END_TURN" });
     expect(eventsOf(round.events, "RITUAL_DISRUPTED")).toEqual([
       {
         kind: "RITUAL_DISRUPTED",

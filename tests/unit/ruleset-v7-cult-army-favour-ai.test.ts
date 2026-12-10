@@ -51,6 +51,7 @@ import {
   withFogV7,
   withFrogsV7,
   withHorrorV7,
+  withoutVillagesV7,
   withStrandsV7,
 } from "../fixtures/v7-cult";
 import { unitCandidatesV7 } from "../fixtures/v7-dinosaur-ai";
@@ -795,7 +796,11 @@ describe("the Cult seat (A-R1): the cap", () => {
     const far = (favour: number): GameStateV7 =>
       withFogV7(
         favoured(
-          scene([own("CAPTAIN", 10, 0), own("FIGHTER", 10, 1)]),
+          // (No free village: the Cult buff's Imp for a village,
+          // `pulp_wars-k1li`, is not this test's.)
+          withoutVillagesV7(
+            scene([own("CAPTAIN", 10, 0), own("FIGHTER", 10, 1)]),
+          ),
           0,
           favour,
         ),
@@ -835,7 +840,7 @@ describe("the Cult seat (A-R1): the trickle", () => {
       favour,
     );
 
-  it("channels a Summoner with nothing better to do, before an Initiate with a village to take", () => {
+  it("channels a Summoner with nothing better to do as a spare, before an Initiate with a village to take", () => {
     const start = build(0, true);
     const summoner = idAt(start, at(7, 2));
     const walker = idAt(start, at(6, 6));
@@ -845,9 +850,10 @@ describe("the Cult seat (A-R1): the trickle", () => {
     ).toContain(summoner);
     // The Initiate takes the village (Pamphlets) instead of a strand.
     expect(same(nowAt(turn.state, walker), at(5, 5))).toBe(true);
-    // Sanity (the mutation): an Initiate with no village to take channels
-    // before the Summoner (the plain cultists first), and the Summoner
-    // channels too (the trickle).
+    // An Initiate with no village to take channels before the Summoner
+    // (the plain cultists first). The Cult buff (`pulp_wars-k1li`): the
+    // Summoner pays its trickle without a strand, so with the Horror's
+    // strand and its spare given it channels nothing.
     const plain = build(0, false);
     const other = idAt(plain, at(6, 1));
     const both = policyTurn(plain);
@@ -855,7 +861,7 @@ describe("the Cult seat (A-R1): the trickle", () => {
       (command) => command.unitId,
     );
     expect(channellers).toContain(other);
-    expect(channellers).toContain(idAt(plain, at(7, 2)));
+    expect(channellers).not.toContain(idAt(plain, at(7, 2)));
   });
 
   it("channels no Summoner for the trickle at the cap", () => {

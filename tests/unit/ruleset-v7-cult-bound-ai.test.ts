@@ -277,61 +277,34 @@ describe("the Cult seat keeps its summons bound (pulp_wars-mch9.57)", () => {
     ).toBeGreaterThanOrEqual(2);
   });
 
-  it("2. an Imp of a Brood makes no kill whose advance leaves its strand behind", () => {
-    // Two Imps together, the lead channelled from behind. The other Imp
-    // could kill a wounded Warrior (worth 2) and advance two tiles away from
-    // the lead, where nobody holds it: it broke loose at the next check.
+  it("2. an Imp needs no strand: it kills where no cultist could follow it (the Cult buff)", () => {
+    // `pulp_wars-k1li` (7r152): an Imp has Control 0, so its kill and its
+    // advance need no leash (before, an Imp of a Brood refused a kill
+    // whose advance left its strand behind, unless the victim was worth
+    // twice the Imp).
+    expect(cultDaemonWorthV7("IMP")).toBe(2);
     const start = daemon(
-      daemon(
-        scene([own("FIGHTER", 7, 4), foe("FIGHTER", 4, 6, { hp: 1 })], 1),
-        at(6, 4),
-        "IMP",
-      ),
-      at(5, 5),
+      scene([own("FIGHTER", 9, 1), foe("FIGHTER", 4, 7, { hp: 1 })], 1),
+      at(4, 6),
       "IMP",
       {},
     );
-    const imp = idAt(start, at(5, 5));
+    const imp = idAt(start, at(4, 6));
+    const victim = idAt(start, at(4, 7));
     const result = turnAndCheck(start);
-    expect(
-      result.commands.some(
-        (command) => command.kind === "ATTACK" && command.unitId === imp,
-      ),
-    ).toBe(false);
-    expectAllSecure(result);
-  });
-
-  it("2b. but makes it for a victim worth twice the daemon (a Knight for an Imp)", () => {
-    // The same Imp beside a wounded Knight (9 Coins against the Imp's 2
-    // Favour): the kill is worth the bind.
-    expect(9).toBeGreaterThanOrEqual(
-      CULT_LOOSE_KILL_RATIO_V7 * cultDaemonWorthV7("IMP"),
-    );
-    const start = daemon(
-      daemon(
-        scene([own("FIGHTER", 7, 4), foe("KNIGHT", 4, 6, { hp: 1 })], 1),
-        at(6, 4),
-        "IMP",
-      ),
-      at(5, 5),
-      "IMP",
-      {},
-    );
-    const imp = idAt(start, at(5, 5));
-    const knight = idAt(start, at(4, 6));
-    const { commands } = policyTurn(start);
-    expect(commands).toContainEqual({
+    expect(result.commands).toContainEqual({
       kind: "ATTACK",
       unitId: imp,
-      targetUnitId: knight,
+      targetUnitId: victim,
     });
+    expect(result.unbound).toEqual([]);
+    expect(CULT_LOOSE_KILL_RATIO_V7).toBe(2);
   });
 
-  it("3. with one cultist for two daemons it holds the dearer and lets the Imp go", () => {
-    // An Imp (the lower unit ID) beside a Warrior and a Horror, one
-    // Initiate between them that can channel either. Before, the Imp (by
-    // unit ID) took the strand; the Horror broke loose and its rampage
-    // fell on that Initiate, within 2 of it.
+  it("3. with one cultist for two daemons it holds the Horror, and the Imp needs none", () => {
+    // An Imp beside a Warrior and a Horror, one Initiate between them.
+    // Before the Cult buff the Initiate could hold only one, and the Imp
+    // was let go; now the Imp needs no strand and both stay.
     const start = daemon(
       daemon(
         scene([own("FIGHTER", 5, 3), foe("FIGHTER", 4, 7)], 1),
@@ -342,9 +315,8 @@ describe("the Cult seat keeps its summons bound (pulp_wars-mch9.57)", () => {
       "HORROR",
     );
     const horror = idAt(start, at(5, 1));
-    const imp = idAt(start, at(5, 6));
     const result = turnAndCheck(start);
-    expect(result.unbound).toEqual([imp]);
+    expect(result.unbound).toEqual([]);
     expect(result.daemons.find((entry) => entry.unitId === horror)?.held).toBe(
       true,
     );

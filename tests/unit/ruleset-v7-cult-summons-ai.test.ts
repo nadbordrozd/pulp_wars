@@ -12,6 +12,7 @@ import {
 import {
   CULT_CHANNEL_PRIORITY_V7,
   CULT_IMP_FRONT_V7,
+  CULT_IMP_PACK_V7,
   CULT_RELEASE_PRIORITY_V7,
   CULT_SUMMON_FRONT_V7,
   CULT_SWARM_MOVE_PRIORITY_V7,
@@ -37,6 +38,7 @@ import {
   withFavourV7,
   withFogV7,
   withHorrorV7,
+  withoutVillagesV7,
   withStrandsV7,
 } from "../fixtures/v7-cult";
 import { unitCandidatesV7 } from "../fixtures/v7-dinosaur-ai";
@@ -257,70 +259,49 @@ describe("the Cult seat (A-R3): Brood planning", () => {
     expect(held.get(unitId(2))).toBe(unitId(1));
   });
 
-  it("agrees with the engine's view once the lead is channelled", () => {
-    // Three Imps together, an Initiate channelling the middle one.
-    const state = withStrandsV7(
+  // The Cult buff (`pulp_wars-k1li`, 7r152): an Imp has Control 0, so no
+  // Imp is ever short and no Brood lends. The Brood helpers above stay pure
+  // (and unused by the plan); the plan below treats every Imp as held.
+  it("agrees with the engine's view: no Imp needs a strand or a Brood", () => {
+    const state = daemon(
       daemon(
-        daemon(
-          daemon(
-            scene([own("FIGHTER", 5, 3, { activation: CHANNELLED })]),
-            at(4, 2),
-            "IMP",
-          ),
-          at(5, 2),
-          "IMP",
-        ),
-        at(6, 2),
+        daemon(scene([own("FIGHTER", 5, 3)]), at(4, 2), "IMP"),
+        at(5, 2),
         "IMP",
       ),
-      at(5, 2),
-      [at(5, 3)],
+      at(6, 2),
+      "IMP",
     );
     const view = viewOf(state);
-    const lead = idAt(state, at(5, 2));
-    const imps = view.units.filter((unit) => unit.summoned === "IMP");
-    const leads = cultBroodLeadsV7(
-      imps,
-      new Set(
-        view.cult.daemons
-          .filter((entry) => entry.strands >= entry.control)
-          .map((entry) => entry.unitId),
-      ),
-    );
-    for (const entry of view.cult.daemons) {
-      const planned = leads.get(entry.unitId);
-      expect(entry.broodOf ?? entry.unitId).toBe(planned);
-    }
-    expect(leads.get(idAt(state, at(4, 2)))).toBe(lead);
+    expect(
+      view.cult.daemons.map((entry) => [
+        entry.control,
+        entry.strands,
+        entry.broodOf ?? null,
+      ]),
+    ).toEqual([
+      [0, 0, null],
+      [0, 0, null],
+      [0, 0, null],
+    ]);
   });
 
-  it("budgets the strands by Brood: one a Brood, one to spare for three; none for a Mass at home", () => {
+  it("budgets no strand for an Imp; none for a Mass at home", () => {
     const upkeep = (state: GameStateV7): number => cultUpkeepV7(viewOf(state));
     const base = scene([own("FIGHTER", 9, 1)]);
-    // Two Imps together: one strand. Apart: one each.
     expect(upkeep(daemon(daemon(base, at(4, 2), "IMP"), at(5, 2), "IMP"))).toBe(
-      1,
+      0,
     );
-    expect(upkeep(daemon(daemon(base, at(2, 2), "IMP"), at(5, 2), "IMP"))).toBe(
-      2,
+    expect(upkeep(daemon(daemon(base, at(2, 2), "IMP"), at(8, 2), "IMP"))).toBe(
+      0,
     );
-    // Three together: one and one to spare.
-    expect(
-      upkeep(
-        daemon(
-          daemon(daemon(base, at(4, 2), "IMP"), at(5, 2), "IMP"),
-          at(6, 2),
-          "IMP",
-        ),
-      ),
-    ).toBe(2);
     // A Mass beside the capital: none; in the open: its Control and one.
     expect(upkeep(daemon(base, at(7, 7), "MASS"))).toBe(0);
     expect(upkeep(daemon(base, at(5, 2), "MASS"))).toBe(2);
   });
 
-  it("holds a Brood with one channeller (and one to spare for three)", () => {
-    // Imps that have acted, together, and three free Initiates near.
+  it("channels no Imp, together or apart", () => {
+    // Imps that have acted, and three free Initiates near.
     const build = (imps: readonly CoordV7[]): GameStateV7 =>
       imps.reduce(
         (state, where) => daemon(state, where, "IMP"),
@@ -332,85 +313,29 @@ describe("the Cult seat (A-R3): Brood planning", () => {
       );
     const channels = (state: GameStateV7) =>
       ofKind(policyTurn(state).commands, "CHANNEL");
-    const pair = build([at(4, 2), at(5, 2)]);
-    expect(channels(pair)).toHaveLength(1);
-    const three = build([at(4, 2), at(5, 2), at(6, 2)]);
-    const strands = channels(three);
-    expect(strands).toHaveLength(2);
-    // Both on the lead (the middle Imp).
-    expect(new Set(strands.map((command) => command.daemonUnitId))).toEqual(
-      new Set([idAt(three, at(5, 2))]),
+    expect(channels(build([at(4, 2), at(5, 2), at(6, 2)]))).toEqual([]);
+    expect(channels(build([at(2, 2), at(6, 2)]))).toEqual([]);
+    // Sanity (the mutation): a Horror there is channelled.
+    const horror = daemon(
+      scene([own("FIGHTER", 4, 4), own("FIGHTER", 5, 4)]),
+      at(5, 2),
+      "HORROR",
     );
-    // Sanity (the mutation): two Imps apart want a strand each.
-    expect(channels(build([at(2, 2), at(6, 2)]))).toHaveLength(2);
+    expect(channels(horror).length).toBeGreaterThan(0);
   });
 
-  it("ends an Imp's Move beside its lead, or where a cultist can follow it", () => {
-    // A lead Imp that has acted and its channeller; a second Imp ready to
-    // move; no other cultist (none to follow it elsewhere).
-    const build = (spare: boolean): GameStateV7 =>
-      daemon(
-        withStrandsV7(
-          daemon(
-            scene([
-              own("FIGHTER", 5, 3, { activation: CHANNELLED }),
-              ...(spare ? [own("FIGHTER", 9, 1)] : []),
-            ]),
-            at(5, 2),
-            "IMP",
-          ),
-          at(5, 2),
-          [at(5, 3)],
-        ),
-        at(6, 2),
-        "IMP",
-        true,
-      );
-    const lonely = build(false);
-    expect(
-      offeredEnds(lonely, at(6, 2)).some((end) => gap(end, at(5, 2)) > 1),
-    ).toBe(true);
+  it("lets an Imp go where it likes: no cultist need follow it", () => {
+    // A lone ready Imp and no cultist at all: before the Cult buff its
+    // Moves ended only beside a held lead.
+    const lonely = daemon(scene([]), at(6, 2), "IMP", true);
     const moves = ends(lonely, at(6, 2));
-    expect(moves.length).toBeGreaterThan(0);
-    for (const end of moves) expect(gap(end, at(5, 2))).toBe(1);
-    // Sanity (the mutation): with a free Initiate to follow it, it may go
-    // further.
+    expect(moves.some((end) => gap(end, at(6, 2)) > 1)).toBe(true);
+    // It is never released toward the enemy: it is not short.
     expect(
-      ends(build(true), at(6, 2)).some((end) => gap(end, at(5, 2)) > 1),
-    ).toBe(true);
-  });
-});
-
-describe("the Cult seat (A-R3): an Imp no cultist can hold", () => {
-  it("goes back beside a held lead Imp, whose Brood holds it", () => {
-    // A lead Imp channelled by an Initiate that has acted; a lone Imp
-    // three tiles off and nobody else to channel it.
-    const start = daemon(
-      withStrandsV7(
-        daemon(
-          scene([own("FIGHTER", 5, 3, { activation: CHANNELLED })]),
-          at(5, 2),
-          "IMP",
-        ),
-        at(5, 2),
-        [at(5, 3)],
+      decision(lonely).candidates.some(
+        (entry) => entry.score.priority === CULT_RELEASE_PRIORITY_V7,
       ),
-      at(8, 1),
-      "IMP",
-      true,
-    );
-    const step = decision(start).candidates[0];
-    expect(step?.score.priority).toBe(CULT_RELEASE_PRIORITY_V7);
-    const end =
-      step?.command.kind === "MOVE" ? step.command.path.at(-1) : undefined;
-    expect(gap(end ?? at(0, 0), at(5, 2))).toBe(1);
-    // After it the Brood holds it: no eye mark.
-    const lone = idAt(start, at(8, 1));
-    const turn = policyTurn(start);
-    expect(
-      viewOf(turn.state).cult.daemons.find((entry) => entry.unitId === lone)
-        ?.broodOf,
-    ).toBe(idAt(start, at(5, 2)));
+    ).toBe(false);
   });
 });
 
@@ -706,70 +631,55 @@ describe("the Cult seat (A-R3): what to summon", () => {
     expect(summoned(policyTurn(build(1)).commands)).toEqual([]);
   });
 
-  it("summons an Imp beside an own Imp with room in its Brood, with no body to spare", () => {
-    // Three bodies: a Summoner and two Initiates that hold a Horror; an
-    // own Imp (its own strand wanted). No body for a lone Imp: only one
-    // beside the Imp, which its Brood holds.
-    const build = (impAt: CoordV7): GameStateV7 =>
+  it("summons a pack of up to four Imps at the front, with no body to spare", () => {
+    // The Cult buff (`pulp_wars-k1li`): an Imp needs no strand, so no body
+    // is asked for it. Three bodies: a Summoner and two Initiates that hold
+    // a Horror. (No free village: the Imp for a village is tested in
+    // ruleset-v7-cult-buff-k1li.test.ts.)
+    const build = (imps: readonly CoordV7[]): GameStateV7 =>
       withFavourV7(
-        daemon(
+        imps.reduce(
+          (state, where) => daemon(state, where, "IMP"),
           daemon(
-            scene([
-              own("CAPTAIN", 7, 3),
-              own("FIGHTER", 6, 5),
-              own("FIGHTER", 7, 5),
-              foe("FIGHTER", 3, 3),
-            ]),
+            withoutVillagesV7(
+              scene([
+                own("CAPTAIN", 7, 3),
+                own("FIGHTER", 6, 5),
+                own("FIGHTER", 7, 5),
+                foe("FIGHTER", 3, 3),
+              ]),
+            ),
             at(6, 4),
             "HORROR",
           ),
-          impAt,
-          "IMP",
         ),
         0,
         3,
       );
-    const near = build(at(8, 2));
-    const turn = policyTurn(near);
-    const imps = ofKind(turn.commands, "SUMMON");
-    expect(imps.map((command) => command.daemon)).toEqual(["IMP"]);
-    expect(gap(imps[0]?.at ?? at(0, 0), at(8, 2))).toBe(1);
-    // Sanity (the mutation): with the Imp out of the Summoner's ring, no
-    // Imp is summoned (it would need a body).
-    expect(summoned(policyTurn(build(at(10, 0))).commands)).toEqual([]);
+    expect(summoned(policyTurn(build([at(10, 0)])).commands)).toEqual(["IMP"]);
+    expect(
+      summoned(policyTurn(build([at(10, 0), at(10, 1), at(10, 2)])).commands),
+    ).toEqual(["IMP"]);
+    // Sanity (the mutation): with four Imps the pack is full.
+    expect(
+      summoned(
+        policyTurn(build([at(10, 0), at(10, 1), at(10, 2), at(9, 0)])).commands,
+      ),
+    ).toEqual([]);
+    expect(CULT_IMP_PACK_V7).toBe(4);
   });
 
-  it("puts an Imp beside an own Imp before a tile nearer the enemy, bodies or not", () => {
-    // A Summoner with Initiates to spare, an own Imp that has acted beside
-    // it, a Human Fighter to the west.
+  it("puts a front Imp toward the enemy, out of its reach", () => {
     const start = withFavourV7(
-      daemon(
-        scene([
-          own("CAPTAIN", 7, 3),
-          own("FIGHTER", 9, 4),
-          own("FIGHTER", 9, 5),
-          own("FIGHTER", 10, 4),
-          foe("FIGHTER", 2, 3),
-        ]),
-        at(8, 2),
-        "IMP",
-      ),
+      withoutVillagesV7(scene([own("CAPTAIN", 7, 3), foe("FIGHTER", 2, 3)])),
       0,
       3,
     );
     const imps = ofKind(policyTurn(start).commands, "SUMMON");
     expect(imps.map((command) => command.daemon)).toEqual(["IMP"]);
-    expect(gap(imps[0]?.at ?? at(0, 0), at(8, 2))).toBe(1);
-    // The engine offers tiles nearer the Fighter too.
-    expect(
-      queryAiReadyCommandsV7(viewOf(start)).some(
-        (item) =>
-          item.command.kind === "SUMMON" &&
-          item.command.daemon === "IMP" &&
-          gap(item.command.at, at(8, 2)) > 1 &&
-          item.command.at.x < 7,
-      ),
-    ).toBe(true);
+    const placed = imps[0]?.at ?? at(99, 99);
+    expect(placed.x).toBeLessThan(7);
+    expect(gap(placed, at(2, 3))).toBeGreaterThan(2);
   });
 
   it("summons with no enemy near at the cap, the best it can: a Mass by the city before a Horror", () => {
@@ -777,16 +687,20 @@ describe("the Cult seat (A-R3): what to summon", () => {
     // a Horror (its Control and one). With no enemy near, a Mass beside
     // the city (a wall its Doorstep holds) before a second Horror (a
     // fighter with nobody to fight, two strands a turn).
+    // (No free village: the Cult buff's Imp for a village is not this
+    // test's.)
     const build = (favour: number): GameStateV7 =>
       fogged(
         withFavourV7(
           daemon(
-            scene([
-              own("CAPTAIN", 9, 7),
-              own("FIGHTER", 9, 6),
-              own("FIGHTER", 10, 3),
-              own("FIGHTER", 9, 2),
-            ]),
+            withoutVillagesV7(
+              scene([
+                own("CAPTAIN", 9, 7),
+                own("FIGHTER", 9, 6),
+                own("FIGHTER", 10, 3),
+                own("FIGHTER", 9, 2),
+              ]),
+            ),
             at(10, 2),
             "HORROR",
           ),
@@ -805,8 +719,14 @@ describe("the Cult seat (A-R3): what to summon", () => {
   });
 
   it("summons an Imp within its front of 8, none beyond it", () => {
+    // (No free village: the Cult buff's Imp for a village is not this
+    // test's.)
     const build = (favour: number): GameStateV7 =>
-      withFavourV7(scene([own("CAPTAIN", 10, 1)]), 0, favour);
+      withFavourV7(
+        withoutVillagesV7(scene([own("CAPTAIN", 10, 1)])),
+        0,
+        favour,
+      );
     expect(gap(at(10, 1), GARRISON.at)).toBeLessThanOrEqual(CULT_IMP_FRONT_V7);
     expect(summoned(policyTurn(build(2)).commands)).toEqual(["IMP"]);
     expect(summoned(policyTurn(fogged(build(2))).commands)).toEqual([]);
@@ -839,7 +759,7 @@ describe("the Cult seat (A-R3): Swarm", () => {
     const attacks = ofKind(turn.commands, "ATTACK");
     expect(attacks.length).toBeGreaterThanOrEqual(1);
     // The Imp that was beside the Fighter took no retaliation.
-    expect(turn.state.units.find((unit) => unit.id === lead)?.hp ?? 0).toBe(6);
+    expect(turn.state.units.find((unit) => unit.id === lead)?.hp ?? 0).toBe(8);
   });
 
   it("names the unanswered attack a step, and makes none with one Imp", () => {

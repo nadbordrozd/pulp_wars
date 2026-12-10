@@ -291,15 +291,22 @@ describe("the Cult seat: the research order", () => {
     expect(ARMY_RESEARCH_ROLES_V7.CULT).toBe(CULT_RESEARCH_ROLES_V7);
   });
 
-  it("buys, from a Gathering opener, the thirteen technologies of its order", () => {
+  it("buys, after its Leadership start and a Crafting opener, the rest of its order", () => {
     // Three Initiates for one city, no enemy in sight, no Coins: each
-    // technology the seat names next, bought in turn. Leadership is the
-    // second technology. The Cult redesign's A-R1 (`pulp_wars-mch9.38`,
-    // section 12.1): Leadership, Crafting, Warding Circles, Hunting,
-    // Hexers, Familiars, Harvest Rites, Engineering, Gibbering Masses,
-    // Forestry, Stargazers, Raiding, Tentacles.
+    // technology the seat names next, bought in turn. The Cult redesign's
+    // A-R1 (`pulp_wars-mch9.38`, section 12.1): Leadership, Crafting,
+    // Warding Circles, Hunting, Hexers, Familiars, Harvest Rites,
+    // Engineering, Gibbering Masses, Forestry, Stargazers, Raiding,
+    // Tentacles. The Cult buff (`pulp_wars-k1li`): a Cult seat starts with
+    // Gathering and Leadership, and its first tier-1 research is still the
+    // free opener (the army plan names none while it is due).
+    expect(research(quiet(["GATHERING", "ADMINISTRATION"]))).toBeNull();
     const order: string[] = [];
-    let techs: readonly TechnologyIdV7[] = ["GATHERING"];
+    let techs: readonly TechnologyIdV7[] = [
+      "GATHERING",
+      "ADMINISTRATION",
+      "DRILL",
+    ];
     for (let step = 0; step < 16; step += 1) {
       const next = research(quiet(techs));
       if (next === null) break;
@@ -309,8 +316,6 @@ describe("the Cult seat: the research order", () => {
       techs = [...techs, next.tech];
     }
     expect(order).toEqual([
-      "ADMINISTRATION:CAPTAIN",
-      "DRILL",
       "FORTIFICATION:GUARD",
       "HUNTING",
       "MARKSMANSHIP:MARKSMAN",
@@ -333,7 +338,10 @@ describe("the Cult seat: the research order", () => {
       ["RAIDER", true],
       ["KNIGHT", true],
     ] as const) {
-      const state = quiet(["GATHERING"], foe(role, 5, 9));
+      const state = quiet(
+        ["GATHERING", "ADMINISTRATION", "DRILL"],
+        foe(role, 5, 9),
+      );
       const view = viewOf(state);
       expect(
         cultHexersWantedV7(
@@ -341,21 +349,23 @@ describe("the Cult seat: the research order", () => {
         ),
         role,
       ).toBe(wanted);
-      // Hunting is the first step to Hexers; Leadership is the order's.
+      // Hunting is the first step to Hexers; Warding Circles is the
+      // order's (Leadership and Crafting are owned).
       expect(research(state)?.tech, role).toBe(
-        wanted ? "HUNTING" : "ADMINISTRATION",
+        wanted ? "HUNTING" : "FORTIFICATION",
       );
     }
     // With Hunting owned the next step is Hexers itself; with Hexers owned
     // the order goes on.
+    const owned = ["GATHERING", "ADMINISTRATION", "DRILL"] as const;
     expect(
-      research(quiet(["GATHERING", "HUNTING"], foe("KNIGHT", 5, 9))),
+      research(quiet([...owned, "HUNTING"], foe("KNIGHT", 5, 9))),
     ).toMatchObject({ tech: "MARKSMANSHIP", unlocks: "MARKSMAN" });
     expect(
       research(
-        quiet(["GATHERING", "HUNTING", "MARKSMANSHIP"], foe("KNIGHT", 5, 9)),
+        quiet([...owned, "HUNTING", "MARKSMANSHIP"], foe("KNIGHT", 5, 9)),
       )?.tech,
-    ).toBe("ADMINISTRATION");
+    ).toBe("FORTIFICATION");
   });
 
   it("makes The Stars Are Right its first late technology once Favour has reached 9", () => {
@@ -558,16 +568,20 @@ describe("the Cult seat: bodies first", () => {
   it("trains before it researches while it fields fewer robed cultists than its cities and two more", () => {
     const opening = (pieces: readonly GoblinPieceV7[]): GameStateV7 =>
       orphans(
+        // The free opener spent (the Cult buff, `pulp_wars-k1li`: the
+        // seat starts with Gathering and Leadership).
         asCult([...pieces, foe("FIGHTER", 0, 0)], {
-          techs: { 0: techsOf("GATHERING"), 1: [] },
+          techs: { 0: techsOf("GATHERING", "ADMINISTRATION", "DRILL"), 1: [] },
           coins: 20,
         }),
       );
     const two = [own("FIGHTER", 9, 9), own("FIGHTER", 9, 8)];
     expect(inspectNormalArmyV7(viewOf(opening(two))).bodiesFirst).toBe(true);
+    // With Leadership from the start (the Cult buff) the body it trains is
+    // a Summoner, a robed cultist that summons.
     expect(policyTurn(opening(two)).commands[0]).toMatchObject({
       kind: "TRAIN",
-      role: "FIGHTER",
+      role: "CAPTAIN",
     });
     // A Familiar and the Thing are no bodies: four units, two of them
     // robed, is still short.

@@ -288,7 +288,7 @@ describe("the words", () => {
       "6 damage · 3 units · 1 of yours",
     );
     expect(beginRitualTargetNameV7(preview)).toBe(
-      "Star-fall here at the start of your next turn: 6 damage to every unit on the nine tiles: 3 units there now, 1 would die.",
+      "Star-fall here when you end your turn: 6 damage to every unit on the nine tiles: 3 units there now, 1 would die.",
     );
     const summoning = cultSummoningUiFixtureV7();
     const summoner = idAt(summoning, R.summoner);
@@ -339,19 +339,19 @@ describe("a ritual on the board, for every viewer", () => {
     const own = viewOf(state);
     const ritual = required(own.cult.rituals[0]);
     expect(ritualMarkNameV7(own, previewRitualV7(own, ritual))).toBe(
-      "Star-fall lands here at the start of your next turn: 12 damage to every unit on the nine tiles: 3 units there now, 3 would die. Disrupt its circle and nothing happens.",
+      "Star-fall lands here when you end your turn: 12 damage to every unit on the nine tiles: 3 units there now, 3 would die. Disrupt its circle and nothing happens.",
     );
     const rival = viewOf(state, 1);
     const seen = required(rival.cult.rituals[0]);
     expect(ritualMarkNameV7(rival, previewRitualV7(rival, seen))).toMatch(
-      /at the start of the Cultists' next turn/,
+      /at the end of the Cultists' turn/,
     );
     const forecast = (entry: typeof seen) => previewRitualV7(rival, entry);
     expect(cultTrickTileLinesV7(rival, R.star, forecast)).toEqual([
-      "Star-fall lands here at the start of the Cultists' next turn: 12 damage to every unit on the nine tiles: 3 units there now, 3 would die. Disrupt its circle and nothing happens",
+      "Star-fall lands here at the end of the Cultists' turn: 12 damage to every unit on the nine tiles: 3 units there now, 3 would die. Disrupt its circle and nothing happens",
     ]);
     expect(cultTrickTileLinesV7(rival, R.starKnight, forecast)).toEqual([
-      "In a star's path: 12 damage at the start of the Cultists' next turn",
+      "In a star's path: 12 damage at the end of the Cultists' turn",
     ]);
     expect(cultTrickTileLinesV7(rival, at(9, 1), forecast)).toEqual([]);
     // The leader's own tile: its chip, said.
@@ -642,15 +642,14 @@ describe("the notices", () => {
     };
     const begun = step(state, begin);
     expect(notice(begun)).toBe(
-      "Star-fall begun: it completes at the start of your next turn",
+      "Star-fall begun: it lands when you end your turn",
     );
     expect(notice(step(state, begin, 0, 1))).toBe(
-      "The Cultists begin Star-fall: break its circle before their next turn",
+      "The Cultists begin Star-fall: it lands when their turn ends",
     );
-    // Both seats end their turn by hand: the star falls at the Cult's
-    // Start Turn.
-    const ended = step(begun.state, { kind: "END_TURN" });
-    const fell = step(ended.state, { kind: "END_TURN" }, 1, 0);
+    // The Cult ends its turn: the star falls in that End Turn (the Cult
+    // buff, `pulp_wars-k1li`).
+    const fell = step(begun.state, { kind: "END_TURN" });
     expect(fell.events.some((event) => event.kind === "STAR_FELL")).toBe(true);
     // Begun alone and joined by nobody: 6.
     expect(notice(fell)).toMatch(/The star fell: 6 damage/);
@@ -1201,7 +1200,9 @@ describe("the board", () => {
   it("draws a ritual's countdown, and nothing of the Cult on a board without it", () => {
     const ritual = drawn(cultStarfallBegunUiFixtureV7(), 1);
     expect(balanced(ritual)).toBe(true);
-    expect(ritual).toContain("fillText:1");
+    // A star lands as its seat ends this turn (the Cult buff,
+    // `pulp_wars-k1li`): its countdown reads 0.
+    expect(ritual).toContain("fillText:0");
     const plain = drawn(cultTricksUiFixtureV7());
     expect(plain).not.toContain("fillText:ME!");
     expect(plain).not.toContain("fillText:KNEEL!");

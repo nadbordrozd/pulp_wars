@@ -33,7 +33,6 @@ import {
   queryPlayerCommandsV7,
   summonedUnitRoleMechanicsV7,
   summonedUnitRoleRuleV7,
-  unitRoleRuleV7,
   viewForV7,
   type CommandV7,
   type CoordV7,
@@ -134,13 +133,13 @@ describe("the Imp: the identity (7r90)", () => {
   // the warden of `pulp_wars-mch9.32` and `pulp_wars-mch9.33` (7r89); the
   // Gibbering Mass (`pulp_wars-mch9.37`) took 7r91 after it.
   it("was 7r90 after 7r89, both save keys obsolete now, a 7r89 state refused", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-62, -60)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-63, -61)).toEqual([
       "pulp-wars-poc-7r89",
       "pulp-wars-poc-7r90",
     ]);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-62, -60)).toEqual([
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-63, -61)).toEqual([
       "pulpWars.save.v7r89.current",
       "pulpWars.save.v7r90.current",
     ]);
@@ -152,18 +151,19 @@ describe("the Imp: the identity (7r90)", () => {
 });
 
 describe("the Imp: its registration (sections 4.1 and 7.3)", () => {
-  it("is a summoned unit of 6 HP, Attack 2, Defense 1, Move 3, worth 2, for 2 Favour, Control 1", () => {
+  it("is a summoned unit of 8 HP, Attack 2, Defense 1, Move 3, worth 2, for 2 Favour, Control 0", () => {
+    // The Cult buff (`pulp_wars-k1li`, 7r152): 8 HP (6) and Control 0 (1).
     expect(CULT_SUMMONED_ROLE_RULES_V7.IMP).toEqual({
       id: "IMP",
       label: "Imp",
-      maxHp: 6,
+      maxHp: 8,
       attack2: 4,
       defense2: 2,
       move: 3,
       range: 1,
       minimumRange: 1,
       favourCost: 2,
-      control: 1,
+      control: 0,
       value: 2,
       movementMode: "STRIDE",
       unstoppable: false,
@@ -173,16 +173,15 @@ describe("the Imp: its registration (sections 4.1 and 7.3)", () => {
       control: IMP_CONTROL_V7,
       brood: IMP_BROOD_SIZE_V7,
       swarm: IMP_SWARM_MINIMUM_V7,
-    }).toEqual({ cost: 2, control: 1, brood: 2, swarm: 2 });
+    }).toEqual({ cost: 2, control: 0, brood: 2, swarm: 2 });
     // (The Gibbering Mass follows: `pulp_wars-mch9.37`.)
     expect(SUMMON_DAEMONS_V7).toEqual(["IMP", "HORROR", "MASS"]);
     expect(BOARD_SUMMONED_ROLE_IDS_V7).toContain("IMP");
     // Its mechanical role is a Raider's, a role no rule of it reads.
     expect(SUMMONED_MECHANICAL_ROLES_V7.IMP).toBe("RAIDER");
     const rule = summonedUnitRoleRuleV7("IMP");
-    expect(rule.abilities).toEqual(["ATTACK", "BROOD", "SWARM", "STRIDE"]);
-    // It never captures.
-    expect(rule.abilities).not.toContain("CAPTURE");
+    // The Cult buff: it captures, and its Brood is gone from its card.
+    expect(rule.abilities).toEqual(["ATTACK", "CAPTURE", "SWARM", "STRIDE"]);
     expect([rule.cost, rule.technology, rule.sightRadius]).toEqual([
       null,
       null,
@@ -204,7 +203,7 @@ describe("the Imp: its registration (sections 4.1 and 7.3)", () => {
     expect([rule.role, rule.label, rule.maxHp, rule.move]).toEqual([
       "RAIDER",
       "Unbound Imp",
-      6,
+      8,
       3,
     ]);
     expect(rule.abilities).toEqual(["ATTACK", "STRIDE"]);
@@ -212,15 +211,15 @@ describe("the Imp: its registration (sections 4.1 and 7.3)", () => {
     expect(NEUTRAL_ROLE_MECHANICS_V7.IMP.advancesAfterKill).toBe(true);
   });
 
-  it("explains itself in plain words: Brood, Swarm, and that it never captures", () => {
+  it("explains itself in plain words: Swarm, and that it needs no strand", () => {
+    // (Capture has no line of its own, as on every unit's card.)
     const ids = summonedGlossaryV7("IMP").map((entry) => entry.id);
     expect(ids).toEqual([
       "DAEMON",
       "DAEMONS_FEED",
-      "BROOD",
       "SWARM",
       "STRIDE",
-      "NEVER_CAPTURES",
+      "NO_STRAND",
       "UNBOUND",
     ]);
   });
@@ -247,11 +246,11 @@ describe("the Imp: Summon (section 7.1)", () => {
       helperUnitId: null,
       at: at(5, 3),
       role: "IMP",
-      hp: 6,
+      hp: 8,
       favour: 2,
       favourAfter: 0,
-      control: 1,
-      strands: 1,
+      control: 0,
+      strands: 0,
     });
     // A Horror is not offered there (no helper).
     expect(
@@ -263,11 +262,11 @@ describe("the Imp: Summon (section 7.1)", () => {
       ownerId: cultId(state),
       summoned: "IMP",
       role: "RAIDER",
-      hp: 6,
-      maxHp: 6,
+      hp: 8,
+      maxHp: 8,
       homeCityId: null,
     });
-    expect(played.events.slice(0, 3)).toEqual([
+    expect(played.events.slice(0, 2)).toEqual([
       {
         kind: "FAVOUR_SPENT",
         playerId: cultId(state),
@@ -283,21 +282,14 @@ describe("the Imp: Summon (section 7.1)", () => {
         daemonUnitId: summoned.id,
         role: "IMP",
         at: at(5, 3),
-        hp: 6,
-      },
-      {
-        kind: "STRAND_FORMED",
-        playerId: cultId(state),
-        unitId: summoner,
-        daemonUnitId: summoned.id,
+        hp: 8,
       },
     ]);
+    expect(kindsV7(played.events)).not.toContain("STRAND_FORMED");
     expect(favourOfV7(played.state, cultId(state))).toBe(0);
-    // The Summoner channels it and has used its action; the Imp cannot act
-    // until the next turn.
-    expect(played.state.cult.strands).toEqual([
-      { cultistUnitId: summoner, daemonUnitId: summoned.id },
-    ]);
+    // The Cult buff (`pulp_wars-k1li`): no strand to it (Control 0); the
+    // Summoner has used its action; the Imp cannot act until the next turn.
+    expect(played.state.cult.strands).toEqual([]);
     expect(unitAtV7(played.state, SUMMONER).activation.specialActed).toBe(true);
     expect(offeredV7(played.state, "SUMMON")).toEqual([]);
     expect(
@@ -305,9 +297,8 @@ describe("the Imp: Summon (section 7.1)", () => {
         (command) => "unitId" in command && command.unitId === summoned.id,
       ),
     ).toBe(false);
-    // Every Cult seat starts with 2 Favour (E-R1): one Imp the turn its
-    // first Summoner is trained.
-    expect(startingFavourV7("CULT")).toBe(IMP_FAVOUR_COST_V7);
+    // Every Cult seat starts with 4 Favour (the Cult buff): two Imps.
+    expect(startingFavourV7("CULT")).toBe(2 * IMP_FAVOUR_COST_V7);
   });
 
   it("is refused one Favour short, with a helper named, or on a taken tile", () => {
@@ -441,147 +432,71 @@ describe("the Imp: Summon (section 7.1)", () => {
   });
 });
 
-describe("the Imp: Brood at the check (section 7.3)", () => {
-  /** An Imp on (5, 3) and the Imps of `others`, the Summoner on (5, 1). */
-  const brood = (others: readonly CoordV7[], strand: boolean): GameStateV7 => {
-    const base = withImps(
+describe("the Imp: no strand at the check (the Cult buff, `pulp_wars-k1li`)", () => {
+  /** Imps on `where`, the Summoner on (5, 1), no strand to any of them. */
+  const imps = (where: readonly CoordV7[]): GameStateV7 =>
+    withImps(
       cultFieldV7([own("CAPTAIN", at(5, 1)), human("FIGHTER", at(9, 1))]),
-      [at(5, 3), ...others],
+      where,
     );
-    return strand ? withStrandsV7(base, at(5, 3), [at(5, 1)]) : base;
-  };
-  const ownerAt = (state: GameStateV7, where: CoordV7) =>
-    unitAtV7(state, where).ownerId;
 
-  it("holds three Imps beside each other on one strand, and pays the Summoner's trickle", () => {
-    const state = brood([at(4, 4), at(6, 4)], true);
+  it("keeps every Imp bound with no strand, and the Brood lends nothing", () => {
+    // Four Imps in a row, none channelled: before 7r152 a Brood held two
+    // beside a channelled one and the rest broke loose.
+    const state = imps([at(5, 3), at(4, 4), at(5, 4), at(6, 4)]);
     const view = viewForV7(state, cultId(state));
-    // As the board stands: the two beside the channelled Imp are held.
-    expect(impBroodV7(state, state.units, cultId(state))).toEqual(
-      new Map([
-        [idAt(state, at(4, 4)), idAt(state, at(5, 3))],
-        [idAt(state, at(6, 4)), idAt(state, at(5, 3))],
-      ]),
-    );
+    expect(impBroodV7(state, state.units, cultId(state))).toEqual(new Map());
     expect(
       view.cult.daemons.map((entry) => [
-        entry.unitId,
+        entry.control,
         entry.strands,
         entry.broodOf ?? null,
       ]),
     ).toEqual([
-      [idAt(state, at(5, 3)), 1, null],
-      [idAt(state, at(4, 4)), 0, idAt(state, at(5, 3))],
-      [idAt(state, at(6, 4)), 0, idAt(state, at(5, 3))],
+      [0, 0, null],
+      [0, 0, null],
+      [0, 0, null],
+      [0, 0, null],
     ]);
-    // Neither is short: no eye mark, no End Turn question.
+    // None is short: no eye mark, no End Turn question.
     expect(previewRampageV7(view, idAt(state, at(4, 4)))?.short).toBe(false);
     expect(daemonsShortV7(view)).toEqual([]);
     const round = check(state);
     expect(kindsV7(round.events)).not.toContain("DAEMON_UNBOUND");
-    for (const where of [at(5, 3), at(4, 4), at(6, 4)])
-      expect(ownerAt(round.state, where), `${where.x},${where.y}`).toBe(
-        cultId(state),
-      );
+    for (const where of [at(5, 3), at(4, 4), at(5, 4), at(6, 4)])
+      expect(unitAtV7(round.state, where).ownerId).toBe(cultId(state));
+    // The Summoner pays its trickle without a strand.
     expect(eventsOf(round.events, "FAVOUR_GAINED")).toMatchObject([
       { source: "TRICKLE", amount: 1 },
     ]);
-    expect(round.state.cult.strands).toEqual([]);
     for (const event of round.events)
       expect(parseEventV7(event).ok, event.kind).toBe(true);
   });
 
-  it("holds two others at most, the lowest IDs: a fourth Imp beside them is Unbound", () => {
-    const state = brood([at(4, 4), at(5, 4), at(6, 4)], true);
-    const fourth = idAt(state, at(6, 4));
-    const view = viewForV7(state, cultId(state));
+  it("refuses a Channel on an own bound Imp, and offers none", () => {
+    const state = imps([at(5, 3)]);
+    const daemon = idAt(state, at(5, 3));
     expect(
-      view.cult.daemons.find((entry) => entry.unitId === fourth)?.broodOf,
-    ).toBeUndefined();
-    expect(daemonsShortV7(view).map((entry) => entry.unitId)).toEqual([fourth]);
-    const round = check(state);
-    expect(eventsOf(round.events, "DAEMON_UNBOUND")).toEqual([
-      {
-        kind: "DAEMON_UNBOUND",
-        unitId: fourth,
-        summonerPlayerId: cultId(state),
-        strands: 0,
-        control: 1,
-        reason: "STRANDS",
-      },
-    ]);
-    // It is a neutral Imp now, Furious, its breed its own.
-    expect(
-      round.state.monsters.find((entry) => entry.unitId === fourth),
-    ).toMatchObject({
-      breed: "IMP",
-      unbound: { summonerPlayerId: cultId(state), furious: true },
-    });
-    const loose = round.state.units.find((unit) => unit.id === fourth);
-    expect(loose?.ownerId).toBe(NEUTRAL_OWNER_ID_V7);
-    if (loose !== undefined)
-      expect(unitRoleRuleV7(round.state, loose).label).toBe("Unbound Imp");
-    for (const where of [at(5, 3), at(4, 4), at(5, 4)])
-      expect(ownerAt(round.state, where)).toBe(cultId(state));
-  });
-
-  it("lends no Brood on: an Imp held only through a held neighbour is Unbound", () => {
-    // (5, 3) channelled; (4, 4) beside it; (3, 5) beside (4, 4) only.
-    const state = brood([at(4, 4), at(3, 5)], true);
-    const chained = idAt(state, at(3, 5));
-    const round = check(state);
-    expect(
-      eventsOf(round.events, "DAEMON_UNBOUND").map((event) => event.unitId),
-    ).toEqual([chained]);
-    expect(ownerAt(round.state, at(4, 4))).toBe(cultId(state));
-  });
-
-  it("counts an Imp's own strand first: it takes none of a Brood", () => {
-    // Both (5, 3) and (4, 4) are channelled; (6, 4) and (6, 2) lean on
-    // (5, 3), which still has room for both: the channelled (4, 4) beside
-    // it took none of its Brood.
-    const both = withImps(
-      cultFieldV7([
-        own("CAPTAIN", at(5, 1)),
-        own("FIGHTER", at(3, 3)),
-        human("FIGHTER", at(9, 1)),
-      ]),
-      [at(5, 3), at(4, 4), at(6, 4), at(6, 2)],
-    );
-    const channelled = withStrandsV7(
-      withStrandsV7(both, at(5, 3), [at(5, 1)]),
-      at(4, 4),
-      [at(3, 3)],
-    );
-    expect(
-      [...impBroodV7(channelled, channelled.units, cultId(channelled))].map(
-        ([held, lender]) => [held, lender],
+      offeredV7(state, "CHANNEL").filter(
+        (command) =>
+          command.kind === "CHANNEL" && command.daemonUnitId === daemon,
       ),
-    ).toEqual([
-      [idAt(channelled, at(6, 4)), idAt(channelled, at(5, 3))],
-      [idAt(channelled, at(6, 2)), idAt(channelled, at(5, 3))],
-    ]);
-    const round = check(channelled);
-    expect(kindsV7(round.events)).not.toContain("DAEMON_UNBOUND");
-  });
-
-  it("names the Imps its Brood would hold in the channel preview", () => {
-    const state = brood([at(4, 4), at(6, 4), at(5, 4)], false);
-    const view = viewForV7(state, cultId(state));
-    const preview = previewChannelV7(
-      view,
-      idAt(state, at(5, 1)),
-      idAt(state, at(5, 3)),
-    );
-    expect(preview).toMatchObject({
-      role: "IMP",
-      control: 1,
-      strandsBefore: 0,
-      strandsAfter: 1,
-      holds: true,
-      brood: [idAt(state, at(4, 4)), idAt(state, at(6, 4))],
-    });
-    // A Horror's channel names none.
+    ).toEqual([]);
+    expect(
+      rejectedV7(state, {
+        kind: "CHANNEL",
+        unitId: idAt(state, at(5, 1)),
+        daemonUnitId: daemon,
+      }).code,
+    ).toBe("CHANNEL_NOT_LEGAL");
+    expect(
+      previewChannelV7(
+        viewForV7(state, cultId(state)),
+        idAt(state, at(5, 1)),
+        daemon,
+      ),
+    ).toBeNull();
+    // A Horror is channelled as before.
     const horror = withHorrorV7(
       cultFieldV7([own("FIGHTER", at(5, 1))]),
       0,
@@ -592,8 +507,8 @@ describe("the Imp: Brood at the check (section 7.3)", () => {
         viewForV7(horror, cultId(horror)),
         idAt(horror, at(5, 1)),
         idAt(horror, at(5, 3)),
-      )?.brood,
-    ).toEqual([]);
+      ),
+    ).toMatchObject({ role: "HORROR", control: 1, holds: true, brood: [] });
   });
 });
 
@@ -643,7 +558,7 @@ describe("the Imp: Swarm (section 7.3)", () => {
       ),
     ).toMatchObject(expected);
     const struck = playV7(state, attack(state, IMP, FIGHTER));
-    expect(unitAtV7(struck.state, IMP).hp).toBe(6);
+    expect(unitAtV7(struck.state, IMP).hp).toBe(8);
     expect(unitAtV7(struck.state, FIGHTER).hp).toBe(
       unitAtV7(state, FIGHTER).hp - 5,
     );
@@ -688,8 +603,8 @@ describe("the Imp: Swarm (section 7.3)", () => {
   });
 });
 
-describe("the Imp: no capture, and the rest of a daemon (section 7.3)", () => {
-  it("is offered no capture on a neutral village, where a Horror is", () => {
+describe("the Imp: capture, and the rest of a daemon (section 7.3)", () => {
+  it("is offered a capture on a neutral village, as a Horror is (the Cult buff)", () => {
     const VILLAGE = at(5, 5);
     const build = (role: "IMP" | "HORROR") =>
       withStrandsV7(
@@ -710,7 +625,7 @@ describe("the Imp: no capture, and the rest of a daemon (section 7.3)", () => {
       ).length;
     };
     expect(captures("HORROR")).toBe(1);
-    expect(captures("IMP")).toBe(0);
+    expect(captures("IMP")).toBe(1);
   });
 
   it("besieges a hostile city it stands on, as any unit does", () => {
@@ -724,7 +639,8 @@ describe("the Imp: no capture, and the rest of a daemon (section 7.3)", () => {
 
   it("goes for anyone within its reach of 4 when it would break loose", () => {
     // A lone Imp with no strand, a Human Fighter four tiles off and no
-    // cultist near: if it broke now it would walk three and attack.
+    // cultist near: if it broke now it would walk three and attack. (It
+    // never breaks at the check since the Cult buff: it is not short.)
     const state = withImps(cultFieldV7([human("FIGHTER", at(5, 7))]), [
       at(5, 3),
     ]);
@@ -735,8 +651,8 @@ describe("the Imp: no capture, and the rest of a daemon (section 7.3)", () => {
     expect(rampage).toMatchObject({
       role: "IMP",
       unbound: false,
-      short: true,
-      control: 1,
+      short: false,
+      control: 0,
       strands: 0,
       targetUnitId: idAt(state, at(5, 7)),
       step: 2,

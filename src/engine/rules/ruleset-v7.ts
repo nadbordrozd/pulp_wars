@@ -1091,7 +1091,14 @@ export interface RoleMechanicsV7 {
 export interface FactionTechnologyTreeV7 {
   readonly id: FactionTreeIdV7;
   readonly faction: FactionIdV7;
-  readonly startingTechIds: readonly [];
+  /**
+   * The technologies every seat of the faction starts a match with (none
+   * but the Cult's, `pulp_wars-k1li`, 7r152: Gathering and Leadership). A
+   * mission seat's own list replaces them. They are in `TECHNOLOGY_IDS_V7`
+   * order and closed under prerequisites, and they do not use up the free
+   * opener ({@link researchedBeyondStartV7}).
+   */
+  readonly startingTechIds: readonly TechnologyIdV7[];
   readonly nodes: readonly TechnologyNodeV7[];
   readonly roleRules: Readonly<Record<UnitRoleIdV7, EffectiveRoleRuleV7>>;
   readonly roleMechanics: Readonly<Record<UnitRoleIdV7, RoleMechanicsV7>>;
@@ -4852,9 +4859,19 @@ export function factionHasFavourV7(faction: FactionIdV7): boolean {
  * The Cult redesign (docs/product/RULESET_7_CULT_REDESIGN.md section 6,
  * `pulp_wars-mch9.31`): the Favour every Cult seat starts a match with (0
  * before), so its first Summoner can act at once. A mission seat's own
- * `favour` replaces it.
+ * `favour` replaces it. The Cult buff (`pulp_wars-k1li`, 7r152): 4 (2
+ * before), two Imps or a Horror for the first Summoner.
  */
-export const CULT_STARTING_FAVOUR_V7 = 2 as const;
+export const CULT_STARTING_FAVOUR_V7 = 4 as const;
+
+/**
+ * The Cult buff (`pulp_wars-k1li`, 7r152): the technologies a Cult seat
+ * starts with, Leadership (`ADMINISTRATION`: the Summoner) and its
+ * prerequisite Gathering, in `TECHNOLOGY_IDS_V7` order. The seat still has
+ * its free opener ({@link researchedBeyondStartV7}).
+ */
+export const CULT_STARTING_TECH_IDS_V7: readonly TechnologyIdV7[] =
+  Object.freeze(["GATHERING", "ADMINISTRATION"]);
 
 /**
  * The Favour a new seat of `faction` starts with: {@link
@@ -4874,9 +4891,11 @@ export const FAVOUR_CAP_V7 = 30 as const;
 
 /**
  * The Cult redesign (section 6, `pulp_wars-mch9.32`): the trickle. At the
- * Start Turn check each own Summoner whose strand held, for a daemon that
- * stayed bound, pays its seat this much Favour (one Summoner pays it once
- * a turn, whatever it held).
+ * Start Turn check each own Summoner pays its seat this much Favour. Until
+ * `7r151` only a Summoner whose strand held, for a daemon that stayed
+ * bound, paid; since the Cult buff (`pulp_wars-k1li`, 7r152) every own
+ * Summoner on the board in land form that is not disrupted (no status of
+ * the disruption rule) pays, whether or not it channels.
  */
 export const SUMMONER_TRICKLE_FAVOUR_V7 = 1 as const;
 
@@ -5019,7 +5038,10 @@ export const CULT_ROLE_MECHANICS_V7 = mechanics({
 export const CULT_BASELINE_V1_TREE: FactionTechnologyTreeV7 = deepFreeze({
   id: "CULT_BASELINE_V1",
   faction: "CULT",
-  startingTechIds: [],
+  // The Cult buff (`pulp_wars-k1li`, 7r152): a Cult seat starts with
+  // Leadership (the Summoner: Sacrifice, Seize, Summon, the Tentacle's
+  // caster) and its prerequisite Gathering, and keeps the free opener.
+  startingTechIds: CULT_STARTING_TECH_IDS_V7,
   nodes: CULT_BASELINE_V1_NODES,
   roleRules: CULT_ROLE_RULES_V7,
   roleMechanics: CULT_ROLE_MECHANICS_V7,
@@ -5040,11 +5062,17 @@ export const HERALD_FAVOUR_COST_V7 = 18 as const;
  * section 7.1): what a Summon Imp costs in Favour (a Summoner alone).
  */
 export const IMP_FAVOUR_COST_V7 = 2 as const;
-/** The Cult redesign (section 7.3): the strands an Imp needs at each check. */
-export const IMP_CONTROL_V7 = 1 as const;
+/**
+ * The Cult redesign (section 7.3): the strands an Imp needs at each check.
+ * The Cult buff (`pulp_wars-k1li`, 7r152): none (1 before), so an Imp is
+ * never Unbound by the check and needs no channeller.
+ */
+export const IMP_CONTROL_V7 = 0 as const;
 /**
  * The Cult redesign (section 7.3), Brood: one holding strand to an Imp also
- * holds up to this many other own bound Imps beside it at the check.
+ * holds up to this many other own bound Imps beside it at the check. Inert
+ * since the Cult buff (`pulp_wars-k1li`, 7r152): an Imp of Control 0 is
+ * never short of strands, so no Brood ever lends.
  */
 export const IMP_BROOD_SIZE_V7 = 2 as const;
 /**
@@ -5169,12 +5197,13 @@ export const CULT_SUMMONED_ROLE_RULES_V7: Readonly<
     unstoppable: false,
   },
   // The Cult redesign (`pulp_wars-mch9.36`, RULESET_7_CULT_REDESIGN.md
-  // sections 4.1 and 7.3): the Imp, 6 HP, Attack 2, Defense 1, Move 3,
-  // worth 2; Brood and Swarm; it never captures.
+  // sections 4.1 and 7.3): the Imp, Attack 2, Defense 1, Move 3, worth 2;
+  // Swarm. The Cult buff (`pulp_wars-k1li`, 7r152): 8 HP (6 before),
+  // Control 0 (no strand, so Brood is inert), and it captures.
   IMP: {
     id: "IMP",
     label: "Imp",
-    maxHp: 6,
+    maxHp: 8,
     attack2: 4,
     defense2: 2,
     move: 3,
@@ -5339,8 +5368,10 @@ const SUMMONED_UNIT_ROLE_RULES_V7: Readonly<
     ],
   },
   // The Imp (the Cult redesign, `pulp_wars-mch9.36`, section 7.3): it
-  // attacks and advances after a kill, never captures (on a hostile center
-  // it besieges, as any unit does), and has Brood and Swarm.
+  // attacks and advances after a kill, and has Swarm. The Cult buff
+  // (`pulp_wars-k1li`, 7r152): it captures villages and cities like any
+  // bound land unit (it never did before), and Brood went with its
+  // Control (0).
   IMP: {
     role: "RAIDER",
     label: CULT_SUMMONED_ROLE_RULES_V7.IMP.label,
@@ -5355,7 +5386,7 @@ const SUMMONED_UNIT_ROLE_RULES_V7: Readonly<
     sightRadius: 1,
     technology: null,
     mayUsePrimaryActionAfterMove: true,
-    abilities: ["ATTACK", "BROOD", "SWARM", "STRIDE"],
+    abilities: ["ATTACK", "CAPTURE", "SWARM", "STRIDE"],
   },
   // The Gibbering Mass (the Cult redesign, `pulp_wars-mch9.37`, section
   // 7.4): it attacks (it never advances after a kill), never captures (on
@@ -6443,7 +6474,8 @@ export function technologyResearchCostV7(
  * technology, any offered tier-1 technology costs 0 Coins. Afterward the
  * ordinary tier formula applies. The economy rejig (7r54):
  * `researchedTechCount` decides the free opener only; the price follows
- * `ownedCityCount`.
+ * `ownedCityCount`. Callers pass {@link researchedBeyondStartV7}, so a
+ * faction's starting technologies (the Cult's, 7r152) do not use it up.
  */
 export function playerTechnologyResearchCostV7(
   tier: 1 | 2 | 3,
@@ -6452,6 +6484,24 @@ export function playerTechnologyResearchCostV7(
 ): number {
   const ordinary = technologyResearchCostV7(tier, ownedCityCount);
   return tier === 1 && researchedTechCount === 0 ? 0 : ordinary;
+}
+
+/**
+ * The Cult buff (`pulp_wars-k1li`, 7r152): how many of `researchedTechs`
+ * are not among the starting technologies of `faction`'s tree. The free
+ * opener applies while this is 0, so a Cult seat that starts with
+ * Gathering and Leadership still has its free tier-1 technology. (A
+ * mission seat's own list counts the same way: a technology the faction
+ * starts with never uses the opener up.)
+ */
+export function researchedBeyondStartV7(
+  faction: FactionIdV7,
+  researchedTechs: readonly string[],
+): number {
+  const start: readonly string[] = factionTreeV7(faction).startingTechIds;
+  let count = 0;
+  for (const tech of researchedTechs) if (!start.includes(tech)) count += 1;
+  return count;
 }
 
 /** Resources masked in public observation until the listed technology. */

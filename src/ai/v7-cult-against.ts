@@ -2,9 +2,11 @@ import type { PlayerId, UnitId } from "../engine/model/ids";
 import {
   HERALD_HUNGER_FAVOUR_V7,
   IMP_SWARM_MINIMUM_V7,
+  SUMMONER_TRICKLE_FAVOUR_V7,
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
 import type { CommandV7 } from "../engine/v7/commands";
+import { trickleSummonersV7 } from "../engine/v7/cult-channel";
 import { rampageChoiceV7 } from "../engine/v7/cult-unbound";
 import { standingIdolsV7 } from "../engine/v7/cult-warden";
 import type { CombatPreviewV7 } from "../engine/v7/events";
@@ -346,7 +348,12 @@ export function cultAgainstFactsV7(
     const unit = unitsById.get(entry.unitId);
     if (!foe(unit) || entry.role === "TENTACLE") continue;
     const brood = entry.role === "IMP" ? (broods.get(unit.id) ?? []) : [];
-    const held = entry.broodOf !== undefined || entry.doorstep === true;
+    // The Cult buff (`pulp_wars-k1li`): an Imp has Control 0 and is
+    // always held; a strand to it is worth nothing.
+    const held =
+      entry.control === 0 ||
+      entry.broodOf !== undefined ||
+      entry.doorstep === true;
     daemons.set(unit.id, {
       unit,
       control: entry.control,
@@ -369,9 +376,6 @@ export function cultAgainstFactsV7(
   }
 
   const channellers = new Map<UnitId, CultAgainstChannellerV7>();
-  // Hunger (`pulp_wars-mch9.41`): the Summoners whose strand holds a daemon
-  // that stays bound pay the trickle before the Hunger is paid.
-  const payers = new Map<PlayerId, Set<UnitId>>();
   for (const strand of cult.strands) {
     const unit = unitsById.get(strand.cultistUnitId);
     const daemon =
@@ -386,17 +390,6 @@ export function cultAgainstFactsV7(
         ? CULT_AGAINST_GRIP_STRANDS_V7
         : 1,
     });
-    if (
-      !daemon.short &&
-      !daemon.held &&
-      (unitRoleRuleV7(view, unit).abilities as readonly string[]).includes(
-        "SUMMON",
-      )
-    )
-      payers.set(
-        unit.ownerId,
-        (payers.get(unit.ownerId) ?? new Set()).add(unit.id),
-      );
   }
   // The Herald's Hunger: each still bound Herald of a seat costs it 2 at the
   // check, in unit-ID order; one its public Favour (and the trickle) cannot
@@ -408,9 +401,13 @@ export function cultAgainstFactsV7(
     const seat = herald.unit.ownerId;
     const due = (fed.get(seat) ?? 0) + HERALD_HUNGER_FAVOUR_V7;
     fed.set(seat, due);
+    // Hunger (`pulp_wars-mch9.41`): the trickle is paid before the Hunger;
+    // since the Cult buff (`pulp_wars-k1li`) by every visible Summoner of
+    // the seat that is not disrupted, channelling or not.
     const favour =
       (cult.favour.find((entry) => entry.playerId === seat)?.favour ?? 0) +
-      (payers.get(seat)?.size ?? 0);
+      trickleSummonersV7(view, view.units, seat).length *
+        SUMMONER_TRICKLE_FAVOUR_V7;
     if (favour < due)
       daemons.set(herald.unit.id, { ...herald, short: true, hungry: true });
   }

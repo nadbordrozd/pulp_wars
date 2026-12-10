@@ -821,42 +821,36 @@ describe("against the new Cult: the gate (A-R4)", () => {
   });
 });
 
-describe("against the new Cult: Brood in the strand hunt (A-R4)", () => {
-  // An Initiate channels the Imp on (3, 3); the Imps on (2, 3) and (3, 4)
-  // stand beside it, so its one strand holds all three (Brood).
-  const brood = (pieces: readonly GoblinPieceV7[], beside = true) => {
+describe("against the new Cult: Imps in the strand hunt (the Cult buff)", () => {
+  // `pulp_wars-k1li` (7r152): an Imp has Control 0, so no strand holds it
+  // and its old Brood never lends. Three Imps together, an Initiate on
+  // (4, 1) with a strand to the one on (3, 3) (built by hand: the engine
+  // offers no Channel on an own Imp now).
+  const imps = (pieces: readonly GoblinPieceV7[]) => {
     let state = scene([...pieces, cult("FIGHTER", 4, 1)]);
     state = summon(state, at(3, 3), "IMP");
-    state = summon(state, beside ? at(2, 3) : at(1, 6), "IMP");
-    state = summon(state, beside ? at(3, 4) : at(1, 1), "IMP");
+    state = summon(state, at(2, 3), "IMP");
+    state = summon(state, at(3, 4), "IMP");
     return withStrandsV7(state, at(3, 3), [at(4, 1)]);
   };
 
-  it("values the channeller of a Brood at every Imp it holds", () => {
-    const held = brood([own("MARKSMAN", 6, 1)]);
-    const alone = brood([own("MARKSMAN", 6, 1)], false);
-    const lender = facts(held)?.daemons.get(unitAtV7(held, at(3, 3)).id);
-    expect(lender).toMatchObject({ value: 6, brood: expect.any(Array) });
-    expect(lender?.brood).toHaveLength(2);
-    const gain = (state: GameStateV7): number =>
+  it("gives the channeller of an Imp no worth: breaking its strand frees nothing", () => {
+    const state = imps([own("MARKSMAN", 6, 1)]);
+    const gain =
       (attack(state, at(6, 1), at(4, 1))?.score.strategicValue ?? 0) -
       (attack(state, at(6, 1), at(4, 1), false)?.score.strategicValue ?? 0);
-    // Three Imps (6 Favour) on the strand, against one (2): times 4.
-    expect(gain(held)).toBe(24);
-    expect(gain(alone)).toBe(8);
-    expect(attack(held, at(6, 1), at(4, 1))?.score.priority).toBe(
+    expect(gain).toBe(0);
+    expect(attack(state, at(6, 1), at(4, 1))?.score.priority).not.toBe(
       CULT_AGAINST_STRAND_PRIORITY_V7,
     );
   });
 
-  it("values the kill of the Imp whose strand lends the Brood", () => {
-    // A Fighter beside the channelled Imp and one it holds: both kills.
-    const state = brood([own("FIGHTER", 4, 4)]);
+  it("values the kill of every Imp alike: none lends a Brood", () => {
+    const state = imps([own("FIGHTER", 4, 4)]);
     const gain = (target: CoordV7): number =>
       (attack(state, at(4, 4), target)?.score.strategicValue ?? 0) -
       (attack(state, at(4, 4), target, false)?.score.strategicValue ?? 0);
-    expect(gain(at(3, 3))).toBe(16);
-    expect(gain(at(3, 4))).toBe(0);
+    expect(gain(at(3, 3))).toBe(gain(at(3, 4)));
   });
 });
 
@@ -1057,12 +1051,13 @@ describe("against the new Cult: Drag (A-R4)", () => {
 });
 
 describe("against the new Cult: Swarm (A-R4)", () => {
-  // Two Imps on (5, 3) and (6, 3), held by one strand (Brood).
-  const pack = (pieces: readonly GoblinPieceV7[]): GameStateV7 => {
+  // Two Imps on (5, 3) and (6, 3).
+  // (An Imp needs no strand since the Cult buff, `pulp_wars-k1li`.)
+  const pack = (pieces: readonly GoblinPieceV7[], hp?: number): GameStateV7 => {
     let state = scene([...pieces, cult("FIGHTER", 3, 4)]);
-    state = summon(state, at(5, 3), "IMP");
-    state = summon(state, at(6, 3), "IMP");
-    return withStrandsV7(state, at(5, 3), [at(3, 4)]);
+    state = summon(state, at(5, 3), "IMP", hp);
+    state = summon(state, at(6, 3), "IMP", hp);
+    return state;
   };
   const swarmed = (tile: CoordV7): boolean =>
     gap(tile, at(5, 3)) === 1 && gap(tile, at(6, 3)) === 1;
@@ -1078,8 +1073,9 @@ describe("against the new Cult: Swarm (A-R4)", () => {
   });
 
   it("lets a Move into the pack stand when its attack from there kills one", () => {
-    // A Fighter kills an Imp (6 HP) at a blow: the Swarm is broken.
-    const state = pack([own("FIGHTER", 6, 1)]);
+    // A Fighter kills a hurt Imp (5 of its 8 HP since the Cult buff) at a
+    // blow: the Swarm is broken.
+    const state = pack([own("FIGHTER", 6, 1)], 5);
     expect(moveValue(state, at(6, 1), at(6, 2), 500).priority).toBe(500);
     // A Guard that does not kill one there is kept out at a routine
     // priority.

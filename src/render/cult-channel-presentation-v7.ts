@@ -25,6 +25,7 @@ import {
   summonNeedsHelperV7,
   summonRejectionV7,
   technologyDisplayNameV7,
+  trickleSummonersV7,
   unitCapabilitiesV7,
   SUMMON_DAEMONS_V7,
   standingIdolsV7,
@@ -84,7 +85,7 @@ export const BOO_LABEL_V7 = "Boo!";
 export const SUMMON_TOOLTIP_V7 = `The Summoner and a cultist beside it summon a Horror for ${HORROR_FAVOUR_COST_V7} Favour. Both channel it this turn`;
 /** The Cult redesign (`pulp_wars-mch9.36`, section 7.1): the Imp's. */
 export const SUMMON_IMP_LABEL_V7 = "Summon Imp";
-export const SUMMON_IMP_TOOLTIP_V7 = `The Summoner alone summons an Imp for ${IMP_FAVOUR_COST_V7} Favour and channels it this turn`;
+export const SUMMON_IMP_TOOLTIP_V7 = `The Summoner alone summons an Imp for ${IMP_FAVOUR_COST_V7} Favour. It needs no channeller and can take villages`;
 /** The Cult redesign (`pulp_wars-mch9.37`, section 7.4): the Mass's. */
 export const SUMMON_MASS_LABEL_V7 = "Summon Gibbering Mass";
 /** The tile chooser's row (bead `pulp_wars-mch9.44`): it fits a phone. */
@@ -366,7 +367,7 @@ export type CultChannelKindV7 = (typeof CULT_CHANNEL_KINDS_V7)[number];
 export const SUMMON_BUTTON_LABEL_V7 = "Summon";
 /** The button's card text. */
 export const SUMMON_BUTTON_TOOLTIP_V7 =
-  "Call a daemon onto a free tile next to it for Favour: an Imp alone, a Horror or a Gibbering Mass with a cultist beside it. It channels it this turn";
+  "Call a daemon onto a free tile next to it for Favour: an Imp alone (it needs no channeller), a Horror or a Gibbering Mass with a cultist beside it, both channelling it this turn";
 /** The instruction of the armed Summon before its kind is chosen. */
 export const SUMMON_PICK_KIND_V7 = "Choose what to summon";
 /** The Thing's one button: the ability's name, as its card lists it. */
@@ -492,7 +493,8 @@ export interface HungryHeraldV7 {
  * and break loose at its next Start Turn as the board stands. The check
  * first unbinds every daemon short of strands (`daemonsShortV7`: those are
  * not counted here), then credits the trickle (1 for each own Summoner
- * channelling a daemon that stays bound), then pays 2 for each Herald in
+ * that is not disrupted, the Cult buff, `pulp_wars-k1li`; one channelling
+ * a daemon that stays bound before it), then pays 2 for each Herald in
  * unit-ID order; a Herald left without its 2 breaks loose. What End Turn
  * asks about.
  */
@@ -515,23 +517,12 @@ export function heraldsHungryV7(view: PlayerViewV7): readonly HungryHeraldV7[] {
     })
     .sort((left, right) => left.id - right.id);
   if (heralds.length === 0) return [];
-  const payers = new Set(
-    channel.strands.flatMap((strand) => {
-      const cultist = own(strand.cultistUnitId);
-      return cultist !== undefined &&
-        strand.daemonUnitId !== null &&
-        holding.has(strand.daemonUnitId) &&
-        own(strand.daemonUnitId) !== undefined &&
-        (unitRoleRuleV7(view, cultist).abilities as readonly string[]).includes(
-          "SUMMON",
-        )
-        ? [cultist.id]
-        : [];
-    }),
-  );
+  // The Cult buff (`pulp_wars-k1li`): every own Summoner that is not
+  // disrupted pays the trickle, channelling or not.
+  const payers = trickleSummonersV7(view, view.units, viewerId);
   let favour = Math.min(
     FAVOUR_CAP_V7,
-    favourOfV7(view, viewerId) + SUMMONER_TRICKLE_FAVOUR_V7 * payers.size,
+    favourOfV7(view, viewerId) + SUMMONER_TRICKLE_FAVOUR_V7 * payers.length,
   );
   const hungry: HungryHeraldV7[] = [];
   for (const herald of heralds) {
@@ -1012,7 +1003,9 @@ export function cultChannelChipsV7(
     });
   const daemon = channel.daemons.find((entry) => entry.unitId === unit.id);
   const unbound = unitIsUnboundV7(unit);
-  if (daemon !== undefined && !unbound) {
+  // The Cult buff (`pulp_wars-k1li`): an Imp (Control 0) needs no strand,
+  // so it has no strand chip.
+  if (daemon !== undefined && !unbound && daemon.control > 0) {
     // Brood (`pulp_wars-mch9.36`): an Imp held through a neighbour; and
     // (`pulp_wars-mch9.37`) a Gibbering Mass on its Doorstep.
     const brood = daemon.broodOf !== undefined;

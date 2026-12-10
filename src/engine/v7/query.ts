@@ -94,6 +94,7 @@ import {
   isResourceRevealedV7,
   platedCapAppliesV7,
   playerTechnologyResearchCostV7,
+  researchedBeyondStartV7,
   technologyResearchCostV7,
   BLAST_MOUNTAIN_POPULATION_V7,
   LAND_TRADE_INCOME_COINS_V7,
@@ -590,7 +591,9 @@ export function queryTechnologyTreeV7(
               player.id,
               playerTechnologyResearchCostV7(
                 node.tier,
-                player.researchedTechs.length,
+                // The Cult buff (`pulp_wars-k1li`): starting technologies
+                // keep the free opener.
+                researchedBeyondStartV7(player.faction, player.researchedTechs),
                 ownedCityCount,
               ),
             );
@@ -5207,7 +5210,9 @@ export function previewSummonV7(
     favour,
     favourAfter: favourOfV7(view, view.viewer.id) - favour,
     control: registration.control ?? 0,
-    strands: helperUnitId === null ? 1 : 2,
+    // The Cult buff (`pulp_wars-k1li`): an Imp (Control 0) forms no strand.
+    strands:
+      (registration.control ?? 0) === 0 ? 0 : helperUnitId === null ? 1 : 2,
   };
 }
 
@@ -14230,3 +14235,10 @@ const same = (left: CoordV7, right: CoordV7) =>
 const curiosityKeyV7 = (at: CoordV7): string => `${at.y},${at.x}`;
 const chebyshev = (left: CoordV7, right: CoordV7) =>
   Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
+
+/**
+ * The Cult buff (`pulp_wars-k1li`): the count of a seat's research beyond
+ * its faction's starting technologies, for the public-view Normal AI
+ * opener (`src/ai/v7-opening.ts` imports only query, types, and view).
+ */
+export { researchedBeyondStartV7 };

@@ -126,8 +126,12 @@ export type CultMarkV7 =
       /** Over the pieces: the countdown of a ritual on its marked tile. */
       readonly kind: "COUNTDOWN";
       readonly ritual: RitualKindV7;
-      /** The turns of its seat until it completes: always one. */
-      readonly turns: 1;
+      /**
+       * The turns of its seat until it completes: one for the Great
+       * Summoning, none for a star (the Cult buff, `pulp_wars-k1li`: it
+       * lands when its seat ends this turn).
+       */
+      readonly turns: 0 | 1;
       /** A star's damage as the circle stands, or null for the Herald. */
       readonly damage: number | null;
     }
@@ -323,7 +327,7 @@ export function addCultTrickEntriesV7(
         cultMark: {
           kind: "COUNTDOWN",
           ritual: ritual.kind,
-          turns: 1,
+          turns: ritual.kind === "STARFALL" ? 0 : 1,
           damage: forecast.starfall?.damage ?? null,
         },
       },

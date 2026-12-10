@@ -153,14 +153,14 @@ describe("the Cult's Favour: identity", () => {
   // (`pulp_wars-mch9.5`) 7r74, and the Cult's Unbound (`pulp_wars-mch9.6`)
   // 7r75, so 7r72 is a prior identity.
   it("was 7r72 after 7r71, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
-    expect(PRIOR_RULESET_7_IDS.slice(-80, -78)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
+    expect(PRIOR_RULESET_7_IDS.slice(-81, -79)).toEqual([
       "pulp-wars-poc-7r71",
       "pulp-wars-poc-7r72",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-80, -78)).toEqual([
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-81, -79)).toEqual([
       "pulpWars.save.v7r71.current",
       "pulpWars.save.v7r72.current",
     ]);
@@ -224,7 +224,9 @@ describe("the Cult's Favour: identity", () => {
       kind: "END_TURN",
     }).state;
     const back = applyOkV7(ended, seatIdV7(ended, 1), { kind: "END_TURN" });
-    expect(favour(back.state, 0)).toBe(27);
+    // The Summoner's trickle at the Start Turn (the Cult buff,
+    // `pulp_wars-k1li`: it pays without a strand).
+    expect(favour(back.state, 0)).toBe(28);
     expect(cityOfV7(back.state, 0)).toMatchObject({
       offeredPopulation: 2,
       population: 0,
@@ -323,8 +325,8 @@ describe("the Cult's Favour: the registry (sections 4, 5, 8.2, and 11)", () => {
     expect(isRobedCultistV7(state, unitAtV7(state, at(4, 2)))).toBe(false);
   });
 
-  it("starts every Cult seat with 2 Favour (the Cult redesign)", () => {
-    expect(CULT_STARTING_FAVOUR_V7).toBe(2);
+  it("starts every Cult seat with 4 Favour (the Cult buff, `pulp_wars-k1li`)", () => {
+    expect(CULT_STARTING_FAVOUR_V7).toBe(4);
     for (const factions of [
       ["CULT", "ORIGINAL"],
       ["ORIGINAL", "CULT"],
@@ -335,7 +337,7 @@ describe("the Cult's Favour: the registry (sections 4, 5, 8.2, and 11)", () => {
       expect(created.state.cult.favour).toEqual([
         {
           playerId: seatIdV7(created.state, cultSeat),
-          favour: 2,
+          favour: 4,
         },
       ]);
     }

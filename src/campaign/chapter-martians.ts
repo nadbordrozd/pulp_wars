@@ -105,7 +105,7 @@ export const CHAPTER_MARTIANS_V7: CampaignChapterV7 = Object.freeze({
       objective: "Take Candlewick by turn 18.",
       hints: Object.freeze([
         "Redcaps gang up: keep the Mothership out of their reach.",
-        "A marked star falls next turn: get out from under it.",
+        "Stay 6 tiles from a Stargazer: its star cannot be dodged.",
         "A Brain beside the centre can take whoever stands on it.",
       ]),
       closing:
@@ -121,8 +121,8 @@ export const CHAPTER_MARTIANS_V7: CampaignChapterV7 = Object.freeze({
         "Captain's log: the truth. Mars was green once. Something like the thing under this mountain woke there, called with the voices of the living, and ate until our world was red and still. The call that brought us here was our grandmothers' voices in its mouth. Three of the Lodge's Stargazers are pulling stars down on Red Dust. Kill them. Then we will decide whether we are going home.",
       objective: "Kill the three Stargazers by turn 16.",
       hints: Object.freeze([
-        "Hurt or move a chanter and the star hits softer.",
-        "Hurt a Stargazer and its marked star never falls.",
+        "Chanters beside a Stargazer make its star hit harder.",
+        "Kill Stargazers first: a star lands the turn it is cast.",
         "Take an idol with a Brain: its circle can strike only it.",
       ]),
       closing:

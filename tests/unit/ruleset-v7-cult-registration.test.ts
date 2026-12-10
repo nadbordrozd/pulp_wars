@@ -148,14 +148,14 @@ describe("the Cult registration: identity", () => {
   // 7r74, and the Cult's Unbound (`pulp_wars-mch9.6`) 7r75, so 7r71 is a
   // prior identity.
   it("was 7r71 after 7r70, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
-    expect(PRIOR_RULESET_7_IDS.slice(-81, -79)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
+    expect(PRIOR_RULESET_7_IDS.slice(-82, -80)).toEqual([
       "pulp-wars-poc-7r70",
       "pulp-wars-poc-7r71",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-81, -79)).toEqual([
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-82, -80)).toEqual([
       "pulpWars.save.v7r70.current",
       "pulpWars.save.v7r71.current",
     ]);
@@ -201,7 +201,11 @@ describe("the Cult registration: the ninth faction", () => {
     expect(FACTION_TREES_V7.CULT).toBe(CULT_BASELINE_V1_TREE);
     expect(CULT_BASELINE_V1_TREE.roleRules).toBe(CULT_ROLE_RULES_V7);
     expect(CULT_BASELINE_V1_TREE.roleMechanics).toBe(CULT_ROLE_MECHANICS_V7);
-    expect(CULT_BASELINE_V1_TREE.startingTechIds).toEqual([]);
+    // The Cult buff (`pulp_wars-k1li`): Leadership, with its prerequisite.
+    expect(CULT_BASELINE_V1_TREE.startingTechIds).toEqual([
+      "GATHERING",
+      "ADMINISTRATION",
+    ]);
     expect(FACTION_DISPLAY_NAMES_V7.CULT).toBe("Cultists");
     expect(() => assertRuleset7Registry()).not.toThrow();
   });
@@ -841,13 +845,13 @@ describe("the Cult registration: the tree and its names (section 11)", () => {
 });
 
 describe("the Cult registration: the start and the rewards (section 4.3)", () => {
-  it("starts with one Initiate on its capital, 3 Coins, and no technology", () => {
+  it("starts with one Initiate on its capital, 3 Coins, and Leadership", () => {
     expect(STARTING_FIGHTERS_V7.CULT).toBe(1);
     const state = playable(goblinSetupV7(["ORIGINAL", "CULT"]));
     const cult = state.players.find((player) => player.faction === "CULT");
     if (cult === undefined) throw new Error("no Cult seat");
     expect(cult.factionTreeId).toBe("CULT_BASELINE_V1");
-    expect(cult.researchedTechs).toEqual([]);
+    expect(cult.researchedTechs).toEqual(["GATHERING", "ADMINISTRATION"]);
     // 3 Coins, and its first Start Turn income of 2 when it moves first.
     expect(cult.coins).toBe(state.turnOrder[0] === cult.id ? 5 : 3);
     const capital = state.cities.find(

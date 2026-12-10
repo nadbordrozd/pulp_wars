@@ -1,5 +1,6 @@
 import {
   BASIC_ECONOMIC_ACTIONS_V7,
+  researchedBeyondStartV7,
   technologyDisplayNameV7,
   type BasicEconomicCommandKindV7,
   type CommandV7,
@@ -517,7 +518,10 @@ export function chooseFirstStepV7(
     if (research.length > 0)
       return cue(
         "RESEARCH",
-        view.viewer.researchedTechs.length === 0
+        researchedBeyondStartV7(
+          view.viewer.faction,
+          view.viewer.researchedTechs,
+        ) === 0
           ? FIRST_STEP_LINES_V7.RESEARCH_FREE
           : FIRST_STEP_LINES_V7.RESEARCH,
         null,

@@ -29,8 +29,8 @@ import {
 
 describe("Ruleset 7 inherited Industry and shared adjacency", () => {
   it("uses the current identity and the two exact Industry branches", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
     expect(TECHNOLOGY_IDS_V7).toEqual(
       expect.arrayContaining([
         "DRILL",

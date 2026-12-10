@@ -2100,7 +2100,7 @@ function describeCommandV7(
       // The Cult redesign (`pulp_wars-mch9.36`, section 7.1): the Imp, the
       // Summoner's alone.
       if (command.helperUnitId === undefined)
-        return `SUMMON an Imp at ${xyV7(command.at)} alone${preview === null ? "" : `: hp ${preview.hp}, it cannot act this turn | -${preview.favour} Favour (favour ${preview.favourAfter + preview.favour}->${preview.favourAfter}) | the Summoner channels it: strands ${preview.strands}/${preview.control}; Brood: its strand also holds up to 2 own Imps beside it; Swarm: a unit beside 2 of your Imps cannot strike back at them; it never captures`} | uses the Summoner's action`;
+        return `SUMMON an Imp at ${xyV7(command.at)} alone${preview === null ? "" : `: hp ${preview.hp}, it cannot act this turn | -${preview.favour} Favour (favour ${preview.favourAfter + preview.favour}->${preview.favourAfter}) | it needs NO strand (Control 0) and never breaks loose on its own; it captures villages and cities; Swarm: a unit beside 2 of your Imps cannot strike back at them`} | uses the Summoner's action`;
       // `pulp_wars-mch9.37` (section 7.4): the Gibbering Mass.
       if (command.daemon === "MASS")
         return `SUMMON a Gibbering Mass at ${xyV7(command.at)} with ${context.memory.tag(command.helperUnitId)}${preview === null ? "" : `: hp ${preview.hp}, it cannot act this turn | -${preview.favour} Favour (favour ${preview.favourAfter + preview.favour}->${preview.favourAfter}) | both channel it: strands ${preview.strands}/${preview.control}; Doorstep: on or beside your city, or beside your standing idol, it needs no strand; Drag: an enemy that begins a Move beside it moves one tile; it never advances or captures, and nothing moves it`} | uses both units' actions`;
@@ -2162,8 +2162,9 @@ function describeCommandV7(
         preview === null || preview.chanterUnitIds.length === 0
           ? ""
           : ` with ${preview.chanterUnitIds.map((unitId) => context.memory.tag(unitId)).join(", ")} chanting`;
-      const frame =
-        "it completes at your next turn start | a participant that is hurt, moved, given a status, or taken leaves the circle";
+      // The Cult buff (`pulp_wars-k1li`): a star lands when the seat ends
+      // its turn; the Great Summoning at its next turn start.
+      const frame = `${command.ritual === "STARFALL" ? "it lands when you END YOUR TURN" : "it completes at your next turn start"} | a participant that is hurt, moved, given a status, or taken leaves the circle`;
       if (command.ritual === "STARFALL") {
         const star = preview?.starfall ?? null;
         return `STAR-FALL on ${xyV7(command.at)}, the Stargazer alone${star === null ? "" : `: ${star.damage} fixed damage (6 +3 for each cultist who joins the chant this turn and is still chanting) to EVERY unit on that tile and the eight around it, friend and foe; fortification, cover, and Defense do not count${star.results.length === 0 ? " | nobody is there now" : ` | there now: ${star.results.map((entry) => `${context.memory.tag(entry.unitId)} -${entry.damage}${entry.dies ? " DIES" : ""}${entry.ownerId === view.viewer.id ? " (YOURS)" : ""}`).join(", ")}`}${star.exact ? "" : " (part of the area is unexplored)"}${star.fieldDefenses.length + star.barricades.length === 0 ? "" : ` | destroys ${star.fieldDefenses.length} Field Defense and ${star.barricades.length} Barricade(s)`}`} | ${frame}; it fizzles without its Stargazer | then any unacted cultist beside the Stargazer may JOIN (.join) for +3 each | uses the Stargazer's action`;

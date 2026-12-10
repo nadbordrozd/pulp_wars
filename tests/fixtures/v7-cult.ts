@@ -232,6 +232,23 @@ export function withGripV7(
 }
 
 /**
+ * The Cult buff (`pulp_wars-k1li`): `state` with its neutral villages gone
+ * (their tiles open land), so that the Normal AI's Imp for a free village
+ * does not enter a test about another summon.
+ */
+export function withoutVillagesV7(state: GameStateV7): GameStateV7 {
+  return checkedV7({
+    ...state,
+    board: {
+      ...state.board,
+      tiles: state.board.tiles.map((tile) =>
+        tile.site === "VILLAGE" ? { ...tile, site: null } : tile,
+      ),
+    },
+  });
+}
+
+/**
  * The ritual fixtures (`pulp_wars-mch9.7`, section 7). A ritual of `kind`
  * under way: the unit on `leader` leads it, the units on `chanters` chant,
  * and `mark` is its marked tile. Every participant has used its primary

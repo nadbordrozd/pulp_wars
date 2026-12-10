@@ -6,6 +6,7 @@ import {
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
 import type { CommandV7 } from "../engine/v7/commands";
+import { trickleSummonersV7 } from "../engine/v7/cult-channel";
 import {
   pamphletsApplyV7,
   tentacleSlapTargetV7,
@@ -152,8 +153,21 @@ export const CULT_SUMMON_CLASS_V7 = Object.freeze({
   MASS_CITY_CAP: 30,
   HORROR_CAP: 25,
   MASS_CIRCLE_CAP: 20,
+  // The Cult buff (`pulp_wars-k1li`): an Imp for a free village near the
+  // Summoner, above the cap's summons.
+  IMP_VILLAGE: 35,
   IMP: 10,
 });
+/**
+ * The Cult buff (`pulp_wars-k1li`): an Imp is summoned for each free
+ * village this near its Summoner that the seat has no Imp for.
+ */
+export const CULT_IMP_VILLAGE_RADIUS_V7 = 6;
+/**
+ * The Cult buff (`pulp_wars-k1li`): the Imps the seat summons to harass (a
+ * pack for Swarm); the village errands are counted apart.
+ */
+export const CULT_IMP_PACK_V7 = 4;
 /** The value Swarm counts for a target with no price (a summon, a giant). */
 export const CULT_SWARM_PRICELESS_V7 = 12;
 /** An enemy this near a center forbids an Offering and a last defender's Sacrifice. */
@@ -554,11 +568,11 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
         Number(right.entry.role === "HERALD") -
           Number(left.entry.role === "HERALD") || left.unit.id - right.unit.id,
     );
-  const ownDaemonIds = new Set(daemonEntries.map((item) => item.unit.id));
   /** The own cultists that hold a strand to the daemon now. */
   const holdersOf = (daemonId: UnitId): readonly PublicUnitV7[] =>
     own.filter((unit) => strandOf.get(unit.id) === daemonId);
 
+  const ownDaemonIds = new Set(daemonEntries.map((item) => item.unit.id));
   /** The robed cultists that can still channel this turn. */
   const free = own.filter(
     (unit) =>
@@ -581,7 +595,12 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
   const doorstepAt = (massId: UnitId, at: CoordV7): boolean =>
     ownCenters.some((city) => gap(city.at, at) <= 1) ||
     standing.some((bearer) => bearer.id !== massId && gap(bearer.at, at) === 1);
-  const impItems = daemonEntries.filter((item) => item.entry.role === "IMP");
+  // The Cult buff (`pulp_wars-k1li`, 7r152): an Imp's Control is 0, so it
+  // needs no strand and no Brood; only an Imp that needs strands (none
+  // today) would be grouped by Brood.
+  const impItems = daemonEntries.filter(
+    (item) => item.entry.role === "IMP" && item.entry.control > 0,
+  );
   const robedTiles = own
     .filter((unit) => cultRobedV7(view, unit))
     .map((unit) => unit.at);
@@ -616,16 +635,23 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
    * lone Imp or a Brood of two (A-R3: one for a Brood of three).
    */
   const spareOf = (item: (typeof daemonEntries)[number]): number =>
-    item.entry.role === "IMP"
-      ? Number(
-          (followersOf.get(item.unit.id)?.length ?? 0) >= CULT_BROOD_SIZE_V7,
-        )
-      : 1;
+    item.entry.control === 0
+      ? 0
+      : item.entry.role === "IMP"
+        ? Number(
+            (followersOf.get(item.unit.id)?.length ?? 0) >= CULT_BROOD_SIZE_V7,
+          )
+        : 1;
   const isSummoner = (unit: PublicUnitV7): boolean =>
     summoners.some((summoner) => summoner.id === unit.id);
-  /** A daemon a Brood or its Doorstep holds needs no strand of its own. */
+  /**
+   * A daemon a Brood or its Doorstep holds needs no strand of its own, nor
+   * (the Cult buff, `pulp_wars-k1li`) one of Control 0: the Imp.
+   */
   const strandFree = (item: (typeof daemonEntries)[number]): boolean =>
-    followerOf(item.unit.id) || onDoorstep(item.entry);
+    item.entry.control === 0 ||
+    followerOf(item.unit.id) ||
+    onDoorstep(item.entry);
 
   // ------------------------------------------ Favour: the cap and Hunger
   // The Cult redesign's A-R1 (`pulp_wars-mch9.38`, RULESET_7_CULT_REDESIGN.md
@@ -705,7 +731,21 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
   const ownMasses = daemonEntries
     .filter((item) => item.entry.role === "MASS")
     .map((item) => item.unit);
-  const ownImps = impItems.map((item) => item.unit);
+  /** Every own bound Imp (the Cult buff: none needs a strand). */
+  const allImps = daemonEntries.filter((item) => item.entry.role === "IMP");
+  /**
+   * The free villages the seat has explored (no owner's land, no own unit
+   * on it): the Imps' errands (the Cult buff, `pulp_wars-k1li`).
+   */
+  const freeVillages = view.board.tiles
+    .filter(
+      (tile) =>
+        tile.explored &&
+        tile.site === "VILLAGE" &&
+        tile.territoryOwnerId === null &&
+        !own.some((unit) => sameTile(unit.at, tile.at)),
+    )
+    .map((tile) => tile.at);
   /** A hostile unit outside its own land within the garrison radius. */
   const coming = enemies.filter((unit) => {
     const tile = view.board.tiles[unit.at.y * view.board.width + unit.at.x];
@@ -811,23 +851,32 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
             ...tie,
           ]
         : null;
-    // The Imp.
-    const brood = ownImps.some(
-      (imp) =>
-        gap(imp.at, command.at) === 1 &&
-        ownImps.filter(
-          (other) => other.id !== imp.id && gap(other.at, imp.at) === 1,
-        ).length < CULT_BROOD_SIZE_V7,
+    // The Imp. The Cult buff (`pulp_wars-k1li`, 7r152): it needs no strand
+    // and captures, so it is the seat's errand runner. One is summoned
+    // toward a free village while the seat has fewer Imps than the free
+    // villages near the Summoner (the campaign plan sends the fastest
+    // capturer, the Imp, to take it), else to harass with an enemy unit or
+    // center near, up to `CULT_IMP_PACK_V7` Imps; out of the visible
+    // enemy's reach first.
+    if (!affords(CULT_IMP_FAVOUR_V7)) return null;
+    const villageGap = freeVillages.reduce(
+      (nearest, at) => Math.min(nearest, gap(at, command.at)),
+      99,
     );
-    // A lone Imp wants a body for its strand beyond every daemon's Control
-    // and spare; one its Brood will hold only the bodies for every Control
-    // while the Summoner's strand holds it this turn.
-    return affords(CULT_IMP_FAVOUR_V7) &&
-      bodies >= (brood ? controlAll : wantedAll) + 1 &&
+    const villagesNear = freeVillages.filter(
+      (at) => gap(at, summoner.at) <= CULT_IMP_VILLAGE_RADIUS_V7,
+    ).length;
+    if (allImps.length < villagesNear)
+      return [
+        CULT_SUMMON_CLASS_V7.IMP_VILLAGE,
+        Number(!tools.threatened(command.at)),
+        -villageGap,
+        ...tie,
+      ];
+    return allImps.length < CULT_IMP_PACK_V7 &&
       (capSpend || front <= CULT_IMP_FRONT_V7)
       ? [
           CULT_SUMMON_CLASS_V7.IMP,
-          Number(brood),
           Number(!tools.threatened(command.at)),
           -enemyGap(command.at),
           ...tie,
@@ -1243,23 +1292,20 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
   // its next check (after the trickle), and a Herald it cannot pay for
   // breaks loose. Short of it, it feeds the Herald: a free Summoner
   // Sacrifices a spare Initiate beside it (rule (b) of section 15.7,
-  // extended: both are kept for it, its step at the Sacrifice's priority),
-  // or else channels for the trickle; and an Offering that is due is made.
+  // extended: both are kept for it, its step at the Sacrifice's priority);
+  // and an Offering that is due is made. (It channelled for the trickle
+  // until the Cult buff, `pulp_wars-k1li`: the trickle needs no strand.)
   // A Herald the seat still cannot pay for (the lowest unit IDs are paid
   // first, as the check pays) is one it cannot hold: released toward the
   // enemy, its cultists step away (section 15.7 rule 5).
   const feedSteps: CultStepV7[] = [];
-  /** The free Summoners that channel for the trickle the Hunger needs. */
-  const feedChannel = new Set<UnitId>();
   const hungry = favour < hunger;
   if (hungry) {
-    // The trickle of the Summoners that hold a strand already.
+    // The trickle (the Cult buff, `pulp_wars-k1li`, 7r152): every own
+    // Summoner that is not disrupted pays, channelling or not.
     let purse =
       favour +
-      summoners.filter((unit) => {
-        const daemonId = strandOf.get(unit.id);
-        return daemonId != null && ownDaemonIds.has(daemonId);
-      }).length *
+      trickleSummonersV7(view, view.units, me).length *
         SUMMONER_TRICKLE_FAVOUR_V7;
     if (purse < hunger && offerings.some(offeringOk))
       purse += OFFERING_FAVOUR_V7;
@@ -1311,11 +1357,6 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
           value: gain,
           reason: "SACRIFICE_HUNGER",
         });
-      } else if (
-        work.some((daemon) => optionsFor(summoner, daemon.unit).length > 0)
-      ) {
-        feedChannel.add(summoner.id);
-        purse += SUMMONER_TRICKLE_FAVOUR_V7;
       }
     }
     for (const heraldId of heraldIds) {
@@ -1516,42 +1557,9 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
     if (spare.length >= extra) daemon.wanted = daemon.control + daemon.spare;
   }
 
-  // Pass 3 (A-R1, section 12.2, the trickle): a Summoner with no Seizure,
-  // Summon, or Tentacle to make (`busySummoner`) channels a held daemon
-  // anyway, from a tile no visible enemy can attack: its strand pays 1
-  // Favour at the check. Not at the cap (the Favour would be lost). A
-  // Summoner the Herald's Hunger needs channels whatever else it could do,
-  // from any tile it can.
-  if (favour < CULT_FAVOUR_CAP_V7)
-    for (const summoner of [...summoners].sort(
-      (left, right) => left.id - right.id,
-    )) {
-      const needed = feedChannel.has(summoner.id);
-      if (
-        assigned.has(summoner.id) ||
-        keep.has(summoner.id) ||
-        frogs.has(summoner.id) ||
-        !free.some((unit) => unit.id === summoner.id) ||
-        (!needed && busySummoner(summoner))
-      )
-        continue;
-      const nearest = work
-        .filter((daemon) => daemon.holdable)
-        .sort(
-          (left, right) =>
-            gap(left.unit.at, summoner.at) - gap(right.unit.at, summoner.at) ||
-            left.unit.id - right.unit.id,
-        );
-      for (const daemon of nearest) {
-        const options = optionsFor(summoner, daemon.unit).filter(
-          (option) => needed || !tools.threatened(option.at),
-        );
-        if (options.length === 0) continue;
-        assign(daemon.unit, { unit: summoner, options }, false, false);
-        daemon.channellers.push(summoner.id);
-        break;
-      }
-    }
+  // Pass 3 (A-R1, the trickle) is gone with the Cult buff
+  // (`pulp_wars-k1li`, 7r152): every Summoner that is not disrupted pays the
+  // trickle whether or not it channels, so no Summoner channels for it.
 
   // `pulp_wars-mch9.57`: the daemons the plan lets go are known now; the
   // channellers of the others take their tiles out of those daemons'
@@ -2405,8 +2413,9 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
         if (
           seized.has(target.id) ||
           gap(imp.at, target.at) === 1 ||
-          !ownImps.some(
-            (other) => other.id !== imp.id && gap(other.at, target.at) === 1,
+          !allImps.some(
+            (other) =>
+              other.unit.id !== imp.id && gap(other.unit.at, target.at) === 1,
           )
         )
           continue;

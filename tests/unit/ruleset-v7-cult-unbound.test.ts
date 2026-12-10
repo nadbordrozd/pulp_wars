@@ -438,7 +438,11 @@ describe("Unbound: the failed check (section 6.4)", () => {
         (event) => event.unitId === horror.id,
       ),
     ).toEqual([{ kind: "UNIT_MOVED", unitId: horror.id, path: [at(5, 1)] }]);
-    expect(kindsV7(round.events)).not.toContain("FAVOUR_GAINED");
+    // (The Summoner's trickle is paid since the Cult buff, `pulp_wars-k1li`,
+    // channelling or not; nothing else.)
+    expect(
+      eventsOf(round.events, "FAVOUR_GAINED").map((event) => event.source),
+    ).toEqual(["TRICKLE"]);
     expect(kindsV7(round.events)).not.toContain("MONSTER_BOUNTY_AWARDED");
     expect(ledger(round.state, cultId(state)).lossValue).toBe(2);
     for (const player of round.state.players)

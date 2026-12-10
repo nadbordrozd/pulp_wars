@@ -1,8 +1,8 @@
 import {
   NEUTRAL_OWNER_ID_V7,
   PROMOTION_KILLS_V7,
+  trickleSummonersV7,
   unitGrowsV7,
-  unitRoleRuleV7,
   type CityId,
   type CoordV7,
   type FavourSourceV7,
@@ -720,38 +720,16 @@ export function feedbackPlanV7(
 /**
  * The Cult redesign (`pulp_wars-mch9.42`, section 6): the tiles of the
  * viewer's Summoners that paid the trickle at its Start Turn, in unit-ID
- * order: each held a strand (the strands of the view before the check) to
- * a daemon that is still the viewer's after it, and is still on the board.
- * `FAVOUR_GAINED` names none, so the plan reads them off the two views.
+ * order. Since the Cult buff (`pulp_wars-k1li`, 7r152) every own Summoner
+ * that is not disrupted pays, channelling or not (`trickleSummonersV7`),
+ * read off the view after the check (the view before it is not needed).
+ * `FAVOUR_GAINED` names none, so the plan reads them off the view.
  */
 export function tricklePayersV7(
-  before: PlayerViewV7,
+  _before: PlayerViewV7,
   after: PlayerViewV7,
 ): readonly CoordV7[] {
-  const viewer = after.viewer.id;
-  const strands =
-    (before as { readonly cult?: Partial<PlayerViewV7["cult"]> }).cult
-      ?.strands ?? [];
-  const ownAfter = (unitId: number | null): PublicUnitV7 | undefined =>
-    unitId === null
-      ? undefined
-      : after.units.find(
-          (unit) => unit.id === unitId && unit.ownerId === viewer,
-        );
-  const payers = new Map<number, CoordV7>();
-  for (const strand of strands) {
-    const summoner = ownAfter(strand.cultistUnitId);
-    if (
-      summoner === undefined ||
-      ownAfter(strand.daemonUnitId) === undefined ||
-      !(
-        unitRoleRuleV7(after, summoner).abilities as readonly string[]
-      ).includes("SUMMON")
-    )
-      continue;
-    payers.set(summoner.id, summoner.at);
-  }
-  return [...payers.entries()]
-    .sort(([left], [right]) => left - right)
-    .map(([, at]) => at);
+  return trickleSummonersV7(after, after.units, after.viewer.id).map(
+    (unit) => unit.at,
+  );
 }

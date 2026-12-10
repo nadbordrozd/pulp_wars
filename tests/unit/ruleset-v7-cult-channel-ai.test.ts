@@ -37,6 +37,7 @@ import {
   withFavourV7,
   withFogV7,
   withHorrorV7,
+  withoutVillagesV7,
   withStrandsV7,
   withUnboundV7,
 } from "../fixtures/v7-cult";
@@ -677,8 +678,10 @@ describe("the Cult seat: summon only what it can hold (section 15.3)", () => {
 
   it("summons no Horror with no enemy unit or center within six tiles of the Summoner", () => {
     // Also after the one step the Summoner may take this turn.
+    // (No free village: the Cult buff's Imp for a village, `pulp_wars-k1li`,
+    // is not this test's.)
     const far = withFavourV7(
-      scene([own("CAPTAIN", 10, 0), own("FIGHTER", 10, 1)]),
+      withoutVillagesV7(scene([own("CAPTAIN", 10, 0), own("FIGHTER", 10, 1)])),
       0,
       5,
     );
@@ -776,17 +779,21 @@ describe("the Cult seat: Sacrifice (section 15.4)", () => {
     initiates: number,
     options: FieldOptionsV7 = {},
   ): GameStateV7 =>
+    // (No free village: the Cult buff's Imp for a village, `pulp_wars-k1li`,
+    // is not these tests'.)
     withFavourV7(
-      scene(
-        [
-          own("CAPTAIN", 9, 2),
-          ...[
-            own("FIGHTER", 8, 2),
-            own("FIGHTER", 8, 1),
-            own("FIGHTER", 9, 1),
-          ].slice(0, initiates),
-        ],
-        options,
+      withoutVillagesV7(
+        scene(
+          [
+            own("CAPTAIN", 9, 2),
+            ...[
+              own("FIGHTER", 8, 2),
+              own("FIGHTER", 8, 1),
+              own("FIGHTER", 9, 1),
+            ].slice(0, initiates),
+          ],
+          options,
+        ),
       ),
       0,
       favour,
@@ -1023,7 +1030,13 @@ describe("the Cult seat: Offering (section 15.4)", () => {
     pieces: readonly GoblinPieceV7[],
     options: FieldOptionsV7 = {},
   ): GameStateV7 =>
-    withFavourV7(withFarmsV7(scene(pieces, options), 0, 2), 0, favour);
+    // (No free village: the Cult buff's Imp for a village is not these
+    // tests'.)
+    withFavourV7(
+      withFarmsV7(withoutVillagesV7(scene(pieces, options)), 0, 2),
+      0,
+      favour,
+    );
   // A Summoner and an Idol Bearer: the two bodies a Horror needs, and no
   // Initiate to spare.
   const home = [own("CAPTAIN", 9, 2), own("GUARD", 8, 8)];

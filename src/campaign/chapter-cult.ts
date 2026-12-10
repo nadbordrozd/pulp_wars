@@ -33,7 +33,7 @@ export const CHAPTER_CULT_V7: CampaignChapterV7 = Object.freeze({
       objective: "Stop Sergeant Hobb by turn 12.",
       hints: Object.freeze([
         "Hobb rides the road: an Imp is fast enough to catch him.",
-        "Keep a channeller within 3 of every daemon.",
+        "An Imp needs no channeller, and it can take villages.",
       ]),
       closing:
         "Sergeant Hobb was lost in the marsh. Marshal Steele signs the letter to his mother that Mr. Pettigrew drafted for her. It is a very kind letter.",

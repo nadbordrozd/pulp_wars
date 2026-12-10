@@ -5199,7 +5199,9 @@ function createPlayers(setup: MatchSetupV7): readonly PlayerStateV7[] {
       // AI head start (`pulp_wars-w49.39`): every AI seat starts with the
       // setup's extra Coins; a human seat never does.
       coins: RULESET_7.startingCoins + (human ? 0 : aiHeadStartCoinsV7(setup)),
-      researchedTechs: tree.startingTechIds,
+      // The Cult buff (`pulp_wars-k1li`, 7r152): a Cult seat starts with
+      // Gathering and Leadership; every other faction with none.
+      researchedTechs: [...tree.startingTechIds],
       explored: [],
       spoilsClaimedCityIds: [],
       achievementEntitlements: initialAchievementEntitlementsV7(),

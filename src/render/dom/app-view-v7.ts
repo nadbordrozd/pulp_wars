@@ -116,6 +116,7 @@ import {
   distinctFactionsV7,
   effectiveRoleRuleV7,
   factionRulesV7,
+  factionTreeV7,
   seatRoleMechanicsV7,
   unitFactionV7,
   previewKaboomV7,
@@ -11859,7 +11860,16 @@ export class Ruleset7DomAppView {
     close.onclick = () => this.#closeTechDetail(node.id);
     const status =
       node.state === "OWNED"
-        ? text(this.#document, "p", "Researched", "v7-tech-status is-owned")
+        ? text(
+            this.#document,
+            "p",
+            // The Cult buff (`pulp_wars-k1li`): a faction's starting
+            // technology (the Cult's Gathering and Leadership).
+            factionTreeV7(faction).startingTechIds.includes(node.id)
+              ? "Known from the start"
+              : "Researched",
+            "v7-tech-status is-owned",
+          )
         : node.state === "DISABLED"
           ? text(
               this.#document,
@@ -19853,7 +19863,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r151",
+    rulesetId: "pulp-wars-poc-7r152",
     seed,
     width,
     height: width,

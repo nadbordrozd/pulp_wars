@@ -338,45 +338,33 @@ describe("the live look's rasters of the summons' badges", () => {
 });
 
 describe("the Imp and the Mass on the board", () => {
-  it("links the channelled Imp to each Imp its Brood holds, and lights their pips", () => {
+  it("draws no Brood link, pip or Control chip on an Imp: it needs no strand", () => {
+    // The Cult buff (`pulp_wars-k1li`, 7r152): an Imp has Control 0. The
+    // scene's strand to its Imp (built by hand) is drawn, but no Brood link
+    // and no pip; an Imp's card has no Control chip.
     const state = cultSummonsUiFixtureV7();
     const plan = planOf(viewOf(state));
-    const brood = plan.entries.filter(
-      (entry) => entry.cultLink?.kind === "BROOD",
-    );
-    expect(brood.map((entry) => [entry.at, entry.linkTo])).toEqual([
-      [A.imp, A.broodImp],
-      [A.imp, A.secondBroodImp],
-    ]);
-    // The strand runs to the channelled Imp only.
+    expect(
+      plan.entries.filter((entry) => entry.cultLink?.kind === "BROOD"),
+    ).toEqual([]);
     expect(
       plan.entries
         .filter((entry) => entry.cultLink?.kind === "STRAND")
         .map((entry) => [entry.at, entry.linkTo]),
     ).toEqual([[A.channeller, A.imp]]);
     const markers = cultUnitMarkersV7(viewOf(state));
-    for (const where of [A.imp, A.broodImp, A.secondBroodImp]) {
-      const control = markers.get(idAt(state, where))?.control;
-      expect(control, `${where.x}`).toEqual({ control: 1, strands: 1 });
-      expect(markers.get(idAt(state, where))?.eye).toBeUndefined();
-    }
-    // The held Imps' cards say Brood holds them, with the Brood's icon.
     const view = viewOf(state);
-    const held = view.units.find((unit) => unit.id === idAt(state, A.broodImp));
-    if (held === undefined) throw new Error("no Imp");
-    expect(
-      cultChannelChipsV7(view, held).find((chip) => chip.id === "control"),
-    ).toMatchObject({ icon: "ICON:ACTION:BROOD", label: "Brood" });
-    // The channelled Imp holds by its own strand.
-    const channelled = view.units.find(
-      (unit) => unit.id === idAt(state, A.imp),
-    );
-    if (channelled === undefined) throw new Error("no Imp");
-    expect(
-      cultChannelChipsV7(view, channelled).find(
-        (chip) => chip.id === "control",
-      ),
-    ).toMatchObject({ icon: "ICON:ACTION:CHANNEL", label: "1 / 1" });
+    for (const where of [A.imp, A.broodImp, A.secondBroodImp]) {
+      expect(markers.get(idAt(state, where))?.control, `${where.x}`).toBe(
+        undefined,
+      );
+      expect(markers.get(idAt(state, where))?.eye).toBeUndefined();
+      const imp = view.units.find((unit) => unit.id === idAt(state, where));
+      if (imp === undefined) throw new Error("no Imp");
+      expect(
+        cultChannelChipsV7(view, imp).find((chip) => chip.id === "control"),
+      ).toBeUndefined();
+    }
   });
 
   it("draws a Mass on its Doorstep with a house pip, and the Brood's link and the house in code", () => {
@@ -552,9 +540,12 @@ describe("the Imp and the Mass on the board", () => {
     expect(hunting?.description).not.toMatch(/\d+,\s*\d+|\bstep\b/);
   });
 
-  it("lists Brood and Swarm on the Imp's card, Doorstep and Drag on the Mass's", () => {
+  it("lists No strand and Swarm on the Imp's card, Doorstep and Drag on the Mass's", () => {
+    // The Cult buff (`pulp_wars-k1li`): an Imp needs no strand, so Brood
+    // has no part on its card.
     const imp = summonedGlossaryV7("IMP").map((entry) => entry.id);
-    expect(imp).toEqual(expect.arrayContaining(["BROOD", "SWARM"]));
+    expect(imp).toEqual(expect.arrayContaining(["NO_STRAND", "SWARM"]));
+    expect(imp).not.toContain("BROOD");
     const mass = summonedGlossaryV7("MASS").map((entry) => entry.id);
     expect(mass).toEqual(expect.arrayContaining(["DOORSTEP", "DRAG"]));
     for (const entry of [

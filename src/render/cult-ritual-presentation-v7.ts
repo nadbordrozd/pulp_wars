@@ -107,7 +107,7 @@ export const CULT_TRICK_LABELS_V7: Readonly<Record<CultTrickKindV7, string>> = {
 export const CULT_TRICK_TOOLTIPS_V7: Readonly<Record<CultTrickKindV7, string>> =
   {
     STARFALL:
-      "It chants alone. At the start of your next turn a star hits every unit on the marked tile and the eight around it, friend and foe. Cultists beside it can join the chant this turn to make it hit harder",
+      "It chants alone. When you end your turn a star hits every unit on the marked tile and the eight around it, friend and foe. Cultists beside it can join the chant this turn to make it hit harder",
     GREAT_SUMMONING: `It and three or more cultists beside it chant, for ${HERALD_FAVOUR_COST_V7} Favour. At the start of your next turn the Herald stands on the marked tile and they all channel it`,
     PROCLAIM: `KNEEL! An enemy city within ${PROCLAIM_RANGE_V7} tiles hides in its cellars: no income and no city action until its owner's turn ends`,
     SWITCHEROO: `It and a unit ${SWITCHEROO_MIN_RANGE_V7} to ${SWITCHEROO_RANGE_V7} tiles away swap places, friend or foe. Never a neighbour, never on a city or village`,
@@ -375,6 +375,16 @@ export function summoningMarkLabelV7(
   return null;
 }
 
+/**
+ * "when you end your turn" or "at the end of the Cultists' turn" (the Cult
+ * buff, `pulp_wars-k1li`: when a star lands).
+ */
+function endOfTurnOf(view: PlayerViewV7, playerId: number): string {
+  return playerId === view.viewer.id
+    ? "when you end your turn"
+    : `at the end of ${playerPossessiveV7(view, playerId, "its owner's")} turn`;
+}
+
 /** "your next turn" or "the Martians' next turn". */
 function nextTurnOf(view: PlayerViewV7, playerId: number): string {
   return `${playerPossessiveV7(view, playerId, "its owner's")} next turn`;
@@ -405,7 +415,7 @@ function summoningSentence(forecast: SummoningForecastV7): string {
 /** The cursor's sentence for a mark being chosen (an offered ritual). */
 export function beginRitualTargetNameV7(preview: BeginRitualPreviewV7): string {
   if (preview.starfall !== null)
-    return `Star-fall here at the start of your next turn: ${starfallSentence(preview.starfall)}.`;
+    return `Star-fall here when you end your turn: ${starfallSentence(preview.starfall)}.`;
   if (preview.summoning !== null)
     return `The Herald arrives here at the start of your next turn: ${summoningSentence(preview.summoning)}. ${favourCostTextV7(preview.favour)}.`;
   return "";
@@ -413,7 +423,7 @@ export function beginRitualTargetNameV7(preview: BeginRitualPreviewV7): string {
 
 /** The cursor's sentence for a Star-fall mark before any forecast. */
 export function starfallTargetNameV7(damage: number): string {
-  return `Star-fall here at the start of your next turn: ${damage} damage to every unit on the nine tiles, friend and foe.`;
+  return `Star-fall here when you end your turn: ${damage} damage to every unit on the nine tiles, friend and foe.`;
 }
 
 /**
@@ -461,8 +471,10 @@ export function ritualMarkNameV7(
   preview: RitualPreviewV7,
 ): string {
   const when = `at the start of ${nextTurnOf(view, preview.ritual.playerId)}`;
+  // The Cult buff (`pulp_wars-k1li`): a star lands as its seat ends the
+  // turn it was cast in.
   if (preview.starfall !== null)
-    return `Star-fall lands here ${when}: ${starfallSentence(preview.starfall)}. Disrupt its circle and nothing happens.`;
+    return `Star-fall lands here ${endOfTurnOf(view, preview.ritual.playerId)}: ${starfallSentence(preview.starfall)}. Disrupt its circle and nothing happens.`;
   if (preview.summoning !== null)
     return `The Herald arrives here ${when}: ${summoningSentence(preview.summoning)}. A healthy unit on this tile blocks it.`;
   return `A ritual completes ${when}.`;
@@ -756,8 +768,12 @@ export function cultTrickNoticePartsV7(
       case "RITUAL_BEGUN":
         parts.push(
           event.playerId === viewerId
-            ? `${capital(ritualNameV7(event.ritual))} begun: it completes at the start of your next turn`
-            : `${seat(after, event.playerId)} begin ${ritualNameV7(event.ritual)}: break its circle before their next turn`,
+            ? event.ritual === "STARFALL"
+              ? `${capital(ritualNameV7(event.ritual))} begun: it lands when you end your turn`
+              : `${capital(ritualNameV7(event.ritual))} begun: it completes at the start of your next turn`
+            : event.ritual === "STARFALL"
+              ? `${seat(after, event.playerId)} begin ${ritualNameV7(event.ritual)}: it lands when their turn ends`
+              : `${seat(after, event.playerId)} begin ${ritualNameV7(event.ritual)}: break its circle before their next turn`,
         );
         break;
       case "RITUAL_FIZZLED":
@@ -873,7 +889,7 @@ export function cultTrickTileLinesV7(
       const star = forecast(ritual).starfall;
       if (star !== null)
         lines.push(
-          `In a star's path: ${star.damage} damage at the start of ${nextTurnOf(view, ritual.playerId)}`,
+          `In a star's path: ${star.damage} damage ${endOfTurnOf(view, ritual.playerId)}`,
         );
     }
   }

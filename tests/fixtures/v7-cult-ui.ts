@@ -663,15 +663,17 @@ export const CULT_HUNGER_UI_V7 = {
   herald: at(5, 4),
   /** Three Initiates that channel the Herald this turn. */
   initiates: [at(4, 6), at(5, 6), at(6, 6)],
-  /** A Summoner in the Herald's reach. */
+  /** A Summoner in the Herald's reach (only with `summonerChannels`). */
   summoner: at(3, 4),
 } as const;
 
 /**
  * The Cult player (seat 0, the human) with `favour` Favour and a bound
- * Herald held by its three strands. With `summonerChannels` the Summoner
- * holds the third strand in place of an Initiate, so the next Start Turn
- * pays it the trickle before the Herald's Hunger.
+ * Herald held by its three strands. With `summonerChannels` a Summoner
+ * stands there and holds the third strand in place of an Initiate, so the
+ * next Start Turn pays it the trickle before the Herald's Hunger; without
+ * it there is no Summoner (the Cult buff, `pulp_wars-k1li`: any Summoner
+ * pays the trickle).
  */
 export function cultHungerUiFixtureV7(
   favour: number,
@@ -693,12 +695,19 @@ export function cultHungerUiFixtureV7(
           at: where,
           ...channelled,
         })),
-        {
-          seat: 0,
-          role: "CAPTAIN",
-          at: A.summoner,
-          ...(summonerChannels ? channelled : {}),
-        },
+        // Since the Cult buff (`pulp_wars-k1li`) every undisrupted
+        // Summoner pays the trickle, channelling or not: the Summoner
+        // stands here only when it channels.
+        ...(summonerChannels
+          ? [
+              {
+                seat: 0,
+                role: "CAPTAIN" as const,
+                at: A.summoner,
+                ...channelled,
+              },
+            ]
+          : []),
         { seat: 1, role: "FIGHTER", at: at(1, 1) },
       ]),
     ),

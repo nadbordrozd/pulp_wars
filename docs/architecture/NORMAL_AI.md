@@ -1100,7 +1100,12 @@ rules and Favour (A-R1, `pulp_wars-mch9.38`), the rituals and tricks
 (A-R2, `pulp_wars-mch9.39`), the summons (A-R3, `pulp_wars-mch9.40`), and
 every seat against the new Cult (A-R4, `pulp_wars-mch9.41`); this section
 describes the code after them (`pulp_wars-mch9.47`). None changed a rule or
-moved the identity. Everything reads the viewer's `PlayerViewV7`, the offered
+moved the identity. **The Cult buff** (`pulp_wars-k1li`, `7r152`) changed
+the rules under it (Leadership known from the start, 4 Favour, a star that
+lands as the Cult ends its turn, an Imp of 8 HP with Control 0 that
+captures, the trickle from every undisrupted Summoner), and the policy
+followed: the Imps run the seat's village errands, no strand is planned
+for an Imp, and the trickle is no longer a reason to channel. Everything reads the viewer's `PlayerViewV7`, the offered
 commands, and the public previews; the policy imports no reducer and draws
 nothing from the PRNG. Strands, Control, grips, rituals, marks, and Favour
 are all public, so the Cult needs no hidden knowledge and no memory.
@@ -1125,7 +1130,8 @@ Tests: `tests/unit/ruleset-v7-cult-ai.test.ts`,
 `tests/unit/ruleset-v7-cult-army-favour-ai.test.ts`,
 `tests/unit/ruleset-v7-cult-summons-ai.test.ts`,
 `tests/unit/ruleset-v7-cult-bound-ai.test.ts` (keeping the summons bound,
-`pulp_wars-mch9.57`).
+`pulp_wars-mch9.57`), `tests/unit/ruleset-v7-cult-buff-k1li.test.ts` (the
+Cult buff).
 
 ### The Cult seat on the army rules (`src/ai/v7-cult.ts`)
 
@@ -1136,18 +1142,23 @@ seat back on the older policy. Every Cult rule is gated on a Cult viewer.
 
 **2. The order** (`CULT_RESEARCH_ROLES_V7`). The Summoner, the Idol
 Bearer, the Hexer, the Familiar, the Stargazer (A-R1: the warden before the
-Hexer; the Chosen and the Caller retired at `7r85`). From a Gathering
-opener with no enemy in sight and three Initiates for one city:
-Leadership, Crafting, Warding Circles, Hunting, Hexers, Familiars, Harvest
+Hexer; the Chosen and the Caller retired at `7r85`). Since the Cult buff a
+Cult seat starts with Gathering and Leadership (the Summoner) and its free
+opener still unspent, so the order's first pick is the free opener: with
+no enemy in sight and three Initiates for one city: Crafting, Warding Circles, Hunting, Hexers, Familiars, Harvest
 Rites, Engineering, Gibbering Masses, Forestry, Stargazers, Raiding, and
 Tentacles. Harvest Rites and Gibbering Masses are bought before the
 Stargazer's technologies (`CULT_RESEARCH_BEFORE_STARGAZER_V7`), Tentacles
 after the last unit of the order (`CULT_RESEARCH_AFTER_ROLES_V7`). Five
 rules are the Cult's own:
 
-- **Leadership is the second technology.** A Cult seat is left out of the
-  other "bodies first" seats' rule of one growth technology before their
-  first unit (`armyUndeadGrowthFirstV7`).
+- **Leadership is known from the start** (the Cult buff; it was the second
+  technology). A Cult seat is left out of the other "bodies first" seats'
+  rule of one growth technology before their first unit
+  (`armyUndeadGrowthFirstV7`). While the free opener is unspent
+  (`normalOpeningResearchPendingV7`, counting only the technologies beyond
+  the faction's start, `researchedBeyondStartV7`), the army research plan
+  names nothing and the shared opening picks the free technology.
 - **Hexers when a fast unit shows** (`cultHexersWantedV7`). With a hostile
   land unit of the `RAIDER` or `KNIGHT` role in sight and no Hexers, the
   next technology is the first step to Hexers, on the seat's ordinary
@@ -1177,8 +1188,8 @@ strike after it moves). The Chosen's cap went with the Chosen.
 **4. Bodies first and the rewards** (`cultRobedV7`, `cultBodiesV7`,
 `cultBodiesWantedV7`). The seat counts its robed cultists (not the
 Familiar, the Thing, or a daemon) and wants the larger of its cities and
-two and every own daemon's strands (`cultUpkeepV7`: one for each Brood,
-none for a Mass on its Doorstep) and two, and one more while an Initiate
+two and every own daemon's strands (`cultUpkeepV7`: none for an Imp since
+the Cult buff, none for a Mass on its Doorstep) and two, and one more while an Initiate
 is wanted for its Favour (`cultFeedWantedV7`: an own Summoner has an enemy
 unit or center within 6, and one Initiate's value brings Favour to a
 summon's price, or with The Stars Are Right the Great Summoning's, beyond
@@ -1270,7 +1281,7 @@ land form that has not used its action and holds no strand; it can channel
 a daemon when the engine offers it the Channel, or a Move that ends on land
 within 3 tiles of the daemon. Pass 1 gives each bound daemon that needs
 strands its Control (the Herald first, then the dearest by its price,
-`cultDaemonWorthV7`, a lead Imp counting the Imps its Brood holds, then by
+`cultDaemonWorthV7`, then by
 unit ID, so with too few cultists the cheapest summon is the one let go;
 `pulp_wars-mch9.57`); pass 2 gives each **one strand to spare** from the
 cultists that are left, so that one hit never unbinds it. **Pass 4, the
@@ -1284,20 +1295,20 @@ gets more channellers, the dearest daemon first, each the free cultist
 that leaves it the most strands after the matching, while one more
 raises them (never an Idol Bearer, a busy Summoner, or a cultist with a
 village or a Seizure to hold): the front-line cultists by a summon channel
-it. **Brood** (`cultBroodLeadsV7`, checked against
-the engine's `impBroodV7`): each decision the own Imps are grouped as the
-check would hold them and the fewest are channelled (an Imp with a strand
-of its own leads; then the Imp that covers the most, nearest the
-cultists); a lead wants one strand, and one to spare for a Brood of three,
-and the Imps it holds want none. **Doorstep:** a Gibbering Mass on its
+it. **No strand for an Imp** (the Cult buff, `7r152`): an Imp has
+Control 0, needs no strand, and is never channelled (the engine offers no
+Channel on it); the Brood planning (`cultBroodLeadsV7`, `impBroodV7`) is
+kept in the code but holds nothing, since no Imp is short. **Doorstep:** a Gibbering Mass on its
 Doorstep is given no channeller and wants none. Free cultists are asked in
 this order: plain cultists, a Summoner with nothing better to do, an
 Initiate with a village to take or a Seizure to hold, an Idol Bearer, a
 Summoner with a Seizure, a Summon, or a Tentacle that slaps an enemy to
-make; a Summoner a Seizure may need this turn gives no strand. A Summoner
-with nothing better to do also channels for the **trickle** (its strand
-that holds pays 1 Favour), never at the cap of 30, and channels a held
-daemon beyond its Control + 1 from a tile no visible enemy can attack. The
+make; a Summoner a Seizure may need this turn gives no strand. Since the
+Cult buff the **trickle** is paid by every undisrupted Summoner, channelling
+or not, so no Summoner channels for it (before, a Summoner with nothing
+better to do channelled for it); a Summoner with nothing better to do
+still channels a held daemon beyond its Control + 1 from a tile no visible
+enemy can attack. The
 unit on an own center channels from its center or not at all. Among
 cultists of one rank, one that can channel from a tile nothing can hit
 comes first. An assigned channeller prefers a tile outside every visible
@@ -1319,16 +1330,17 @@ a center's garrison) with an offered Move ending within 3 of it
 counted cultists a lake, a unit in the way, or a mission's leash keeps
 back). An advance after a kill may end beyond them only for a victim worth
 `CULT_LOOSE_KILL_RATIO_V7` (2) times the daemon's price (its Coins against
-the daemon's Favour; a Knight for an Imp, a Catapult for a Horror). An Imp
-a Brood holds ends a Move, and (`pulp_wars-mch9.57`) an advance, beside a
-held lead with room, or where a free cultist can follow it; a lead ends no
-Move away from an Imp of its Brood that has moved already. A Gibbering Mass
+the daemon's Favour; a Catapult for a Horror). An Imp has no leash since
+the Cult buff: its Moves, kills and advances need no cultist to follow it,
+and it runs the seat's **village errands**: the campaign plan sends it,
+the fastest capturer, onto a free village, and it takes the village it
+began its turn on. A Gibbering Mass
 ends a Move only on its Doorstep or where a channeller can follow it.
 
 **3. A daemon that cannot be held** (fewer strands than its Control can
 reach it where it stands) **goes back** when a Move brings it where enough
-free cultists can follow it; an Imp goes back beside a held lead whose
-Brood can take it, and a Mass that needs a strand back onto its Doorstep.
+free cultists can follow it, and a Mass that needs a strand back onto its
+Doorstep (an Imp is never short).
 Otherwise it is **released toward the enemy**: it takes the offered tile
 with the greatest lead of the nearest visible enemy over the nearest own
 unit, if that is better than where it stands. When it stays, the own units
@@ -1336,10 +1348,9 @@ that would be its nearest (no farther than the nearest enemy, and within 4
 tiles) step away one at a time; the unit on a center and a claimed
 channeller stay. **A hungry Herald** is one too: the seat keeps 2 Favour
 for each bound Herald (its Hunger at the next check); short of it,
-counting the trickle of the Summoners that hold a strand and an Offering
-that is due, a free Summoner Sacrifices a spare Initiate beside it (one the
-daemons' Control does not need) or else channels for the trickle, and a
-Herald still unpaid, the highest unit IDs first, is let go. Kills during
+counting the trickle of every undisrupted Summoner (the Cult buff) and an
+Offering that is due, a free Summoner Sacrifices a spare Initiate beside it
+(one the daemons' Control does not need), and a Herald still unpaid, the highest unit IDs first, is let go. Kills during
 the turn are not forecast: the plan is made again at every decision.
 
 **4. Bind again.** An Unbound daemon that is not Furious is bound when the
@@ -1386,11 +1397,17 @@ placed; by class, then by tile:
 4. **at the cap** (26 Favour, `CULT_CAP_SPEND_FAVOUR_V7`) with no front
    asked: a Mass by any own city no Mass guards, then a Horror, then a Mass
    beside any standing idol with no Mass beside it;
-5. an **Imp** with an enemy unit or center within 8 (`CULT_IMP_FRONT_V7`):
-   beside an own Imp that has fewer than two Imps beside it first (its
-   Brood will hold it), else with a body for its strand beyond every
-   Control and spare; out of the visible enemy's reach first, then nearest
-   the enemy.
+5. an **Imp** (the Cult buff, `7r152`: no strand, so no body is asked for
+   it): first an **Imp for a village** (`IMP_VILLAGE`, below a watched city's
+   Mass, the Mass beside an idol and the front Horror, above the cap's
+   summons) while the seat
+   has fewer Imps than free villages it has explored within 6 of the
+   Summoner (`CULT_IMP_VILLAGE_RADIUS_V7`; no owner's land, no own unit on
+   it), on the summon tile out of the visible enemy's reach first, then
+   nearest such a village; else, with an enemy unit or center within 8
+   (`CULT_IMP_FRONT_V7`), a **front pack** of up to four Imps
+   (`CULT_IMP_PACK_V7`, the village Imps counted), out of the visible
+   enemy's reach first, then nearest the enemy.
 
 The helper of a Horror or a Mass is the cheapest cultist the engine offers.
 A tile beside an enemy unit is taken only when the unit the daemon would go
@@ -1596,12 +1613,11 @@ imports no reducer and draws nothing from the PRNG.
 **1. Hunt the strands.** A hit that breaks a hostile channeller's strand
 (any damage, or a kill) adds the daemon's value (its price in Favour,
 `CULT_AGAINST_DAEMON_VALUE_V7`: Imp 2, Horror 4, Gibbering Mass 5, Herald 18) times 4, divided by the strands to spare (holding strands − Control +
-1; a gripped channeller's strand counts its three). **Brood:** the
-channelled Imp of a Brood is worth its own price and 2 for every Imp the
-Brood holds (the public `broodOf`), so its channeller is worth every Imp on
-the strand, and the kill of that Imp adds the Imps it frees. A strand to a
-daemon held without strands (a Brood's Imp, a Mass on its Doorstep) is
-worth nothing and never decisive. The hit goes before the ordinary kills
+1; a gripped channeller's strand counts its three). A strand to a daemon
+held without strands (an Imp, Control 0 since the Cult buff; a Brood's
+Imp before it; a Mass on its Doorstep) is worth nothing and never
+decisive. (The Brood's worth, its lead counting every Imp it holds, is
+kept in the code but no Imp lends a Brood now.) The hit goes before the ordinary kills
 (priority 1285: above the kill of a unit that threatens a city, below
 every capture) only when the attacks the seat is offered now can bring the
 daemon below its Control this turn (`cultAgainstDecisiveV7`). A hit that
@@ -1641,10 +1657,13 @@ mark stays: it makes no Move, and no attack whose kill would advance it.
 **5. Step out from under a star.** A unit in the nine tiles of a star of
 another seat (an ally's too) has the step out at the priority of the step
 away from the Spider (1176), and no routine Move ends in one from outside.
+Since the Cult buff a star lands as its seat ends the turn it was cast in,
+so another seat sees one under way only in the rare case of a star left
+over to a Start Turn; the rule is kept for it.
 
 **6. The eye mark.** For a hostile bound daemon with fewer holding strands
 than its Control, or a bound Herald about to go hungry (its seat's public
-Favour, with the trickle of its Summoners whose strands hold, cannot pay 2
+Favour, with the trickle of its undisrupted Summoners, cannot pay 2
 for it and every lower-ID Herald of the seat; its strands are then not
 hunted), the policy asks the engine's own target rule (`rampageChoiceV7`
 within the daemon's reach, the board as it would stand after the Move): a

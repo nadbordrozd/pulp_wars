@@ -88,6 +88,7 @@ import {
   unitRoleRuleV7,
   isResourceRevealedV7,
   playerTechnologyResearchCostV7,
+  researchedBeyondStartV7,
   primaryActionBlockedAfterMoveV7,
   unitIsFrozenV7,
   kaboomFormBlockV7,
@@ -383,6 +384,7 @@ import {
   applyProclaimV7,
   cowedAfterCapturesV7,
   prunedRitualsV7,
+  resolveEndTurnStarfallsV7,
   resolveStartTurnRitualsV7,
   ritualDisruptionsV7,
   unitChantsV7,
@@ -1953,6 +1955,9 @@ function withRitualDisruptionsResultV7(
     result.state,
     "unitId" in command ? command.unitId : null,
     { skipSeat: started },
+    // The Cult buff (`pulp_wars-k1li`): an End Turn's stars judged their
+    // circles as they landed.
+    result.events,
   );
   const cult = cowedAfterCapturesV7(before, {
     cities: result.state.cities,
@@ -2565,7 +2570,9 @@ function applyResearch(
     // the cities the player owns now, not with its technologies.
     const ordinary = playerTechnologyResearchCostV7(
       node.tier,
-      player.researchedTechs.length,
+      // The Cult buff (`pulp_wars-k1li`, 7r152): the faction's starting
+      // technologies do not use up the free opener.
+      researchedBeyondStartV7(player.faction, player.researchedTechs),
       state.cities.filter((city) => city.ownerId === actor).length,
     );
     // Map curiosities round 3 (`pulp_wars-737.20`, section 7.2): the Lost
@@ -8868,9 +8875,18 @@ function applyEndTurn(
       ),
       current,
     );
+    // The Cult buff (`pulp_wars-k1li`, 7r152; RULESET_7_CURRENT.md section
+    // 26.8): the actor's pending stars land as its turn ends, right after
+    // idle recovery (a chanter has acted and does not recover), with the
+    // chanters still in them; the enemy gets no turn to step out.
+    const fallen = resolveEndTurnStarfallsV7(
+      DWARF_KIT_V7,
+      recovery.state,
+      actor,
+    );
     const expiredUnits: GameStateV7 = {
-      ...recovery.state,
-      units: recovery.state.units.map((unit) =>
+      ...fallen.state,
+      units: fallen.state.units.map((unit) =>
         unit.ownerId === actor
           ? {
               ...unit,
@@ -8944,6 +8960,7 @@ function applyEndTurn(
     const round = roundEnds ? nextSafe(state.round) : state.round;
     const endEvents: DomainEventV7[] = [
       ...recovery.events,
+      ...fallen.events,
       ...fields.events,
       ...candy.events,
       {

@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r151`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r152`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,40 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r152` (`pulp_wars-k1li`, **the Cult buff**; the user
+wants the Cult to get its strong tools early). Five changes, all in
+[section 26](#26-cultist-faction-rules):
+**(1)** a Cult seat **starts with Leadership** (`ADMINISTRATION`, with its
+prerequisite Gathering, `CULT_STARTING_TECH_IDS_V7`) researched, and with
+**4 Favour** (2 before); a mission seat's own technology list and Favour
+still replace them. The starting technologies are not counted against the
+seat: its first tier-1 research is still free, and research prices count
+only technologies beyond the faction's start (`researchedBeyondStartV7`;
+prices scale with cities, not technologies, so only the free opener read
+the count). The starting technologies count in the Score's technology
+factor like any other.
+**(2)** A **Star-fall lands when its seat ends the turn it was cast in**,
+in End Turn, right after idle recovery and before `TURN_ENDED`
+(`resolveEndTurnStarfallsV7`), so the enemy has no turn to walk out from
+under it; the Great Summoning still completes at the next Start Turn.
+**(3)** **The Imp**: Control **0** (1 before), so it needs no strand, is
+never short at the check, and summoning it forms no strand; a Channel on an
+own bound Imp is refused. Its Brood is inert. It now **captures** villages
+and cities (it never did), and has **8 HP** (6).
+**(4)** **The trickle**: at the check each own Summoner on the board with
+no status of the disruption rule pays 1 Favour, whether or not it
+channels (before, only a Summoner whose strand held a still-bound daemon
+paid); the cap stays 30.
+**(5)** The Normal AI summons an Imp for each free village near it (and a
+pack of up to four for the front) and sends its Imps to capture villages;
+it no longer channels for the trickle alone, and channels no Imp.
+Presentation follows: the unit card (No strand, no Never captures), the
+technology card ("Known from the start"), Star-fall's previews and
+countdown ("when you end your turn", a 0 on the mark), the glossary, the
+text harness, and two campaign hints. No state, command, event, or view
+shape changed. A save, replay, or setup of `7r151` is rejected, and the
+browser autosave has a new key.
 
 `pulp-wars-poc-7r151` (`pulp_wars-9c3n`, **a Market counts every own
 building next to it, across own city borders, like the mills**; the user,
@@ -2828,10 +2862,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r151`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r152`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r151.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r152.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -6461,7 +6495,9 @@ Dry Land maps" or "Unavailable in this mission"), and research offers never
 include it.
 
 **Free opening technology:** while a player has researched zero
-technologies, researching any offered tier-1 technology (Gathering, Hunting,
+technologies beyond its faction's starting technologies (none for every
+faction but the Cultists, whose seat starts with Gathering and Leadership
+since `7r152`, [section 26.2](#262-favour)), researching any offered tier-1 technology (Gathering, Hunting,
 Scouting, Drill, or Shorecraft where offered) costs 0 Coins. It is not forced
 or modal and can be used on any turn; the `TECH_RESEARCHED` event records the
 actual cost (0), and the public technology tree and research offers show the
@@ -18997,7 +19033,7 @@ Summoned, never trained, hired, found, or rewarded:
 
 | Summoned unit  | From                                               | Its own thing                                                                           |
 | -------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Imp            | a Summoner's Summon, alone, 2 Favour               | a daemon, Control 1; Brood; Swarm; never captures                                       |
+| Imp            | a Summoner's Summon, alone, 2 Favour               | a daemon, Control 0 (`7r152`); Swarm; captures                                          |
 | Horror         | a Summoner's Summon, helped, 4 Favour              | a daemon, Control 1; Boo!                                                               |
 | Gibbering Mass | a Summoner's Summon, helped, 5 Favour (Metallurgy) | a daemon, Control 1 (none on its Doorstep); Drag; immovable; never advances or captures |
 | Herald         | the Great Summoning, 18 Favour                     | a daemon, Control 3; Ravage, Unstoppable, Proclaim                                      |
@@ -19047,8 +19083,8 @@ in no ritual (`MIND_CONTROLLED_LOST_ABILITIES_V7`).
 
 "The Ancient Ones pay in Favour, up to 30. Feed them, and summon."
 
-Every Cult seat has **Favour**: a whole number, **2 at the start** of a
-match (`CULT_STARTING_FAVOUR_V7`, `7r85`; 0 before; a mission seat's own
+Every Cult seat has **Favour**: a whole number, **4 at the start** of a
+match (`CULT_STARTING_FAVOUR_V7`, `7r152`; 2 from `7r85`, 0 before; a mission seat's own
 `favour` replaces it, clamped to the cap), **at most 30**
 (`FAVOUR_CAP_V7`, the Cult redesign, `pulp_wars-mch9.32`; uncapped
 before), and **public** (every player sees every Cult seat's Favour). Any
@@ -19067,7 +19103,7 @@ to the cap or to Hunger neither). An eliminated seat's Favour is gone.
 | A bound daemon's kill         | An Imp, Horror, Mass, or Herald the seat commands kills a hostile unit that is not a summoned unit | the victim's value                    |
 | Offering to the Deep (`7r98`) | With Offerings to the Deep, a Cult ship's attack or retaliation kills a hostile unit afloat        | half the victim's value, rounded down |
 | Consumed                      | The unit on the Great Summoning's mark is eaten when the Herald arrives                            | as a Sacrifice or a Seizure           |
-| The trickle                   | At the check, each own Summoner whose strand held, for a daemon still bound (section 26.5)         | 1 each                                |
+| The trickle                   | At the check, each own Summoner on the board that is not disrupted (section 26.5, `7r152`)         | 1 each                                |
 
 | Spent on                                        | Favour |
 | ----------------------------------------------- | -----: |
@@ -19185,11 +19221,13 @@ Move, on the same tiles, and each summoner holds a strand to what it
 called.
 
 **Summon an Imp** (`pulp_wars-mch9.36`). "The Summoner alone summons an
-Imp for 2 Favour and channels it this turn." No helper: the command names
-none. It appears on a tile as a Horror does (below), at full HP, and cannot
-act until the next turn; the Summoner holds one strand to it and has used
-its action. Every Cult seat starts with 2 Favour, so its first Summoner can
-summon an Imp the turn it is trained.
+Imp for 2 Favour." No helper: the command names none. It appears on a tile
+as a Horror does (below), at full HP, and cannot act until the next turn;
+the Summoner has used its action. Since `7r152` (`pulp_wars-k1li`) the Imp
+needs no strand (Control 0), so the Summoner holds none to it (no
+`STRAND_FORMED`; before, it held one). Every Cult seat starts with 4
+Favour (2 before `7r152`), so its first Summoner can summon an Imp the turn
+it is trained, and another the next.
 
 **Summon a Horror.** "The Summoner and a cultist beside it summon a Horror
 for 4 Favour. Both channel it this turn." A primary action of a Summoner in
@@ -19207,16 +19245,22 @@ helper and 4 Favour.
 The Horror: 18 HP, Attack 4, Defense 2, Move 2, Sight 1. A bound Horror can
 be pushed, knocked back, Stuck, and Frozen like an ordinary unit.
 
-**The Imp** (`pulp_wars-mch9.36`): 6 HP, Attack 2, Defense 1, Move 3,
-Range 1, Sight 1, worth 2, Control 1; its stored mechanical role is
+**The Imp** (`pulp_wars-mch9.36`): 8 HP (6 before `7r152`), Attack 2,
+Defense 1, Move 3, Range 1, Sight 1, worth 2, **Control 0** (1 before
+`7r152`); its stored mechanical role is
 `RAIDER` (no rule of it reads the role: it has no zone-of-control slip, no
 Charge, and no Escape). Like a Horror it can be pushed, knocked back,
 Stuck, and Frozen. Its own rules:
 
-- **Brood.** "One strand holds an Imp and the Imps beside it, three at
-  most." At the check a holding strand to an Imp also holds up to two
-  other own bound Imps beside it
-  ([section 26.5](#265-the-channel-strands-and-the-check)).
+- **No strand** (`7r152`, `pulp_wars-k1li`). "An Imp needs no
+  channeller." With Control 0 a bound Imp is never short at the check and
+  never breaks loose for want of strands; a Channel on an own bound Imp is
+  refused (`CHANNEL_NOT_LEGAL`, reason `DAEMON`). It is still a daemon: it
+  never heals or fills a city slot, an Unbound Imp (from a seat's
+  elimination) still rampages, and one strand binds it again (Bind again
+  needs at least one strand). Its old **Brood** (one strand held it and
+  up to two Imps beside it, `IMP_BROOD_SIZE_V7`) is inert: no Imp is ever
+  short, so no Brood ever lends.
 - **Swarm.** "A unit beside two or more of your Imps cannot strike back at
   them." When a bound Imp attacks a unit that has, at that moment, two or
   more bound Imps of the attacker's seat on the eight tiles around it (the
@@ -19225,8 +19269,10 @@ Stuck, and Frozen. Its own rules:
   every other attacker meets retaliation as usual, and an Unbound Imp has
   no Swarm. A lone Imp attacking a Fighter deals 5 and takes 5; with a
   second Imp beside the Fighter it takes nothing.
-- **It never captures**, so it takes no village and no city (a 2-Favour
-  unit of Move 3 that captured would replace the Initiate's Pamphlets).
+- **It captures** (`7r152`, `pulp_wars-k1li`; it never captured before):
+  it has Capture like a Fighter, so it takes a village or a city it
+  starts its turn on and lays siege like any capturer. The Normal AI sends
+  its Imps to free villages early ([section 26.16](#2616-normal-ai-presentation-and-balance)).
 
 **Summon a Gibbering Mass** (`pulp_wars-mch9.37`). "The Summoner and a
 cultist beside it summon a Gibbering Mass for 5 Favour." As a Horror's
@@ -19276,8 +19322,8 @@ cultist holds a **strand** to it until the next check. A cultist holds one
 strand a turn; a daemon may hold any number. A cultist that has channelled
 cannot move afterwards.
 
-**Control** is the number of strands a daemon needs: an Imp **1**, a
-Horror **1**, a Gibbering Mass **1** (none on its Doorstep,
+**Control** is the number of strands a daemon needs: an Imp **0** (1
+before `7r152`), a Horror **1**, a Gibbering Mass **1** (none on its Doorstep,
 `pulp_wars-mch9.37`), the Herald **3**.
 
 **Disrupted.** One rule decides when a strand breaks, a chanter leaves a
@@ -19316,12 +19362,14 @@ bound daemons, in unit-ID order, its **holding strands** are counted: the
 strands whose cultist is still on the board as the seat's own robed
 cultist, within 3 tiles of the daemon **now**. Each counts 1, or 3 under a
 holding Anchor grip ([section 26.11](#2611-behold-anchor-and-boo)). With
-at least its Control the daemon stays bound; an Imp short of it may be
-held by a neighbour's **Brood** (below), and a Gibbering Mass short of it
+at least its Control the daemon stays bound (an Imp, Control 0, always
+does); a Gibbering Mass short of it
 by its **Doorstep** (below); otherwise it is **Unbound**
 at once (`DAEMON_UNBOUND` reason `STRANDS`).
 
-**Brood** (`pulp_wars-mch9.36`). An Imp short of its Control by its own
+**Brood** (`pulp_wars-mch9.36`; inert since `7r152`, when the Imp's
+Control became 0, so no Imp is ever short and none lends; the rule as
+written stays for an Imp short of Control 1). An Imp short of its Control by its own
 holding strands stays bound when an own bound Imp on one of the eight
 tiles around it is held by **its own** holding strands and has held fewer
 than **two** others this check (`IMP_BROOD_SIZE_V7`); among several such
@@ -19352,14 +19400,16 @@ the first Start Turn after it appears, with the strands of its summoning.
 What one break does is felt by the next: a rampage that hurts, moves, or
 kills a channeller breaks that strand before the next daemon is checked.
 
-**The trickle** (the Cult redesign, `pulp_wars-mch9.32`). "A Summoner at
-work on the channel pays 1 Favour." After every daemon is checked, each
-own Summoner (a unit with Summon) whose strand **held** at its daemon's
-check, for a daemon that is **still bound** now, and that is still on the
-board as the seat's own, pays the seat **1 Favour**: one `FAVOUR_GAINED`
-source `TRICKLE` for them all, up to the cap. One Summoner pays at most 1
-a turn, whatever it held; a strand that did not hold, or held a daemon
-that broke loose, pays nothing.
+**The trickle** (the Cult redesign, `pulp_wars-mch9.32`; reworked by
+`pulp_wars-k1li`, `7r152`). "Each Summoner pays 1 Favour." After every
+daemon is checked, each own Summoner (a robed cultist with Summon) on the
+board in land form that has **no status of the disruption rule** (Plagued,
+Bitten, Frozen, Stuck, Toothache, Splatted, a frog, or a hit's mark: the
+test that puts an idol down, `trickleSummonersV7`) pays the seat **1
+Favour**: one `FAVOUR_GAINED` source `TRICKLE` for them all, up to the cap
+of 30. It need not channel: a Summoner that held no strand pays too, and a
+hurt one still pays. Before `7r152` only a Summoner whose strand held, for
+a daemon still bound, paid.
 
 **Hunger** (`pulp_wars-mch9.32`). "The Herald hungers: 2 Favour each turn,
 or it breaks loose." After the trickle, the seat pays **2 Favour** for each
@@ -19477,8 +19527,12 @@ the action of the leader and of every chanter, marks a tile, and is
 public: the circle, its mark, and its countdown are shown to every player
 who sees a participant or has explored the mark.
 
-A ritual **completes at the start of its seat's next turn**, after the
-channel check, so the enemy has exactly one turn to answer. A participant
+The Great Summoning **completes at the start of its seat's next turn**,
+after the channel check, so the enemy has exactly one turn to answer. **A
+Star-fall lands when its seat ends the turn it was cast in** (`7r152`,
+`pulp_wars-k1li`; it completed at the seat's next Start Turn before, so the
+enemy could walk out from under it): the enemy cannot dodge it, and the
+counterplay is to keep away from Stargazers or to kill them first. A participant
 that is disrupted ([section 26.5](#265-the-channel-strands-and-the-check))
 leaves the ritual. If the leader leaves, or
 fewer chanters remain than the rite needs, the ritual **fizzles** at once
@@ -19491,8 +19545,8 @@ and nothing is refunded.
 
 ### 26.8 Star-fall
 
-"Next turn a star lands 2 to 4 tiles away: 6 to everything around it, and
-3 more for every cultist who joins the chant."
+"When you end your turn a star lands 2 to 4 tiles away: 6 to everything
+around it, and 3 more for every cultist who joins the chant."
 
 The Stargazer has no attack of its own and never strikes back. A Stargazer
 that has not moved this turn marks any tile its seat has explored that is
@@ -19508,7 +19562,8 @@ have moved this turn), is neither Frozen nor a frog, and is in no other
 ritual (it may chant for another star: see below). It becomes a chanter of
 that star: Candlelit, public, and **+3** to the star (`CHANT_JOINED`, with
 the star's damage after the join). It pays no Favour. A star is pending
-from its begin to its seat's next Start Turn, so joining happens in the
+from its begin to its seat's End Turn (`7r152`; to its next Start Turn
+before), so joining happens in the
 casting turn, in any order with the seat's other commands; a cultist may
 move up beside the Stargazer and join in the same turn. A chanter beside
 two pending stars of its seat names the one it joins.
@@ -19524,8 +19579,8 @@ had never joined; a refused order leaves the join as it was. Wait,
 Promote, and Disband keep it (a Disband takes it off the board, which
 disrupts it as before), and so does a second join of the same star, which
 is refused (`CHANTING`). The star counts the chanters still in its ritual
-when it completes at the seat's next Start Turn, so the player's change of
-mind ends with End Turn; nothing lands within the turn. A chanter has
+when it lands at the seat's End Turn, so the player's change of mind ends
+with End Turn; nothing lands before it. A chanter has
 acted for End Turn's idle recovery (it does not recover), and a Great
 Summoning's circle leaves out a cultist that chants for a star.
 
@@ -19799,28 +19854,33 @@ frog does not preach.
    Switcheroo cooldowns count down (Ribbit has none since `7r130`).
 2. After Plague and its chains, the watched units are judged (a channeller
    Plague hurt is disrupted), and then **the channel check** runs for each
-   bound daemon in unit-ID order (an Imp held by its own strands or by a
-   neighbour's Brood, `pulp_wars-mch9.36`; a Gibbering Mass by its strands
+   bound daemon in unit-ID order (an Imp, Control 0 since `7r152`, always
+   holds; a Gibbering Mass by its strands
    or its Doorstep, `pulp_wars-mch9.37`). Each daemon that breaks loose rampages at
    once, with its deaths and their consequences, and is Furious for the
    turn. Then (`pulp_wars-mch9.32`) **the trickle** (+1 for each own
-   Summoner whose strand held, for a daemon still bound, up to the cap) and
+   Summoner on the board with no status of the disruption rule, channelling
+   or not, `7r152`; up to the cap) and
    **Hunger** (2 for each still bound Herald, in unit-ID order; one that
    cannot be paid is Unbound at once, rampages, and is Furious). Then the
    seat's strands and grips are cleared.
 3. **The rituals**, each completing or fizzling in leader unit-ID order:
-   Star-fall's damage; the Great Summoning's consumption or block and the
-   Herald's arrival. What one completion hurts is disrupted before the
-   next: a star takes chanters out of the seat's second circle, and breaks,
-   for the next check, the strand of a channeller of a Herald that arrived
-   just before it.
+   the Great Summoning's consumption or block and the Herald's arrival
+   (and a Star-fall still pending from an older save or a mission setup).
+   What one completion hurts is disrupted before the next.
 4. Then the existing steps from Egg hatching on. A Cowed city pays no
    income.
 
-So a Cult's own star that hurts its own channellers breaks those strands
-for the **next** check, not for the one just made.
-
-**End Turn.** A daemon stops being Furious when the seat in whose Start
+**End Turn** (`7r152`, `pulp_wars-k1li`). Right after idle recovery (a
+chanter has acted and does not recover), **every pending Star-fall of the
+seat lands**, in leader unit-ID order, as
+step 3 resolves a ritual (`resolveEndTurnStarfallsV7`): its damage, deaths,
+Graves, and credit, then `RITUAL_COMPLETED` / `STAR_FELL`, or
+`RITUAL_FIZZLED` for a star whose Stargazer has left. What one star hurts is
+disrupted before the next. The events come before `TURN_ENDED`. A star
+that hurts the seat's own channellers breaks those strands at once, so they
+do not hold at the next check (before `7r152` they broke only for the check
+after it). Then a daemon stops being Furious when the seat in whose Start
 Turn it broke loose ends its turn. A Cowed city stops being Cowed, and a
 frog stops being a frog, when its owner's turn ends.
 
@@ -19854,7 +19914,7 @@ seat.
 | Curiosities                                           | An Unbound daemon and a Tentacle act in the neutral turn and are monsters to every seat's previews (`previewMonsterV7`). A daemon never heals at a Fountain or a Wishing Well and is never promoted at a Shrine. A rampage never steps onto a curiosity tile or through a gate; a unit that would come through a gate onto the Herald is blocked. A bound daemon's kill of the Spider, a guard, or Bigfoot pays its bounty in Favour and in Coins.                                                   |
 | Score and play modes                                  | Favour is not scored (nor what the cap or Hunger takes). A daemon counts in its seat's Army while commanded. A Sacrifice and a consumed own unit are no Loss and end a flawless game; so does a daemon that breaks loose. A Seizure and a consumed enemy are kills. The kills of an Unbound daemon and of a Tentacle are nobody's.                                                                                                                                                                   |
 | Achievements                                          | Slayer counts a Summoner's Seizures and a daemon's kills like any unit's. Muster counts the Cult's trained kinds; a daemon has no price and is not counted.                                                                                                                                                                                                                                                                                                                                          |
-| Capture and siege                                     | Every Cult land unit and every bound daemon but the Imp and the Gibbering Mass captures (`pulp_wars-mch9.36`, `pulp_wars-mch9.37`: each besieges a hostile center it stands on and captures nothing); a city a daemon takes does not become its home. An Unbound daemon never besieges or captures. An Initiate captures a neutral village on arrival.                                                                                                                                               |
+| Capture and siege                                     | Every Cult land unit and every bound daemon but the Gibbering Mass captures (`pulp_wars-mch9.37`: it besieges a hostile center it stands on and captures nothing; the Imp captured nothing from `pulp_wars-mch9.36` until `7r152`, `pulp_wars-k1li`); a city a daemon takes does not become its home. An Unbound daemon never besieges or captures. An Initiate captures a neutral village on arrival.                                                                                               |
 | Movement (Drag)                                       | A unit that begins a Move beside a hostile Gibbering Mass moves one tile (`DRAGGED`): an Overrun step, an Escape, a Charge!'s run-up, a Sugar Rush Move, and a Bat Escape included; an advance after a kill, a shove, a swap, a pull, and a Boo! are no Move. A burrowed unit is not beside a Mass, and surfacing is no Move (`pulp_wars-mch9.37`).                                                                                                                                                  |
 | Boats and embarking                                   | The Cult's boats are the Human boats. An embarked cultist is no robed cultist: embarking breaks its strand, and it neither channels nor chants. Star-fall hits ships and embarked units; a Tentacle may rise on water and slaps ships; a rampage never goes for a unit afloat.                                                                                                                                                                                                                       |
 | Missions                                              | A `MISSION` setup accepts a Cult seat, which may start with Favour, clamped to the cap of 30 ([section 2.6](#26-mission-setup)). The hidden lab `LAB_CULT_MID` (revision 2 since `7r85`) stages the roster with 12 Favour; it is built and has not been played. Campaign mission 10 (`FRONTIER_10`, revision 4, `pulp_wars-mch9.46`) seats the redesigned lodge with Gibbering Masses and 8 Favour ([campaign, section 11.17](CAMPAIGN.md#1117-mission-10-on-the-redesigned-cult-pulp_wars-mch946)). |
@@ -20014,9 +20074,11 @@ and tricks). In summary:
   played to set a number in it. The Cult seat fights with its summons and
   keeps its casters behind them: it summons all three daemons (a Gibbering
   Mass beside a watched city or a threatened circle's standing idol, a
-  Horror at the front, an Imp beside an own Imp or with a body for its
-  strand, and the best it can at the cap), channels one Imp of each Brood,
-  gives a Mass on its Doorstep no channeller, plays Swarm, feeds or
+  Horror at the front, an Imp for each free village near it and a pack of
+  up to four Imps for the front since `7r152`, and the best it can at the
+  cap), sends its Imps (capturers since `7r152`) to free villages through
+  the campaign errands, channels no Imp (Control 0) and no longer channels
+  for the trickle alone, gives a Mass on its Doorstep no channeller, plays Swarm, feeds or
   releases a hungry Herald, places its Idol Bearers to shield its casters,
   casts Star-fall alone and joins the chant, and scores the Herald's
   advance; since `7r130` (`pulp_wars-n5fa`) its Summoner Seizes and never
