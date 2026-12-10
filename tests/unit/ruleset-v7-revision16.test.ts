@@ -67,9 +67,9 @@ const CELLS = [
 
 describe("ruleset-7 revision-16 identity", () => {
   it("keeps rejecting r15 after the r54 identity and cleans the r15 through r53 save keys", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r150.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-135, -95)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-136, -96)).toEqual([
       "pulpWars.save.v7r15.current",
       "pulpWars.save.v7r16.current",
       "pulpWars.save.v7r17.current",
@@ -273,8 +273,9 @@ describe("ruleset-7 prior identities", () => {
     // Gyrocopter bombs a bombed unit again and lands within its Move of the
     // target, the Top-Up heals 4, and the Thump hits 8 (`pulp_wars-0c5f`):
     // 7r149. Cooperative allies share exploration and may cross each
-    // other's territory (`pulp_wars-vfb0`): 7r150.
-    expect(revision).toBe(150);
+    // other's territory (`pulp_wars-vfb0`): 7r150. A Market counts every
+    // own building next to it, like the mills (`pulp_wars-9c3n`): 7r151.
+    expect(revision).toBe(151);
     expect([...PRIOR_RULESET_7_IDS]).toEqual(expectedPrior);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
   });
@@ -309,7 +310,7 @@ describe("ruleset-7 prior identities", () => {
 
   it("still reports an unknown Ruleset 7 identity as INVALID_REPLAY", () => {
     // The next identity after the current one is still unknown.
-    for (const id of ["pulp-wars-poc-7r1", "pulp-wars-poc-7r151", "other"])
+    for (const id of ["pulp-wars-poc-7r1", "pulp-wars-poc-7r152", "other"])
       expect(
         parseReplayFileV7({
           format: "pulp-wars-replay",

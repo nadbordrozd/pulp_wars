@@ -12,8 +12,10 @@ not by AI self-play: no balance matrix was run for it.
 B gives 1 / 2 / 2, which round 4 of the Human tuning had already replaced);
 a Monument gives 3 population again (section E item 2 made it 2); and a
 Farm, Lumber Camp, or Mine counts for every adjacent Windmill, Sawmill,
-or Forge of its owner again, while a Market still counts a building once
-(section E item 5 made it one building of each kind). The reward unit
+or Forge of its owner again, while a Market still counted a building once
+(section E item 5 made it one building of each kind) until
+`pulp-wars-poc-7r151` (`pulp_wars-9c3n`), which made it count like the
+mills. The reward unit
 stays once per city (section E item 1), now from level 6. The passages
 are kept as history.
 

@@ -153,7 +153,10 @@ describe("ruleset-7 exact public-planning performance", () => {
         // (was e950d3…abd6).
         // The Heal button (`pulp_wars-6y2r`, 7r143): the HEAL offers
         // of the wounded idle units (was f00f37…a5ec).
-        "7c9d7736a6dbbd5ff445c6d1ba7197448bcb3a6b676716072827ce7ad3ea5240",
+        // A Market counts like the mills (`pulp_wars-9c3n`, 7r151): the
+        // REDEVELOP scores of four buildings next to Markets
+        // moved ((9, 2), (11, 3), (10, 4), (11, 4); was 7c9d77…5240).
+        "c68c9e5183abb70a8471c9d22c9bcdba311a31ad64dc295772fdc3658a22e80d",
       // Tuning 5: the Swordsman offers (was 66 233). The economy rejig
       // (`pulp_wars-w49.16`): research offers by the price per city, and a
       // mill counts every contributor of its owner (was 66 236). The
@@ -199,7 +202,10 @@ describe("ruleset-7 exact public-planning performance", () => {
         // (was e1fe79…b298).
         // The Heal button (`pulp_wars-6y2r`, 7r143): the HEAL offers
         // of the wounded idle units (was f136c0…76d2).
-        "dff947b7487d20dc24e89f02eda5223679127b40ea21d0aaa6b733c8b839cd63",
+        // A Market counts like the mills (`pulp_wars-9c3n`, 7r151): the
+        // REDEVELOP scores of four buildings next to Markets
+        // moved ((9, 2), (11, 3), (10, 4), (11, 4); was dff947…cd63).
+        "93ed198c7ae701221208d4b0601a1fb20c8f0077ad019950930b9d09f8a99d12",
       // Tuning 5: the Swordsman offer (was 94 438).
       // The economy rejig (`pulp_wars-w49.16`), as above (was 94 439).
       // The siege rules (`pulp_wars-0pgd`, 7r80): one neutral Road under an

@@ -109,11 +109,11 @@ function meanings(
 
 describe("the identity (pulp_wars-ev6q)", () => {
   it("was 7r129 after 7r128, whose save key is obsolete", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r150.current");
-    expect(PRIOR_RULESET_7_IDS.at(-22)).toBe("pulp-wars-poc-7r128");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
+    expect(PRIOR_RULESET_7_IDS.at(-23)).toBe("pulp-wars-poc-7r128");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-22)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-23)).toBe(
       "pulpWars.save.v7r128.current",
     );
   });

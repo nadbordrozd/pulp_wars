@@ -389,11 +389,11 @@ function harvest(state: GameStateV7, where: CoordV7): Step {
 
 describe("the economy rejig: identity", () => {
   it("is 7r54, with 7r53 the last prior identity and an obsolete save key", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r150.current");
-    expect(PRIOR_RULESET_7_IDS.at(-97)).toBe("pulp-wars-poc-7r53");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
+    expect(PRIOR_RULESET_7_IDS.at(-98)).toBe("pulp-wars-poc-7r53");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-97)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-98)).toBe(
       "pulpWars.save.v7r53.current",
     );
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).not.toContain(SAVE_STORAGE_KEY_V7);
@@ -589,28 +589,18 @@ describe("C.1: a mill counts every contributor of its owner next to it", () => {
     ).toMatchObject({ population: 0, placementCount: 0 });
   });
 
-  it("Markets do not change: one building counts for one Market, its own city's first", () => {
-    // One Farm of city 2 between the Markets of two cities.
+  it("a Market, like the mills, counts every own building next to it (`pulp_wars-9c3n`, 7r151)", () => {
+    // One Farm of city 2 between the Markets of two cities feeds both
+    // (from 7r46 to 7r150 it fed only city 2's).
     const value = graph({ "2,1": "MARKET", "3,0": "FARM", "3,1": "MARKET" });
-    expect(output(value, 3, 1, "MARKET")).toMatchObject({
-      marketIncome: 2,
-      distinctFamilies: ["AGRICULTURE"],
-    });
-    expect(output(value, 2, 1, "MARKET")).toMatchObject({
-      marketIncome: 1,
-      distinctFamilies: [],
-      placementCount: 0,
-    });
-    // A third city's Farm counts for the first Market in reading order.
-    const third = graph(
-      { "4,1": "MARKET", "5,0": "FARM", "4,0": "MARKET" },
-      [1, 1, 1],
-    );
-    // (4, 0) and (4, 1) are both city 2's tiles; a city has one Market, so
-    // put the second Market in city 1 instead.
-    expect(output(third, 4, 0, "MARKET").marketIncome).toBe(2);
-    // The same Farm feeds a Windmill of every city next to it and still
-    // only that one Market.
+    for (const x of [2, 3])
+      expect(output(value, x, 1, "MARKET")).toMatchObject({
+        marketIncome: 2,
+        distinctFamilies: ["AGRICULTURE"],
+        placementCount: 1,
+        contributingTiles: [{ x: 3, y: 0 }],
+      });
+    // The same Farm feeds a Windmill and a Market of every city next to it.
     const both = graph({
       "2,1": "WINDMILL",
       "3,1": "WINDMILL",

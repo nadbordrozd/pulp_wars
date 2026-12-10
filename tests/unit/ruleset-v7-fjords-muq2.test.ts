@@ -180,7 +180,7 @@ function inletSavesTheWalk(
 
 describe("Fjords: the default map", () => {
   it("is the default of the setup, online play, and the quick cycle", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
     expect(SETUP_DEFAULT_MAP_TYPE_V7).toBe("FJORDS");
     expect(ONLINE_DEFAULT_MAP_TYPE_V7).toBe("FJORDS");
     expect(defaultOnlineOptionsV7(1).mapType).toBe("FJORDS");

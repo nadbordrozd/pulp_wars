@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r150`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r151`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,32 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r151` (`pulp_wars-9c3n`, **a Market counts every own
+building next to it, across own city borders, like the mills**; the user,
+2026-12-10: "marketplace appears to count only buildings that are within
+the bounds of the same city. marketplace, forge etc. buildings that count
+other adjacent buildings should not pay attention to city boundaries").
+A Market now counts every Farm, Fishing Hole, Ice Fortress, Lumber Camp,
+Mine, Windmill, Sawmill, and Forge of its owner on the eight tiles around
+it, whichever of the owner's cities' land either stands on, and **one
+building counts for every Market next to it**: a Farm between two cities'
+Markets gives both the agriculture family. From `7r46` to `7r150` each
+building counted for one Market only, its own city's if that one was
+adjacent, else the first in (y, x) order (`contributorServesV7`, now
+removed), so a building on another city's land counted only while that
+city had no Market next to it. The Windmill, Sawmill, Forge, and Workshop
+already counted across own city borders (`7r54`) and are unchanged; no
+other building or effect counts its neighbours. Another player's buildings
+still never count. The public offer of a Market needs only one own
+building next to the tile, as the mills' does (it needed one certain to
+serve this Market). Placement, the economic preview, the public
+improvement values, the Normal AI's valuations, and the live income use
+the one count (`spatialContributionAtV7`;
+[sections 8.3](#83-processors-and-mixed-buildings) and
+[9.4](#94-market)). No state, command, event, or view shape changed. A
+save, replay, or setup of `7r150` is rejected, and the browser autosave
+has a new key.
 
 `pulp-wars-poc-7r150` (`pulp_wars-vfb0`, **Cooperative allies share
 their maps and may cross each other's land**; the user: "I play against 5
@@ -2326,8 +2352,9 @@ faction (designed in
 Five rules changed: a **Windmill, Sawmill, Forge, or Workshop counts every
 Farm, Lumber Camp, or Mine of its owner next to it**, on any of the
 owner's cities' land, and one contributor counts for every such mill, so
-two cities' mills share the buildings between them; a Market still counts
-a building once ([section 8.3](#83-processors-and-mixed-buildings)); a
+two cities' mills share the buildings between them; a Market still counted
+a building once (until `7r150`; since `7r151` it counts like the mills,
+[section 8.3](#83-processors-and-mixed-buildings)); a
 **Monument gives +3 population** (2 before;
 [section 5](#5-achievements-and-monuments)); **research costs its tier's
 base (5 / 7 / 9 then; 5 / 6 / 7 since `7r81`) plus 1 / 2 / 3 Coins for each city the player owns beyond
@@ -2801,10 +2828,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r150`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r151`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r150.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r151.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -7158,15 +7185,23 @@ reserve holds the gathering back.
   preview, the public improvement values, and the live output use the one
   count (`spatialContributionAtV7`), and the public offer needs only one
   contributor of the viewer next to the tile.
-- **A Market still counts a building once** (tuning 1, `7r46`): each Farm,
-  Windmill, Lumber Camp, Sawmill, Mine, or Forge counts for exactly one
-  Market ([section 9.4](#94-market)), independently of the mills it
-  feeds. Among the same-owner Markets on the eight tiles around it, the
-  building serves **the one of its own city**; if there is none, **the
-  first in (y, x) order** (`contributorServesV7`, used for Markets only
-  since `7r54`). The public offer of a Market needs a serving building
-  that is certain from the view (one of the Market's own city, or one with
-  every tile around it explored).
+- **A Market counts across the owner's cities and shares too**
+  (`pulp_wars-9c3n`, `7r151`): it counts every Farm (or Fishing Hole or
+  Ice Fortress), Windmill, Lumber Camp, Sawmill, Mine, or Forge of its
+  owner on its eight neighbouring tiles, on any of the owner's cities'
+  land, and **one building counts for every Market next to it**, as well
+  as for every mill ([section 9.4](#94-market)): a Farm between two
+  cities' Markets gives both the agriculture family. The public offer of a
+  Market, like a mill's, needs only one building of the viewer next to the
+  tile. **No building or effect of any faction counts its neighbours only
+  on its own city's land**: the mills, the Workshop, and the Market are the
+  only buildings that count neighbouring buildings, and each faction's
+  names for them follow the same rule.
+- From `7r46` to `7r150` a Market counted a building once: each Farm,
+  Windmill, Lumber Camp, Sawmill, Mine, or Forge counted for exactly one
+  Market, the one of its own city if adjacent, otherwise the first in
+  (y, x) order (`contributorServesV7`, removed in `7r151`), and the public
+  offer needed a building certain to serve the new Market.
 - From `7r46` to `7r53` a Farm, Lumber Camp, or Mine also counted for
   exactly one Windmill, Sawmill, or Forge by that same rule, and a Workshop
   counted only its own city's improvements.
@@ -7376,11 +7411,11 @@ market income = min(3, 1 + distinct adjacent families)
   of the Human tuning: "needs one of your Farms, Lumber Camps, Mines or
   their mills next to it").
 - Contributors may belong to any city of the same owner, and each counts
-  for one Market: its own city's if that Market is adjacent, otherwise the
-  first adjacent one in (y, x) order
-  ([section 8.3](#83-processors-and-mixed-buildings); tuning 1, `7r46`). A
-  Market's families are those of the contributors that count for it; a
-  Market with no remaining family still pays its 1 base Coin.
+  for every Market next to it (`pulp_wars-9c3n`, `7r151`; from `7r46` to
+  `7r150` it counted for one Market only, its own city's if adjacent,
+  [section 8.3](#83-processors-and-mixed-buildings)). Another player's
+  buildings never count. A Market with no family next to it still pays
+  its 1 base Coin.
 - A Market pays 1–3 Coins (`MARKET_INCOME_CAP_V7`): 2 with one family, 3 with
   two or more. Commerce does not change Market income.
 

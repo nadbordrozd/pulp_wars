@@ -269,14 +269,17 @@ function spatialPlacementSupportV7(
     };
   }
   if (improvement === "MARKET") {
+    // `pulp_wars-9c3n` (7r151): like the mills, a Market counts every
+    // contributor of its owner next to it, whichever of the owner's cities'
+    // land either stands on, and one contributor counts for every Market
+    // next to it (tuning 1's "one Market per contributor", `7r46` to
+    // `7r150`, is gone).
     const contributors = friendlyAdjacent(
       graph,
       at,
       city.ownerId,
       [...CONTRIBUTORS, ...PROCESSORS],
       cityById,
-    ).filter((tile) =>
-      contributorServesV7(graph, tile, improvement, at, city, cityById),
     );
     const families = ECONOMIC_FAMILY_ORDER_V7.filter((family) =>
       contributors.some((tile) => familyFor(tile.improvement) === family),
@@ -294,50 +297,6 @@ function spatialPlacementSupportV7(
     distinctFamilies: [],
     placementCount: 0,
   };
-}
-
-/**
- * Tuning 1 (`pulp_wars-w49.3`, `pulp-wars-poc-7r47`; current rules section
- * 8.3): each Farm, Windmill, Lumber Camp, Sawmill, Mine, or Forge counts
- * for exactly one Market. The economy rejig (`pulp_wars-w49.16`, 7r54):
- * this rule is used for Markets only; a Windmill, Sawmill, Forge, or
- * Workshop counts every contributor of its owner next to it, shared or
- * not. Among the same-owner buildings of `consumer` kind on the eight
- * tiles around the contributor, it serves the one of its own city;
- * otherwise the first in (y, x) order. The tile `at` being evaluated always
- * takes part as a building of the consumer kind, placed or not, so the same
- * rule answers placement, previews, and live output.
- */
-function contributorServesV7(
-  graph: EconomyGraphV7,
-  contributor: EconomyGraphTileV7,
-  consumer: ImprovementIdV7,
-  at: CoordV7,
-  atCity: EconomyGraphCityV7,
-  cityById: ReadonlyMap<CityId, EconomyGraphCityV7>,
-): boolean {
-  if (contributor.territoryCityId === atCity.id) return true;
-  // `adjacentTilesV7` is in (y, x) order.
-  for (const tile of adjacentTilesV7(graph.board, contributor.at)) {
-    const here = tile.at.x === at.x && tile.at.y === at.y;
-    if (
-      !here &&
-      (tile.improvement !== consumer ||
-        tileOwner(tile, cityById) !== atCity.ownerId)
-    )
-      continue;
-    if (!here && tile.territoryCityId === contributor.territoryCityId)
-      return false;
-  }
-  for (const tile of adjacentTilesV7(graph.board, contributor.at)) {
-    if (tile.at.x === at.x && tile.at.y === at.y) return true;
-    if (
-      tile.improvement === consumer &&
-      tileOwner(tile, cityById) === atCity.ownerId
-    )
-      return false;
-  }
-  return false;
 }
 
 export function capitalConnectedRoadKeysV7(

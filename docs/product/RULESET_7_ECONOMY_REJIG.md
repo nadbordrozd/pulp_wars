@@ -65,7 +65,10 @@ land they stand on, and one Farm can feed two cities' Windmills.
 - **Markets do not change.** A Market pays Coins every turn, and one Farm
   between three Markets paid 6 a turn before tuning 1. Each building still
   counts for one Market, its own city's first, then the first in reading
-  order.
+  order. (Superseded by `pulp_wars-9c3n`, `pulp-wars-poc-7r151`: a Market
+  now counts like the mills, every own building next to it on any own
+  city's land, and one building counts for every Market next to it;
+  [current rules, section 8.3](RULESET_7_CURRENT.md#83-processors-and-mixed-buildings).)
 - Nothing is stored. A captured city's Farms stop counting for the former
   owner's mills at once and count for the captor's. A mill left with no
   contributor stays, with zero output.

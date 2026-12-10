@@ -15,8 +15,8 @@ export function researchPriceRuleTextV7(tier: 1 | 2 | 3): string {
   return `Tier ${tier}: ${base} Coins, +${step} for each city you own beyond your first`;
 }
 
-/** The economy rejig: the Help tip for the shared mills and the price. */
-export const ECONOMY_REJIG_HELP_TIP_V7 = `A mill counts every Farm, Lumber Camp, or Mine of yours next to it, on any of your cities' land, and one Farm can feed two cities' mills. A technology costs ${[1, 2, 3].map((tier) => TECHNOLOGY_RESEARCH_COST_V7[tier as 1 | 2 | 3].step).join(" / ")} Coins more (tier 1 / 2 / 3) for each city you own beyond your first.`;
+/** The economy rejig: the Help tip for the shared mills (and Markets, `pulp_wars-9c3n`) and the price. */
+export const ECONOMY_REJIG_HELP_TIP_V7 = `A mill or a Market counts every Farm, Lumber Camp, or Mine of yours next to it (a Market your mills too), on any of your cities' land, and one Farm can feed two cities' mills and Markets. A technology costs ${[1, 2, 3].map((tier) => TECHNOLOGY_RESEARCH_COST_V7[tier as 1 | 2 | 3].step).join(" / ")} Coins more (tier 1 / 2 / 3) for each city you own beyond your first.`;
 
 /**
  * When a city offers its faction's giant, for the city panel and the

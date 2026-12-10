@@ -113,13 +113,13 @@ describe("tuning 1 identity", () => {
   // Tuning 1 took 7r46; tuning 2 (tests/unit/ruleset-v7-tuning-2.test.ts)
   // took 7r47, so 7r46 is the last prior identity.
   it("was 7r46, after 7r45 in the prior list", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r150.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-105, -103)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-106, -104)).toEqual([
       "pulp-wars-poc-7r45",
       "pulp-wars-poc-7r46",
     ]);
-    expect(PRIOR_RULESET_7_IDS).toHaveLength(149);
+    expect(PRIOR_RULESET_7_IDS).toHaveLength(150);
   });
 });
 
@@ -674,10 +674,11 @@ describe("E: the level-reward loop", () => {
   });
 
   // The economy rejig (`pulp_wars-w49.16`, 7r54): the "one building of a
-  // kind" rule of tuning 1 holds for Markets only; a Windmill, Sawmill,
+  // kind" rule of tuning 1 held for Markets only; a Windmill, Sawmill,
   // or Forge counts every contributor of its owner next to it, shared or
   // not (tests/unit/ruleset-v7-economy-rejig.test.ts has the layouts).
-  describe("one contributor counts for one Market, and for every mill next to it", () => {
+  // `pulp_wars-9c3n` (7r151): so does a Market.
+  describe("one contributor counts for every mill and every Market next to it", () => {
     const OWNER = 1 as never;
     /** A 6 x 3 strip: city 1 owns x 0-1, city 2 x 2-3, city 3 x 4-5. */
     const graph = (
@@ -767,8 +768,10 @@ describe("E: the level-reward loop", () => {
       expect(output(foreign, 3, 1, "SAWMILL").population).toBe(1);
     });
 
-    it("a Market counts only the buildings that serve it; each still pays its base Coin", () => {
-      // Playtest G4: one Farm fed the Markets of three cities.
+    it("a Market counts every own building next to it, on any own city's land; each still pays its base Coin", () => {
+      // Playtest G4 (7r46): one Farm fed the Markets of three cities; it
+      // was then limited to one Market, and since 7r151 it feeds every
+      // Market next to it again, like a mill.
       const value = graph({
         "1,0": "MARKET",
         "2,1": "FARM",
@@ -779,7 +782,11 @@ describe("E: the level-reward loop", () => {
       expect(output(value, 3, 0, "MARKET").distinctFamilies).toEqual([
         "AGRICULTURE",
       ]);
-      expect(output(value, 1, 0, "MARKET").marketIncome).toBe(1);
+      expect(output(value, 1, 0, "MARKET").marketIncome).toBe(2);
+      // A lone Market with nothing next to it pays its base Coin.
+      expect(
+        output(graph({ "1,0": "MARKET" }), 1, 0, "MARKET").marketIncome,
+      ).toBe(1);
       // A Farm counts for a Windmill and for a Market independently.
       const both = graph({ "2,0": "WINDMILL", "2,1": "FARM", "3,0": "MARKET" });
       expect(output(both, 2, 0, "WINDMILL").population).toBe(1);

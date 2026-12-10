@@ -202,13 +202,13 @@ describe("the Martian pass: identity", () => {
   // The Dinosaur pass (tests/unit/ruleset-v7-dinosaur-pass.test.ts) took
   // 7r53 and the economy rejig 7r54, so 7r52 is a prior identity.
   it("was 7r52 after 7r51, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r150.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-99, -97)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-100, -98)).toEqual([
       "pulp-wars-poc-7r51",
       "pulp-wars-poc-7r52",
     ]);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-99, -97)).toEqual([
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-100, -98)).toEqual([
       "pulpWars.save.v7r51.current",
       "pulpWars.save.v7r52.current",
     ]);

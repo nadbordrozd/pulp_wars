@@ -897,6 +897,9 @@ Precisely:
    found one Farm between three Markets paying +6 a turn
    ([tuning 1, section E](RULESET_7_TUNING_1.md#e-the-level-reward-loop)).
    Each building still counts for one Market, its own city's first.
+   (Superseded by `pulp_wars-9c3n`, `pulp-wars-poc-7r151`: a Market now
+   counts like the mills, and one building counts for every Market next
+   to it.)
 7. **On capture.** Nothing is stored, so nothing needs repair: a captured
    city's Farms stop counting for the former owner's mills at once and
    count for the captor's. A mill left with no contributor stays, with

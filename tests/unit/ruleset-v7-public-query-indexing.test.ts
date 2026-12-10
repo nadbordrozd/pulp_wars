@@ -131,7 +131,10 @@ describe("ruleset-7 exact public query indexing", () => {
       // score and potential is unchanged (was e950d3…abd6).
       // The Heal button (`pulp_wars-6y2r`, 7r143): the HEAL offers
       // of the wounded idle units (was f00f37…a5ec).
-      "7c9d7736a6dbbd5ff445c6d1ba7197448bcb3a6b676716072827ce7ad3ea5240",
+      // A Market counts like the mills (`pulp_wars-9c3n`, 7r151): the
+      // REDEVELOP scores of four buildings next to Markets
+      // moved ((9, 2), (11, 3), (10, 4), (11, 4); was 7c9d77…5240).
+      "c68c9e5183abb70a8471c9d22c9bcdba311a31ad64dc295772fdc3658a22e80d",
     );
   });
 

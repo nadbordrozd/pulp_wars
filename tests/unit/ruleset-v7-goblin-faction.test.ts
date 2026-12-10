@@ -77,11 +77,11 @@ import {
 
 describe("ruleset-7 revision-17 identity", () => {
   it("keeps r16 among the prior identities after the r55 identity and cleans the r16 key", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r150");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r150.current");
-    expect(PRIOR_RULESET_7_IDS.at(-134)).toBe("pulp-wars-poc-7r16");
-    expect(PRIOR_RULESET_7_IDS).toHaveLength(149);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-134)).toBe(
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r151");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r151.current");
+    expect(PRIOR_RULESET_7_IDS.at(-135)).toBe("pulp-wars-poc-7r16");
+    expect(PRIOR_RULESET_7_IDS).toHaveLength(150);
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-135)).toBe(
       "pulpWars.save.v7r16.current",
     );
     const storage = new MemoryStorage([

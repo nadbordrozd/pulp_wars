@@ -12239,11 +12239,15 @@ function publicTileCommandLegal(
     // Forge, or Workshop counts every contributor of the viewer next to
     // it, on any of its cities' land, shared or not, so the placement
     // needs only one of them (the viewer's own tiles are always known).
+    // `pulp_wars-9c3n` (7r151): so does a Market (before, a contributor
+    // counted for one Market only, and the offer needed one that was
+    // certain to serve this one).
     if (
       kind === "BUILD_WINDMILL" ||
       kind === "BUILD_SAWMILL" ||
       kind === "BUILD_FORGE" ||
-      kind === "BUILD_WORKSHOP"
+      kind === "BUILD_WORKSHOP" ||
+      kind === "BUILD_MARKET"
     )
       return (
         spatialContributionAtV7(
@@ -12252,29 +12256,6 @@ function publicTileCommandLegal(
           spatial.improvement,
         ).placementCount >= spatial.placementMinimum
       );
-    // Tuning 1 (7r46): a contributor counts for one Market, so the
-    // placement needs a contributor that would count for this one. A
-    // contributor of this city always does; one of another city only when
-    // no Market next to it comes first, which is exact only when every
-    // tile around it is explored.
-    if (kind === "BUILD_MARKET") {
-      const support = spatialContributionAtV7(
-        publicEconomyGraph(view),
-        tile.at,
-        spatial.improvement,
-      );
-      return (
-        support.placementCount >= spatial.placementMinimum &&
-        support.contributingTiles.some((at) => {
-          const contributor = tileAtView(view, at);
-          return (
-            contributor?.explored === true &&
-            (contributor.territoryCityId === city.id ||
-              adjacentPublicTiles(view, at).every((near) => near.explored))
-          );
-        })
-      );
-    }
     return true;
   }
   if (kind === "CLEAR_FOREST")
