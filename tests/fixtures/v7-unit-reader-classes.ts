@@ -1384,6 +1384,9 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // of a mission's wave, which has not arrived; no unit of the board.
     "src/render/reinforcement-presentation-v7.ts::waveHeadsUpBannersV7":
       "BOARD",
+    // `pulp_wars-awg0` (7r153): a summoned Gibbering Mass's Doorstep, by the
+    // own Idol Bearers beside its tile (a burrowed unit raises no idol).
+    "src/engine/v7/query.ts::previewSummonV7": "BOARD",
   };
 
 /**

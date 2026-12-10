@@ -78,7 +78,7 @@ function expectPreviewsMatch(state: GameStateV7, from: CoordV7): void {
 
 describe("pulp_wars-0c5f: the identity", () => {
   it("is 7r149", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
   });
 });
 

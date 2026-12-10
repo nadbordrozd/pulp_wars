@@ -356,7 +356,7 @@ describe("a ritual on the board, for every viewer", () => {
     expect(cultTrickTileLinesV7(rival, at(9, 1), forecast)).toEqual([]);
     // The leader's own tile: its chip, said.
     expect(cultTrickTileLinesV7(rival, R.stargazer, forecast)).toEqual([
-      "Leads the chant: It chants for Star-fall, and everyone who has explored its tile sees it. Hurt, move, or hex it and it leaves the circle",
+      "Leads the chant: It chants for Star-fall, and everyone who has explored its tile sees it. Hurt it to half its HP or less, move it, or hex it and it leaves the circle",
     ]);
   });
 

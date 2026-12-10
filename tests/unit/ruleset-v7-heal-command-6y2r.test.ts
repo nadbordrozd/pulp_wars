@@ -115,12 +115,12 @@ describe("the identity (pulp_wars-6y2r)", () => {
   // `pulp_wars-vtiy` (a Wait never blocks a Heal) took 7r144 after it, and
   // the Martian strength pass (`pulp_wars-bxpj`) 7r145.
   it("was 7r143 after 7r142, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
-    expect(PRIOR_RULESET_7_IDS.at(-9)).toBe("pulp-wars-poc-7r143");
-    expect(PRIOR_RULESET_7_IDS.at(-10)).toBe("pulp-wars-poc-7r142");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r153.current");
+    expect(PRIOR_RULESET_7_IDS.at(-10)).toBe("pulp-wars-poc-7r143");
+    expect(PRIOR_RULESET_7_IDS.at(-11)).toBe("pulp-wars-poc-7r142");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-10)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-11)).toBe(
       "pulpWars.save.v7r142.current",
     );
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).not.toContain(SAVE_STORAGE_KEY_V7);
@@ -294,11 +294,11 @@ describe("a Wait never blocks HEAL (pulp_wars-vtiy)", () => {
 
   // The Martian strength pass (`pulp_wars-bxpj`) took 7r145 after it.
   it("was 7r144 after 7r143, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
-    expect(PRIOR_RULESET_7_IDS.at(-8)).toBe("pulp-wars-poc-7r144");
-    expect(PRIOR_RULESET_7_IDS.at(-9)).toBe("pulp-wars-poc-7r143");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-8)).toBe(
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r153.current");
+    expect(PRIOR_RULESET_7_IDS.at(-9)).toBe("pulp-wars-poc-7r144");
+    expect(PRIOR_RULESET_7_IDS.at(-10)).toBe("pulp-wars-poc-7r143");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-9)).toBe(
       "pulpWars.save.v7r144.current",
     );
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).not.toContain(SAVE_STORAGE_KEY_V7);

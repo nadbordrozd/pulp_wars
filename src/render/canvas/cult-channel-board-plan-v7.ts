@@ -29,6 +29,7 @@ import {
   CHANNEL_PICK_V7,
   DRAGGED_LABEL_V7,
   SUMMON_HELPER_BADGE_V7,
+  SUMMON_MASS_NEEDS_STRAND_LABEL_V7,
   anchorTargetLabelV7,
   anchorTargetNameV7,
   booEntryLabelV7,
@@ -711,8 +712,13 @@ export function cultChannelPickTargetsV7(
                 at: command.at,
                 command,
                 family: "SUMMON",
-                // No label per tile: the button carries the price.
-                semanticLabel: `${summonTileNameV7(preview.favour, daemon)} ${summonPickTileTextV7(daemon)}`,
+                // No price per tile: the button carries it. `pulp_wars-awg0`
+                // (7r153): a Gibbering Mass's tile off its Doorstep says it
+                // needs a strand there.
+                ...(daemon === "MASS" && !preview.doorstep
+                  ? { previewLabel: SUMMON_MASS_NEEDS_STRAND_LABEL_V7 }
+                  : {}),
+                semanticLabel: `${summonTileNameV7(preview.favour, daemon, preview.doorstep)} ${summonPickTileTextV7(daemon)}`,
               },
             ];
       });

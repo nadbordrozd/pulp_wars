@@ -388,6 +388,7 @@ describe("the Cult's channel: Summon a Horror (section 6.1)", () => {
       favourAfter: 3,
       control: 1,
       strands: 2,
+      doorstep: false,
     });
     const played = playV7(state, command);
     const horror = unitAtV7(played.state, at(5, 3));

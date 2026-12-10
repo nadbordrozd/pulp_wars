@@ -44,10 +44,10 @@ import { at, fieldV7, patchTileV7 } from "../fixtures/v7-revision20";
 
 describe("pulp_wars-9c3n: identity", () => {
   it("is 7r151, with 7r150 the last prior identity and an obsolete save key", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
-    expect(PRIOR_RULESET_7_IDS.at(-2)).toBe("pulp-wars-poc-7r150");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-2)).toBe(
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
+    expect(PRIOR_RULESET_7_IDS.at(-3)).toBe("pulp-wars-poc-7r150");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r153.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-3)).toBe(
       "pulpWars.save.v7r150.current",
     );
   });

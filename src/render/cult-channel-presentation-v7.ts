@@ -235,7 +235,7 @@ export const FAVOUR_PURPOSE_LABELS_V7: Readonly<
 export const DISRUPTION_CAUSE_LABELS_V7: Readonly<
   Record<DisruptionCauseV7, string>
 > = {
-  HP_LOSS: "it was hurt",
+  HP_LOSS: "it was badly hurt",
   MOVED: "it was moved",
   STATUS: "it was hexed",
   OWNER: "it was taken",
@@ -612,12 +612,40 @@ export function summonHelperNameV7(
   return `This ${helper} helps and channels the ${name}. Then choose the ${name}'s tile.`;
 }
 
-/** The cursor's sentence for a Summon tile. */
+/**
+ * `pulp_wars-awg0` (7r153): the label on a tile where a Gibbering Mass
+ * would stand off its Doorstep, so it needs a strand at every check.
+ */
+export const SUMMON_MASS_NEEDS_STRAND_LABEL_V7 = "Needs strand";
+/** The Mass's warning in the cursor's sentence for a tile off its Doorstep. */
+export const SUMMON_MASS_OFF_DOORSTEP_V7 =
+  "Away from your city and your raised idols it needs a strand every turn, or it breaks loose";
+/** The cursor's sentence adds this for a Mass's tile on its Doorstep. */
+export const SUMMON_MASS_ON_DOORSTEP_V7 =
+  "Beside your city or a raised idol it needs no strand";
+
+/**
+ * The cursor's sentence for a Summon tile. `doorstep` (`pulp_wars-awg0`,
+ * the summon preview's): for a Gibbering Mass, whether the tile is on its
+ * Doorstep; off it, the sentence warns that it needs a strand. (The Cult
+ * buff, `pulp_wars-k1li`: an Imp needs no strand, so nobody channels it.)
+ */
 export function summonTileNameV7(
   favour: number,
   daemon: SummonDaemonV7 = "HORROR",
+  doorstep = false,
 ): string {
-  return `Summon the ${summonNameV7(daemon)} here: ${favourCostTextV7(favour)}. ${summonNeedsHelperV7(daemon) ? "Both cultists channel it" : "The Summoner channels it"}.`;
+  const held =
+    daemon === "IMP"
+      ? "It needs no strand"
+      : summonNeedsHelperV7(daemon)
+        ? "Both cultists channel it"
+        : "The Summoner channels it";
+  const mass =
+    daemon === "MASS"
+      ? ` ${doorstep ? SUMMON_MASS_ON_DOORSTEP_V7 : SUMMON_MASS_OFF_DOORSTEP_V7}.`
+      : "";
+  return `Summon the ${summonNameV7(daemon)} here: ${favourCostTextV7(favour)}. ${held}.${mass}`;
 }
 
 /**
@@ -935,7 +963,7 @@ export function cultChannelChipsV7(
       id: "candlelit",
       label: "Candlelit",
       status:
-        "It channels a daemon, and everyone who has explored its tile sees it. Hurt, move, or hex it and the strand breaks",
+        "It channels a daemon, and everyone who has explored its tile sees it. Hurt it to half its HP or less, move it, or hex it and the strand breaks",
       icon: "ICON:STATUS:CANDLELIT",
     });
   if (channel.grips.some((grip) => grip.cultistUnitId === unit.id))

@@ -377,7 +377,7 @@ import {
   unitIsFrogV7,
 } from "./cult-hexes";
 import { impSwarmsV7 } from "./cult-imp";
-import { draggingMassV7 } from "./cult-mass";
+import { draggingMassV7, massOnDoorstepV7 } from "./cult-mass";
 import {
   deepOfferingFavourV7,
   deepOfferingGainV7,
@@ -5175,6 +5175,14 @@ export interface SummonPreviewV7 {
   readonly control: number;
   /** The strands the summoning leaves on it (one for each summoner). */
   readonly strands: number;
+  /**
+   * `pulp_wars-awg0` (7r153): a Gibbering Mass summoned on `at` stands on
+   * its Doorstep as the board stands (on or beside an own city center, or
+   * beside an own Idol Bearer whose idol stands: `massOnDoorstepV7`), so it
+   * needs no strand there. False for an Imp and a Horror, and for a Mass
+   * off its Doorstep, which needs a strand at every check.
+   */
+  readonly doorstep: boolean;
 }
 
 /**
@@ -5201,6 +5209,18 @@ export function previewSummonV7(
     return null;
   const registration = CULT_SUMMONED_ROLE_RULES_V7[daemon];
   const favour = registration.favourCost ?? 0;
+  const doorstep =
+    daemon === "MASS" &&
+    // The Mass as it would stand on `at` (no unit yet: no ID).
+    massOnDoorstepV7(view, view.cities, view.units, {
+      id: -1 as UnitId,
+      ownerId: view.viewer.id,
+      role: "GUARD",
+      form: "LAND",
+      at,
+      hp: registration.maxHp,
+      summoned: "MASS",
+    });
   return {
     unitId,
     helperUnitId,
@@ -5213,6 +5233,7 @@ export function previewSummonV7(
     // The Cult buff (`pulp_wars-k1li`): an Imp (Control 0) forms no strand.
     strands:
       (registration.control ?? 0) === 0 ? 0 : helperUnitId === null ? 1 : 2,
+    doorstep,
   };
 }
 

@@ -1892,9 +1892,10 @@ function withWightGravesResultV7(
 /**
  * The Cultists (docs/product/RULESET_7_CULTISTS.md section 6.2): the one
  * disruption rule, applied to every accepted command. A strand's cultist
- * or a grip's Thing that lost Hit Points, was moved by anything but its
- * own command, got a status, changed owner, or left the board between
- * `before` and the result is disrupted (`cultDisruptionsV7`):
+ * that lost Hit Points down to half its maximum or less (`pulp_wars-awg0`,
+ * 7r153), or a strand's cultist or a grip's Thing that was moved by
+ * anything but its own command, got a status, changed owner, or left the
+ * board between `before` and the result is disrupted (`cultDisruptionsV7`):
  * `STRAND_BROKEN` and `ANCHOR_BROKEN` follow the command's other events. In an `END_TURN` the
  * seat that began its turn was judged before its channel check
  * (`resolveStartTurnChannelStepV7`) and is not judged again. Only `cult`
@@ -1931,7 +1932,8 @@ function withDisruptionsResultV7(
  * The Cultists (docs/product/RULESET_7_CULTISTS.md section 7.1,
  * `pulp_wars-mch9.7`): the one disruption rule, applied to the rituals of
  * every accepted command (`ritualDisruptionsV7`): a participant that lost
- * Hit Points, was moved by anything but its own command, got a status,
+ * Hit Points down to half its maximum or less (`pulp_wars-awg0`, 7r153),
+ * was moved by anything but its own command, got a status,
  * changed owner, or left the board leaves its ritual (`RITUAL_DISRUPTED`),
  * and a ritual without its leader or its chanters fizzles
  * (`RITUAL_FIZZLED`). In an `END_TURN` the seat that began its turn was

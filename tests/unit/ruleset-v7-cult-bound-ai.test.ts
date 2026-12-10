@@ -6,6 +6,7 @@ import {
 import {
   CULT_LOOSE_KILL_RATIO_V7,
   cultDaemonWorthV7,
+  cultPlanV7,
 } from "../../src/ai/v7-cult-channel";
 import { CULT_HERALD_LOOSE_KILLS_V7 } from "../../src/ai/v7-cult-rituals";
 import { guardGarrisonV7 } from "../../src/ai/v7-directives";
@@ -14,6 +15,7 @@ import {
   missionInitialStateV7,
   missionMatchSetupV7,
   queryAiReadyCommandsV7,
+  queryPlayerCommandsV7,
   unitRoleRuleV7,
   viewForV7,
   type CommandV7,
@@ -324,9 +326,11 @@ describe("the Cult seat keeps its summons bound (pulp_wars-mch9.57)", () => {
 
   it("4. a channeller takes a tile out of reach before one beside an Idol Bearer", () => {
     // A Horror, an Idol Bearer and an Initiate; two Archers reach the
-    // Bearer and the tiles beside it. The shield wall halves a shot, but any
-    // hit breaks a strand: the Initiate channelled from beside the Bearer,
-    // both channellers were shot, and the Horror broke loose.
+    // Bearer and the tiles beside it. The shield wall halves a shot, but a
+    // hit breaks a strand (since `pulp_wars-awg0`, 7r153, one that leaves
+    // the channeller at half its Hit Points or less: the two Archers' shots
+    // together do): the Initiate channelled from beside the Bearer, both
+    // channellers were shot, and the Horror broke loose.
     const start = daemon(
       scene(
         [
@@ -597,5 +601,54 @@ describe("the Cult seat without summons decides as before (pulp_wars-mch9.57)", 
         { kind: "MOVE", unitId: 5, path: [{ x: 6, y: 5 }] },
       ]),
     );
+  });
+});
+
+describe("a chip breaks no strand: the channel plan (pulp_wars-awg0, 7r153)", () => {
+  // A Horror (Control 1, one strand to spare) and three Initiates (7 HP);
+  // two Warriors whose reach (stubbed) covers every tile, and the far
+  // garrison, which reaches nothing. Each Warrior breaks one strand only
+  // when all they deal an Initiate (stubbed) takes it to half its Hit
+  // Points or less: 4 of its 7. Then the two spare strands are not enough
+  // and the plan asks the third Initiate too; a chip of 3 breaks nothing.
+  const channellers = (danger: number): number => {
+    const state = daemon(
+      scene(
+        [
+          own("FIGHTER", 5, 1),
+          own("FIGHTER", 6, 1),
+          own("FIGHTER", 7, 1),
+          foe("FIGHTER", 1, 4),
+          foe("FIGHTER", 1, 5),
+        ],
+        1,
+      ),
+      at(5, 3),
+      "HORROR",
+    );
+    const actor = state.turnOrder[state.activeSeatIndex];
+    if (actor === undefined) throw new Error("no active seat");
+    const view = viewForV7(state, actor);
+    const garrison = idAt(state, GARRISON.at);
+    const plan = cultPlanV7({
+      view,
+      commands: queryPlayerCommandsV7(view),
+      hostile: (ownerId) => ownerId !== view.viewer.id && ownerId >= 0,
+      danger: () => danger,
+      dangerWithout: () => danger,
+      threatened: () => true,
+      reach: (unitId) => unitId !== garrison,
+      moved: () => view,
+      freeCapacity: () => 0,
+    });
+    return (
+      plan.daemons.find((entry) => entry.unitId === idAt(state, at(5, 3)))
+        ?.channellerUnitIds.length ?? 0
+    );
+  };
+
+  it("asks for a third channeller only where the enemy's hits reach half an Initiate's Hit Points", () => {
+    expect(channellers(4)).toBe(3);
+    expect(channellers(3)).toBe(2);
   });
 });

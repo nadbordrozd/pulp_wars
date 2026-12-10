@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyCommandV7,
   previewRampageV7,
+  previewSummonV7,
   projectEventsV7,
   queryPlayerCommandsV7,
   unitIsUnboundV7,
@@ -50,10 +51,14 @@ import {
   CHANNEL_HOLDING_V7,
   CHANNEL_OUT_OF_REACH_V7,
   CULT_CHANNEL_KINDS_V7,
+  SUMMON_MASS_NEEDS_STRAND_LABEL_V7,
+  SUMMON_MASS_OFF_DOORSTEP_V7,
+  SUMMON_MASS_ON_DOORSTEP_V7,
   SUMMON_NO_HELPER_V7,
   SUMMON_NO_TILE_V7,
   booSummaryV7,
   summonChoicesV7,
+  summonTileNameV7,
   channelOfV7,
   cultChannelChipsV7,
   cultChannelNoticePartsV7,
@@ -525,8 +530,40 @@ describe("Summon is aimed on the board", () => {
       helperUnitId: idAt(state, A.helper),
     }));
     expect(massTiles.targets.map((target) => target.command)).toEqual(masses);
+    // `pulp_wars-awg0` (7r153): a tile off the Mass's Doorstep says it needs
+    // a strand there, in its label and its sentence; one on it, that it
+    // needs none.
     expect(massTiles.targets[0]?.semanticLabel).toBe(
-      "Summon the Gibbering Mass here: −5 Favour. Both cultists channel it. Choose a tile next to it for the Gibbering Mass",
+      "Summon the Gibbering Mass here: −5 Favour. Both cultists channel it. Away from your city and your raised idols it needs a strand every turn, or it breaks loose. Choose a tile next to it for the Gibbering Mass",
+    );
+    const doorsteps = massTiles.targets.map((target) => {
+      const command = target.command;
+      if (command.kind !== "SUMMON") throw new Error("not a Summon");
+      const preview = previewSummonV7(
+        viewForV7(state, seatIdV7(state, 0)),
+        command.unitId,
+        "MASS",
+        command.helperUnitId ?? null,
+        command.at,
+      );
+      expect(target.previewLabel, JSON.stringify(command.at)).toBe(
+        preview?.doorstep === true
+          ? undefined
+          : SUMMON_MASS_NEEDS_STRAND_LABEL_V7,
+      );
+      expect(target.semanticLabel).toContain(
+        preview?.doorstep === true
+          ? SUMMON_MASS_ON_DOORSTEP_V7
+          : SUMMON_MASS_OFF_DOORSTEP_V7,
+      );
+      return preview?.doorstep === true;
+    });
+    // Here every tile is off it (no own center or raised idol beside any);
+    // tests/unit/ruleset-v7-cult-mass.test.ts has tiles on it.
+    expect(doorsteps.every((doorstep) => !doorstep)).toBe(true);
+    expect(SUMMON_MASS_NEEDS_STRAND_LABEL_V7).toBe("Needs strand");
+    expect(summonTileNameV7(5, "MASS", true)).toBe(
+      "Summon the Gibbering Mass here: −5 Favour. Both cultists channel it. Beside your city or a raised idol it needs no strand.",
     );
     // The Imp needs no helper: its pick goes straight to its six tiles.
     const imps = commands.filter(
@@ -544,7 +581,7 @@ describe("Summon is aimed on the board", () => {
     );
     expect(impTiles.targets.map((target) => target.command)).toEqual(imps);
     expect(impTiles.targets[0]?.semanticLabel).toBe(
-      "Summon the Imp here: −2 Favour. The Summoner channels it. Choose a tile next to it for the Imp",
+      "Summon the Imp here: −2 Favour. It needs no strand. Choose a tile next to it for the Imp",
     );
     expect(tiles.targets.every((target) => target.family === "SUMMON")).toBe(
       true,
@@ -1220,7 +1257,7 @@ describe("what each event plays", () => {
         played.after,
       );
       expect(notice?.text ?? null).toBe(
-        viewer === 0 ? "Strand broken: it was hurt" : null,
+        viewer === 0 ? "Strand broken: it was badly hurt" : null,
       );
     }
   });

@@ -835,7 +835,8 @@ export function cowedAfterCapturesV7(
 /**
  * Section 7.1, "Breaking": the participants of the rituals of `before` that
  * were disrupted between `before` and `after` (the one rule of section 6.2,
- * `unitDisruptionCausesV7`: Hit Points lost, moved by anything but its own
+ * `unitDisruptionCausesV7`: Hit Points lost down to half its maximum or
+ * less, `pulp_wars-awg0`, 7r153; moved by anything but its own
  * command, a status, another owner, or off the board; Behold! does not
  * apply to rituals) leave their ritual (`RITUAL_DISRUPTED`). A ritual whose
  * leader left, or that has fewer chanters than it needs, fizzles at once

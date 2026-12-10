@@ -113,13 +113,13 @@ describe("tuning 1 identity", () => {
   // Tuning 1 took 7r46; tuning 2 (tests/unit/ruleset-v7-tuning-2.test.ts)
   // took 7r47, so 7r46 is the last prior identity.
   it("was 7r46, after 7r45 in the prior list", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-107, -105)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r153.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-108, -106)).toEqual([
       "pulp-wars-poc-7r45",
       "pulp-wars-poc-7r46",
     ]);
-    expect(PRIOR_RULESET_7_IDS).toHaveLength(151);
+    expect(PRIOR_RULESET_7_IDS).toHaveLength(152);
   });
 });
 

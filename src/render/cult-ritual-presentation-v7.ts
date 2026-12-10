@@ -655,7 +655,7 @@ export function cultTrickChipsV7(
     chips.push({
       id: "chanting",
       label: ritual.leaderUnitId === unit.id ? "Leads the chant" : "Chanting",
-      status: `It chants for ${ritualNameV7(ritual.kind)}, and everyone who has explored its tile sees it. Hurt, move, or hex it and it leaves the circle${
+      status: `It chants for ${ritualNameV7(ritual.kind)}, and everyone who has explored its tile sees it. Hurt it to half its HP or less, move it, or hex it and it leaves the circle${
         // `pulp_wars-mch9.61`: an own joiner may still be given another
         // order this turn, which takes it out of the chant.
         ritual.kind === "STARFALL" &&

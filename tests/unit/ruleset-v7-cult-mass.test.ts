@@ -44,6 +44,7 @@ import {
   type TechnologyIdV7,
 } from "../../src/engine/index";
 import { OBSOLETE_SAVE_STORAGE_KEYS_V7 } from "../../src/persistence/index";
+import { cultChannelPickTargetsV7 } from "../../src/render/canvas/cult-channel-board-plan-v7";
 import { tileActionPlanForSelectionV7 } from "../../src/render/canvas/tile-actions-v7";
 import { daemonsShortV7 } from "../../src/render/cult-channel-presentation-v7";
 import { summonedGlossaryV7 } from "../../src/render/unit-glossary-v7";
@@ -158,13 +159,13 @@ describe("the Gibbering Mass: the identity (7r91)", () => {
   // (`pulp_wars-5ti.16`) took 7r92 after it, the Undead Drowned Fleet
   // (`pulp_wars-5ti.17`) 7r93.
   it("was 7r91 after 7r90, both save keys obsolete now, a 7r90 state refused", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r152");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r152.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-62, -60)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r153.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-63, -61)).toEqual([
       "pulp-wars-poc-7r90",
       "pulp-wars-poc-7r91",
     ]);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-62, -60)).toEqual([
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-63, -61)).toEqual([
       "pulpWars.save.v7r90.current",
       "pulpWars.save.v7r91.current",
     ]);
@@ -312,6 +313,8 @@ describe("the Gibbering Mass: Summon (section 7.1)", () => {
       favourAfter: 0,
       control: 1,
       strands: 2,
+      // (Far from the Cult center on (8, 8), and no Idol Bearer.)
+      doorstep: false,
     });
     const played = playV7(state, mass(state, SUMMONER, HELPER, at(5, 3)));
     const summoned = unitAtV7(played.state, at(5, 3));
@@ -357,6 +360,55 @@ describe("the Gibbering Mass: Summon (section 7.1)", () => {
     expect(favourOfV7(played.state, cultId(state))).toBe(0);
     expect(unitAtV7(played.state, SUMMONER).activation.specialActed).toBe(true);
     expect(unitAtV7(played.state, HELPER).activation.specialActed).toBe(true);
+  });
+
+  it("says in its preview and on its tile whether it would stand on its Doorstep there (pulp_wars-awg0)", () => {
+    // An own Idol Bearer on (4, 4), its idol raised: of the Summoner's free
+    // tiles, (4, 3) and (5, 3) are beside it, (4, 1), (5, 1), (6, 1),
+    // (4, 2) and (6, 3) are not.
+    const state = withFavourV7(
+      cultFieldV7([
+        own("CAPTAIN", SUMMONER),
+        own("FIGHTER", HELPER),
+        own("GUARD", at(4, 4)),
+      ]),
+      0,
+      5,
+    );
+    const view = viewForV7(state, cultId(state));
+    const summoner = idAt(state, SUMMONER);
+    const helper = idAt(state, HELPER);
+    const doorstep = (daemon: "MASS" | "HORROR", where: CoordV7) =>
+      previewSummonV7(view, summoner, daemon, helper, where)?.doorstep;
+    expect(doorstep("MASS", at(5, 3))).toBe(true);
+    expect(doorstep("MASS", at(4, 3))).toBe(true);
+    expect(doorstep("MASS", at(6, 3))).toBe(false);
+    expect(doorstep("MASS", at(5, 1))).toBe(false);
+    // A Horror has no Doorstep.
+    expect(doorstep("HORROR", at(5, 3))).toBe(false);
+    // The board says it on each tile: "Needs strand" off the Doorstep only.
+    const commands = queryPlayerCommandsV7(view);
+    const tiles = cultChannelPickTargetsV7(view, commands, {
+      kind: "SUMMON",
+      unitId: summoner,
+      daemon: "MASS",
+      helperUnitId: helper,
+    });
+    const labelAt = (where: CoordV7) =>
+      tiles.find((target) => chebyshev(target.at, where) === 0)?.previewLabel;
+    expect(labelAt(at(5, 3))).toBeUndefined();
+    expect(labelAt(at(6, 3))).toBe("Needs strand");
+    expect(
+      tiles.find((target) => chebyshev(target.at, at(5, 1)) === 0)
+        ?.semanticLabel,
+    ).toContain("it needs a strand every turn, or it breaks loose");
+    // As played: on (5, 3) the Mass is on its Doorstep at once.
+    const played = playV7(state, mass(state, SUMMONER, HELPER, at(5, 3)));
+    expect(
+      viewForV7(played.state, cultId(state)).cult.daemons.find(
+        (entry) => entry.role === "MASS",
+      )?.doorstep,
+    ).toBe(true);
   });
 
   it("is refused one Favour short, without Gibbering Masses, without a helper, or on a taken tile", () => {

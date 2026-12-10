@@ -3,6 +3,7 @@ import {
   OFFERING_FAVOUR_V7,
   SEIZE_BROKEN_HP_V7,
   SUMMONER_TRICKLE_FAVOUR_V7,
+  disruptingDamageV7,
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
 import type { CommandV7 } from "../engine/v7/commands";
@@ -1075,16 +1076,25 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
       return first ? [enemies.length + index] : [];
     });
   /**
-   * `pulp_wars-mch9.57`: what can hit a cultist on `at` before the next
-   * check: the visible enemies that can attack it (by index) and the own
-   * daemons let go that would rampage on it (after them).
+   * `pulp_wars-mch9.57`: what can break the strand of the cultist `unit` on
+   * `at` before the next check: the visible enemies that can attack it (by
+   * index) and the own daemons let go that would rampage on it (after
+   * them). `pulp_wars-awg0` (7r153): a hit breaks a strand only when it
+   * leaves the channeller at half its Hit Points or less, so the visible
+   * enemies count only where all they deal it there (`tools.danger`)
+   * reaches that (`disruptingDamageV7`); each of them is then taken to
+   * break one strand (an estimate on the safe side). A rampage still
+   * counts whatever its damage.
    */
   const attackersAt = new Map<string, readonly number[]>();
-  const attackersOf = (at: CoordV7): readonly number[] => {
-    const key = cultTileKeyV7(at);
+  const attackersOf = (unit: PublicUnitV7, at: CoordV7): readonly number[] => {
+    const key = `${unit.id}:${cultTileKeyV7(at)}`;
     let list = attackersAt.get(key);
     if (list === undefined) {
-      const visible = tools.threatened(at)
+      const breaks =
+        tools.threatened(at) &&
+        tools.danger(unit, at) >= disruptingDamageV7(unit.hp, unit.maxHp);
+      const visible = breaks
         ? enemies.flatMap((enemy, index) =>
             tools.reach(enemy.id, at) ? [index] : [],
           )
@@ -1092,7 +1102,7 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
       list = [
         ...visible,
         // (A threat of no player's unit, a monster: one of its own.)
-        ...(tools.threatened(at) && visible.length === 0
+        ...(breaks && visible.length === 0
           ? [-1 - (at.y * view.board.width + at.x)]
           : []),
         ...looseOn(at),
@@ -1101,12 +1111,14 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
     }
     return list;
   };
-  /** Nothing can hit a channeller on `at` before the next check. */
-  const sheltered = (at: CoordV7): boolean => attackersOf(at).length === 0;
+  /** Nothing can break the strand of `unit` on `at` before the next check. */
+  const sheltered = (unit: PublicUnitV7, at: CoordV7): boolean =>
+    attackersOf(unit, at).length === 0;
   /**
-   * The tile an assigned channeller takes (section 15.2 step 3): outside
-   * every visible enemy's threatened tiles (`pulp_wars-mch9.57`: first, as
-   * any hit breaks a strand, the shield wall's halved one too; and out of
+   * The tile an assigned channeller takes (section 15.2 step 3): where no
+   * visible enemy can break its strand (`pulp_wars-mch9.57`: first, out of
+   * every visible enemy's threatened tiles; `pulp_wars-awg0`, 7r153: or
+   * where all they deal it leaves it above half its Hit Points; and out of
    * the rampage of an own daemon the plan lets go), then next to an own
    * Idol Bearer, then in the reach of the fewest of them (`attackersOf`),
    * then not next to another channeller, then the farthest from the enemy;
@@ -1126,14 +1138,14 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
         Number(
           grip && freeThings.some((thing) => gap(thing.at, option.at) === 1),
         ),
-        Number(sheltered(option.at)),
+        Number(sheltered(unit, option.at)),
         Number(
           bearers.some(
             (bearer) =>
               bearer.id !== unit.id && gap(bearer.at, option.at) === 1,
           ),
         ),
-        -attackersOf(option.at).length,
+        -attackersOf(unit, option.at).length,
         Number(!channellerTiles.some((tile) => gap(tile, option.at) === 1)),
         enemyGap(option.at),
         Number(freeThings.some((thing) => gap(thing.at, option.at) === 1)),
@@ -1171,7 +1183,7 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
         return {
           unit,
           options,
-          safe: options.some((option) => sheltered(option.at)),
+          safe: options.some((option) => sheltered(unit, option.at)),
         };
       })
       .filter((item) => item.options.length > 0)
@@ -1563,7 +1575,7 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
 
   // `pulp_wars-mch9.57`: the daemons the plan lets go are known now; the
   // channellers of the others take their tiles out of those daemons'
-  // rampage (it comes at the check, and a hit breaks a strand).
+  // rampage (it comes at the check, and a hit may break a strand).
   looseDaemons = work
     .filter((daemon) => !daemon.holdable)
     .map((daemon) => daemon.unit);
@@ -1590,9 +1602,10 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
     });
   }
 
-  // Pass 4 (`pulp_wars-mch9.57`, keep the summons bound): every hit breaks
-  // a strand, so a daemon is held at the next check only if the strands the
-  // visible enemy cannot break reach its Control. The visible enemies are
+  // Pass 4 (`pulp_wars-mch9.57`, keep the summons bound): a hit may break
+  // a strand (`pulp_wars-awg0`, 7r153: one that leaves the channeller at
+  // half its Hit Points or less), so a daemon is held at the next check
+  // only if the strands the visible enemy cannot break reach its Control. The visible enemies are
   // matched to the channellers they can attack (each enemy breaks one
   // strand: three for a gripped channeller; an own daemon let go, the
   // channeller its rampage falls on), and a held daemon whose strands the
@@ -1611,9 +1624,15 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
    * matching's one side).
    */
   const breakable = (
-    holders: readonly { readonly at: CoordV7; readonly weight: number }[],
+    holders: readonly {
+      readonly unit: PublicUnitV7;
+      readonly at: CoordV7;
+      readonly weight: number;
+    }[],
   ): number => {
-    const reachers = holders.map((holder) => attackersOf(holder.at));
+    const reachers = holders.map((holder) =>
+      attackersOf(holder.unit, holder.at),
+    );
     const matched = new Map<number, number>();
     const augment = (index: number, seen: Set<number>): boolean => {
       for (const enemy of reachers[index] ?? []) {
@@ -1640,10 +1659,15 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
   /** The channellers of a daemon at the next check: tiles and weights. */
   const holdingTiles = (
     daemon: DaemonWorkV7,
-  ): { readonly at: CoordV7; readonly weight: number }[] => [
+  ): {
+    readonly unit: PublicUnitV7;
+    readonly at: CoordV7;
+    readonly weight: number;
+  }[] => [
     ...holdersOf(daemon.unit.id)
       .filter((unit) => gap(unit.at, daemon.unit.at) <= CULT_CHANNEL_RANGE_V7)
       .map((unit) => ({
+        unit,
         at: unit.at,
         weight:
           grippedCultists.has(unit.id) ||
@@ -1655,13 +1679,18 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
     ...order
       .filter((assignment) => assignment.daemon.id === daemon.unit.id)
       .map((assignment) => ({
+        unit: assignment.unit,
         at: assignment.option.at,
         weight: assignment.grip ? 3 : 1,
       })),
   ];
   /** The strands the daemon keeps after the visible enemy's best hits. */
   const keptStrands = (
-    holders: readonly { readonly at: CoordV7; readonly weight: number }[],
+    holders: readonly {
+      readonly unit: PublicUnitV7;
+      readonly at: CoordV7;
+      readonly weight: number;
+    }[],
   ): number =>
     holders.reduce((sum, holder) => sum + holder.weight, 0) -
     breakable(holders);
@@ -1693,7 +1722,10 @@ export function cultPlanV7(tools: CultToolsV7): CultPlanV7 {
           continue;
         const option = bestOption(item.unit, item.options, false);
         if (option === undefined) continue;
-        const after = keptStrands([...holders, { at: option.at, weight: 1 }]);
+        const after = keptStrands([
+          ...holders,
+          { unit: item.unit, at: option.at, weight: 1 },
+        ]);
         if (after > kept && (best === undefined || after > best.kept))
           best = { item, kept: after };
       }

@@ -4900,6 +4900,35 @@ export const FAVOUR_CAP_V7 = 30 as const;
 export const SUMMONER_TRICKLE_FAVOUR_V7 = 1 as const;
 
 /**
+ * Strands survive chip damage (`pulp_wars-awg0`, 7r153;
+ * docs/product/RULESET_7_CURRENT.md section 26.5): the one disruption
+ * rule's Hit Point test. A unit that lost Hit Points is disrupted only when
+ * the loss leaves it at **half its maximum Hit Points or less** (`hp * 2 <=
+ * maxHp`); a death or a removal disrupts it as before (the rule's `GONE`).
+ * Until `7r152` any Hit Point lost disrupted it. The same test decides a
+ * strand, a ritual's leader and chanters; the other causes (a move, a
+ * status, an owner) are unchanged, and a Thing's grip ignores its own Hit
+ * Points as before.
+ */
+export function hitPointLossDisruptsV7(
+  hpBefore: number,
+  hpAfter: number,
+  maxHp: number,
+): boolean {
+  return hpAfter < hpBefore && hpAfter * 2 <= maxHp;
+}
+
+/**
+ * The least damage that disrupts a unit with `hp` of `maxHp` Hit Points
+ * ({@link hitPointLossDisruptsV7}, `pulp_wars-awg0`, 7r153): what takes it
+ * to half its maximum or less, and at least 1 (a unit already at half or
+ * less is disrupted by any loss). A kill disrupts whatever the damage.
+ */
+export function disruptingDamageV7(hp: number, maxHp: number): number {
+  return Math.max(1, hp - Math.floor(maxHp / 2));
+}
+
+/**
  * The Cult redesign (section 7.6, `pulp_wars-mch9.32`): the Herald's
  * Hunger. At the Start Turn check, after the trickle, a seat pays this much
  * Favour for each of its bound Heralds; a Herald it cannot pay for is

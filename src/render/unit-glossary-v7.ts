@@ -222,7 +222,7 @@ const ENTRIES = {
   ],
   CHANNEL: [
     "Channel",
-    "Holds a strand to one of your daemons nearby until your next turn. If it is hurt, moved, hexed or taken, the strand snaps.",
+    "Holds a strand to one of your daemons nearby until your next turn. If it is badly hurt, moved, hexed or taken, the strand snaps; a scratch does not.",
   ],
   // The warden's lasting aura (the Cult redesign, `pulp_wars-mch9.33`).
   BEHOLD: [
@@ -270,7 +270,7 @@ const ENTRIES = {
   // The Cult redesign (`pulp_wars-mch9.34`, section 8.2).
   JOIN_CHANT: [
     "Join the chant",
-    "Next to a Stargazer whose star is coming, it chants and the star hits harder. Hurt, moved, or given another order that turn, it stops.",
+    "Next to a Stargazer whose star is coming, it chants and the star hits harder. Badly hurt, moved, or given another order that turn, it stops.",
   ],
   RAVAGE: [
     "Ravage",
@@ -326,7 +326,7 @@ const ENTRIES = {
   // The chip of a ritual's leader and chanters (`pulp_wars-mch9.19`).
   STATUS_CHANTING: [
     "Chanting",
-    "It takes part in a ritual: a star lands as its owner's turn ends, the Great Summoning as the next starts. Hurt, move or hex it and it leaves the circle.",
+    "It takes part in a ritual: a star lands as its owner's turn ends, the Great Summoning as the next starts. Badly hurt, moved or hexed, it leaves the circle.",
   ],
 
   // ------------------------------------------------------------------ ships
@@ -937,7 +937,7 @@ const ENTRIES = {
   // a gripping Thing, an Idol Bearer and a daemon.
   STATUS_CANDLELIT: [
     "Candlelit",
-    "It channels a daemon, and everyone who has explored its tile sees it. Hurt, move or hex it and its strand snaps.",
+    "It channels a daemon, and everyone who has explored its tile sees it. Hurt it to half its health or less, move it or hex it and its strand snaps.",
   ],
   STATUS_GRIPPED: [
     "Gripped",

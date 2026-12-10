@@ -359,9 +359,12 @@ describe("against the Cult: hunt the strands (section 15.5)", () => {
   // more, so a channeller beside an Idol Bearer is hunted like any other;
   // the warden's own rules for the other seats are A-R4's.)
   it("hunts a channeller beside a standing idol like any other", () => {
+    // `pulp_wars-awg0` (7r153): the idol halves the shot, which leaves the
+    // full 7 HP Initiate above half its Hit Points, so the channeller is a
+    // hurt one (5 of 7): the halved shot takes it to half or less.
     let state = scene([
       own("MARKSMAN", 6, 2),
-      cult("FIGHTER", 4, 2),
+      cult("FIGHTER", 4, 2, { hp: 5 }),
       cult("GUARD", 4, 3),
     ]);
     state = withHorrorV7(state, 1, at(2, 3), { activation: SPENT });
@@ -369,6 +372,55 @@ describe("against the Cult: hunt the strands (section 15.5)", () => {
     expect(attack(state, at(6, 2), at(4, 2))?.score.priority).toBe(
       CULT_AGAINST_STRAND_PRIORITY_V7,
     );
+  });
+
+  describe("a chip breaks no strand (pulp_wars-awg0, 7r153)", () => {
+    // A Horror held by one full Initiate (7 HP) beside a standing idol: a
+    // Marksman's halved shot leaves it above half its Hit Points.
+    const idolScene = (shooters: readonly GoblinPieceV7[]): GameStateV7 => {
+      let state = scene([
+        ...shooters,
+        cult("FIGHTER", 4, 2),
+        cult("GUARD", 4, 3),
+      ]);
+      state = withHorrorV7(state, 1, at(2, 3), { activation: SPENT });
+      return withStrandsV7(state, at(2, 3), [at(4, 2)]);
+    };
+    const shot = (state: GameStateV7, from: CoordV7) =>
+      queryCombatPreviewV7(
+        viewOf(state),
+        unitAtV7(state, from).id,
+        unitAtV7(state, at(4, 2)).id,
+      );
+
+    it("puts no lone chip first, but values it as a share of the break", () => {
+      const state = idolScene([own("MARKSMAN", 6, 2)]);
+      const damage = shot(state, at(6, 2))?.damageToDefender ?? 0;
+      // The scene as built: a chip, 7 to more than half.
+      expect(damage).toBeGreaterThan(0);
+      expect((7 - damage) * 2).toBeGreaterThan(7);
+      const on = attack(state, at(6, 2), at(4, 2));
+      const off = attack(state, at(6, 2), at(4, 2), false);
+      expect(on?.score.priority).toBeLessThan(CULT_AGAINST_STRAND_PRIORITY_V7);
+      expect(on?.score.priority).toBe(off?.score.priority);
+      // Still worth its share of the daemon, beyond the shield wall's loss.
+      expect(on?.score.strategicValue).toBeGreaterThan(
+        off?.score.strategicValue ?? Number.POSITIVE_INFINITY,
+      );
+    });
+
+    it("puts chips first when the seat's chips together free the daemon", () => {
+      const state = idolScene([own("MARKSMAN", 6, 2), own("MARKSMAN", 6, 1)]);
+      const total =
+        (shot(state, at(6, 2))?.damageToDefender ?? 0) +
+        (shot(state, at(6, 1))?.damageToDefender ?? 0);
+      // Neither breaks it alone; together they reach half (3 of 7).
+      expect(total).toBeGreaterThanOrEqual(4);
+      for (const from of [at(6, 2), at(6, 1)])
+        expect(attack(state, from, at(4, 2))?.score.priority).toBe(
+          CULT_AGAINST_STRAND_PRIORITY_V7,
+        );
+    });
   });
 
   describe("a circle", () => {

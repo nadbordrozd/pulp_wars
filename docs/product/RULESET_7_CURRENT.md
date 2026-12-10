@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r152`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r153`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,33 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r153` (`pulp_wars-awg0`, **strands survive chip
+damage**; the user found the Cult too weak, and the calibration found a
+single chip unbinding a Horror). The one disruption rule
+([section 26.5](#265-the-channel-strands-and-the-check)) now counts a loss
+of Hit Points only when it **leaves the unit at half its maximum Hit
+Points or less** (`hp * 2 <= maxHp`, `hitPointLossDisruptsV7`): a 7-HP
+Initiate chipped to 5 or 4 keeps its strand, one hit to 3 loses it, and a
+unit already at half or less loses it to any hit. A kill, a removal, a
+move, a status, and a change of owner still disrupt, chip or not. The
+threshold applies everywhere the rule did: a strand's cultist (at once,
+and at the check after a rampage), and a ritual's leader and chanters; a
+Thing's grip and a standing idol never minded Hit Points and are
+unchanged. The Normal AI follows: a seat hunting a strand or a circle
+counts a blow as breaking it only at the threshold
+(`cultAgainstHitDisruptsV7`), values a chip by its share of the damage
+that would (`disruptingDamageV7`), and plays it first when its blows
+together can free the daemon this turn; the Cult seat keeps channellers
+and a Great Summoning's circle away only from enemies that can take one to
+half. Presentation follows: the Candlelit and Chanting chips, the
+glossary, the disruption cause ("it was badly hurt"), the stale Imp
+summon sentence, and a Gibbering Mass's summon tile, which reads "Needs
+strand" where it would stand off its Doorstep (the summon preview gains
+`doorstep`); mission CU4's hint reads "A cultist hurt to half HP or less
+drops its strand." No state, command, event, or view shape changed beyond
+the summon preview's new field. A save, replay, or setup of `7r152` is
+rejected, and the browser autosave has a new key.
 
 `pulp-wars-poc-7r152` (`pulp_wars-k1li`, **the Cult buff**; the user
 wants the Cult to get its strong tools early). Five changes, all in
@@ -2862,10 +2889,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r152`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r153`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r152.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r153.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -9166,17 +9193,17 @@ The evidence is the engine's combat preview on hand-built pairs, the
 Normal AI's code, and the hand-played campaign retune 4 of the Dwarf,
 Candy, and Cult campaigns. No match was played.
 
-| Faction | Unit            | Role        | Cost | Against the benchmark                                                                                                                                  | Its job; redundant?                                                                                                                                                                             | A player buys it for                                                       | Normal AI                                                                                             | Verdict                                                                                                        |
-| ------- | --------------- | ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Dwarf   | Steam Cannon    | `CATAPULT`  |    8 | the Catapult's body with Attack 3.5 (3); with Blasting Charges its shots ignore Walls, Field Defense, and Dig In                                       | siege: Knockback shoves a survivor off a center or a Field Defense. The Gunner and the Gyrocopter's bomb do not do this. Not redundant                                                          | a walled center, a Field Defense line                                      | a tenth of the army; values Knockback off a center or a Field Defense and beside own melee            | fine, unchanged                                                                                                |
-| Dwarf   | Whirligig       | `KNIGHT`    |    9 | 12 HP, Attack 3, Defense 1.5, Move 3 (the Knight 13, 4, 1, 3); a construct, so it hits at full strength at any HP                                      | Whirl hits every adjacent enemy at once, unanswered (8 to each Fighter, 10 to each Marksman). The Knight chains kills of soft units; the Whirligig punishes a crowd. Not redundant              | a crowd round a center, a ring of ranged units                             | a tenth (a fifth against a backline); goes where several enemies stand round one tile                 | fine at the review; **changed by `pulp_wars-befg`: its attack is the Whirl, friend and foe; 18 HP, Defense 2** |
-| Dwarf   | Steam Tank      | `SWORDSMAN` |    9 | 16 HP, Attack 3, Defense 2, Move 2, Plated 4 (the Champion 6 Coins, 15 HP, Attack 3.5)                                                                 | the anvil: every hit capped at 4. The retune notes call Tanks on walled, healing centers close to a hard wall for the Cult and its Herald. Strong, not redundant                                | holding a center against a giant, a Herald, or a Knight chain              | the line class buys its dearest unit first                                                            | fine (strong), unchanged                                                                                       |
-| Candy   | Pie Launcher    | `CATAPULT`  |    8 | the Catapult's numbers                                                                                                                                 | Splat: the target never strikes back this turn, so the melee finishes it free. Every Candy campaign win of retune 4 was built on Pie Splat                                                      | the opening of any melee push; a T-Rex, an Ankylosaurus, a Horror          | a tenth; Splat is in the attack's score                                                               | fine, unchanged                                                                                                |
-| Candy   | Chocolate Bunny | `KNIGHT`    |    9 | was 14 HP, Attack 3, Defense 1.5, Move 2: a Champion's body at a Knight's price. Without a Rush it killed no 12-HP Marksman; a Knight's blow killed it | Bunny Hop over the screen and Thump (2 to each enemy round it). The Jawbreaker (6 Coins, 16 HP, Attack 3, Defense 2.5) out-fought it for 3 Coins less. **Fails**                                | (after the change) the Marksman, Catapult, Captain, or Hexer behind a line | a tenth (a fifth against a backline); hops a screen to the unit behind it; Rushes only for a key kill | **changed: 16 HP, Attack 3.5**                                                                                 |
-| Candy   | Jawbreaker      | `SWORDSMAN` |    6 | 16 HP, Attack 3, Defense 2.5 (the Champion 15, 3.5, 2.5)                                                                                               | the immovable front: Rock Hard, and Toothache weakens its attacker's next blow. Not redundant                                                                                                   | the front of every push; Pushes, Knockback, the Tractor Beam               | one for every two Troopers; kept out of a battery and in front of the melee                           | fine, unchanged                                                                                                |
-| Cult    | Stargazer       | `CATAPULT`  |    7 | 7 HP, Defense 0.5, no attack (the Catapult 8 Coins, 10 HP)                                                                                             | Star-fall: next turn 6 to nine tiles, 3 more a chanter, fixed (Walls and Field Defense do not count). In retune 4 four stars killed eight Hammerers, two Engineers, and the Brass Titan. Unique | a siege of a held center or a ring that cannot step away                   | a tenth; casts alone and joins the chant                                                              | fine (fragile), unchanged                                                                                      |
-| Cult    | (vacant)        | `KNIGHT`    |    — | the Horror (4 Favour, 18 HP, Attack 4, Move 2) and the Herald do the job since the Cult redesign (`7r85`)                                              | by design                                                                                                                                                                                       | —                                                                          | —                                                                                                     | unchanged                                                                                                      |
-| Cult    | (vacant)        | `SWORDSMAN` |    — | the Gibbering Mass (5 Favour, 30 HP, Drag) holds the line                                                                                              | by design                                                                                                                                                                                       | —                                                                          | —                                                                                                     | unchanged                                                                                                      |
+| Faction | Unit            | Role        | Cost | Against the benchmark                                                                                                                                  | Its job; redundant?                                                                                                                                                                                    | A player buys it for                                                       | Normal AI                                                                                             | Verdict                                                                                                        |
+| ------- | --------------- | ----------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Dwarf   | Steam Cannon    | `CATAPULT`  |    8 | the Catapult's body with Attack 3.5 (3); with Blasting Charges its shots ignore Walls, Field Defense, and Dig In                                       | siege: Knockback shoves a survivor off a center or a Field Defense. The Gunner and the Gyrocopter's bomb do not do this. Not redundant                                                                 | a walled center, a Field Defense line                                      | a tenth of the army; values Knockback off a center or a Field Defense and beside own melee            | fine, unchanged                                                                                                |
+| Dwarf   | Whirligig       | `KNIGHT`    |    9 | 12 HP, Attack 3, Defense 1.5, Move 3 (the Knight 13, 4, 1, 3); a construct, so it hits at full strength at any HP                                      | Whirl hits every adjacent enemy at once, unanswered (8 to each Fighter, 10 to each Marksman). The Knight chains kills of soft units; the Whirligig punishes a crowd. Not redundant                     | a crowd round a center, a ring of ranged units                             | a tenth (a fifth against a backline); goes where several enemies stand round one tile                 | fine at the review; **changed by `pulp_wars-befg`: its attack is the Whirl, friend and foe; 18 HP, Defense 2** |
+| Dwarf   | Steam Tank      | `SWORDSMAN` |    9 | 16 HP, Attack 3, Defense 2, Move 2, Plated 4 (the Champion 6 Coins, 15 HP, Attack 3.5)                                                                 | the anvil: every hit capped at 4. The retune notes call Tanks on walled, healing centers close to a hard wall for the Cult and its Herald. Strong, not redundant                                       | holding a center against a giant, a Herald, or a Knight chain              | the line class buys its dearest unit first                                                            | fine (strong), unchanged                                                                                       |
+| Candy   | Pie Launcher    | `CATAPULT`  |    8 | the Catapult's numbers                                                                                                                                 | Splat: the target never strikes back this turn, so the melee finishes it free. Every Candy campaign win of retune 4 was built on Pie Splat                                                             | the opening of any melee push; a T-Rex, an Ankylosaurus, a Horror          | a tenth; Splat is in the attack's score                                                               | fine, unchanged                                                                                                |
+| Candy   | Chocolate Bunny | `KNIGHT`    |    9 | was 14 HP, Attack 3, Defense 1.5, Move 2: a Champion's body at a Knight's price. Without a Rush it killed no 12-HP Marksman; a Knight's blow killed it | Bunny Hop over the screen and Thump (2 to each enemy round it). The Jawbreaker (6 Coins, 16 HP, Attack 3, Defense 2.5) out-fought it for 3 Coins less. **Fails**                                       | (after the change) the Marksman, Catapult, Captain, or Hexer behind a line | a tenth (a fifth against a backline); hops a screen to the unit behind it; Rushes only for a key kill | **changed: 16 HP, Attack 3.5**                                                                                 |
+| Candy   | Jawbreaker      | `SWORDSMAN` |    6 | 16 HP, Attack 3, Defense 2.5 (the Champion 15, 3.5, 2.5)                                                                                               | the immovable front: Rock Hard, and Toothache weakens its attacker's next blow. Not redundant                                                                                                          | the front of every push; Pushes, Knockback, the Tractor Beam               | one for every two Troopers; kept out of a battery and in front of the melee                           | fine, unchanged                                                                                                |
+| Cult    | Stargazer       | `CATAPULT`  |    7 | 7 HP, Defense 0.5, no attack (the Catapult 8 Coins, 10 HP)                                                                                             | Star-fall: as its turn ends 6 to nine tiles, 3 more a chanter, fixed (Walls and Field Defense do not count). In retune 4 four stars killed eight Hammerers, two Engineers, and the Brass Titan. Unique | a siege of a held center or a ring that cannot step away                   | a tenth; casts alone and joins the chant                                                              | fine (fragile), unchanged                                                                                      |
+| Cult    | (vacant)        | `KNIGHT`    |    — | the Horror (4 Favour, 18 HP, Attack 4, Move 2) and the Herald do the job since the Cult redesign (`7r85`)                                              | by design                                                                                                                                                                                              | —                                                                          | —                                                                                                     | unchanged                                                                                                      |
+| Cult    | (vacant)        | `SWORDSMAN` |    — | the Gibbering Mass (5 Favour, 30 HP, Drag) holds the line                                                                                              | by design                                                                                                                                                                                              | —                                                                          | —                                                                                                     | unchanged                                                                                                      |
 
 - **The Chocolate Bunny** (`7r112`): **16 HP and Attack 3.5** (14 and 3).
   Its cost (9), Defense 1.5, Move 2, Bunny Hop, Thump 2, and Sugar Rush are
@@ -9194,7 +9221,9 @@ Candy, and Cult campaigns. No match was played.
 - **The Stargazer** stays as it is: its star is the counter-play the Cult
   is built on ("disrupt the circle and nothing happens"), and the campaign
   showed it decisive against held centers. Its fragility (any Hit Point
-  lost fizzles the star; 7 HP, Defense 0.5) is the price. Letting a
+  lost fizzles the star; 7 HP, Defense 0.5) is the price. (Since `7r153`
+  only a loss to half its Hit Points or less does, and since `7r152` the
+  star lands in its casting turn.) Letting a
   Stargazer that survives a hit keep a weaker star would change the ritual
   rule, and is left to the user.
 - No mission's built state has a Chocolate Bunny, so no mission was
@@ -18950,9 +18979,9 @@ and the Herald, which is far above every other unit), and every daemon
 must be **channelled** by cultists every turn (an Imp's Brood and a Mass's
 Doorstep excepted) or it is **Unbound**: it belongs to nobody and attacks
 a cultist close by first, then anyone near it. They are strong for as long as the channel holds and with a
-Herald on the board; they are weak wherever an enemy can hurt, move, or put
-a status on the cultists that hold a daemon or chant a rite, which any
-faction can do. Every rule in this section applies only to units of the
+Herald on the board; they are weak wherever an enemy can hurt badly (to
+half their Hit Points or less, since `7r153`), move, or put a status on the
+cultists that hold a daemon or chant a rite, which any faction can do. Every rule in this section applies only to units of the
 Cult kind, to a Cult seat, or to the units the Cult summons, except where a
 rule names its target (a frog, a swapped unit, a Cowed city, a unit a
 Tentacle holds). In a match without a Cult seat
@@ -19331,8 +19360,14 @@ ritual, and a Thing's grip fails. After every command,
 and inside a Start Turn after Plague, each such unit is compared with what
 it was before. It is disrupted when:
 
-- it **lost Hit Points**, from any source (an attack, a retaliation, a
-  splash, a blast, a bomb, Plague, a crush, a star, a slap);
+- it **lost Hit Points down to half its maximum or less** (`hp * 2 <=
+maxHp` after the loss), from any source (an attack, a retaliation, a
+  splash, a blast, a bomb, Plague, a crush, a star, a slap). A smaller loss
+  (a chip that leaves it above half) disrupts nothing; a unit already at
+  half or less is disrupted by any loss. (Strands survive chip damage,
+  `pulp_wars-awg0`, `7r153`: until `7r152` any Hit Point lost disrupted it.
+  The one test is `hitPointLossDisruptsV7`; `disruptingDamageV7` gives the
+  least damage that disrupts a unit, which the Normal AI reads.)
 - it **stands on another tile** and the command was not its own (a Push, a
   Knockback, a Tractor Beam, a Bounce, a Boo!, a Switcheroo, a gate's
   shove, a reward unit taking its center);
@@ -19345,7 +19380,11 @@ it was before. It is disrupted when:
 
 Who caused it does not matter: the Cult's own Boo!, its own Star-fall, and
 its own daemon's kill of an exploding unit beside a channeller disrupt like
-an enemy's act. A unit that gains Hit Points is not disrupted. A unit's own
+an enemy's act. The threshold is the same for every unit the rule watches:
+a strand's cultist, a ritual's leader and chanters ([section
+26.7](#267-rituals)); a Thing's grip never minds its own Hit Points, and an
+idol goes down only for a status ([section
+26.11](#2611-behold-anchor-and-boo)), as before. A unit that gains Hit Points is not disrupted. A unit's own
 states (a Shield, Sugar Rush and the Crash, Berserk) are no
 status. A disrupted cultist's strand breaks at once.
 
@@ -19397,8 +19436,9 @@ so one made in another seat's turn stands at the check). The view marks a
 Mass on its Doorstep (`doorstep` of its `cult.daemons` entry), so it is not
 short: no eye mark, no End Turn question. A fresh daemon is checked at
 the first Start Turn after it appears, with the strands of its summoning.
-What one break does is felt by the next: a rampage that hurts, moves, or
-kills a channeller breaks that strand before the next daemon is checked.
+What one break does is felt by the next: a rampage that hurts (to half
+or less), moves, or kills a channeller breaks that strand before the next
+daemon is checked.
 
 **The trickle** (the Cult redesign, `pulp_wars-mch9.32`; reworked by
 `pulp_wars-k1li`, `7r152`). "Each Summoner pays 1 Favour." After every
@@ -19533,8 +19573,9 @@ Star-fall lands when its seat ends the turn it was cast in** (`7r152`,
 `pulp_wars-k1li`; it completed at the seat's next Start Turn before, so the
 enemy could walk out from under it): the enemy cannot dodge it, and the
 counterplay is to keep away from Stargazers or to kill them first. A participant
-that is disrupted ([section 26.5](#265-the-channel-strands-and-the-check))
-leaves the ritual. If the leader leaves, or
+that is disrupted ([section 26.5](#265-the-channel-strands-and-the-check);
+a hit only when it leaves the participant at half its Hit Points or less,
+`7r153`) leaves the ritual. If the leader leaves, or
 fewer chanters remain than the rite needs, the ritual **fizzles** at once
 and nothing is refunded.
 
@@ -19853,7 +19894,8 @@ frog does not preach.
 1. Before the Shield recharge: the seat's
    Switcheroo cooldowns count down (Ribbit has none since `7r130`).
 2. After Plague and its chains, the watched units are judged (a channeller
-   Plague hurt is disrupted), and then **the channel check** runs for each
+   Plague hurt to half its Hit Points or less is disrupted, and a new
+   Plague is a status), and then **the channel check** runs for each
    bound daemon in unit-ID order (an Imp, Control 0 since `7r152`, always
    holds; a Gibbering Mass by its strands
    or its Doorstep, `pulp_wars-mch9.37`). Each daemon that breaks loose rampages at
@@ -19878,9 +19920,9 @@ step 3 resolves a ritual (`resolveEndTurnStarfallsV7`): its damage, deaths,
 Graves, and credit, then `RITUAL_COMPLETED` / `STAR_FELL`, or
 `RITUAL_FIZZLED` for a star whose Stargazer has left. What one star hurts is
 disrupted before the next. The events come before `TURN_ENDED`. A star
-that hurts the seat's own channellers breaks those strands at once, so they
-do not hold at the next check (before `7r152` they broke only for the check
-after it). Then a daemon stops being Furious when the seat in whose Start
+that hurts the seat's own channellers (to half their Hit Points or less,
+`7r153`) breaks those strands at once, so they do not hold at the next
+check (before `7r152` they broke only for the check after it). Then a daemon stops being Furious when the seat in whose Start
 Turn it broke loose ends its turn. A Cowed city stops being Cowed, and a
 frog stops being a frog, when its owner's turn ends.
 
@@ -19905,7 +19947,7 @@ seat.
 | Graves and risings                                    | A Sacrifice, a Seizure, and a consumption leave no Grave and no rising; a Tentacle leaves none either. Every other death of a Cult unit (a daemon's too since `7r139`, bound or Unbound, and a Zombie's kill of one rises), and the victims of a star, a rampage, and a Tentacle, leave Graves as any death.                                                                                                                                                                                         |
 | Eggs                                                  | An Egg is never Sacrificed, Seized, frogged, swapped, scared, or consumed; one on the mark blocks the Herald's arrival. Star-fall, a rampage, and a Tentacle's slap hit Eggs as units.                                                                                                                                                                                                                                                                                                               |
 | Barricades and mounds                                 | No Horror, Herald, or Tentacle appears on one, and one on the Great Summoning's mark blocks the arrival. Star-fall removes every Barricade in its area. A rampage walks round them.                                                                                                                                                                                                                                                                                                                  |
-| Area hits (Whirl, Thump, Stomp, Sweep, blasts, bombs) | Each hit is a loss of Hit Points and disrupts every cultist it reaches.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Area hits (Whirl, Thump, Stomp, Sweep, blasts, bombs) | Each hit is a loss of Hit Points and disrupts every cultist it leaves at half its Hit Points or less (`7r153`).                                                                                                                                                                                                                                                                                                                                                                                      |
 | Burrowed units                                        | A burrowed unit is not on the board: never a rampage's target, a star's victim, or a Seizure. A surfacing eruption disrupts the cultists it hurts.                                                                                                                                                                                                                                                                                                                                                   |
 | Kaboom and death blasts                               | A Sacrificed, Seized, or consumed exploding unit is removed and never explodes; one a daemon or a star kills explodes as usual. A frog cannot Kaboom.                                                                                                                                                                                                                                                                                                                                                |
 | Candy statuses, Crumbs, Bounce                        | Splat, Stuck, and Toothache disrupt a cultist. A Sacrifice, a Seizure, and a consumption leave no Crumbs. The Herald is never Stuck, Splatted, given Toothache, or bounced; a bound Horror may be. A Top-Up cures a frog. A Jawbreaker is never swapped.                                                                                                                                                                                                                                             |
@@ -20089,6 +20131,15 @@ and tricks). In summary:
   Mass on its Doorstep, as held, and minds the warden, Awestruck, Drag,
   Swarm, the chanters, a hungry Herald, and the engine's Unbound target
   rule ([section 12.8](RULESET_7_CULT_REDESIGN.md#128-as-built-a-r4-every-seat-against-the-new-cult-pulp_wars-mch941)).
+  Since `7r153` (`pulp_wars-awg0`, strands survive chip damage) both read
+  the threshold: a seat hunting a strand or a circle counts a hit as
+  breaking it only when the preview kills the unit, leaves it at half its
+  Hit Points or less, or gives it a status or a shove; a smaller blow is
+  worth its share of the damage that would, and goes first when the seat's
+  offered blows together can free the daemon this turn. The Cult seat
+  keeps a channeller (and a Great Summoning's circle) out of the reach only
+  of enemies whose damage together takes it to half its Hit Points or
+  less.
 - **Presentation** (`pulp_wars-mch9.17` to `mch9.19`, with the art of
   `pulp_wars-mch9.13` to `mch9.16`, `mch9.22`, and `mch9.23`; for the
   redesign `pulp_wars-mch9.42` to `mch9.44`, with the art of
@@ -20118,7 +20169,10 @@ and tricks). In summary:
     greying what cannot be called with the reason, and each summon is also
     its own tile badge (`pulp_wars-mch9.44`). **Join the chant** is a badge
     on the casting Stargazer (a candle with a plus) and a dock button, and
-    previews the star's new damage (`pulp_wars-mch9.43`). With one
+    previews the star's new damage (`pulp_wars-mch9.43`). Aiming a
+    Gibbering Mass, a tile where it would stand off its Doorstep reads
+    "Needs strand", and its sentence says it needs a strand every turn
+    there or breaks loose (`pulp_wars-awg0`, `7r153`). With one
     Stargazer to chant with, the button joins at once, with no aiming and
     no confirmation; with several it aims, and a tap on a highlighted
     Stargazer joins it (`pulp_wars-mch9.61`). A joiner wears the Chanting

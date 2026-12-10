@@ -3658,6 +3658,46 @@ in [section 26 of the current rules](RULESET_7_CURRENT.md#26-cultist-faction-rul
    free villages through the campaign errands like any capturer, channels
    no Imp, and no longer channels for the trickle alone.
 
+### 23.8 Strands survive chip damage (`pulp_wars-awg0`, `7r153`)
+
+The user found the Cult too weak after the buff, and the calibration found
+a single chip unbinding a Horror: a 7-HP cultist lost its strand to one
+point of damage. Built in
+[section 26.5 of the current rules](RULESET_7_CURRENT.md#265-the-channel-strands-and-the-check):
+
+1. **The threshold.** A loss of Hit Points disrupts a unit only when it
+   leaves it at **half its maximum or less** (`hp * 2 <= maxHp`; one
+   helper, `hitPointLossDisruptsV7`). A 7-HP Initiate chipped to 5 or 4
+   keeps its strand; a hit to 3 breaks it, and a unit already at half or
+   less loses it to any further loss. A death or removal, a move that is
+   not its own, a status, and a change of owner disrupt as before, chip
+   or not. Combat damage grows with the defender's Hit Points lost, so two
+   chips in a row usually do it.
+2. **Where it applies.** The one comparison of the disruption rule
+   (`unitDisruptionCausesV7`), so a strand's cultist (after every command,
+   at the Start Turn after Plague, and after each rampage of the check),
+   and a ritual's leader and chanters. Left as they were: a Thing's grip
+   (it never minded its own Hit Points), a standing idol's bearer, the
+   trickle, and a Mass's Doorstep (all by status only), and every push,
+   Boo! and other move.
+3. **The AI.** Every seat against the Cult counts a blow as breaking a
+   strand or a chanter only at the threshold (`cultAgainstHitDisruptsV7`,
+   reading the combat preview's damage, kill, and statuses), values a chip
+   by its share of the breaking damage (`disruptingDamageV7`), and puts it
+   first when the offered blows on each needed channeller add up to the
+   break this turn. The Cult seat's channel plan and its Great Summoning
+   check count an enemy against a channeller or chanter only when the
+   enemies' danger to it reaches the breaking damage.
+4. **The interface.** The Candlelit and Chanting chips and the glossary say
+   "hurt to half its HP or less"; the disruption cause reads "it was badly
+   hurt". A Gibbering Mass's summon tile reads "Needs strand" where it
+   would stand off its Doorstep (the summon preview's new `doorstep`), and
+   its sentence says why; the Imp's summon sentence says it needs no
+   strand. Mission CU4's hint is "A cultist hurt to half HP or less drops
+   its strand."
+
+No number was tuned by simulation and no match was played for it.
+
 ## Appendix A. The proposal's fifteen decisions, answered
 
 | #   | The proposal's question                         | Answer under the 2026-10-09 direction                                                                                                                                                        |
@@ -3669,7 +3709,7 @@ in [section 26 of the current rules](RULESET_7_CURRENT.md#26-cultist-faction-rul
 | 5   | How many at once?                               | **No limit** (variance rule 3): Favour and channellers are the only limits. One Tentacle per Caller (the spell's shape).                                                                     |
 | 6   | Who may be sacrificed, and the last unit?       | **Any own unit** except daemons, Eggs, and Plagued or Bitten units, the last unit included; enemies by **Seize** (living, broken: 5 HP or less, or a frog at half HP, held by two cultists). |
 | 7   | Familiar capture after Switcheroo?              | **No longer reachable**: a swap never touches a settlement center (section 9.2).                                                                                                             |
-| 8   | How easily is a controller distracted?          | **Any HP loss**, a shove, an enemy status, a capture: the one disruption rule (section 6.2); Behold! is the exception for HP loss.                                                           |
+| 8   | How easily is a controller distracted?          | **Any HP loss** (since `7r153` one to half HP or less, section 23.8), a shove, an enemy status, a capture: the one disruption rule (section 6.2); Behold! is the exception for HP loss.      |
 | 9   | Let a daemon loose on purpose?                  | **Yes**: stop channelling it; it is Unbound at your next Start Turn and Furious for that turn. The AI does it only when it cannot hold one (section 15.2).                                   |
 | 10  | Is the Great Summoning's monster uncontrolled?  | **No: the Herald is bound** by three channellers; it is uncontrolled only when the upkeep fails. The Tentacle stays wild from birth.                                                         |
 | 11  | Rain of Fish?                                   | **Cut**: the Cult has one economic mechanic. The Offering takes its place and goes the other way.                                                                                            |

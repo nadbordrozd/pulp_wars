@@ -267,6 +267,25 @@ describe("the Cult seat: the Great Summoning (section 15.3)", () => {
     expect(kindsOf(policyTurn(start).commands)).not.toContain("BEGIN_RITUAL");
   });
 
+  it("begins it where the visible enemy reaches a chanter but cannot hurt it to half its Hit Points (pulp_wars-awg0)", () => {
+    // A badly hurt Warrior (2 of its HP) two tiles from the Initiate on
+    // (8, 2): its blow is a chip that keeps the chanter in the circle.
+    const start = circle(18, 3, [foe("FIGHTER", 6, 2, { hp: 2 })]);
+    const view = viewOf(start);
+    expect(
+      queryAiReadyCommandsV7(view).some(
+        (item) => item.command.kind === "BEGIN_RITUAL",
+      ),
+    ).toBe(true);
+    const decision = first(start);
+    expect(decision.command).toMatchObject({
+      kind: "BEGIN_RITUAL",
+      ritual: "GREAT_SUMMONING",
+    });
+    // (Under the old rule, any hit breaks, the Warrior's reach alone
+    // stopped it, as the Knight's does above.)
+  });
+
   it("begins none without four robed cultists to spare beyond its Horror's Control and one", () => {
     // Four cultists and a Horror: two are the Horror's, two are left.
     const start = withHorrorV7(circle(18, 3), 0, at(6, 1), {

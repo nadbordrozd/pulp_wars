@@ -97,7 +97,7 @@ export const CHAPTER_CULT_V7: CampaignChapterV7 = Object.freeze({
       objective: "Hold the Seal-works for 12 turns.",
       hints: Object.freeze([
         "A Gibbering Mass beside your town needs no strand.",
-        "A hurt cultist drops its strand: keep them out of reach.",
+        "A cultist hurt to half HP or less drops its strand.",
         "Enemies beside an Idol Bearer can strike only the Bearer.",
       ]),
       closing:

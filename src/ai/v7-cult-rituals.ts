@@ -1,6 +1,7 @@
 import type { PlayerId, UnitId } from "../engine/model/ids";
 import {
   SEIZE_BROKEN_HP_V7,
+  disruptingDamageV7,
   starfallDamageV7,
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
@@ -408,9 +409,15 @@ export function cultRitualPlanV7(facts: CultRitualFactsV7): CultRitualPlanV7 {
   // ----------------------------------------------- the Great Summoning
   // Section 15.3: only with the price (18 since the Cult redesign; and,
   // A-R1, beyond the Hunger of the Heralds the seat has), The Stars Are
-  // Right, a Summoner with three chanters, nobody of the circle and no mark
-  // in a visible enemy's reach, and four robed cultists to spare for the
-  // Herald.
+  // Right, a Summoner with three chanters, nobody of the circle the visible
+  // enemy can take out of it (`pulp_wars-awg0`, 7r153: in its reach, and
+  // all it deals that unit there takes it to half its Hit Points or less)
+  // and no mark in a visible enemy's reach, and four robed cultists to
+  // spare for the Herald.
+  /** The visible enemy can disrupt the own unit `unit` where it stands. */
+  const disruptable = (unit: PublicUnitV7): boolean =>
+    facts.threatened(unit.at) &&
+    facts.danger(unit, unit.at) >= disruptingDamageV7(unit.hp, unit.maxHp);
   if (
     saving &&
     facts.favour >= CULT_SUMMONING_FAVOUR_V7 + facts.hunger &&
@@ -429,7 +436,7 @@ export function cultRitualPlanV7(facts: CultRitualFactsV7): CultRitualPlanV7 {
       if (
         chanters.length < CULT_SUMMONING_CHANTERS_V7 ||
         chanters.some((unit) => held.has(unit.id)) ||
-        [leader, ...chanters].some((unit) => facts.threatened(unit.at))
+        [leader, ...chanters].some(disruptable)
       )
         continue;
       // The mark: a free tile no enemy can reach, with the most own units

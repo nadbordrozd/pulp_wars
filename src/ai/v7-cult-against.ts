@@ -3,6 +3,7 @@ import {
   HERALD_HUNGER_FAVOUR_V7,
   IMP_SWARM_MINIMUM_V7,
   SUMMONER_TRICKLE_FAVOUR_V7,
+  disruptingDamageV7,
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
 import type { CommandV7 } from "../engine/v7/commands";
@@ -29,7 +30,11 @@ import type {
  *   is worth the daemon it holds divided by the strands to spare; when the
  *   attacks the seat is offered can bring the daemon below its Control
  *   this turn, every such hit goes before the ordinary kills. A circle's
- *   leader and its chanters are valued the same way.
+ *   leader and its chanters are valued the same way. Since `pulp_wars-awg0`
+ *   (7r153) a hit breaks a strand only when it kills the channeller, leaves
+ *   it at half its Hit Points or less, or gives it a status or a shove
+ *   (`cultAgainstHitDisruptsV7`); a smaller blow is worth its share of the
+ *   damage that would, and the hunt counts the blows that add up to it.
  * - **Stand on the X.** A unit whose body blocks a Great Summoning walks
  *   onto its mark, and stays there.
  * - **Step out from under a star**, and make no routine Move into one.
@@ -615,10 +620,54 @@ export type CultAgainstPreviewV7 = (
 ) => CombatPreviewV7 | null;
 
 /**
- * Whether the hit of `preview` breaks the strand of `channeller`: any
- * damage disrupts it (the shield wall halves a shot, rounded up, so a shot
- * still breaks it), and a strand to a daemon held without strands, or
- * already short, breaks nothing worth a hit.
+ * Whether the hit of `preview` disrupts the hostile unit `unit` (a
+ * channeller or a ritual's participant), by the one disruption rule as the
+ * combat preview shows it: its kill; a loss that leaves it at half its Hit
+ * Points or less (`pulp_wars-awg0`, 7r153: any loss until 7r152; the
+ * engine's `hitPointLossDisruptsV7`, here `disruptingDamageV7`); or a
+ * status or a shove the hit gives it (Plague, a bite, a splat, a frog, a
+ * push, a bounce). (Sticky Toffee's and Terror's marks are not in the
+ * preview: such a hit counts by its damage alone.)
+ */
+export function cultAgainstHitDisruptsV7(
+  unit: Pick<PublicUnitV7, "id" | "hp" | "maxHp">,
+  preview: CombatPreviewV7,
+): boolean {
+  return (
+    preview.defenderDies ||
+    (preview.damageToDefender > 0 &&
+      preview.damageToDefender >= disruptingDamageV7(unit.hp, unit.maxHp)) ||
+    preview.plagued.includes(unit.id) ||
+    preview.defenderBitten ||
+    preview.splatApplied ||
+    preview.ribbitApplied ||
+    preview.push === "WILL_PUSH" ||
+    preview.bounce === "WILL_BOUNCE"
+  );
+}
+
+/**
+ * `pulp_wars-awg0` (7r153): the share of the damage that disrupts `unit`
+ * that a hit which does not disrupt it deals (0 to 1): a blow on the way
+ * to the break.
+ */
+function towardDisruption(
+  unit: Pick<PublicUnitV7, "hp" | "maxHp">,
+  preview: CombatPreviewV7,
+): number {
+  if (preview.damageToDefender <= 0) return 0;
+  return Math.min(
+    1,
+    preview.damageToDefender / disruptingDamageV7(unit.hp, unit.maxHp),
+  );
+}
+
+/**
+ * Whether the hit of `preview` breaks the strand of `channeller`
+ * ({@link cultAgainstHitDisruptsV7}; the shield wall halves a shot,
+ * rounded up, and the preview's damage is the halved one), and a strand to
+ * a daemon held without strands, or already short, breaks nothing worth a
+ * hit.
  */
 function breaksStrand(
   channeller: CultAgainstChannellerV7,
@@ -626,15 +675,19 @@ function breaksStrand(
 ): boolean {
   return (
     !channeller.daemon.held &&
-    (preview.defenderDies || preview.damageToDefender > 0)
+    cultAgainstHitDisruptsV7(channeller.unit, preview)
   );
 }
 
 /**
  * Hunt the strands: whether the attacks the seat is offered now can bring
- * the daemon `daemonId` below its Control this turn. The channellers a hit
- * can free are taken heaviest first; the seat needs one attacker for each.
- * (An estimate: it does not match attackers to targets one by one.)
+ * the daemon `daemonId` below its Control this turn. The channellers the
+ * offered hits can free are taken heaviest first; the seat needs, for
+ * each, the fewest of its hits that free it (`pulp_wars-awg0`, 7r153: one
+ * hit that disrupts it alone, or blows whose damage adds up to what takes
+ * it to half its Hit Points, the heaviest first). (An estimate: it does not
+ * match attackers to targets one by one, and reads every blow's preview as
+ * the channeller stands now.)
  */
 export function cultAgainstDecisiveV7(
   facts: CultAgainstFactsV7,
@@ -647,26 +700,59 @@ export function cultAgainstDecisiveV7(
   let result = false;
   if (daemon !== undefined && !daemon.short && !daemon.held) {
     const hitters = new Set<UnitId>();
-    const open = new Map<UnitId, CultAgainstChannellerV7>();
+    // Each channeller's offered blows: the damage of each (Infinity for a
+    // hit that disrupts it alone).
+    const blows = new Map<
+      UnitId,
+      { readonly channeller: CultAgainstChannellerV7; readonly hits: number[] }
+    >();
     for (const command of facts.attacks) {
       const channeller = facts.channellers.get(command.targetUnitId);
       if (channeller?.daemon.unit.id !== daemon.unit.id) continue;
       const hit = preview(command.unitId, command.targetUnitId);
-      if (hit === null || hit.attackerDies || !breaksStrand(channeller, hit))
-        continue;
-      open.set(channeller.unit.id, channeller);
+      if (hit === null || hit.attackerDies) continue;
+      const damage = breaksStrand(channeller, hit)
+        ? Number.POSITIVE_INFINITY
+        : hit.damageToDefender;
+      if (damage <= 0) continue;
+      const entry = blows.get(channeller.unit.id) ?? {
+        channeller,
+        hits: [],
+      };
+      entry.hits.push(damage);
+      blows.set(channeller.unit.id, entry);
       hitters.add(command.unitId);
     }
-    const order = [...open.values()].sort(
+    const open: {
+      readonly item: CultAgainstChannellerV7;
+      readonly count: number;
+    }[] = [];
+    for (const { channeller, hits } of blows.values()) {
+      const need = disruptingDamageV7(
+        channeller.unit.hp,
+        channeller.unit.maxHp,
+      );
+      let dealt = 0;
+      let count = 0;
+      for (const damage of [...hits].sort((left, right) => right - left)) {
+        if (dealt >= need) break;
+        dealt += damage;
+        count += 1;
+      }
+      if (dealt >= need) open.push({ item: channeller, count });
+    }
+    open.sort(
       (left, right) =>
-        right.weight - left.weight || left.unit.id - right.unit.id,
+        right.item.weight - left.item.weight ||
+        left.count - right.count ||
+        left.item.unit.id - right.item.unit.id,
     );
     let broken = 0;
     let needed = 0;
-    for (const item of order) {
+    for (const { item, count } of open) {
       if (broken >= daemon.spare) break;
       broken += item.weight;
-      needed += 1;
+      needed += count;
     }
     result = broken >= daemon.spare && hitters.size >= needed;
   }
@@ -731,8 +817,7 @@ function breaksHold(
     if (hit === null || hit.attackerDies) continue;
     if (
       (strand !== undefined && breaksStrand(strand, hit)) ||
-      (chanter !== undefined &&
-        (hit.damageToDefender > 0 || hit.defenderDies)) ||
+      (chanter !== undefined && cultAgainstHitDisruptsV7(chanter.unit, hit)) ||
       (bearer !== undefined && hit.defenderDies)
     ) {
       result = true;
@@ -796,6 +881,22 @@ export function cultAgainstAttackV7(
       cultAgainstDecisiveV7(facts, preview, channeller.daemon.unit.id)
     )
       priority = Math.max(priority, CULT_AGAINST_STRAND_PRIORITY_V7);
+  } else if (
+    channeller !== undefined &&
+    !channeller.daemon.held &&
+    !hit.attackerDies &&
+    hit.damageToDefender > 0
+  ) {
+    // `pulp_wars-awg0` (7r153): a blow that leaves the channeller above
+    // half its Hit Points breaks nothing alone: it is worth its share of
+    // the damage that would, and goes first only when the seat's offered
+    // blows can free the daemon this turn.
+    strategic += Math.round(
+      daemonShare(channeller.daemon, channeller.weight) *
+        towardDisruption(channeller.unit, hit),
+    );
+    if (cultAgainstDecisiveV7(facts, preview, channeller.daemon.unit.id))
+      priority = Math.max(priority, CULT_AGAINST_STRAND_PRIORITY_V7);
   }
   // Brood (`pulp_wars-mch9.41`): the kill of the Imp whose strand lends its
   // Brood frees every Imp it holds.
@@ -825,7 +926,14 @@ export function cultAgainstAttackV7(
   // it lost less, so a melee blow (never halved) goes first.
   if (hit.idolHalved && !hit.defenderDies) strategic -= hit.damageToDefender;
   const chanter = facts.chanters.get(target.id);
-  if (chanter !== undefined && (hit.damageToDefender > 0 || hit.defenderDies)) {
+  const chanterOut =
+    chanter !== undefined && cultAgainstHitDisruptsV7(chanter.unit, hit);
+  // `pulp_wars-awg0` (7r153): a blow on the way to taking it out.
+  if (chanter !== undefined && !chanterOut && hit.damageToDefender > 0)
+    strategic += Math.round(
+      chanterWorth(chanter) * towardDisruption(chanter.unit, hit),
+    );
+  if (chanter !== undefined && chanterOut) {
     strategic += chanterWorth(chanter);
     if (chanter.ritual.kind === "GREAT_SUMMONING") {
       if (chanter.ends)

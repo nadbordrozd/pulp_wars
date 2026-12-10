@@ -1285,9 +1285,13 @@ strands its Control (the Herald first, then the dearest by its price,
 unit ID, so with too few cultists the cheapest summon is the one let go;
 `pulp_wars-mch9.57`); pass 2 gives each **one strand to spare** from the
 cultists that are left, so that one hit never unbinds it. **Pass 4, the
-strands the enemy cannot break** (`pulp_wars-mch9.57`): any hit breaks a
-strand, so the visible enemies are matched to the channellers they can
-attack (each breaks one strand, three for a gripped channeller; an own
+strands the enemy cannot break** (`pulp_wars-mch9.57`): the visible
+enemies are matched to the channellers they can attack (each breaks one
+strand, three for a gripped channeller; since `7r153`, `pulp_wars-awg0`,
+an enemy counts against a channeller only when the danger the visible
+enemies can deal it, `CultToolsV7.danger`, reaches the hit that leaves it
+at half its Hit Points or less, `disruptingDamageV7`, so enemies that can
+only chip it are not matched; until `7r152` any hit broke a strand; an own
 daemon the plan lets go breaks the strand of the cultist its rampage
 would fall on, one within 2 or the nearest in its reach); a held daemon
 whose strands that best matching leaves short of its Control and spare
@@ -1314,7 +1318,9 @@ cultists of one rank, one that can channel from a tile nothing can hit
 comes first. An assigned channeller prefers a tile outside every visible
 enemy's threatened tiles and the rampage of an own daemon let go (before
 `pulp_wars-mch9.57` a tile next to an own Idol Bearer came first, but the
-shield wall's halved shot still breaks a strand), then one next to an own
+shield wall's halved shot can still break a strand; since `7r153` a tile
+counts as threatened for a channeller only where the enemy's danger there
+reaches half its Hit Points, as in pass 4), then one next to an own
 Idol Bearer, then one in the reach of the fewest, then one not next to
 another channeller, then the farthest from the enemy, then one next to a
 Thing that grips nobody. It is held: it moves, channels, and does nothing
@@ -1474,7 +1480,9 @@ before.
 beyond the Hunger kept, no channeller is still to be placed, and a
 Summoner has three chanters or more, none of them claimed by the plan, with
 the Summoner, every chanter, and the mark outside every visible enemy's
-threatened tiles. The mark is a free tile (the seat consumes nobody), the
+threatened tiles (since `7r153`, `pulp_wars-awg0`, a threatened leader or
+chanter stops it only when the enemies' danger to it reaches the hit that
+leaves it at half its Hit Points or less: a chip keeps it in the circle). The mark is a free tile (the seat consumes nobody), the
 one with the most own units around it, then the farthest from the enemy.
 The Herald must arrive with its Control in strands (the preview).
 
@@ -1611,7 +1619,10 @@ the engine's public helpers `rampageChoiceV7` and `standingIdolsV7`; it
 imports no reducer and draws nothing from the PRNG.
 
 **1. Hunt the strands.** A hit that breaks a hostile channeller's strand
-(any damage, or a kill) adds the daemon's value (its price in Favour,
+(`cultAgainstHitDisruptsV7`: a kill, damage that leaves it at half its Hit
+Points or less, `disruptingDamageV7`, since `7r153`, `pulp_wars-awg0`, any
+damage before; or a status or shove the preview shows: Plague, a bite,
+Splat, Ribbit, a push, a bounce) adds the daemon's value (its price in Favour,
 `CULT_AGAINST_DAEMON_VALUE_V7`: Imp 2, Horror 4, Gibbering Mass 5, Herald 18) times 4, divided by the strands to spare (holding strands − Control +
 1; a gripped channeller's strand counts its three). A strand to a daemon
 held without strands (an Imp, Control 0 since the Cult buff; a Brood's
@@ -1620,8 +1631,13 @@ decisive. (The Brood's worth, its lead counting every Imp it holds, is
 kept in the code but no Imp lends a Brood now.) The hit goes before the ordinary kills
 (priority 1285: above the kill of a unit that threatens a city, below
 every capture) only when the attacks the seat is offered now can bring the
-daemon below its Control this turn (`cultAgainstDecisiveV7`). A hit that
-cannot keeps its ordinary priority and the added value. An attack the
+daemon below its Control this turn (`cultAgainstDecisiveV7`; since
+`7r153` it counts, for each channeller, how many of the offered blows it
+takes, heaviest first, to reach the breaking damage, and needs that many
+different attackers). A chip that leaves the channeller above half adds
+the same value times its share of the breaking damage, and is put first
+when it is one of those decisive blows. A hit that cannot keeps its
+ordinary priority and the added value. An attack the
 attacker dies of is never put first.
 
 **2. The warden and the Doorstep.** For a seat with a unit that attacks
@@ -1637,8 +1653,10 @@ first at 1286, and so does a Bolas on it, or a Hexer's shot that frogs
 it (`ribbitApplied`, since `7r130`), the status that puts the idol down.
 
 **3. A circle.** A hit on the leader of a Great Summoning, or on a chanter
-when it has only its three, ends it: priority 1287 and the Herald's value.
-A chanter it can spare is worth its share. **A star's chanters:** each
+when it has only its three, that takes it out (the breaking test of rule 1,
+`7r153`) ends it: priority 1287 and the Herald's value. A chanter it can
+spare is worth its share; a chip on a chanter is worth that share times its
+share of the breaking damage, with no priority. **A star's chanters:** each
 carries what one chanter fewer spares the seat (the public forecast at one
 chanter less: 3 on every own unit under the star, after Armoured, Plated,
 Shields, and its Hit Points); a hit on one is worth twice that and 2, and

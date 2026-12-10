@@ -6,11 +6,14 @@ import {
   DOMAIN_EVENT_KIND_ORDER_V7,
   applyCommandV7,
   cultDisruptionsV7,
+  disruptingDamageV7,
   disruptingStatusKeysV7,
+  hitPointLossDisruptsV7,
   holdingStrandsV7,
   parseEventV7,
   parseGameStateV7,
   projectEventsV7,
+  ritualDisruptionsV7,
   viewForV7,
   type CommandV7,
   type CoordV7,
@@ -25,6 +28,7 @@ import {
   cultFieldV7,
   withGripV7,
   withHorrorV7,
+  withRitualV7,
   withStrandsV7,
 } from "../fixtures/v7-cult";
 import {
@@ -45,7 +49,8 @@ import { at, kindsV7, unexploreV7 } from "../fixtures/v7-revision20";
  * docs/product/RULESET_7_CULTISTS.md section 6.2): the one disruption rule.
  * "Any Hit Point a channeller loses, any move that is not its own, any
  * status another seat puts on it, any change of owner, and any way off the
- * board breaks its strand."
+ * board breaks its strand." Since `pulp_wars-awg0` (7r153) a Hit Point loss
+ * breaks it only when it leaves the channeller at half its maximum or less.
  *
  * Three parts: the audit of `tests/fixtures/v7-disruption-paths.ts` against
  * the source; the rule on bare state pairs (every cause, every status
@@ -100,10 +105,25 @@ function rig(
     activeSeat: options.activeSeat ?? 1,
     ...(options.water === undefined ? {} : { water: options.water }),
   };
-  const field =
+  const built =
     options.martian === true
       ? martianFieldV7(all, fieldOptions)
       : cultFieldV7(all, fieldOptions);
+  // `pulp_wars-awg0` (7r153): a hit breaks a strand only when it leaves the
+  // channeller at half its Hit Points or less, so unless the case names
+  // its Hit Points the channeller stands at half: any loss then breaks it,
+  // and every path below proves its Hit Point loss reaches the rule.
+  const field =
+    options.hp === undefined
+      ? {
+          ...built,
+          units: built.units.map((unit) =>
+            unit.at.x === CHANNELLER.x && unit.at.y === CHANNELLER.y
+              ? { ...unit, hp: Math.floor(unit.maxHp / 2) }
+              : unit,
+          ),
+        }
+      : built;
   return withStrandsV7(withHorrorV7(field, 0, HORROR), HORROR, [CHANNELLER]);
 }
 
@@ -246,7 +266,9 @@ const PATH_CASES: readonly PathCaseV7[] = [
     proves: ["WHIRL_RESOLVED"],
     cause: "HP_LOSS",
     build: () => {
-      const state = rig("DWARF", [{ role: "KNIGHT", at: at(5, 7) }]);
+      const state = rig("DWARF", [{ role: "KNIGHT", at: at(5, 7) }], {
+        hp: 12,
+      });
       return { state, command: targeted("ATTACK", state, at(5, 7)) };
     },
   },
@@ -265,7 +287,9 @@ const PATH_CASES: readonly PathCaseV7[] = [
     cause: "HP_LOSS",
     build: () => {
       // Behind (5, 6), seen from (5, 7), is the village center (5, 5).
-      const state = rig("ORIGINAL", [{ role: "JUGGERNAUT", at: at(5, 7) }]);
+      const state = rig("ORIGINAL", [{ role: "JUGGERNAUT", at: at(5, 7) }], {
+        hp: 15,
+      });
       return { state, command: targeted("ATTACK", state, at(5, 7)) };
     },
   },
@@ -294,6 +318,7 @@ const PATH_CASES: readonly PathCaseV7[] = [
     build: () => {
       const state = rig("CANDY", [{ role: "KNIGHT", at: at(5, 7) }], {
         own: [{ seat: 0, role: "GUARD", at: at(4, 7) }],
+        hp: 9,
       });
       return {
         state,
@@ -398,7 +423,9 @@ const PATH_CASES: readonly PathCaseV7[] = [
     cause: "HP_LOSS",
     build: () => {
       // From (6, 7) the Juggernaut pushes (5, 6) to the free (4, 5).
-      const state = rig("ORIGINAL", [{ role: "JUGGERNAUT", at: at(6, 7) }]);
+      const state = rig("ORIGINAL", [{ role: "JUGGERNAUT", at: at(6, 7) }], {
+        hp: 15,
+      });
       return { state, command: targeted("ATTACK", state, at(6, 7)) };
     },
   },
@@ -407,7 +434,9 @@ const PATH_CASES: readonly PathCaseV7[] = [
     proves: ["COMBAT_RESOLVED", "UNIT_PUSHED"],
     cause: "HP_LOSS",
     build: () => {
-      const state = rig("DWARF", [{ role: "CATAPULT", at: at(8, 6) }]);
+      const state = rig("DWARF", [{ role: "CATAPULT", at: at(8, 6) }], {
+        hp: 12,
+      });
       return { state, command: targeted("ATTACK", state, at(8, 6)) };
     },
   },
@@ -661,6 +690,8 @@ describe("the disruption rule: on bare state pairs", () => {
   const base = (): GameStateV7 =>
     rig("ORIGINAL", [{ role: "FIGHTER", at: at(1, 1) }], {
       own: [{ seat: 0, role: "FIGHTER", at: at(6, 6) }],
+      // An Idol Bearer at its full 16 Hit Points.
+      hp: 16,
     });
   const fold = (
     before: GameStateV7,
@@ -696,7 +727,8 @@ describe("the disruption rule: on bare state pairs", () => {
       ]);
       expect(result.cult.strands).toEqual([]);
     };
-    expectCause(patchUnit(before, CHANNELLER, { hp: 15 }), "HP_LOSS");
+    // `pulp_wars-awg0` (7r153): a loss to half its Hit Points (8 of 16).
+    expectCause(patchUnit(before, CHANNELLER, { hp: 8 }), "HP_LOSS");
     expectCause(patchUnit(before, CHANNELLER, { at: at(4, 6) }), "MOVED");
     expectCause(
       patchUnit(before, CHANNELLER, { ownerId: seatIdV7(before, 1) }),
@@ -906,6 +938,161 @@ describe("the disruption rule: every path of the engine", () => {
     expect(viewForV7(result.state, seatIdV7(state, 1)).cult.strands).toEqual(
       [],
     );
+  });
+});
+
+describe("strands survive chip damage (pulp_wars-awg0, 7r153)", () => {
+  // The user (2026-12-10) found the Cult too weak; the calibration found a
+  // single chip unbinding a Horror. A loss breaks a strand only when it
+  // leaves the channeller at half its maximum Hit Points or less.
+  const patchUnit = (
+    state: GameStateV7,
+    where: CoordV7,
+    patch: object,
+  ): GameStateV7 => ({
+    ...state,
+    units: state.units.map((unit) =>
+      unit.at.x === where.x && unit.at.y === where.y
+        ? { ...unit, ...patch }
+        : unit,
+    ),
+  });
+  /** An Initiate (7 HP) holds the strand, at `hp`. */
+  const initiate = (hp: number): GameStateV7 =>
+    rig("ORIGINAL", [{ role: "FIGHTER", at: at(1, 1) }], {
+      role: "FIGHTER",
+      hp,
+    });
+  const fold = (before: GameStateV7, after: GameStateV7) =>
+    cultDisruptionsV7(before, after, null).events;
+
+  it("is one helper: half the maximum or less, after a loss", () => {
+    expect(hitPointLossDisruptsV7(7, 5, 7)).toBe(false);
+    expect(hitPointLossDisruptsV7(7, 4, 7)).toBe(false);
+    expect(hitPointLossDisruptsV7(7, 3, 7)).toBe(true);
+    expect(hitPointLossDisruptsV7(16, 9, 16)).toBe(false);
+    expect(hitPointLossDisruptsV7(16, 8, 16)).toBe(true);
+    // Already at half or less: any loss.
+    expect(hitPointLossDisruptsV7(3, 2, 7)).toBe(true);
+    // No loss, no disruption (a gain neither).
+    expect(hitPointLossDisruptsV7(3, 3, 7)).toBe(false);
+    expect(hitPointLossDisruptsV7(2, 3, 7)).toBe(false);
+    // The least damage that disrupts, which the AI reads.
+    expect(disruptingDamageV7(7, 7)).toBe(4);
+    expect(disruptingDamageV7(5, 7)).toBe(2);
+    expect(disruptingDamageV7(3, 7)).toBe(1);
+    expect(disruptingDamageV7(16, 16)).toBe(8);
+  });
+
+  it("keeps a strand through a chip to 5 of 7, and breaks it on a hit to 3 of 7", () => {
+    const before = initiate(7);
+    expect(fold(before, patchUnit(before, CHANNELLER, { hp: 5 }))).toEqual([]);
+    expect(fold(before, patchUnit(before, CHANNELLER, { hp: 4 }))).toEqual([]);
+    expect(fold(before, patchUnit(before, CHANNELLER, { hp: 3 }))).toEqual([
+      expect.objectContaining({ kind: "STRAND_BROKEN", cause: "HP_LOSS" }),
+    ]);
+    // Two chips in turn: the second takes it from 5 to 3.
+    const chipped = patchUnit(before, CHANNELLER, { hp: 5 });
+    expect(fold(chipped, patchUnit(chipped, CHANNELLER, { hp: 3 }))).toEqual([
+      expect.objectContaining({ cause: "HP_LOSS" }),
+    ]);
+    // A hurt cultist (3 of 7) loses its strand to any loss.
+    const hurt = initiate(3);
+    expect(fold(hurt, patchUnit(hurt, CHANNELLER, { hp: 2 }))).toEqual([
+      expect.objectContaining({ cause: "HP_LOSS" }),
+    ]);
+  });
+
+  it("still breaks a strand for a status, a move, an owner, or a death that comes with a chip", () => {
+    const before = initiate(7);
+    const cultist = id(before, CHANNELLER);
+    const chip = patchUnit(before, CHANNELLER, { hp: 6 });
+    expect(
+      fold(before, {
+        ...chip,
+        frozen: [{ unitId: cultist, turnsLeft: 1 }],
+      } as GameStateV7),
+    ).toEqual([expect.objectContaining({ cause: "STATUS" })]);
+    expect(fold(before, patchUnit(chip, CHANNELLER, { at: at(4, 6) }))).toEqual(
+      [expect.objectContaining({ cause: "MOVED" })],
+    );
+    expect(
+      fold(
+        before,
+        patchUnit(chip, CHANNELLER, { ownerId: seatIdV7(before, 1) }),
+      ),
+    ).toEqual([expect.objectContaining({ cause: "OWNER" })]);
+    expect(fold(before, patchUnit(before, CHANNELLER, { hp: 0 }))).toEqual([
+      expect.objectContaining({ cause: "GONE" }),
+    ]);
+  });
+
+  it("keeps a full Idol Bearer's strand through a Marksman's shot, and the Horror stays bound at the check", () => {
+    const state = rig("ORIGINAL", [{ role: "MARKSMAN", at: at(5, 8) }], {
+      hp: 16,
+    });
+    const result = run(state, targeted("ATTACK", state, at(5, 8)));
+    const hp = unitAtV7(result.state, CHANNELLER).hp;
+    expect(hp).toBeLessThan(16);
+    expect(hp * 2).toBeGreaterThan(16);
+    expect(broken(result.events)).toEqual([]);
+    expect(result.state.cult.strands).toHaveLength(1);
+    const ended = run(result.state, { kind: "END_TURN" });
+    expect(kindsV7(ended.events)).not.toContain("DAEMON_UNBOUND");
+    expect(unitAtV7(ended.state, HORROR).ownerId).toBe(seatIdV7(state, 0));
+  });
+
+  it("keeps a chanter in its circle through a chip, and takes it out at half", () => {
+    // A Great Summoning led by a Summoner on (4, 6), the Initiate on (5, 6)
+    // among its chanters (the strand of the rig aside).
+    const build = (hp: number): GameStateV7 => {
+      const base = rig("ORIGINAL", [{ role: "FIGHTER", at: at(1, 1) }], {
+        role: "FIGHTER",
+        hp,
+        own: [
+          { seat: 0, role: "CAPTAIN", at: at(4, 6) },
+          { seat: 0, role: "FIGHTER", at: at(3, 6) },
+          { seat: 0, role: "FIGHTER", at: at(4, 7) },
+        ],
+      });
+      return withRitualV7(
+        { ...base, cult: { ...base.cult, strands: [] } },
+        "GREAT_SUMMONING",
+        at(4, 6),
+        [CHANNELLER, at(3, 6), at(4, 7)],
+        at(3, 5),
+      );
+    };
+    // (Its leaving fizzles the circle: a Great Summoning needs three.)
+    const out = (before: GameStateV7, hp: number) =>
+      ritualDisruptionsV7(
+        before,
+        patchUnit(before, CHANNELLER, { hp }),
+        null,
+      ).events.filter((event) => event.kind === "RITUAL_DISRUPTED");
+    expect(out(build(7), 5)).toEqual([]);
+    expect(out(build(7), 3)).toEqual([
+      expect.objectContaining({
+        kind: "RITUAL_DISRUPTED",
+        participantUnitId: id(build(7), CHANNELLER),
+        cause: "HP_LOSS",
+      }),
+    ]);
+    // A status still takes it out, chip or no chip.
+    const before = build(7);
+    expect(
+      ritualDisruptionsV7(
+        before,
+        {
+          ...before,
+          cult: {
+            ...before.cult,
+            frogs: [id(before, CHANNELLER)],
+          },
+        },
+        null,
+      ).events.filter((event) => event.kind === "RITUAL_DISRUPTED"),
+    ).toEqual([expect.objectContaining({ cause: "STATUS" })]);
   });
 });
 

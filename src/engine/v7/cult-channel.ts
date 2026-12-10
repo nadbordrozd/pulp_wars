@@ -8,6 +8,7 @@ import {
   SUMMONER_TRICKLE_FAVOUR_V7,
   SUMMONED_MECHANICAL_ROLES_V7,
   canEnterTerrainV7,
+  hitPointLossDisruptsV7,
   isMindControlledV7,
   primaryActionBlockedAfterMoveV7,
   summonedUnitRoleMechanicsV7,
@@ -87,7 +88,8 @@ import {
  * **Disruption is decided by what happened to the unit, not by who did
  * it.** {@link cultDisruptionsV7} compares the state before a command (or
  * before a Start Turn's steps) with the state after it: a watched unit that
- * lost Hit Points, stands elsewhere without having acted itself, has a
+ * lost Hit Points down to half its maximum or less (`pulp_wars-awg0`,
+ * 7r153: chip damage above half disrupts nothing), stands elsewhere without having acted itself, has a
  * status it did not have, changed owner, or left the board is disrupted.
  * So every way the engine has of hurting, moving, marking, taking, or
  * removing a unit breaks a strand without knowing about strands, and a new
@@ -806,9 +808,11 @@ export type DisruptionStateV7 = Pick<
  * happened to the unit `unitId` between `before` and `after`, in the frozen
  * order of `DISRUPTION_CAUSES_V7`. It left the board when it is no longer a
  * land-form unit on it (a death, a Sacrifice, a Swallow, an embarkation);
- * otherwise it may have changed owner, lost Hit Points, been moved (it
- * stands elsewhere and is not `actingUnitId`, the unit whose own command
- * this is), or been given a status.
+ * otherwise it may have changed owner, lost Hit Points that leave it at
+ * half its maximum or less (`hitPointLossDisruptsV7`, `pulp_wars-awg0`,
+ * 7r153: any Hit Point lost until 7r152), been moved (it stands elsewhere
+ * and is not `actingUnitId`, the unit whose own command this is), or been
+ * given a status.
  */
 export function unitDisruptionCausesV7(
   before: DisruptionStateV7,
@@ -823,7 +827,9 @@ export function unitDisruptionCausesV7(
   const now = after.units.find((unit) => unit.id === unitId && unit.hp > 0);
   if (now === undefined || now.form !== "LAND") return ["GONE"];
   const causes: DisruptionCauseV7[] = [];
-  if (now.hp < was.hp) causes.push("HP_LOSS");
+  // Strands survive chip damage (`pulp_wars-awg0`, 7r153): a loss that
+  // leaves the unit above half its maximum Hit Points disrupts nothing.
+  if (hitPointLossDisruptsV7(was.hp, now.hp, now.maxHp)) causes.push("HP_LOSS");
   if (
     (now.at.x !== was.at.x || now.at.y !== was.at.y) &&
     unitId !== actingUnitId
@@ -847,7 +853,9 @@ export function unitDisruptionCausesV7(
  * between `before` and `after`, as events, and the Cult state of `after`
  * without them.
  *
- * - **A strand** breaks when its cultist is disrupted by anything. (Behold!
+ * - **A strand** breaks when its cultist is disrupted by anything (a hit
+ *   only when it leaves the cultist at half its Hit Points or less,
+ *   `pulp_wars-awg0`, 7r153). (Behold!
  *   kept a hurt channeller's strand until the Cult redesign made it the
  *   warden's aura, `pulp_wars-mch9.33`.)
  * - **A grip** fails when its Thing was moved, given a status, taken, or
