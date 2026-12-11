@@ -277,7 +277,8 @@ describe("The Long Night", () => {
       [],
       [{ seat: 1, round: 4 }],
       [{ seat: 1, round: 8 }],
-      [],
+      // CU5 revision 5 (`pulp_wars-44fn`): the Crown's second guard.
+      [{ seat: 1, round: 4 }],
       [{ seat: 2, round: 8 }],
     ]);
     // CU1: Greyhood with Pettigrew, Mallory and an Initiate (Leadership

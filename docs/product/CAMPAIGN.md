@@ -8458,3 +8458,70 @@ which drags a Horror into the enemy stack; the Gibbering Mass summon offers
 tiles off the doorstep without saying that it then needs a strand; a city
 whose placed units fill its slots cannot retrain a lost unit (CU5's Vole);
 CU4's goblin `ASSAULT` drifted to villages; CU6 is unplayed after the buff.
+
+### 30.1 Finishing the calibration on 7r153 (`pulp_wars-44fn`)
+
+Hand-played as the Cult with `scripts/play-text` on ruleset `7r153` (cult
+strands survive chip damage), after `pulp_wars-55cx`. The bead finished the
+missions that pass left open: CU3, CU5 and CU6 played, CU4's goblin
+`ASSAULT` re-checked, and one quick replay each of CU1 and CU2. A game was
+stopped once it was decisive.
+
+**Changes.** Two definitions changed; both are re-pinned in both pin tables
+of `tests/unit/ruleset-v7-missions.test.ts`, and CU5's new wave is in the
+wave list of `tests/unit/campaign-cult-v7.test.ts`. No hint changed.
+
+| Mission              | Definition change                                                                                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CU4 (**revision 4**) | Five villages gone (14,8, 8,10, 5,9, 5,13 and 8,14: on the goblins' road and round Copperstep), so the horde's `ASSAULT` comes; the Deep Gate has no Metallurgy (forbidden), so its Steam Tanks are the two it starts with and the story's round-8 wave |
+| CU5 (**revision 5**) | The Crown's guard gains a Yeti (5,4) and a Snow Hunter (4,4) on the slope; the Crown wakes a second guard in round 4, announced (two Snow Hunters and a Yeti at 3,3, 5,3 and 4,4); the sweets bring a second Gumball Gunner (9,6)                       |
+
+Games (stars: win, time, the protected unit):
+
+| Mission | Definition     | Result                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CU1     | r5 (unchanged) | two quick replays lost, both to the player: Pettigrew (an Initiate) stood in front and died in round 2, and Imps went in one or two at a time into the Rangers' Fighters. The first lost Greyhood, the only city, in round 10; the second took both villages and trained Summoners there but was stopped in round 10 with Hobb eight tiles away behind two Guards and three rounds left                                                      |
+| CU2     | r4 (unchanged) | a quick replay stopped undecided in round 12 of 20: an Offering in round 4 paid for Horrors and frogged Zombies fell to Imps, but a Horror left unchannelled in round 5 went Unbound and killed a Summoner, the Hexer was lost, and the dead kept the line in front of Barrow Camp with new Skeletons and risen daemons                                                                                                                      |
+| CU3     | r4 (unchanged) | win, round 12 of 12, 2 stars, the first attempt: the Galleon arrived on the last round; both Krakens were lost and the time star missed                                                                                                                                                                                                                                                                                                      |
+| CU4     | r3             | stopped: in seven rounds the horde took three villages and made no attack on the Seal-works                                                                                                                                                                                                                                                                                                                                                  |
+| CU4     | r4, villages   | (villages removed, Metallurgy kept) lost in round 10: with nothing else to spend on, the Deep Gate trained a Steam Tank a round, and a Horror went Unbound when its one channeller died and killed Pettigrew                                                                                                                                                                                                                                 |
+| CU4     | r4             | win, held 12 (round 13), 1 star: the goblins attacked from round 6 to 7, Hood Hollow fell in round 5, and Pettigrew died in round 10                                                                                                                                                                                                                                                                                                         |
+| CU5     | r4             | win, round 5, 3 stars, the first attempt: Vole walked four tiles up the slope and, with the star landing as the Cult's turn ends, two and then four chanters wiped the guard and dropped the star on Rime                                                                                                                                                                                                                                    |
+| CU5     | r5 trials      | stronger trial variants (Ice Folk Coins, a Donut Racer as well as the second Gunner, other guard places) were lost or abandoned, partly to the player's mistakes: Vole not promoted, and Idol Bearers left in reach of a sugar-rushed Gunner, who then shot Vole                                                                                                                                                                             |
+| CU5     | r5             | win, round 11, 3 stars: each guard cluster was wiped by its own four-chanter star (18 on nine tiles), Vole was promoted (12 HP) before he went up the slope, and the round-4 guard cost two Idol Bearers and an Initiate                                                                                                                                                                                                                     |
+| CU6     | r3 (unchanged) | stopped in round 11 as a loss, the first attempt: stars killed the Brass Titan by round 3 and the Gate's garrison by round 6, but Steam Tanks take 4 from a star and Engineers repair them, the Gate refilled with a trained Hammerer each turn, the Thing in the Cellar stood on the Gate and cannot capture, an Imp sent to take it was killed on the Gate, a Knight's overrun killed Pettigrew in round 8, and the dead swarmed the Thing |
+
+What decided them:
+
+- **CU1** was won twice in round 9 by `pulp_wars-55cx`; the two losses here
+  were the player's (Pettigrew in front, Imps fed in piecemeal). Unchanged,
+  but the user's report that it is too hard deserves a look from a human
+  player: a careless start is punished hard.
+- **CU2** is unchanged; the replay was not decisive. Its trap is the
+  Horror's upkeep: a Horror that no one channels during the Cult's turn
+  goes Unbound at its next start and turns on the nearest cultist.
+- **CU3** stays: a narrow last-round win on the first try.
+- **CU4** revision 4 now plays as written: the goblins attack the
+  Seal-works from round 6 or 7 instead of farming villages. Without
+  Metallurgy the wardens' threat is the two Tanks and the round-8 wave, not
+  a Tank a round.
+- **CU5** revision 4 was a comfortable round-5 win once the star lands as
+  the turn ends. Revision 5 needs a methodical star on each cluster and a
+  promoted Vole, and lasted to round 11. Star-fall is still the strongest
+  Cult tool there.
+- **CU6** stays: hard, and plausibly winnable on a second try that escorts
+  Pettigrew and brings Imps or Initiates to take the Gate (the Thing
+  cannot).
+
+The curve after this pass: CU1 and CU2 are the openers as `pulp_wars-55cx`
+left them, CU3 is a last-round escort win, CU4 a narrow one-star hold, CU5
+an eleven-round grind, CU6 a first-try loss.
+
+Follow-ups (not in this bead): Star-fall with four chanters (6 + 3 per
+chanter, 18 on nine tiles, ignoring Defense, landing at the end of the turn
+so nothing steps out) wipes any AI cluster; a smaller per-chanter bonus or a
+cap on chanters would tame it. Steam Tanks (plated: 4 from a star) are
+nearly immune to the Cult's main weapon. The Thing in the Cellar cannot
+capture, which a CU6 hint could say. Horrors auto-advance after a kill, off
+the doorstep and into stacks. Summoners and Pettigrew die to a Knight's
+overrun chain.

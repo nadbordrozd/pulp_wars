@@ -58,6 +58,13 @@ import type { MissionDefinitionV7 } from "./types";
  * Honour Camp eleven goblins (two of them Chuckers) and 2 Coins, storming
  * the Seal-works from round 4; one wave, the story's Steam Tank in round
  * 8. The hold stays 12 rounds.
+ *
+ * Revision 4 (`pulp_wars-44fn`, CAMPAIGN.md section 30.1, hand-played on
+ * 7r153): the horde's assault comes. Five villages on the goblins' road and
+ * round Copperstep are gone (with them the horde took three villages and
+ * made no attack in seven rounds), and the Deep Gate has no Metallurgy, so
+ * its Steam Tanks are the two it starts with and the story's wave (with the
+ * villages gone the wardens trained a Tank a round).
  */
 export const CULT_4_V7: MissionDefinitionV7 = {
   id: "CULT_4",
@@ -65,7 +72,9 @@ export const CULT_4_V7: MissionDefinitionV7 = {
   // two storming armies and five waves.
   // Revision 3 (`pulp_wars-hmyk.33`, the fourth retune): eased toward the
   // middle.
-  revision: 3,
+  // Revision 4 (`pulp_wars-44fn`): the villages on the goblins' road are
+  // gone, so the horde's assault comes.
+  revision: 4,
   seed: 20261904,
   // <map>
   size: 16,
@@ -80,6 +89,15 @@ export const CULT_4_V7: MissionDefinitionV7 = {
       { kind: "VILLAGE", at: { x: 11, y: 8 }, present: false },
       { kind: "VILLAGE", at: { x: 14, y: 12 }, present: false },
       { kind: "VILLAGE", at: { x: 13, y: 1 }, present: false },
+      // Revision 4 (`pulp_wars-44fn`): the villages on the goblins' road
+      // and round Copperstep are gone, so the horde marches on the
+      // Seal-works instead (hand play of revision 3: the goblins took three
+      // villages and made no attack in seven rounds).
+      { kind: "VILLAGE", at: { x: 14, y: 8 }, present: false },
+      { kind: "VILLAGE", at: { x: 8, y: 10 }, present: false },
+      { kind: "VILLAGE", at: { x: 5, y: 9 }, present: false },
+      { kind: "VILLAGE", at: { x: 5, y: 13 }, present: false },
+      { kind: "VILLAGE", at: { x: 8, y: 14 }, present: false },
     ],
   },
   terrain: [
@@ -141,13 +159,8 @@ export const CULT_4_V7: MissionDefinitionV7 = {
     { x: 1, y: 1 },
     { x: 4, y: 1 },
     { x: 2, y: 8 },
-    { x: 14, y: 8 },
-    { x: 5, y: 9 },
-    { x: 8, y: 10 },
     { x: 2, y: 11 },
-    { x: 5, y: 13 },
     { x: 2, y: 14 },
-    { x: 8, y: 14 },
   ],
   treasureChests: [
     { x: 10, y: 8 },
@@ -208,8 +221,11 @@ export const CULT_4_V7: MissionDefinitionV7 = {
         "HUNTING",
         "DRILL",
         "ENGINEERING",
-        "METALLURGY",
       ],
+      // Revision 4 (`pulp_wars-44fn`): no Metallurgy, so the Steam Tanks
+      // are the Gate's two and the story's wave (hand play: with the
+      // villages gone the wardens trained a Tank a round and had six on the
+      // ring by round 9).
       // No Steam Moles and no Clockwork Gunners (hand play: a Mole's tunnel
       // surfaced beside the channellers every other round and its eruption
       // broke every strand round it, and a Gunner on the shelf, three tiles
@@ -221,6 +237,7 @@ export const CULT_4_V7: MissionDefinitionV7 = {
         "FIELDCRAFT",
         "FORTIFICATION",
         "EXPLOSIVES",
+        "METALLURGY",
       ],
       cities: [
         {

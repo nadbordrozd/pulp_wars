@@ -264,14 +264,18 @@ const PINNED_MISSION_HASHES: Readonly<Record<string, string>> = {
     "2ada0d9e9fca32af91d4cae201617acc043562248efcdbab4f7505e7c4d4977f",
   "CULT_3@4:CULT":
     "6867c5e474f3af90d37d54e7166bcdd3728512072e4014960c6825bf81ee0e0d",
-  "CULT_4@3:CULT":
-    "6d1e600c97de82e5e5efc73a89c221f8628a08aca4a965229a4aa66ec7802ae8",
+  // CULT_4 r4 (`pulp_wars-44fn`): the villages on the goblins' road are
+  // gone and the Deep Gate has no Metallurgy (was 6d1e600c97de82e5…).
+  "CULT_4@4:CULT":
+    "517701105e8699486bd86261d9435608be0aedb773c1e77330c9fac5032c1f8f",
   // The one Freeze effect (`pulp_wars-xv0t`, 7r133): its Ice Folk
   // Sleds have 12 HP (was 357a7f34194eefbc…).
   // The stat pass (`pulp_wars-px48`, 7r136): its Ice Folk Sleds have
   // 11 HP (was d236817511c2123c…).
-  "CULT_5@4:CULT":
-    "fcd631058ad9c0746f448d3b0b42bcfc99c1621e26c558fd5bfeb4d5610851be",
+  // CULT_5 r5 (`pulp_wars-44fn`): a stronger guard on the slope, a
+  // round-4 wave and a second Gumball Gunner (was fcd631058ad9c074…).
+  "CULT_5@5:CULT":
+    "aef9d36ee45f4abf1b5bdb4942b8608333a514c82ca19624ee7e84ac9c90daa1",
   "CULT_6@3:CULT":
     "590aceb5bf3689a138078614af3f206dca8b4094f3cc8c349be6e51dbc2e604e",
   // The siege fixture of the Normal AI (`pulp_wars-68k.6`).
@@ -695,14 +699,16 @@ const PRE_CURIOSITY_MISSION_HASHES: Readonly<Record<string, string>> = {
     "a1660647e04ac3697f19ebf215e67ad7d3b0cd334eaa68608bb4f07a5e3ae380",
   "CULT_3@4:CULT":
     "996459f2537738c9a96b77c0d92051c0d2ed91e97272b3f4ffd3c6f82758eedb",
-  "CULT_4@3:CULT":
-    "7d2c7d04314de4a518d5edbfd7e5783f948a4dfa580e0b7b8938b731bdd8e2a4",
+  // CULT_4 r4 (`pulp_wars-44fn`): was 7d2c7d04314de4a5….
+  "CULT_4@4:CULT":
+    "c07e14e29633fb12fc2157f8fb76189d23f3bd07d06cf4281a7690d27fb866ab",
   // The one Freeze effect (`pulp_wars-xv0t`, 7r133): its Ice Folk
   // Sleds have 12 HP (was eddbf53f42af24ec…).
   // The stat pass (`pulp_wars-px48`, 7r136): its Ice Folk Sleds have
   // 11 HP (was c28f07bb43c2419e…).
-  "CULT_5@4:CULT":
-    "c27f3a68f0d6fa802afa14646595953cb35f5bb1cb3deec1785892cacc660c71",
+  // CULT_5 r5 (`pulp_wars-44fn`): was c27f3a68f0d6fa80….
+  "CULT_5@5:CULT":
+    "6adf666f70250d09213b66462200380cb13b851452e1133fc264ebf2e6e7b391",
   "CULT_6@3:CULT":
     "5f59bed58561eba8bdce48f3c4275a5e140c025834a60feffe590481ca507f0a",
 

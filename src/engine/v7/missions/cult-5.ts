@@ -65,6 +65,13 @@ import type { MissionDefinitionV7 } from "./types";
  * round 8. The sweets are the original four with 0 Coins and storm from
  * round 7, and the two villages beside Toffee Post are gone; the Redcaps
  * are the hired five; the waves are cut. The clock is 18 (star 14).
+ *
+ * Revision 5 (`pulp_wars-44fn`, CAMPAIGN.md section 30.1, hand-played on
+ * 7r153): with the star landing as the Cult's turn ends and four chanters
+ * making it 18 on nine tiles, revision 4 fell in round 5 with every star.
+ * The guard gains a Yeti and a Snow Hunter on the slope, the Crown wakes a
+ * second guard of two Snow Hunters and a Yeti there in round 4 (announced),
+ * and the sweets bring a second Gumball Gunner.
  */
 export const CULT_5_V7: MissionDefinitionV7 = {
   id: "CULT_5",
@@ -72,7 +79,8 @@ export const CULT_5_V7: MissionDefinitionV7 = {
   // Revision 3 (`pulp_wars-hmyk.21`, the third retune): a skirmish start.
   // Revision 4 (`pulp_wars-hmyk.33`, the fourth retune): eased toward the
   // middle.
-  revision: 4,
+  // Revision 5 (`pulp_wars-44fn`): the guard is stronger on the slope.
+  revision: 5,
   seed: 20261905,
   // <map>
   size: 16,
@@ -253,6 +261,12 @@ export const CULT_5_V7: MissionDefinitionV7 = {
         { role: "MARKSMAN", at: { x: 0, y: 3 } },
         { role: "FIGHTER", at: { x: 1, y: 2 } },
         { role: "RAIDER", at: { x: 3, y: 4 } },
+        // Revision 5 (`pulp_wars-44fn`): a Yeti and a Snow Hunter on the
+        // slope under the Crown (hand play of revision 4 on 7r153: with the
+        // star landing as the Cult's turn ends, Vole walked four tiles up
+        // the slope and dropped it on Rime in round 5 with two chanters).
+        { role: "FIGHTER", at: { x: 5, y: 4 } },
+        { role: "MARKSMAN", at: { x: 4, y: 4 } },
       ],
       reveal: { radius: 2, rects: [{ x0: 0, y0: 0, x1: 9, y1: 12 }] },
       // Rime is the Crown: a garrison of one on its tile, so she never
@@ -294,6 +308,9 @@ export const CULT_5_V7: MissionDefinitionV7 = {
         { role: "FIGHTER", at: { x: 9, y: 7 } },
         { role: "MARKSMAN", at: { x: 10, y: 8 } },
         { role: "RAIDER", at: { x: 11, y: 6 } },
+        // Revision 5 (`pulp_wars-44fn`): a second Gumball Gunner, a
+        // sugar-rushed shot that reaches a Stargazer behind her Idol Bearers.
+        { role: "MARKSMAN", at: { x: 9, y: 6 } },
       ],
       reveal: { radius: 2, rects: [{ x0: 0, y0: 6, x1: 12, y1: 13 }] },
       // The sweets storm Hood Hollow from the seventh day (retune 4; retune 3
@@ -325,6 +342,24 @@ export const CULT_5_V7: MissionDefinitionV7 = {
       ],
       reveal: { radius: 2, rects: [{ x0: 0, y0: 0, x1: 9, y1: 13 }] },
       directive: { kind: "RUSH" },
+    },
+  ],
+  // Revision 5 (`pulp_wars-44fn`): the Crown wakes a second guard in round
+  // 4, down the slope where the circle must stand (hand play of revision 4
+  // on 7r153: the star lands as the Cult's turn ends, four chanters make it
+  // 18 on nine tiles, and the circle wiped the guard and dropped the star on
+  // Rime in rounds 5 and 6 with every star).
+  reinforcements: [
+    {
+      seat: 1,
+      round: 4,
+      line: "The Crown creaks. Snow-shapes rise on the slope and look down at the circle.",
+      announce: true,
+      units: [
+        { role: "MARKSMAN", at: { x: 3, y: 3 } },
+        { role: "MARKSMAN", at: { x: 5, y: 3 } },
+        { role: "FIGHTER", at: { x: 4, y: 4 } },
+      ],
     },
   ],
   landmarks: [
