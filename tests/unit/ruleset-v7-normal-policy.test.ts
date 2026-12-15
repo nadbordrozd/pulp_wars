@@ -1232,7 +1232,9 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // The Mothership's sequential beams (`pulp_wars-eg3k`, 7r146):
       // MASS_BEAM_DOWN retired, so the two HEALs' ordinal is -41 (was -42);
       // nothing else changes (was 28e9ce…8f57).
-      "0931e7a369ed391b9df5d8fea7ba4808fa4b18352938ebc45f658833b1388896",
+      // Aggression (`pulp_wars-181t`): the cause is in the pin's comment
+      // (was 0931e7…8896).
+      "a8214ce4ecde0a8c250073c9d9b9f9909869f39c4da2ee90274dfb57554ae82e",
     );
     const revision4Commands = new Set([
       '{"kind":"ATTACK","unitId":19,"targetUnitId":34}',

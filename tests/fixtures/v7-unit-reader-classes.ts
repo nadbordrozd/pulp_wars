@@ -413,6 +413,9 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // the own land units that make an army not thin are what stands on the
     // board in the public view.
     "src/ai/v7.ts::armyAlliedFightersV7": "BOARD",
+    // `pulp_wars-181t`: the aggression hits and the dominance weights.
+    "src/ai/v7.ts::armyGangHitsV7": "BOARD",
+    "src/ai/v7.ts::armyDominantV7": "BOARD",
     "src/ai/v7.ts::armySafeGrowthV7": "BOARD",
     // `pulp_wars-phcc`: the own land units a raider in the opening is near
     // are what stands on the board in the public view; a burrowed unit is

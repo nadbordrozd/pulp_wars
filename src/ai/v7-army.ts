@@ -704,6 +704,186 @@ export function armyUnitStrengthV7(
   return 4 * (rule.cost ?? ARMY_REWARD_UNIT_COST_V7) + hp;
 }
 
+// ---------------------------------------------------------------------------
+// Aggression (`pulp_wars-181t`, docs/architecture/NORMAL_AI.md "Aggression:
+// commit when the numbers or the HP favour it"). The user: "attacking a
+// stronger unit when you'll take damage and not kill it outright often
+// doesn't make sense. but if your unit has lots of hp or you have the
+// numbers then it does make sense to do it esp if you're trying to capture
+// a city". And in a Cooperative match against a weak player "it should have
+// crushed me but didn't attack my puny forces".
+//
+// An attack that does not kill and that the exchange filter refuses (it
+// deals no more than 0.8 of what it takes) is taken anyway when one of:
+//
+// - **HP to spare**: after the retaliation the attacker keeps at least
+//   `spareHpPercent` of its maximum HP, and it deals at least
+//   `spareDealtPercent` of what it takes;
+// - **the numbers**: the units that can hit the target this turn, own and
+//   (in a Cooperative match or a mission team) allied, deal together at
+//   least `gangKillPercent` of the target's HP (each counted once, from
+//   where it stands or after a Move);
+// - **a city**: on a hostile city center both bars drop to
+//   `citySpareHpPercent` and `cityGangPercent`, and such an attack ranks
+//   with a committed one (`ARMY_AGGRESSION_CITY_PRIORITY_V7`).
+//
+// Never an attack the retaliation kills the attacker in without a kill, on
+// a single-file front (it keeps its own siege), or a melee chip at a Zombie.
+//
+// **Dominance** (the advance): the seat's side (its own and its allies'
+// visible fighting land units) outweighs a hostile seat it knows
+// (`armyUnitStrengthV7` of that seat's visible land units, and at least
+// `ARMY_DOMINANCE_CITY_STRENGTH_V7` for each of its known cities) by
+// `dominancePercent`. Then every position needs only
+// `dominanceCommitPercent` of the usual weight to commit, a unit with no
+// errand walks up to a visible enemy from `dominanceApproachRadius` tiles,
+// and the campaign plan's waves are `dominanceWave` units and set out with
+// `dominanceWaveOut` out (skirmish only: a mission keeps its own clock).
+//
+// The levels were compared in headless matches (the doc section above);
+// `CURRENT` is the policy before this bead (every rule off). Easy plays
+// `CURRENT` (it stays gentler). Read from the public view; no PRNG.
+// ---------------------------------------------------------------------------
+
+export interface ArmyAggressionV7 {
+  readonly id: "CURRENT" | "MODERATE" | "HIGH";
+  /** Whether any of the rules below apply (`CURRENT`: none). */
+  readonly enabled: boolean;
+  /** Percent of its maximum HP the attacker keeps after the retaliation. */
+  readonly spareHpPercent: number;
+  /** ... while dealing at least this percent of what it takes. */
+  readonly spareDealtPercent: number;
+  /** Percent of the target's HP this turn's hitters deal together. */
+  readonly gangKillPercent: number;
+  /** `spareHpPercent` against a unit on a hostile city center. */
+  readonly citySpareHpPercent: number;
+  /** `gangKillPercent` against a unit on a hostile city center. */
+  readonly cityGangPercent: number;
+  /** The side's weight, in percent of a known hostile seat's, that dominates. */
+  readonly dominancePercent: number;
+  /** A dominant seat's weight to commit, in percent of Normal's. */
+  readonly dominanceCommitPercent: number;
+  /** A dominant seat's unit approaches a visible enemy from this far. */
+  readonly dominanceApproachRadius: number;
+  /** A dominant seat's march wave (`CAMPAIGN_WAVE_SIZE_V7`, 3). */
+  readonly dominanceWave: number;
+  /** ... and the units out that the rest follow (`CAMPAIGN_WAVE_OUT_V7`, 2). */
+  readonly dominanceWaveOut: number;
+  /** ... and its front need ratio (`CAMPAIGN_FRONT_NEED_RATIO_V7`, 150). */
+  readonly dominanceFrontNeedRatio: number;
+}
+
+/** A known hostile city counts as at least this much of its seat's weight. */
+export const ARMY_DOMINANCE_CITY_STRENGTH_V7 = 30;
+/** An accepted attack on a hostile city center ranks as a committed one. */
+export const ARMY_AGGRESSION_CITY_PRIORITY_V7 = 1174;
+
+export const ARMY_AGGRESSION_LEVELS_V7 = Object.freeze({
+  CURRENT: Object.freeze({
+    id: "CURRENT",
+    enabled: false,
+    spareHpPercent: 101,
+    spareDealtPercent: 0,
+    gangKillPercent: Number.POSITIVE_INFINITY,
+    citySpareHpPercent: 101,
+    cityGangPercent: Number.POSITIVE_INFINITY,
+    dominancePercent: Number.POSITIVE_INFINITY,
+    dominanceCommitPercent: 100,
+    dominanceApproachRadius: ARMY_APPROACH_RADIUS_V7,
+    dominanceWave: 3,
+    dominanceWaveOut: 2,
+    dominanceFrontNeedRatio: 150,
+  }),
+  MODERATE: Object.freeze({
+    id: "MODERATE",
+    enabled: true,
+    spareHpPercent: 60,
+    spareDealtPercent: 50,
+    gangKillPercent: 100,
+    citySpareHpPercent: 40,
+    cityGangPercent: 75,
+    dominancePercent: 200,
+    dominanceCommitPercent: 80,
+    dominanceApproachRadius: 8,
+    dominanceWave: 2,
+    dominanceWaveOut: 1,
+    dominanceFrontNeedRatio: 120,
+  }),
+  HIGH: Object.freeze({
+    id: "HIGH",
+    enabled: true,
+    // "Lots of HP": the attacker keeps 60% (MODERATE's bars). Played at
+    // 40/25 in the matches ("HIGH loose"); 60/50 is "HIGH safe" there.
+    spareHpPercent: 60,
+    spareDealtPercent: 50,
+    gangKillPercent: 75,
+    citySpareHpPercent: 25,
+    cityGangPercent: 50,
+    dominancePercent: 150,
+    dominanceCommitPercent: 65,
+    dominanceApproachRadius: 10,
+    dominanceWave: 1,
+    dominanceWaveOut: 1,
+    // (Played at 100 in the matches; at 100 a dominant seat opened a front
+    // it could not outweigh, the "no token front" pin of tuning 8.)
+    dominanceFrontNeedRatio: 120,
+  }),
+} satisfies Record<ArmyAggressionV7["id"], ArmyAggressionV7>);
+
+/** The level every Normal seat plays. */
+export const ARMY_AGGRESSION_DEFAULT_V7: ArmyAggressionV7["id"] = "HIGH";
+
+let armyAggression: ArmyAggressionV7 =
+  ARMY_AGGRESSION_LEVELS_V7[ARMY_AGGRESSION_DEFAULT_V7];
+
+/** The aggression level of the Normal seats. */
+export function armyAggressionV7(): ArmyAggressionV7 {
+  return armyAggression;
+}
+
+/**
+ * Tests and headless tuning only: play another aggression level (by id),
+ * and the previous one (restore it when done). Nothing in the game calls
+ * this.
+ */
+export function setArmyAggressionV7(
+  level: ArmyAggressionV7["id"] | ArmyAggressionV7,
+): ArmyAggressionV7 {
+  const previous = armyAggression;
+  armyAggression =
+    typeof level === "string" ? ARMY_AGGRESSION_LEVELS_V7[level] : level;
+  return previous;
+}
+
+/**
+ * Whether an attack that does not kill, which the exchange filter refuses,
+ * is taken anyway at `level` (the rules above). `gang` is what the other
+ * units that can hit the target this turn deal together.
+ */
+export function armyAggressionAcceptsV7(
+  facts: {
+    readonly dealt: number;
+    readonly taken: number;
+    readonly attackerHp: number;
+    readonly attackerMaxHp: number;
+    readonly targetHp: number;
+    readonly gang: number;
+    readonly city: boolean;
+  },
+  level: ArmyAggressionV7 = armyAggression,
+): boolean {
+  if (!level.enabled || facts.dealt <= 0) return false;
+  if (facts.dealt >= facts.targetHp) return true;
+  if (facts.taken >= facts.attackerHp) return false;
+  const spare = facts.city ? level.citySpareHpPercent : level.spareHpPercent;
+  const gang = facts.city ? level.cityGangPercent : level.gangKillPercent;
+  return (
+    (100 * (facts.attackerHp - facts.taken) >= spare * facts.attackerMaxHp &&
+      100 * facts.dealt >= level.spareDealtPercent * facts.taken) ||
+    100 * (facts.dealt + facts.gang) >= gang * facts.targetHp
+  );
+}
+
 /**
  * The Goblin pass, correction (`pulp_wars-w49.12`): what a unit of a kind
  * with Gang Up weighs in an assault, in percent of `armyUnitStrengthV7`.

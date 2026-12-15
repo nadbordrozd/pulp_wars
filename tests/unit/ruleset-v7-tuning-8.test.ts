@@ -8,6 +8,7 @@ import {
   ARMY_WAR_RESEARCH_SPARE_TURNS_V7,
   ARMY_BATTERY_PRIORITY_V7,
   ARMY_LATE_RESEARCH_V7,
+  armyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
   chooseNormalCommandV7,
@@ -1503,9 +1504,12 @@ describe("3. the size of a front, its shooters, and its rally point", () => {
       MARKSMAN: 28,
       CATAPULT: 42,
     };
+    // `pulp_wars-181t`: thirty units against three holders dominate seat
+    // 2, so the front is sized at the dominant ratio (120%, not 150%).
+    expect(armyAggressionV7().dominanceFrontNeedRatio).toBe(120);
     expect(
       onCapital.reduce((sum, job) => sum + (weight[role(job.unitId)] ?? 0), 0),
-    ).toBeGreaterThanOrEqual((150 * (43 + 43 + 42)) / 100);
+    ).toBeGreaterThanOrEqual((120 * (43 + 43 + 42)) / 100);
     // ... a third of them Marksmen and Catapults (the city has a siege
     // unit among its holders).
     expect(

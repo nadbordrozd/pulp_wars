@@ -93,8 +93,10 @@ describe("ruleset-7 Normal AI campaign (pulp_wars-9s0.1)", () => {
       { seat: 0, role: "FIGHTER", at: { x: 2, y: 9 } },
     ];
     const wave = arena({ pieces: [home, ...others] });
+    // `pulp_wars-181t`: three Fighters (60) dominate the enemy's one known
+    // city (30), so the wave is the dominant one (1 unit, not 3).
     expect(campaign(wave).targets).toEqual([
-      expect.objectContaining({ assigned: 3, home: 3, needed: 3, push: true }),
+      expect.objectContaining({ assigned: 3, home: 3, needed: 1, push: true }),
     ]);
     for (const piece of [home, ...others]) {
       const to = bestMove(decide(wave), unitAt(wave, piece.at).id);

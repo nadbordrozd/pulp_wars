@@ -228,7 +228,10 @@ export const RULESET7_LATE_PUBLIC_VIEW_NORMAL_DECISION = Object.freeze({
     // SNOW_BALM and HEAL back by one: the two HEAL candidates' kind ordinal
     // is -82 (was -83); the command, the candidate count and every other
     // candidate are unchanged (was 823333…b0b1).
-    "5147c7a131ba1f4863305e500b442f0dbb0d9ada6c61bd5c777b709419f64d0e",
+    // Aggression (`pulp_wars-181t`): the seat dominates the view's weak
+    // seat, so some candidates' values move; the command and the candidate
+    // count are unchanged (was 5147c7…4d0e).
+    "5e7f1f6dc27440e49cf4b5aec0574bfaf7f19724487998bb92bc7011b994d565",
   command: Object.freeze({
     kind: "RESEARCH",
     tech: "MARKSMANSHIP",

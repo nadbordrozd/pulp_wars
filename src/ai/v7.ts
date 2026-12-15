@@ -158,6 +158,12 @@ import {
 } from "../engine/v7/spatial-economy";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
 import {
+  ARMY_AGGRESSION_CITY_PRIORITY_V7,
+  ARMY_AGGRESSION_LEVELS_V7,
+  ARMY_DOMINANCE_CITY_STRENGTH_V7,
+  armyAggressionAcceptsV7,
+  armyAggressionV7,
+  type ArmyAggressionV7,
   ARMY_ALERT_RADIUS_V7,
   ARMY_APPROACH_PRIORITY_V7,
   ARMY_APPROACH_RADIUS_V7,
@@ -882,6 +888,7 @@ import {
   aiPersonalityForViewV7,
   campaignTemperForViewV7,
   easyDecisionV7,
+  type CampaignTemperV7,
 } from "./v7-personality";
 import {
   normalOpeningResearchPendingV7,
@@ -1194,6 +1201,10 @@ interface PolicyContextV7 {
   armyRich: boolean | undefined;
   /** Correction pass: `armyWeakGarrisonV7` by hostile unit. */
   armyWeakGarrison: Map<UnitId, boolean>;
+  /** `pulp_wars-181t`: `armyGangHitsV7` by hostile unit. */
+  readonly armyGang: Map<UnitId, ReadonlyMap<UnitId, number>>;
+  /** `pulp_wars-181t`: `armyDominantV7` (cached). */
+  armyDominant: boolean | undefined;
   /** `pulp_wars-mch9.27`: `armyGarrisonPlanV7`, once a decision. */
   armyGarrisonPlan: ArmyGarrisonPlanV7 | undefined;
   /** Correction pass: `armyBatteryOverV7` by center. */
@@ -2360,6 +2371,8 @@ function bareContext(
     armySpent: new Map(),
     armyRich: undefined,
     armyWeakGarrison: new Map(),
+    armyGang: new Map(),
+    armyDominant: undefined,
     armyGarrisonPlan: undefined,
     armyBattery: new Map(),
     armyResearchFloor: undefined,
@@ -2607,7 +2620,10 @@ function* tacticalPlanWorkV7(
     for (const city of view.cities)
       if (city.ownerId === view.viewer.id)
         freeLandSlots += Math.max(0, freeCapacity(view, city.id));
-  const campaignTemper = campaignTemperForViewV7(view);
+  // `pulp_wars-181t`: a dominant seat's waves are smaller and set out
+  // sooner (an Easy seat keeps its own temper).
+  const campaignTemper =
+    campaignTemperForViewV7(view) ?? armyDominanceTemperV7(context);
   const campaign = campaignPlanForPolicyV7(view, {
     freeLandSlots,
     seaTarget: context.naval.seaShortcut ? context.naval.target : null,
@@ -4734,6 +4750,11 @@ export function inspectNormalArmyV7(view: PlayerViewV7): {
   readonly wideResearchClock: boolean;
   /** Tuning 8: the Coins kept for the due technology (`armyResearchFloorV7`). */
   readonly researchFloor: number;
+  /**
+   * `pulp_wars-181t`: the seat's side outweighs a known hostile seat
+   * (`armyDominantV7`).
+   */
+  readonly dominant: boolean;
   /** Tuning 7: the positions, each with its weights. */
   readonly positions: readonly {
     readonly hostileIds: readonly UnitId[];
@@ -4764,6 +4785,7 @@ export function inspectNormalArmyV7(view: PlayerViewV7): {
     bodiesFirst: armyUndeadBodiesFirstV7(context),
     wideResearchClock: armyWideResearchClockDueV7(context),
     researchFloor: armyResearchFloorV7(context),
+    dominant: armyDominantV7(context),
     positions: [...new Set(armyAssaultV7(context).positionByHostile.values())]
       .map((position) => ({
         hostileIds: position.hostiles
@@ -8059,7 +8081,9 @@ function armyEngagementsForV7(
             !kills &&
             (taken >= actor.hp ||
               (10 * dealt - 8 * taken <= 0 &&
-                !(committed && armyCommitAcceptsV7(context, actor, target))))
+                !(committed && armyCommitAcceptsV7(context, actor, target)) &&
+                // `pulp_wars-181t`: HP to spare, the numbers, a city.
+                !armyAggressionTakesV7(context, actor, target, dealt, taken)))
           )
             continue;
           const fragile = hunter && armyFragileV7(context, target);
@@ -9622,8 +9646,16 @@ function armyPlainMoveValueV7(
     if (target !== null) {
       const from = distance(actor.at, target.at);
       const next = distance(to, target.at);
+      // `pulp_wars-181t`: a dominant seat walks up from farther.
       const radius =
-        mode === "STAGE" ? ARMY_COMING_RADIUS_V7 : ARMY_APPROACH_RADIUS_V7;
+        mode === "STAGE"
+          ? ARMY_COMING_RADIUS_V7
+          : armyDominantV7(context)
+            ? Math.max(
+                ARMY_APPROACH_RADIUS_V7,
+                armyAggressionForV7(context).dominanceApproachRadius,
+              )
+            : ARMY_APPROACH_RADIUS_V7;
       if (
         from <= radius &&
         next < from &&
@@ -10165,7 +10197,7 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
           nearUnits: upUnits,
           comingUnits: upUnits,
         },
-        personality.commitForcePercent,
+        armyCommitForcePercentV7(context),
       ) === "COMMIT";
     // `pulp_wars-v642.5`: a mission seat's ASSAULT goes in against the
     // position that holds its target whatever that position weighs (it
@@ -10186,7 +10218,7 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
               comingUnits: total.comingUnits + total.alliedComingUnits,
               contact: joined,
             },
-            personality.commitForcePercent,
+            armyCommitForcePercentV7(context),
           );
     const position: ArmyPositionV7 = {
       hostiles: group,
@@ -10331,6 +10363,205 @@ function armyCommitAcceptsV7(
     armyFocusV7(context).has(target.id) ||
     visibleImmediateDamage(context.view, actor, actor.at, context) >= actor.hp
   );
+}
+
+/**
+ * Aggression (`pulp_wars-181t`, `src/ai/v7-army.ts`): the level of the
+ * viewer's seat. Easy plays `CURRENT` (none of the rules), and so does a
+ * seat off the army rules.
+ */
+function armyAggressionForV7(context: PolicyContextV7): ArmyAggressionV7 {
+  return context.army && aiPersonalityForViewV7(context.view).id === "NORMAL"
+    ? armyAggressionV7()
+    : ARMY_AGGRESSION_LEVELS_V7.CURRENT;
+}
+
+/**
+ * Aggression: the hits each unit of the seat's side can make on `target`
+ * this turn, by unit. An own fighting land unit that has not attacked
+ * counts from where it stands, or from the first tile of its offered Moves
+ * in range when it may attack after moving, unless the retaliation would
+ * kill it without a kill. An allied fighting land unit (a Cooperative
+ * match's other AI seats, a mission's team) counts when the target is
+ * within its Move plus its range: it strikes on its own turn.
+ */
+function armyGangHitsV7(
+  context: PolicyContextV7,
+  target: PublicUnitV7,
+): ReadonlyMap<UnitId, number> {
+  const cached = context.armyGang.get(target.id);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const hits = new Map<UnitId, number>();
+  for (const unit of view.units) {
+    if (unit.form !== "LAND" || unit.hp <= 0 || unit.id === target.id) continue;
+    const own = unit.ownerId === view.viewer.id;
+    if (!own && !armyAlliedOwnerV7(view, unit.ownerId)) continue;
+    const facts = publicCombatFacts(view, unit, context.lookup);
+    if (!facts.abilities.includes("ATTACK") || facts.attack2 <= 0) continue;
+    const inRange = (at: CoordV7): boolean => {
+      const range = distance(at, target.at);
+      return range >= facts.minimumRange && range <= facts.maximumRange;
+    };
+    let from: CoordV7 | undefined;
+    if (own) {
+      if (!primaryReadyForPolicyV7(unit)) continue;
+      if (inRange(unit.at)) from = unit.at;
+      else if (!unit.activation.moved && unitMayActAfterMoveV7(view, unit))
+        from = (context.lookup.moveDestinationsByUnit.get(unit.id) ?? []).find(
+          inRange,
+        );
+    } else if (distance(unit.at, target.at) <= facts.move + facts.maximumRange)
+      from = unit.at;
+    if (from === undefined) continue;
+    const moved = { ...unit, at: from };
+    const dealt = publicProjectedDamageWithLookupV7(
+      view,
+      moved,
+      target,
+      target.at,
+      {},
+      context.lookup,
+    );
+    if (dealt <= 0) continue;
+    if (
+      own &&
+      dealt < target.hp &&
+      armyRetaliationV7(context, moved, target, distance(from, target.at)) >=
+        unit.hp
+    )
+      continue;
+    hits.set(unit.id, dealt);
+  }
+  context.armyGang.set(target.id, hits);
+  return hits;
+}
+
+/**
+ * Aggression: whether `actor`'s attack on `target` that deals `dealt` and
+ * takes `taken` is taken although the exchange filter refuses it (HP to
+ * spare, the numbers, a city; `armyAggressionAcceptsV7`).
+ */
+function armyAggressionTakesV7(
+  context: PolicyContextV7,
+  actor: PublicUnitV7,
+  target: PublicUnitV7,
+  dealt: number,
+  taken: number,
+): boolean {
+  const level = armyAggressionForV7(context);
+  if (!level.enabled || actor.form !== "LAND" || target.form !== "LAND")
+    return false;
+  // A single-file front keeps its own siege (`src/ai/v7-chokepoint.ts`),
+  // and a melee unit does not chip at a Zombie (its bite raises the
+  // attacker: `zombieChipExposureV7`, revision 13).
+  if (
+    context.chokepoint !== null ||
+    !isHostile(context.view, target.ownerId) ||
+    (isZombieV7(context.view, target) &&
+      publicCombatFacts(context.view, actor, context.lookup).maximumRange <= 1)
+  )
+    return false;
+  let gang = 0;
+  for (const [unitId, hit] of armyGangHitsV7(context, target))
+    if (unitId !== actor.id) gang += hit;
+  return armyAggressionAcceptsV7(
+    {
+      dealt,
+      taken,
+      attackerHp: actor.hp,
+      attackerMaxHp: actor.maxHp,
+      targetHp: target.hp,
+      gang,
+      city: armyHostileCenterV7(context, target.at),
+    },
+    level,
+  );
+}
+
+/**
+ * Aggression: every weight the army needs to commit, in percent of
+ * Normal's: the personality's, and a dominant seat's share of it.
+ */
+function armyCommitForcePercentV7(context: PolicyContextV7): number {
+  const personality = aiPersonalityForViewV7(context.view).commitForcePercent;
+  return armyDominantV7(context)
+    ? Math.round(
+        (personality * armyAggressionForV7(context).dominanceCommitPercent) /
+          100,
+      )
+    : personality;
+}
+
+/** Aggression: the campaign plan's numbers of a dominant seat, or null. */
+function armyDominanceTemperV7(
+  context: PolicyContextV7,
+): CampaignTemperV7 | null {
+  if (!armyDominantV7(context)) return null;
+  const level = armyAggressionForV7(context);
+  return {
+    quietUntilRound: 0,
+    waveSize: level.dominanceWave,
+    waveOut: level.dominanceWaveOut,
+    rushWave: 1,
+    frontNeedRatio: level.dominanceFrontNeedRatio,
+  };
+}
+
+/** Aggression: `at` is the center of a city hostile to the viewer. */
+function armyHostileCenterV7(context: PolicyContextV7, at: CoordV7): boolean {
+  const city = context.lookup.citiesByKey.get(coordKey(at));
+  return city !== undefined && isHostile(context.view, city.ownerId);
+}
+
+/**
+ * Aggression, the advance: the seat's side (its own and its allies'
+ * visible fighting land units, `armyUnitStrengthV7`) outweighs a hostile
+ * seat it knows by the level's `dominancePercent`. A hostile seat weighs
+ * its visible land units, and at least `ARMY_DOMINANCE_CITY_STRENGTH_V7`
+ * for each of its known cities; a seat with no known city is not counted.
+ * Never in a mission (its directives keep their clock).
+ */
+function armyDominantV7(context: PolicyContextV7): boolean {
+  if (context.armyDominant !== undefined) return context.armyDominant;
+  const view = context.view;
+  const level = armyAggressionForV7(context);
+  let dominant = false;
+  if (level.enabled && view.setup.mapType !== "MISSION") {
+    let side = 0;
+    const hostile = new Map<PlayerId, number>();
+    for (const unit of view.units) {
+      if (
+        unit.hp <= 0 ||
+        (unit.form !== "LAND" && unit.form !== "EMBARKED") ||
+        isNeutralOwnerV7(unit.ownerId)
+      )
+        continue;
+      const facts = publicCombatFacts(view, unit, context.lookup);
+      if (!facts.abilities.includes("ATTACK") || facts.attack2 <= 0) continue;
+      const strength = armyUnitStrengthV7(unitRoleRuleV7(view, unit), unit.hp);
+      if (isHostile(view, unit.ownerId))
+        hostile.set(unit.ownerId, (hostile.get(unit.ownerId) ?? 0) + strength);
+      else side += strength;
+    }
+    const cities = new Map<PlayerId, number>();
+    for (const city of view.cities)
+      if (
+        city.ownerId !== null &&
+        !isNeutralOwnerV7(city.ownerId) &&
+        isHostile(view, city.ownerId)
+      )
+        cities.set(city.ownerId, (cities.get(city.ownerId) ?? 0) + 1);
+    for (const [ownerId, count] of cities) {
+      const weight = Math.max(
+        hostile.get(ownerId) ?? 0,
+        count * ARMY_DOMINANCE_CITY_STRENGTH_V7,
+      );
+      if (100 * side >= level.dominancePercent * weight) dominant = true;
+    }
+  }
+  context.armyDominant = dominant;
+  return dominant;
 }
 
 /**
@@ -12000,19 +12231,30 @@ function armyCommitAttackV7(
   const target = context.lookup.unitsById.get(command.targetUnitId);
   if (actor === undefined || target === undefined || actor.form !== "LAND")
     return false;
-  if (
-    !armyCommitAcceptsV7(context, actor, target) &&
-    !armyOnOwnCenterV7(context, target) &&
-    !armyWeakGarrisonV7(context, target) &&
-    // Tuning 8: nor is the attack of a unit that is lost anyway.
-    !armyLostAnywayV7(context, actor)
-  )
-    return false;
   const preview = queryCombatPreviewV7(
     view,
     command.unitId,
     command.targetUnitId,
   );
+  if (
+    !armyCommitAcceptsV7(context, actor, target) &&
+    !armyOnOwnCenterV7(context, target) &&
+    !armyWeakGarrisonV7(context, target) &&
+    // Tuning 8: nor is the attack of a unit that is lost anyway.
+    !armyLostAnywayV7(context, actor) &&
+    // `pulp_wars-181t`: HP to spare, the numbers, a city.
+    !(
+      preview !== null &&
+      armyAggressionTakesV7(
+        context,
+        actor,
+        target,
+        preview.damageToDefender,
+        preview.damageToAttacker,
+      )
+    )
+  )
+    return false;
   return (
     preview !== null &&
     preview.damageToDefender > 0 &&
@@ -12086,6 +12328,26 @@ function armyAttackValueV7(
     armySpentV7(context, actor)
   )
     priority = Math.min(priority, ARMY_SPENT_ATTACK_PRIORITY_V7);
+  // `pulp_wars-181t`: a hit on the garrison of a hostile center that the
+  // aggression rules take ranks with a committed one: the side clears the
+  // center for its capturers.
+  if (
+    survives &&
+    !preview.defenderDies &&
+    preview.damageToDefender > 0 &&
+    armyHostileCenterV7(context, target.at) &&
+    !armySpentV7(context, actor) &&
+    armyAggressionTakesV7(
+      context,
+      actor,
+      target,
+      preview.damageToDefender,
+      preview.damageToAttacker,
+    )
+  ) {
+    priority = Math.max(priority, ARMY_AGGRESSION_CITY_PRIORITY_V7);
+    strategic += ARMY_FOCUS_TARGET_VALUE_V7;
+  }
   // A Zombie goes for cheap infantry: what it kills rises as a Zombie.
   if (armyZombieV7(context, actor) && armyZombiePreyV7(context, target))
     strategic += ARMY_ZOMBIE_PREY_VALUE_V7;

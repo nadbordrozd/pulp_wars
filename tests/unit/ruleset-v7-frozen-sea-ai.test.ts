@@ -708,7 +708,12 @@ describe("the wave: it waits at the head and walks across", () => {
     // A unit farther back walks toward the head.
     const back = idAt(state, { x: 7, y: 1 });
     const stage = bestOf(view, back);
-    expect(stage?.score.priority).toBe(ICE_STAGE_MOVE_PRIORITY_V7);
+    // `pulp_wars-181t`: the seat dominates the far shore's seat, so the
+    // unit may close in as a committed one (760) rather than stage (720);
+    // either way it walks toward the head.
+    expect(stage?.score.priority).toBeGreaterThanOrEqual(
+      ICE_STAGE_MOVE_PRIORITY_V7,
+    );
     const end = endOf(stage?.command as CommandV7) as CoordV7;
     expect(Math.abs(end.x - HEAD.x)).toBeLessThan(Math.abs(7 - HEAD.x));
   });

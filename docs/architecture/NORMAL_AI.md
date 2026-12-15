@@ -1,5 +1,186 @@
 # Greedy Normal AI
 
+## Aggression: commit when the numbers or the HP favour it (`pulp_wars-181t`)
+
+The user played against allied AIs (Cooperative) and found them "too slow
+to attack me. it should have crushed me but didn't attack my puny forces",
+and set the bar: "attacking a stronger unit when you'll take damage and not
+kill it outright often doesn't make sense. but if your unit has lots of hp
+or you have the numbers then it does make sense to do it esp if you're
+trying to capture a city". No rule changed and the identity did not move;
+everything is read from the seat's public view, and nothing draws from the
+PRNG.
+
+**Why it held back.** Since `pulp_wars-9fug` the coalition weighs its
+allies at a position, and in the traced matches every position at the
+player's units was committed at three to ten times his weight. What held
+the seats back was elsewhere:
+
+- **The exchange filter.** A unit outside a committed position, or one
+  whose position was committed but not yet in the battle or the focus,
+  made no attack that deals no more than 0.8 of what it takes (10 per HP
+  dealt against 8 per HP taken), whatever HP it had left; the combined
+  kills (`pulp_wars-9s0.8`) and the focus count only the seat's own units,
+  so an ally's units beside the target were never "the numbers".
+- **The advance.** A seat waited for a wave of three before it marched, and
+  needed 150% of a position's weight to commit, however weak the seat it
+  faced was overall.
+- **Finding the player.** In headless Cooperative games against a weak
+  player (seat 0 trains nothing, or at most four units) the AI seats knew
+  none of his cities until round 6 to 9 (the campaign had no target; their
+  units explored and took villages) and took the first one 3 rounds later.
+  That, not the attack rules, set the pace of those games (see the tables).
+- **Lakes.** On the Lakes map allied units embarked and floated beside the
+  player's capital for several rounds without landing (the naval landing
+  waits). Not changed here.
+
+**The rules** (`src/ai/v7-army.ts`, `ArmyAggressionV7`; the hooks in
+`src/ai/v7.ts`: `armyAggressionTakesV7`, `armyGangHitsV7`,
+`armyDominantV7`). An attack that does not kill and that the exchange
+filter refuses is taken anyway when one of these holds, never when the
+retaliation kills the attacker without a kill:
+
+| Rule        | When                                                                                                                                                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HP to spare | after the retaliation the attacker keeps at least `spareHpPercent` of its maximum HP and deals at least `spareDealtPercent` of what it takes                                                                                                                                                                                   |
+| The numbers | the side's units that can hit the target this turn deal together at least `gangKillPercent` of its HP: an own unit that has not attacked, from where it stands or after a Move (not one the retaliation would kill), and in a Cooperative match or a mission team an allied land unit whose Move plus range reaches the target |
+| A city      | against a unit on a hostile city center both bars drop to `citySpareHpPercent` and `cityGangPercent`, and the attack ranks with a committed one (1174, `ARMY_AGGRESSION_CITY_PRIORITY_V7`), so the side clears the center for its capturers                                                                                    |
+
+The same test admits a unit's Move into such an exchange (the engage rule,
+950). Not on a single-file front (`src/ai/v7-chokepoint.ts` keeps its own
+siege), and never a melee chip at a Zombie (its bite raises the attacker,
+`zombieChipExposureV7`); both exceptions were added after the matches
+below, from the unit pins. At `HIGH` a lone chip on a stronger unit stays
+refused unless the attacker keeps "lots of HP", 60% of its maximum: a
+Fighter (12 HP) on a Guard deals 4, takes 8 and keeps a third, and on a
+Swordsman deals 4, takes 6 and keeps half, so it takes neither alone; a
+Guard on a Fighter deals 3, takes 5 and keeps 70%, so it takes that one.
+
+**Dominance (the advance).** A seat is dominant when its side (its own and
+its allies' visible fighting land units, `armyUnitStrengthV7`) weighs at
+least `dominancePercent` of a hostile seat it knows: that seat's visible
+land units, and at least `ARMY_DOMINANCE_CITY_STRENGTH_V7` (30) for each
+of its known cities (a seat with no known city does not count). A
+dominant seat needs `dominanceCommitPercent` of the usual weight to commit
+at a position, a unit with no errand walks up to a visible enemy from
+`dominanceApproachRadius` tiles (5 otherwise), and its campaign waves are
+`dominanceWave` units, setting out with `dominanceWaveOut` out, with fronts
+sized at `dominanceFrontNeedRatio` (an Easy-style temper,
+`armyDominanceTemperV7`). Never in a mission: its directives keep their
+clock. `inspectNormalArmyV7(view).dominant` reports it.
+
+**Easy** plays `CURRENT` (none of these rules): it stays gentler, and its
+decisions are unchanged.
+
+**The levels** (`ARMY_AGGRESSION_LEVELS_V7`; `setArmyAggressionV7` for
+tests and headless tuning only):
+
+| Constant                  | `CURRENT` (before) | `MODERATE` | `HIGH` |
+| ------------------------- | ------------------ | ---------- | ------ |
+| `spareHpPercent`          | off                | 60         | 60     |
+| `spareDealtPercent`       | off                | 50         | 50     |
+| `gangKillPercent`         | off                | 100        | 75     |
+| `citySpareHpPercent`      | off                | 40         | 25     |
+| `cityGangPercent`         | off                | 75         | 50     |
+| `dominancePercent`        | off                | 200        | 150    |
+| `dominanceCommitPercent`  | 100                | 80         | 65     |
+| `dominanceApproachRadius` | 5                  | 8          | 10     |
+| `dominanceWave`           | 3                  | 2          | 1      |
+| `dominanceWaveOut`        | 2                  | 1          | 1      |
+| `dominanceFrontNeedRatio` | 150                | 120        | 120    |
+
+**Measurements.** Headless matches with a throwaway harness (the Normal
+policy on every seat, levels switched with `setArmyAggressionV7`; not
+committed). Free-for-all: 12 matches, four seats (factions rotated over all
+nine), Dry Land, Pangea and Continents, seeds 301 to 312, 40 rounds.
+Cooperative: 18 matches, three AI seats allied against seat 0 (12) or two
+(6), Dry Land, Pangea and Lakes, seeds 101 to 112 and 201 to 206, with seat
+0 "weak" (it never trains, 30 rounds) or "puny" (it trains only while it
+has fewer than four units, 40 rounds). "Chip" is an attack that does not
+kill; "chip deaths" an attacker the retaliation killed without a kill;
+"lost" every AI unit that died. `HIGH safe` is the shipped `HIGH` with
+`dominanceFrontNeedRatio` 100 (see below); `HIGH loose` is that with
+HP-to-spare bars 40/25 (a unit keeping 40% of its HP chips); `EXTREME` is spare 20/0, numbers 50, city 10/25, dominance 120, commit 50,
+approach 12.
+
+Free-for-all (per match):
+
+| Level        | attacks a round | chip share | chip deaths | AI units lost | cities taken from seat 0 | cities taken | decided by round 40 | deciding round |
+| ------------ | --------------- | ---------- | ----------- | ------------- | ------------------------ | ------------ | ------------------- | -------------- |
+| `CURRENT`    | 5.2             | 56%        | 1.7         | 101.8         | 2.1                      | 7.9          | 3 of 12             | 38.9           |
+| `MODERATE`   | 5.3             | 55%        | 1.6         | 100.7         | 2.2                      | 8.3          | 3 of 12             | 38.8           |
+| `HIGH loose` | 5.4             | 56%        | 1.8         | 89.4          | 3.4                      | 8.0          | 6 of 12             | 36.9           |
+| `HIGH safe`  | 5.9             | 58%        | 1.8         | 96.0          | 2.6                      | 7.3          | 5 of 12             | 37.6           |
+| `EXTREME`    | 5.8             | 55%        | 1.9         | 95.1          | 3.0                      | 8.4          | 6 of 12             | 37.3           |
+
+Cooperative against a puny seat 0 (per match; every match ended with seat
+0 eliminated):
+
+| Level        | first attack on seat 0 | attacks on seat 0 | chip share | chip deaths | AI units lost | its cities taken | first taken | eliminated |
+| ------------ | ---------------------- | ----------------- | ---------- | ----------- | ------------- | ---------------- | ----------- | ---------- |
+| `CURRENT`    | 6.9                    | 27.7              | 61%        | 0.2         | 7.3           | 3.2              | 13.6        | 18.5       |
+| `MODERATE`   | 6.9                    | 29.4              | 62%        | 0.6         | 7.7           | 3.3              | 13.4        | 18.9       |
+| `HIGH loose` | 6.8                    | 28.8              | 60%        | 0.2         | 7.6           | 3.3              | 13.3        | 19.1       |
+| `HIGH safe`  | 6.8                    | 27.7              | 60%        | 0.3         | 7.4           | 3.4              | 13.1        | 18.7       |
+| `EXTREME`    | 6.8                    | 28.9              | 61%        | 0.3         | 7.2           | 3.3              | 13.2        | 18.5       |
+
+Against a weak seat 0 (no training) every level played alike (`CURRENT`:
+first attack 6.8, first city 11.3, eliminated 15.1; `HIGH loose` 6.8, 11.3,
+15.3): the seats first knew one of its cities in round 6 to 9 (7.4 on
+average in the puny games) and took it about three rounds later. An Easy
+match set (8 Cooperative weak games) replayed identically at `CURRENT` and
+`MODERATE` (first attack 9.9, eliminated 17.5, against 6.8 and 15.1 for
+Normal).
+
+**The choice: `HIGH`, with the safe HP-to-spare bars.** The numbers, the
+city bars and dominance of `HIGH` advanced the free-for-all: `HIGH loose`
+and `HIGH safe` decided five or six matches by round 40 against three for
+`CURRENT` and `MODERATE`, took more cities from seat 0 and lost fewer units,
+with chip deaths within noise of `CURRENT` (1.8 against 1.7 a match of 40
+rounds). `EXTREME` lost more units than `HIGH loose`. `HIGH loose` scored
+best on losses and decisions, but a lone chip that leaves the attacker 40%
+of its HP is not the user's "lots of hp", so `HIGH` keeps `MODERATE`'s
+60/50 bars (`HIGH safe`, a small cost within the noise). The Cooperative
+games barely moved at any level: against a weak player the pace is set by
+finding his cities and walking to them, not by the attack rules (a
+follow-up). One change after the matches: `HIGH`'s front need ratio is
+120 (as `MODERATE`), not the 100 it was played with, because at 100 a
+dominant seat opened a front it could not outweigh (the "no token front"
+pin of tuning 8); the shipped `HIGH` was not replayed. Twelve and eighteen
+matches are small samples;
+the differences between the levels are of the order of the noise except
+the free-for-all decisions and losses.
+
+Commands (from the worktree, the harness in the session scratchpad):
+`PW_ROOT=$PWD node batch.mjs all <LEVEL> v1-<LEVEL>.jsonl 10`,
+`HUMAN=puny ROUNDS=40 PW_ROOT=$PWD node batch.mjs coop <LEVEL> puny-<LEVEL>.jsonl 10`,
+`PW_ROOT=$PWD node batch.mjs easy <LEVEL> easy-<LEVEL>.jsonl 10`, and
+`node summary.mjs <files>`.
+
+**Tests.** `tests/unit/ruleset-v7-aggression-ai.test.ts`: the rule itself
+on its numbers (a chip refused, HP to spare, the numbers, a city's lower
+bars, no suicide, `CURRENT` takes nothing), and hand-built Cooperative
+boards, one turn or one decision each: at `HIGH` a lone Fighter chips at
+neither a Swordsman (it would keep half its HP) nor a Guard, and a healthy
+Guard takes the exchange with a Fighter, keeping 70% (`CURRENT` did not);
+at `MODERATE` four Fighters kill a Swordsman and two do not chip at it, two
+Fighters attack a Swordsman once two allied Fighters stand beside it (not
+without them), and a Fighter attacks the Swordsman on the player's capital
+but not one in the field (`CURRENT` attacked neither); a dominant side
+commits at 126% of a position (`CURRENT` staged); a dominant seat walks up
+to the player's Swordsman six tiles off instead of marching past it. Pins moved
+(the seat in each is dominant): in `tests/unit/ruleset-v7-tuning-8.test.ts`
+thirty units against three holders size the second front at 120% of the
+holders' weight, not 150%; in `tests/unit/ruleset-v7-campaign-ai.test.ts`
+three Fighters against one known city march in a wave of 1, not 3; in
+`tests/unit/ruleset-v7-frozen-sea-ai.test.ts` a unit behind the ice head
+may close in as a committed one (760) instead of staging (720), still
+toward the head; the late public view's decision hashes
+(`scripts/ruleset-v7-late-public-view-contract.ts`; the command and the
+candidate count are unchanged). The source audits count four more
+land-form tests in `src/ai/v7.ts` and classify `armyGangHitsV7` and
+`armyDominantV7` as board readers.
+
 ## Cooperative routes through allied land (`pulp_wars-9s25`)
 
 The policy side of `pulp_wars-vfb0` (7r150, below). In hand-played
