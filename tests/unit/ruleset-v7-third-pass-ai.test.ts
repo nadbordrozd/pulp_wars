@@ -414,9 +414,11 @@ describe("one overseas target with four seats (pulp_wars-9s0.14)", () => {
     );
     expect(planOf(landed)).toMatchObject({ active: true, target: WEST });
     const view = thirdPassViewV7(landed);
-    // The transport closes on the west coast.
+    // The transport closes on the west coast (`pulp_wars-q23w`: as the
+    // step before an assault landing, 1330; the side outweighs the city's
+    // holders).
     const transport = candidatesOf(view, thirdPassUnitAtV7(landed, at(2, 6)));
-    expect(transport[0]?.score.priority).toBe(1230);
+    expect(transport[0]?.score.priority).toBe(1330);
     expect(endOf(transport[0]?.command ?? { kind: "END_TURN" })?.y).toBe(7);
     // The unit at home boards.
     const home = candidatesOf(view, thirdPassUnitAtV7(landed, HOME_CAPITAL));
@@ -692,10 +694,12 @@ describe("a wave boards and lands together (pulp_wars-9s0.14)", () => {
       (item) => item.command.kind === "DISEMBARK",
     );
 
-  it("a transport at the coast waits for the one close behind it, and stays where it is", () => {
+  it("a transport at the coast lands at once when the side wins the fight there", () => {
+    // `pulp_wars-q23w`: the assault landing. The wave used to wait for the
+    // transport close behind; with the side outweighing the city's holders
+    // and the landing safe, the first lands at once.
     const state = landing([COAST, at(5, 4)]);
-    const first = thirdPassUnitAtV7(state, COAST);
-    expect(candidatesOf(thirdPassViewV7(state), first)).toEqual([]);
+    expect(landsNow(state, COAST)).toBe(true);
     // The one behind comes up.
     const second = candidatesOf(
       thirdPassViewV7(state),
@@ -740,27 +744,28 @@ describe("a wave boards and lands together (pulp_wars-9s0.14)", () => {
     expect(landsNow(stuck, at(6, 7))).toBe(true);
   });
 
-  it("the wave comes ashore in one turn, side by side", () => {
+  it("the wave comes ashore side by side", () => {
     // Two transports at the coast and a third two tiles behind: the policy's
     // own commands, two turns of seat 0 (the enemy only ends its turn).
+    // `pulp_wars-q23w`: the side wins the fight at the city, so the two at
+    // the coast land at once (an assault landing) and the third follows.
     let state = landing([COAST, at(4, 7), at(6, 5)]);
     const first = policyTurn(state);
-    expect(first.commands.some((command) => command.kind === "DISEMBARK")).toBe(
-      false,
-    );
     state = thirdPassNextTurnV7(first.state);
     const second = policyTurn(state);
-    const landed = second.commands.flatMap((command) =>
+    const landed = [...first.commands, ...second.commands].flatMap((command) =>
       command.kind === "DISEMBARK" ? [command.at] : [],
     );
-    expect(landed).toHaveLength(3);
+    expect(
+      first.commands.filter((command) => command.kind === "DISEMBARK"),
+    ).toHaveLength(2);
     expect(
       new Set(landed.map((tile) => `${String(tile.x)},${String(tile.y)}`)).size,
-    ).toBe(3);
+    ).toBe(landed.length);
     for (const tile of landed) expect(tile.y).toBe(8);
-    // Side by side: three tiles in a row along the coast.
+    // Side by side: neighbouring tiles along the coast.
     const xs = landed.map((tile) => tile.x).sort((left, right) => left - right);
-    expect((xs[2] ?? 0) - (xs[0] ?? 0)).toBe(2);
+    expect((xs[xs.length - 1] ?? 0) - (xs[0] ?? 0)).toBe(landed.length - 1);
   });
 
   it("a village is landed on at once", () => {

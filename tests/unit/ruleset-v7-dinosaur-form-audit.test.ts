@@ -851,8 +851,9 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     // unit keeps the naval rules).
     // Aggression (`pulp_wars-181t`): only land-form units gang up on a
     // land-form target, and the dominance weights count land and embarked
-    // fighters.
-    "src/ai/v7.ts": 63,
+    // fighters. Finding the enemy (`pulp_wars-q23w`): the fight at a city an
+    // assault landing goes in beside counts land and embarked fighters.
+    "src/ai/v7.ts": 64,
     // The giants' signatures (`pulp_wars-w49.31`): a giant has its
     // signature in land form only (section 6.0, G2), and so has a Troll
     // that throws; the unit a crush is added to, the unit lined up behind

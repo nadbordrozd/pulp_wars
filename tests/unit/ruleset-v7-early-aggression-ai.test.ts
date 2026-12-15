@@ -101,23 +101,27 @@ describe("pulp_wars-g01v: a front next door", () => {
     });
   });
 
-  it("with five and unexplored land around its city it keeps the wave of three and scouts with two", () => {
+  it("with five and unexplored land around its city it marches with four and scouts with one", () => {
     // Rows 3 and 4 unexplored too: three stretches of frontier at home.
     const home: CoordV7[] = [...FOG];
     for (let y = 3; y <= 4; y += 1)
       for (let x = 0; x <= 10; x += 1) home.push(at(x, y));
-    // Before: three scouts and two marchers.
+    // Before: three scouts and two marchers. `pulp_wars-q23w`: the seat
+    // outweighs the player (dominance) and knows his capital, so it keeps
+    // one scout and marches with four (before that bead: three and two).
     expect(jobs(field([PLAYER, ...AI_FIGHTERS], home))).toEqual({
-      attack: 3,
-      explore: 2,
+      attack: 4,
+      explore: 1,
     });
   });
 
-  it("with a wave or fewer it still looks at the land around its cities first", () => {
-    // Unchanged (the opening's home frontier, `pulp_wars-w49.11`).
+  it("with a wave or fewer, dominant, it scouts with one and marches with the rest", () => {
+    // The opening's home frontier (`pulp_wars-w49.11`) kept two scouts;
+    // `pulp_wars-q23w`: a dominant seat at war keeps one, and the other
+    // two march (before that bead: one and two).
     expect(jobs(field([PLAYER, ...AI_FIGHTERS.slice(0, 3)]))).toEqual({
-      attack: 1,
-      explore: 2,
+      attack: 2,
+      explore: 1,
     });
   });
 

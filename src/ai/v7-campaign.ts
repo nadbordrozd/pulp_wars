@@ -7,6 +7,7 @@ import {
   unitMovementModeV7,
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
+import { cooperativeSharingMatchV7 } from "../engine/v7/economy";
 import { queryAlliedTileClosedV7 } from "../engine/v7/query";
 import {
   cityHasWallsV7,
@@ -158,6 +159,16 @@ export const CAMPAIGN_SCOUTS_BEFORE_CONTACT_V7 = 2;
 export const CAMPAIGN_EXPLORER_SPACING_V7 = 4;
 /** Frontier within this distance of unseen-city enemy territory comes first. */
 export const CAMPAIGN_LEAD_RADIUS_V7 = 3;
+/**
+ * `pulp_wars-q23w`: frontier this close to a lead, and farther from every
+ * own and allied city than the lead, lies beyond it.
+ */
+export const CAMPAIGN_LEAD_BEYOND_RADIUS_V7 = 6;
+/**
+ * `pulp_wars-q23w`: in a Cooperative match, frontier at least this far from
+ * every own and allied city is remote (where the player's cities lie).
+ */
+export const CAMPAIGN_REMOTE_DEPTH_V7 = 5;
 /** Route steps added for a target with City Walls. */
 export const CAMPAIGN_WALLS_PENALTY_V7 = 2;
 
@@ -338,6 +349,16 @@ export interface CampaignArmyFactsV7 {
    * group that follows the first scout.
    */
   readonly scouts?: (unit: PublicUnitV7) => boolean;
+  /**
+   * `pulp_wars-q23w`: the seat's scouts read where the enemy was seen: a
+   * visible hostile unit whose seat has no known city is a lead, and the
+   * frontier beyond a lead (farther from every own and allied city) comes
+   * first, then the frontier near one, then the frontier at home. A Normal
+   * seat outside a mission; absent: the leads as before.
+   */
+  readonly leads?: boolean;
+  /** `pulp_wars-q23w`: the seat is dominant (`armyDominantV7`). */
+  readonly dominant?: boolean;
 }
 
 /** A raider is a capturer with at least this much Move. */
@@ -609,9 +630,66 @@ export function campaignPlanForPolicyV7(
             city.at.y === attacking.target.y,
         ) ?? null)
       : null;
+  // `pulp_wars-q23w`: the leads read where the enemy was seen (Normal army
+  // seats outside missions; `CampaignArmyFactsV7.leads`).
+  const readsLeads = facts.army?.leads === true;
   // A visible hostile unit is a lead too while no enemy city is known: its
-  // city is somewhere behind it.
-  if (targets.length === 0) for (const unit of hostileLand) leads.push(unit.at);
+  // city is somewhere behind it. `pulp_wars-q23w`: a seat that reads the
+  // leads counts every visible hostile unit whose seat has no known city.
+  const unitLeads = hostileLand.filter(
+    (unit) =>
+      targets.length === 0 ||
+      (readsLeads && !targets.some((city) => city.ownerId === unit.ownerId)),
+  );
+  for (const unit of unitLeads) leads.push(unit.at);
+  // `pulp_wars-q23w`: the side the enemy came from. The seat's and its
+  // allies' cities are known to it, so the land beyond a lead, farther from
+  // every one of them than the lead is, is where the enemy's cities lie.
+  const friendlyCenters = view.cities
+    .filter(
+      (city) =>
+        city.ownerId !== null &&
+        (city.ownerId === view.viewer.id || facts.isAllied(city.ownerId)),
+    )
+    .map((city) => city.at);
+  const fromFriends = (at: CoordV7): number =>
+    friendlyCenters.reduce(
+      (best, center) => Math.min(best, chebyshev(center, at)),
+      Number.POSITIVE_INFINITY,
+    );
+  const leadDepth = leads.map((lead) => fromFriends(lead));
+  // `pulp_wars-q23w`: in a Cooperative match every seat the seat does not
+  // know of is the player's, and the allies' cities are all known (they
+  // share exploration), so while none of his cities is known the land far
+  // from every own and allied city is where they are.
+  const remoteScouting =
+    readsLeads && targets.length === 0 && cooperativeSharingMatchV7(view.setup);
+  const remote = (index: number): boolean =>
+    fromFriends(coordOf(index)) >= CAMPAIGN_REMOTE_DEPTH_V7;
+  // `pulp_wars-q23w`: scouts go into the enemy's reach at the leads while
+  // the seat's and its allies' visible land units outweigh the hostile ones.
+  const weigh = (units: readonly PublicUnitV7[]): number =>
+    units.reduce((sum, unit) => sum + (facts.army?.strength(unit) ?? 0), 0);
+  const boldScouts =
+    readsLeads &&
+    weigh([
+      ...view.units.filter(
+        (unit) =>
+          unit.ownerId === view.viewer.id &&
+          unit.hp > 0 &&
+          unit.form === "LAND",
+      ),
+      ...alliedLand,
+    ]) >= weigh(hostileLand);
+  const beyondLead = (index: number): boolean => {
+    const at = coordOf(index);
+    const depth = fromFriends(at);
+    return leads.some(
+      (lead, order) =>
+        chebyshev(lead, at) <= CAMPAIGN_LEAD_BEYOND_RADIUS_V7 &&
+        depth > (leadDepth[order] as number),
+    );
+  };
   const leadFrontier = frontier.filter((index) => {
     const at = coordOf(index);
     return leads.some((lead) => chebyshev(lead, at) <= CAMPAIGN_LEAD_RADIUS_V7);
@@ -754,20 +832,27 @@ export function campaignPlanForPolicyV7(
    * known (the first scout still goes), and gets no exploration job once
    * one is.
    */
-  function sendScouts(count: number): void {
+  function sendScouts(count: number, first = false): void {
     if (survey !== null) {
       let sent = 0;
       for (const unit of scoutCandidates()) {
         if (sent >= count) break;
-        const tiers = [
-          ...(early
-            ? [
-                (index: number): boolean =>
-                  nearCenter(index, CAMPAIGN_HOME_FRONTIER_RADIUS_V7),
-              ]
-            : []),
-          nearLead,
-        ];
+        const homeTier = early
+          ? [
+              (index: number): boolean =>
+                nearCenter(index, CAMPAIGN_HOME_FRONTIER_RADIUS_V7),
+            ]
+          : [];
+        // `pulp_wars-q23w`: a seat that reads the leads looks beyond them
+        // first, then near them, and only then at home; while its side
+        // outweighs the visible enemy, into the enemy's reach.
+        const leadsFirst = readsLeads && leads.length > 0;
+        // The first scout of a Cooperative seat looks at the remote land
+        // before the land at home (`remoteScouting`).
+        const remoteTier = remoteScouting && first ? [remote] : [];
+        const tiers = leadsFirst
+          ? [beyondLead, nearLead, ...remoteTier, ...homeTier]
+          : [...remoteTier, ...homeTier, nearLead];
         const home = (index: number): boolean =>
           nearCenter(index, CAMPAIGN_HOME_FRONTIER_RADIUS_V7);
         const allowUnsafe = targets.length === 0;
@@ -776,6 +861,7 @@ export function campaignPlanForPolicyV7(
           tiers,
           home,
           allowUnsafe,
+          boldTiers: leadsFirst && boldScouts ? 2 : 0,
         });
         if (goal === null) {
           // Every reachable stretch is taken: share the best one.
@@ -784,6 +870,7 @@ export function campaignPlanForPolicyV7(
             tiers: [nearLead],
             home,
             allowUnsafe,
+            boldTiers: leadsFirst && boldScouts ? 1 : 0,
           });
         }
         if (goal === null) continue;
@@ -846,7 +933,7 @@ export function campaignPlanForPolicyV7(
   // While no enemy city is known the first scout goes before anything
   // else: with every unit fighting next to home the enemy city four tiles
   // away stayed unseen for ten rounds.
-  if (targets.length === 0) sendScouts(1);
+  if (targets.length === 0) sendScouts(1, true);
 
   const seaTargetIndex =
     facts.seaTarget === null ? -1 : indexOf(facts.seaTarget);
@@ -1120,24 +1207,29 @@ export function campaignPlanForPolicyV7(
       ? wanted
       : Math.min(wanted, Math.max(1, capturers - CAMPAIGN_WAVE_SIZE_V7));
   };
+  // `pulp_wars-q23w`: a dominant seat at war keeps one scout; the rest
+  // march.
+  const dominantAtWar = facts.army?.dominant === true;
   if (!rush && !homeDanger)
     sendScouts(
       targets.length === 0
         ? Math.max(CAMPAIGN_SCOUTS_BEFORE_CONTACT_V7, scoutsWanted) - 1
-        : warScouts(
-            Math.max(
-              scoutsWanted,
-              facts.army?.expanding === true && !keepsForPort
-                ? Math.max(
-                    CAMPAIGN_SCOUTS_EXPANDING_V7,
-                    // One scout for every stretch of unexplored land at home.
-                    Math.min(CAMPAIGN_SCOUTS_HOME_V7, homeFrontier.length),
-                  )
-                : early && !keepsForPort && homeFrontier.length > 0
-                  ? CAMPAIGN_SCOUTS_EXPANDING_V7
-                  : 1,
+        : dominantAtWar
+          ? 1
+          : warScouts(
+              Math.max(
+                scoutsWanted,
+                facts.army?.expanding === true && !keepsForPort
+                  ? Math.max(
+                      CAMPAIGN_SCOUTS_EXPANDING_V7,
+                      // One scout for every stretch of unexplored land at home.
+                      Math.min(CAMPAIGN_SCOUTS_HOME_V7, homeFrontier.length),
+                    )
+                  : early && !keepsForPort && homeFrontier.length > 0
+                    ? CAMPAIGN_SCOUTS_EXPANDING_V7
+                    : 1,
+              ),
             ),
-          ),
     );
   // Before contact the rest of the army follows the first scout, so the
   // enemy it finds meets a group and not one unit.

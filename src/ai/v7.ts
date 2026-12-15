@@ -156,7 +156,11 @@ import {
   spatialContributionAtV7,
   type EconomyGraphV7,
 } from "../engine/v7/spatial-economy";
-import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
+import type {
+  PlayerViewV7,
+  PublicCityV7,
+  PublicUnitV7,
+} from "../engine/v7/view";
 import {
   ARMY_AGGRESSION_CITY_PRIORITY_V7,
   ARMY_AGGRESSION_LEVELS_V7,
@@ -2719,6 +2723,12 @@ function* tacticalPlanWorkV7(
               unit.form === "LAND" &&
               unitMovementModeV7(view, unit) === "FLY" &&
               unitRoleRuleV7(view, unit).abilities.includes("BOMB_RUN"),
+            // `pulp_wars-q23w`: a Normal seat's scouts read where the
+            // enemy was seen (never an Easy seat, never in a mission).
+            ...(armyAggressionForV7(context).enabled &&
+            view.setup.mapType !== "MISSION"
+              ? { leads: true, dominant: armyDominantV7(context) }
+              : {}),
           },
         }
       : {}),
@@ -14017,6 +14027,11 @@ function isPolicyCandidate(
       navalBoardScoreV7(context.view, navalToolsV7(context), command)
         .priority >= 0
     );
+  // `pulp_wars-q23w`: an embarked unit's step to the water from which it
+  // lands beside a hostile city in a fight the side wins (Move 1, then
+  // land) is a candidate whatever the naval plan says of the Move.
+  if (command.kind === "MOVE" && navalAssaultApproachV7(context, command))
+    return true;
   if (navalRejectsV7(context, command)) return false;
   if (frozenSeaRejectsV7(context, command)) return false;
   // Against the Cult (`pulp_wars-mch9.12`; `src/ai/v7-cult-against.ts`): a
@@ -14408,6 +14423,9 @@ function isPolicyCandidate(
     return false;
   if (command.kind === "DISEMBARK" && context.naval.active)
     return (
+      // `pulp_wars-q23w`: a landing beside a hostile city in a fight the
+      // side wins goes in at once.
+      navalAssaultLandingV7(context, command) ||
       (context.naval.landing.some((at) => same(at, command.at)) &&
         // pulp_wars-9s0.14: the wave lands together.
         !navalLandingWaitsV7(context, command.unitId) &&
@@ -17116,6 +17134,18 @@ function scoreCommandWithContext(
       context.naval.target === null
         ? publicRevealGain(view, actor, command.at, context.lookup)
         : 100 - distance(command.at, context.naval.target);
+    // `pulp_wars-q23w`: a landing beside a hostile city in a fight the
+    // side wins ranks with a planned one, the nearer the center the better.
+    const assault = navalAssaultLandingV7(context, command);
+    if (assault) {
+      priority = Math.max(priority, 1335);
+      const city = navalAssaultCityV7(context, command.at);
+      if (city !== null)
+        objectiveValue = Math.max(
+          objectiveValue,
+          100 - distance(command.at, city.at),
+        );
+    }
     // pulp_wars-1mc: an embarked capturer lands next to an endgame target.
     const landing = endgameLandingValueV7(context, command);
     if (landing > 0) {
@@ -18118,6 +18148,12 @@ function scoreCommandWithContext(
                 : 820,
           );
         }
+      }
+      // `pulp_wars-q23w`: the step before an assault landing ranks just
+      // below the landing itself.
+      if (navalAssaultApproachV7(context, command)) {
+        priority = Math.max(priority, NAVAL_ASSAULT_APPROACH_PRIORITY_V7);
+        strategicValue = Math.max(strategicValue, 1);
       }
       // The coast war (`pulp_wars-b4go`): a warship gets off the dock that
       // units are waiting to board at.
@@ -21318,6 +21354,142 @@ function endgameCapturersWaitingV7(context: PolicyContextV7): boolean {
         ),
       ),
   );
+}
+
+/**
+ * `pulp_wars-q23w`: the known hostile city a landing on `at` assaults: one
+ * whose center is `at` or next to it (the nearest, then the lowest ID), or
+ * null.
+ */
+function navalAssaultCityV7(
+  context: PolicyContextV7,
+  at: CoordV7,
+): PublicCityV7 | null {
+  let best: PublicCityV7 | null = null;
+  for (const city of context.view.cities) {
+    if (
+      city.ownerId === null ||
+      !isHostile(context.view, city.ownerId) ||
+      distance(city.at, at) > NAVAL_ASSAULT_LANDING_RADIUS_V7
+    )
+      continue;
+    if (
+      best === null ||
+      distance(city.at, at) < distance(best.at, at) ||
+      (distance(city.at, at) === distance(best.at, at) && city.id < best.id)
+    )
+      best = city;
+  }
+  return best;
+}
+
+/** `pulp_wars-q23w`: an assault landing is this close to the city center. */
+const NAVAL_ASSAULT_LANDING_RADIUS_V7 = 1;
+/** `pulp_wars-q23w`: the fight at the city is weighed within this radius. */
+const NAVAL_ASSAULT_FIGHT_RADIUS_V7 = 2;
+
+/**
+ * `pulp_wars-q23w`: an assault landing. On the Lakes map allied embarked
+ * units floated beside the player's capital for rounds: the planned
+ * landing waited for a wave, for a force on the coast, or for a landing
+ * tile the player's unit stood on. A Normal seat (not Easy, not in a
+ * mission) lands an embarked unit that fights at once on an offered tile
+ * on or next to a known hostile city center when
+ *
+ * - the landed unit survives what the visible enemy can deal it next turn
+ *   (`visibleImmediateDamage`), and
+ * - the fight there is favourable: the side's units (own and allied, on
+ *   land or embarked) within `NAVAL_ASSAULT_FIGHT_RADIUS_V7` of the center
+ *   outweigh the hostile land units there (`armyFieldStrengthV7`).
+ *
+ * The landing ends the unit's activation; it attacks or captures from the
+ * shore on its next turn.
+ */
+function navalAssaultLandingV7(
+  context: PolicyContextV7,
+  command: Extract<CommandV7, { kind: "DISEMBARK" }>,
+): boolean {
+  const view = context.view;
+  if (!armyAggressionForV7(context).enabled || view.setup.mapType === "MISSION")
+    return false;
+  // The plan holds its transports off a target a capture unit of the side
+  // already stands on (`pulp_wars-9s0.14`).
+  if (context.naval.holding) return false;
+  const actor = context.lookup.unitsById.get(command.unitId);
+  if (actor === undefined || actor.form !== "EMBARKED") return false;
+  const landed: PublicUnitV7 = { ...actor, form: "LAND", at: command.at };
+  const fights = (unit: PublicUnitV7): boolean => {
+    // An embarked unit is weighed by its role, as it fights once landed
+    // (its public combat facts afloat carry no attack).
+    const rule = unitRoleRuleV7(view, unit);
+    return rule.abilities.includes("ATTACK") && rule.attack2 > 0;
+  };
+  if (!fights(actor)) return false;
+  const city = navalAssaultCityV7(context, command.at);
+  if (city === null) return false;
+  if (visibleImmediateDamage(view, landed, command.at, context) >= actor.hp)
+    return false;
+  let side = 0;
+  let hostile = 0;
+  for (const unit of view.units) {
+    if (
+      unit.hp <= 0 ||
+      (unit.form !== "LAND" && unit.form !== "EMBARKED") ||
+      isNeutralOwnerV7(unit.ownerId) ||
+      distance(unit.at, city.at) > NAVAL_ASSAULT_FIGHT_RADIUS_V7 ||
+      !fights(unit)
+    )
+      continue;
+    const strength = armyFieldStrengthV7(view, { ...unit, form: "LAND" });
+    if (isHostile(view, unit.ownerId)) {
+      if (unit.form === "LAND") hostile += strength;
+    } else side += strength;
+  }
+  return side > hostile;
+}
+
+/** `pulp_wars-q23w`: the priority of the step before an assault landing. */
+const NAVAL_ASSAULT_APPROACH_PRIORITY_V7 = 1330;
+
+/**
+ * `pulp_wars-q23w`: a one-tile Move of an embarked unit that has not moved
+ * this turn, to water next to a free Grass or Forest tile (not closed
+ * allied land) where it
+ * would make an assault landing (`navalAssaultLandingV7`). Landing costs one
+ * of the two embarked movement points, so it still lands this turn.
+ */
+function navalAssaultApproachV7(
+  context: PolicyContextV7,
+  command: Extract<CommandV7, { kind: "MOVE" }>,
+): boolean {
+  const view = context.view;
+  if (command.path.length !== 1) return false;
+  const actor = context.lookup.unitsById.get(command.unitId);
+  if (
+    actor === undefined ||
+    actor.form !== "EMBARKED" ||
+    actor.activation.moved ||
+    !armyAggressionForV7(context).enabled
+  )
+    return false;
+  const to = command.path[0] as CoordV7;
+  return neighbors8V7(view, to).some((at) => {
+    const tile = view.board.tiles[at.y * view.board.width + at.x];
+    if (
+      tile === undefined ||
+      !tile.explored ||
+      tile.biome === null ||
+      (tile.terrain !== "GRASS" && tile.terrain !== "FOREST") ||
+      queryAlliedTileClosedV7(view, view.viewer.id, tile) ||
+      view.units.some((unit) => same(unit.at, at))
+    )
+      return false;
+    return navalAssaultLandingV7(context, {
+      kind: "DISEMBARK",
+      unitId: actor.id,
+      at,
+    });
+  });
 }
 
 /** Landing value for an embarked capturer within three route steps. */

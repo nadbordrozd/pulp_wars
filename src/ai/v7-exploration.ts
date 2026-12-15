@@ -412,7 +412,9 @@ function stepsTo(
  * city, less `EXPLORATION_TURN_COST_V7` for every turn of the way (ties:
  * the shorter way, then the tile index). A tile in `taken` belongs to
  * another scout. Only tiles and routes outside every visible enemy's reach
- * count.
+ * count, except in a bold tier (`boldTiers`, `pulp_wars-q23w`): one with
+ * no safe tile is tried again with every tile and route, before the next
+ * tier.
  *
  * With `allowUnsafe`, a scout with no safe goal takes the nearest frontier
  * tile whatever stands near it (the plan's rule before this module).
@@ -426,6 +428,12 @@ export function explorationGoalV7(
     readonly tiers: readonly ((index: number) => boolean)[];
     readonly home: (index: number) => boolean;
     readonly allowUnsafe: boolean;
+    /**
+     * `pulp_wars-q23w`: the first `boldTiers` tiers (the leads) take a
+     * goal inside a visible enemy's reach when the tier has no safe one,
+     * before the next tier is tried. Absent: none.
+     */
+    readonly boldTiers?: number;
   },
 ): ExplorationGoalV7 | null {
   const { width, height, tiles } = view.board;
@@ -448,16 +456,32 @@ export function explorationGoalV7(
     profile.glides,
     survey.barricades,
   );
-  for (const tier of tiers) {
+  let unsafeCosts: Int32Array | null = null;
+  const boldTiers = options.boldTiers ?? 0;
+  for (let pass = 0; pass < 2 * tiers.length; pass += 1) {
+    // Each tier is tried safe; a bold tier then again inside reach.
+    const tier = tiers[pass >> 1] as (index: number) => boolean;
+    const bold = (pass & 1) === 1;
+    if (bold && pass >> 1 >= boldTiers) continue;
+    if (bold)
+      unsafeCosts ??= costsFrom(
+        view,
+        enter,
+        null,
+        start,
+        profile.glides,
+        survey.barricades,
+      );
+    const tierCosts = bold ? (unsafeCosts as Int32Array) : safeCosts;
     let best = -1;
     let bestValue = Number.NEGATIVE_INFINITY;
     let bestCost = Number.POSITIVE_INFINITY;
     for (const index of frontier) {
-      const cost = safeCosts[index] as number;
+      const cost = tierCosts[index] as number;
       if (
         cost < 0 ||
         options.taken[index] === 1 ||
-        survey.threat[index] === 1 ||
+        (!bold && survey.threat[index] === 1) ||
         !tier(index)
       )
         continue;
@@ -485,12 +509,12 @@ export function explorationGoalV7(
       return {
         index: best,
         at: coordOf(best),
-        safe: true,
+        safe: !bold,
         steps: stepsTo(
           width,
           height,
           enter,
-          survey.threat,
+          bold ? null : survey.threat,
           best,
           start,
           survey.barricades,

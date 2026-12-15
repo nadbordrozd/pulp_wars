@@ -1,5 +1,146 @@
 # Greedy Normal AI
 
+## Finding the enemy: leads, remote land, one scout at war, assault landings (`pulp_wars-q23w`)
+
+The follow-up of `pulp_wars-181t` (below): its Cooperative matches against a
+weak player were paced by finding him, and on Lakes allied units floated
+beside his capital. No rule changed and the identity did not move;
+everything is read from the seat's public view, nothing is remembered
+between decisions, and nothing draws from the PRNG.
+
+**Diagnosis.**
+
+- **Allied seats already pool what they know.** Since `7r150`
+  (`pulp_wars-vfb0`) every AI seat of a Cooperative match explores for all
+  of them, and sight is exploration: every unit and city on a tile any ally
+  explored is in each ally's view, and a city once seen stays in it (an
+  explored tile is never lost). The policy reads `view.cities` and
+  `view.units`, so it already targets every player city and unit any ally
+  has seen. Nothing AI-side was missing there, and no AI-only channel was
+  added (the player's view and the rules are untouched). Units last seen
+  and then lost in the fog are not remembered: the policy keeps no memory
+  between decisions.
+- **Discovery is bounded by the walk.** In the 18 matches the nearest AI
+  capital stood 7 to 9 tiles from the player's, and the first scouts are
+  Fighters that covered about a tile a round in the traced matches: the
+  seats saw a player unit in round 5 and
+  knew a player city in round 7.4 on average, close to the earliest a
+  Fighter can get there. Better scouting moved that by a few tenths of a
+  round.
+- **Scouts turned away from the enemy.** A scout's frontier was safe only
+  outside every visible enemy's reach, and in the first ten rounds the
+  frontier at home came first, so a scout that saw the player's Fighter
+  went to look at the land behind its own capital.
+- **After the first city is known,** the first capture came 4 to 6 rounds
+  later (the player's units sit on his cities); dominant seats still sent
+  two or three scouts away.
+- **Lakes.** Of the floating transports, seed 108 is a capital ringed by
+  Mountains (no tile to land on without Engineering) and seed 111 a lone
+  transport off a coast three of the player's Fighters held: neither is a
+  landing the side wins.
+
+**The rules** (a Normal seat outside missions; Easy plays as before):
+
+| Rule                    | Where                                                    | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leads                   | `src/ai/v7-campaign.ts` (`CampaignArmyFactsV7.leads`)    | a visible hostile land unit whose seat has no known city is a lead (before: only while no hostile city at all was known), besides hostile land whose city is unseen; the frontier beyond a lead (within `CAMPAIGN_LEAD_BEYOND_RADIUS_V7`, 6, of it and farther from every own and allied city than the lead) comes first, then the frontier within 3 of one, then the frontier at home                                                                                                                |
+| Bold scouts             | `explorationGoalV7` (`boldTiers`)                        | while the side's visible land units (own and allied) outweigh the visible hostile ones, a lead tier with no safe frontier takes one inside the enemy's reach before the next tier is tried                                                                                                                                                                                                                                                                                                            |
+| Remote land             | `src/ai/v7-campaign.ts` (`CAMPAIGN_REMOTE_DEPTH_V7`)     | Cooperative, no player city known: the first scout looks at frontier at least 5 tiles from every own and allied city before the frontier at home (every seat it does not know of is the player's, and the allies' cities are all known)                                                                                                                                                                                                                                                               |
+| One scout at war        | `src/ai/v7-campaign.ts` (`CampaignArmyFactsV7.dominant`) | a dominant seat (`armyDominantV7`) that knows a hostile city keeps one scout; the rest march                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Assault landing         | `src/ai/v7.ts` (`navalAssaultLandingV7`)                 | an embarked fighting unit lands at once (priority 1335, as a planned landing) on an offered tile on or next to a known hostile city center when it survives what the visible enemy deals it there and the side's units (own and allied, ashore or afloat, weighed by their role) within 2 of the center outweigh the hostile land units there; the wave (`pulp_wars-9s0.14`) and the planned tile no longer hold it, but the plan's hold off a target a capture unit of the side stands on still does |
+| The step before landing | `src/ai/v7.ts` (`navalAssaultApproachV7`)                | a one-tile Move of an embarked unit that has not moved, to water beside a free Grass or Forest tile where it would make an assault landing, is a candidate whatever the naval plan says (priority 1330): landing costs one of the two movement points, so it lands the same turn                                                                                                                                                                                                                      |
+
+**Measurements.** The harness of `pulp_wars-181t` (the Normal policy on
+every seat; not committed), extended with the round a seat first saw a
+player unit and the AI turns that ended with an own embarked unit within
+two tiles of a player city. Baseline: current `main` (`01e2bed7`), from a
+snapshot of its source, so before and after ran the same harness.
+Cooperative: 18 matches, three AI seats against seat 0 (12) or two (6), Dry
+Land, Pangea and Lakes, seeds 101 to 112 and 201 to 206; seat 0 "puny"
+(trains only below four units, 40 rounds) or "weak" (never trains, 30
+rounds). Free-for-all: 12 matches, four seats, Dry Land, Pangea and
+Continents, seeds 301 to 312, 40 rounds. Means per match; a round never
+reached counts as the cap plus one.
+
+Cooperative, per match ("floating turns": AI turns that ended with an own
+embarked unit within two tiles of a player city):
+
+| Run          | Maps     | player unit seen | player city known | first attack on him | first city taken | eliminated | AI units lost | floating turns |
+| ------------ | -------- | ---------------- | ----------------- | ------------------- | ---------------- | ---------- | ------------- | -------------- |
+| puny, before | all 18   | 5.3              | 7.4               | 6.8                 | 13.1             | 18.6       | 7.3           | 2.8            |
+| puny, before | Dry Land | 5.5              | 8.0               | 5.7                 | 12.5             | 17.0       | 7.0           | 0.0            |
+| puny, before | Pangea   | 4.5              | 6.2               | 6.3                 | 12.5             | 18.5       | 7.2           | 0.5            |
+| puny, before | Lakes    | 6.0              | 8.0               | 8.5                 | 14.2             | 20.2       | 7.7           | 8.0            |
+| puny, after  | all 18   | 5.1              | 7.2               | 6.6                 | 12.1             | 17.2       | 5.4           | 2.8            |
+| puny, after  | Dry Land | 4.8              | 7.7               | 5.7                 | 11.7             | 16.7       | 5.7           | 0.0            |
+| puny, after  | Pangea   | 4.5              | 6.3               | 6.2                 | 10.2             | 16.3       | 4.5           | 0.2            |
+| puny, after  | Lakes    | 6.0              | 7.7               | 8.0                 | 14.3             | 18.5       | 6.2           | 8.2            |
+| weak, before | all 18   | 5.5              | 7.4               | 6.8                 | 11.3             | 15.1       | 2.8           | 2.5            |
+| weak, before | Dry Land | 5.8              | 7.8               | 6.3                 | 10.7             | 14.2       | 3.7           | 0.0            |
+| weak, before | Pangea   | 4.5              | 6.3               | 6.3                 | 10.2             | 14.7       | 2.2           | 0.0            |
+| weak, before | Lakes    | 6.2              | 8.2               | 7.8                 | 13.2             | 16.5       | 2.5           | 7.5            |
+| weak, after  | all 18   | 5.0              | 7.4               | 6.8                 | 11.5             | 15.4       | 2.5           | 1.4            |
+| weak, after  | Dry Land | 5.0              | 8.2               | 5.8                 | 10.8             | 14.3       | 2.5           | 0.0            |
+| weak, after  | Pangea   | 4.5              | 6.3               | 6.0                 | 9.8              | 14.8       | 2.2           | 0.2            |
+| weak, after  | Lakes    | 5.5              | 7.8               | 8.5                 | 13.8             | 17.2       | 2.8           | 4.2            |
+
+Free-for-all and Easy (Easy seats play as before; the weak seat 0 is a
+Normal seat, so its own play changed the Easy matches a little):
+
+| Free-for-all | attacks a round | chip deaths | AI units lost | seat 0 city first known | cities taken from seat 0 | cities taken | decided by round 40 | deciding round |
+| ------------ | --------------- | ----------- | ------------- | ----------------------- | ------------------------ | ------------ | ------------------- | -------------- |
+| before       | 5.5             | 1.8         | 92.2          | 9.3                     | 2.4                      | 7.5          | 5 of 12             | 37.6           |
+| after        | 4.7             | 1.7         | 91.2          | 10.8                    | 3.1                      | 8.5          | 4 of 12             | 37.3           |
+
+| Easy Cooperative (8, weak) | first attack on seat 0 | first city taken | eliminated |
+| -------------------------- | ---------------------- | ---------------- | ---------- |
+| before                     | 9.9                    | 12.9             | 17.6       |
+| after                      | 10.4                   | 13.1             | 18.1       |
+
+**What it bought.** Against the puny player the first city fell a round
+sooner (13.1 to 12.1; Pangea 12.5 to 10.2) and he was eliminated 1.4
+rounds sooner with fewer AI units lost (7.3 to 5.4); against the weak
+player nothing moved beyond the noise. The goal of the bead, the first city
+several rounds sooner, was not reached: the seats already knew a player
+city about as early as a Fighter can walk there, and the rounds after that
+go to killing the units that sit on his cities. In the free-for-all the
+seats took more cities (7.5 to 8.5, from seat 0 2.4 to 3.1) and lost no
+more units, with fewer attacks a round; they knew seat 0's city later (9.3
+to 10.8) because their scouts now follow the rivals they see. Eighteen and
+twelve matches are small samples.
+
+Commands (the harness in the session scratchpad, `sim-q23w/`; `run.sh`
+sets `PATH` and `PW_ROOT`, the worktree or the `base/` snapshot):
+`run.sh <tag> puny|weak|ffa|easy 9` (that is,
+`HUMAN=puny ROUNDS=40 node batch.mjs coop HIGH <tag>-puny.jsonl 9`,
+`HUMAN=weak ROUNDS=30 node batch.mjs coop HIGH <tag>-weak.jsonl 9`,
+`node batch.mjs ffa HIGH <tag>-ffa.jsonl 9`,
+`node batch.mjs easy HIGH <tag>-easy.jsonl 9`), `node summary.mjs <files>`
+and `python3 permap.py <files>`.
+
+**Tests.** `tests/unit/ruleset-v7-finding-ai.test.ts`, one decision on a
+hand-built board each: in a Cooperative and a Rival match a scout that sees
+a player Fighter explores beyond it (within 6 tiles, farther from the AI
+cities) instead of the pocket at home (`CURRENT` and Easy still look at
+home); a Cooperative seat that sees nothing sends its first scout to
+frontier at least 5 tiles from every allied city (`CURRENT` and Easy: home);
+a dominant seat at war keeps one scout (`CURRENT`: more); the decision is
+deterministic; on the authored strait (played as a Lakes match) a
+transport beside a beaten defender lands at once while a second transport
+is still coming (`CURRENT` waited), stays afloat off a coast three
+defenders hold, and a transport one tile off steps in at 1330 to land the
+same turn. The source audit classifies `navalAssaultLandingV7` and
+`navalAssaultApproachV7` as board readers, and counts one more land-form
+test in `src/ai/v7.ts`. Pins moved: in
+`tests/unit/ruleset-v7-early-aggression-ai.test.ts` (`pulp_wars-g01v`) the
+seat is dominant at war, so five units march with four and scout with one
+(was three and two) and three march with two and scout with one (was one
+and two, the opening's home frontier); in
+`tests/unit/ruleset-v7-third-pass-ai.test.ts` (`pulp_wars-9s0.14`) a
+transport at the coast lands at once instead of waiting for the one close
+behind, the wave's two at the coast land in the first turn, and a transport
+closing on a weakly held west coast moves at 1330 instead of 1230.
+
 ## Aggression: commit when the numbers or the HP favour it (`pulp_wars-181t`)
 
 The user played against allied AIs (Cooperative) and found them "too slow
