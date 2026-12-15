@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r153`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r154`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,18 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r154` (`pulp_wars-ze7t`, **the early trim**; the user
+found the Cult "maybe too strong straight away in early game"). One
+number: a Cult seat **starts with 1 Favour** (`CULT_STARTING_FAVOUR_V7`;
+4 since `7r152`). With the trickle a Summoner trained in round 1 has 2 on
+its first turn, an Imp's price, and a Horror's 4 only in round 4 (with 4
+it summoned a Horror in round 2, which one-shot the enemy's first
+Fighters and fed Imps with its kills). Leadership at the start, the
+trickle, the Imp, Star-fall, and the strands are unchanged, and so is
+every mission: each Cult seat of a mission names its own Favour. No
+state, command, event, or view shape changed. A save, replay, or setup of
+`7r153` is rejected, and the browser autosave has a new key.
 
 `pulp-wars-poc-7r153` (`pulp_wars-awg0`, **strands survive chip
 damage**; the user found the Cult too weak, and the calibration found a
@@ -2889,10 +2901,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r153`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r154`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r153.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r154.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -19112,8 +19124,8 @@ in no ritual (`MIND_CONTROLLED_LOST_ABILITIES_V7`).
 
 "The Ancient Ones pay in Favour, up to 30. Feed them, and summon."
 
-Every Cult seat has **Favour**: a whole number, **4 at the start** of a
-match (`CULT_STARTING_FAVOUR_V7`, `7r152`; 2 from `7r85`, 0 before; a mission seat's own
+Every Cult seat has **Favour**: a whole number, **1 at the start** of a
+match (`CULT_STARTING_FAVOUR_V7`, `7r154`; 4 from `7r152`, 2 from `7r85`, 0 before; a mission seat's own
 `favour` replaces it, clamped to the cap), **at most 30**
 (`FAVOUR_CAP_V7`, the Cult redesign, `pulp_wars-mch9.32`; uncapped
 before), and **public** (every player sees every Cult seat's Favour). Any
@@ -19254,9 +19266,10 @@ Imp for 2 Favour." No helper: the command names none. It appears on a tile
 as a Horror does (below), at full HP, and cannot act until the next turn;
 the Summoner has used its action. Since `7r152` (`pulp_wars-k1li`) the Imp
 needs no strand (Control 0), so the Summoner holds none to it (no
-`STRAND_FORMED`; before, it held one). Every Cult seat starts with 4
-Favour (2 before `7r152`), so its first Summoner can summon an Imp the turn
-it is trained, and another the next.
+`STRAND_FORMED`; before, it held one). Every Cult seat starts with 1
+Favour (4 from `7r152`, 2 before), so with the trickle its first Summoner,
+trained in round 1, can summon an Imp on its first turn (round 2); a
+Horror's 4 comes in round 4 at the earliest without a Sacrifice.
 
 **Summon a Horror.** "The Summoner and a cultist beside it summon a Horror
 for 4 Favour. Both channel it this turn." A primary action of a Summoner in

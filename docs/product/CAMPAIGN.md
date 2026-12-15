@@ -8525,3 +8525,14 @@ nearly immune to the Cult's main weapon. The Thing in the Cellar cannot
 capture, which a CU6 hint could say. Horrors auto-advance after a kill, off
 the doorstep and into stacks. Summoners and Pettigrew die to a Knight's
 overrun chain.
+
+**After the early trim (`pulp_wars-ze7t`, `7r154`).** A Cult seat now
+starts a skirmish with 1 Favour instead of 4
+([RULESET_7_CULTISTS.md](RULESET_7_CULTISTS.md) section 23.9). Every Cult
+seat of every mission names its own Favour, so no mission changed and none
+was retuned. CU1 was replayed once with `scripts/play-text` on `7r154`: won
+on the first attempt in round 10 of 12, two stars (Pettigrew lived; the
+round-8 star missed). An Imp took Robeford and an Initiate Incanton in
+rounds 4 and 5, Summoners were trained there, pairs of Imps swarmed the
+patrol's Fighters, Raider and Marksman without retaliation, and a Horror
+summoned at Incanton in round 7 walked down the east edge and killed Hobb.

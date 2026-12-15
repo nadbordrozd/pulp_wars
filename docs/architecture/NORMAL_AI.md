@@ -1423,7 +1423,9 @@ rules and Favour (A-R1, `pulp_wars-mch9.38`), the rituals and tricks
 every seat against the new Cult (A-R4, `pulp_wars-mch9.41`); this section
 describes the code after them (`pulp_wars-mch9.47`). None changed a rule or
 moved the identity. **The Cult buff** (`pulp_wars-k1li`, `7r152`) changed
-the rules under it (Leadership known from the start, 4 Favour, a star that
+the rules under it (Leadership known from the start, 4 Favour (1 since
+the early trim, `pulp_wars-ze7t`, `7r154`; the policy reads no starting
+Favour), a star that
 lands as the Cult ends its turn, an Imp of 8 HP with Control 0 that
 captures, the trickle from every undisrupted Summoner), and the policy
 followed: the Imps run the seat's village errands, no strand is planned

@@ -16,6 +16,7 @@ import {
   SAVE_STORAGE_KEY_V7,
   SUMMONED_MECHANICAL_ROLES_V7,
   SUMMON_DAEMONS_V7,
+  SUMMONER_TRICKLE_FAVOUR_V7,
   startingFavourV7,
   calculateCombatPreviewV7,
   compareCommandsV7,
@@ -133,13 +134,13 @@ describe("the Imp: the identity (7r90)", () => {
   // the warden of `pulp_wars-mch9.32` and `pulp_wars-mch9.33` (7r89); the
   // Gibbering Mass (`pulp_wars-mch9.37`) took 7r91 after it.
   it("was 7r90 after 7r89, both save keys obsolete now, a 7r89 state refused", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r153.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-64, -62)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-65, -63)).toEqual([
       "pulp-wars-poc-7r89",
       "pulp-wars-poc-7r90",
     ]);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-64, -62)).toEqual([
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-65, -63)).toEqual([
       "pulpWars.save.v7r89.current",
       "pulpWars.save.v7r90.current",
     ]);
@@ -298,8 +299,12 @@ describe("the Imp: Summon (section 7.1)", () => {
         (command) => "unitId" in command && command.unitId === summoned.id,
       ),
     ).toBe(false);
-    // Every Cult seat starts with 4 Favour (the Cult buff): two Imps.
-    expect(startingFavourV7("CULT")).toBe(2 * IMP_FAVOUR_COST_V7);
+    // Every Cult seat starts with 1 Favour (the early trim,
+    // `pulp_wars-ze7t`; 4 since the Cult buff): with the first trickle,
+    // one Imp on its first Summoner's first turn.
+    expect(startingFavourV7("CULT") + SUMMONER_TRICKLE_FAVOUR_V7).toBe(
+      IMP_FAVOUR_COST_V7,
+    );
   });
 
   it("is refused one Favour short, with a helper named, or on a taken tile", () => {

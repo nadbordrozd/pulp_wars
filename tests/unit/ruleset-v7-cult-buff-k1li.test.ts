@@ -54,7 +54,8 @@ import { at, kindsV7 } from "../fixtures/v7-revision20";
  * docs/product/RULESET_7_CULTISTS.md section 23.7):
  *
  * 1. A Cult seat starts with Leadership (and its prerequisite Gathering)
- *    and 4 Favour; its first research is still free.
+ *    and 4 Favour (1 since the early trim, `pulp_wars-ze7t`, 7r154); its
+ *    first research is still free.
  * 2. Star-fall lands at the end of the Cult's own turn; the Great
  *    Summoning still completes at its next Start Turn.
  * 3. The Imp has 8 HP and Control 0 (no strand), and it captures.
@@ -122,24 +123,25 @@ const SPENT: Partial<UnitStateV7["activation"]> = {
 
 describe("the Cult buff: the identity", () => {
   it("is ruleset 7r152", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
   });
 });
 
 describe("the Cult buff: the start (section 26.2)", () => {
-  it("starts a Cult seat with Leadership and 4 Favour, its first research still free", () => {
+  // 4 Favour until the early trim (`pulp_wars-ze7t`, 7r154): 1 since.
+  it("starts a Cult seat with Leadership and 1 Favour, its first research still free", () => {
     expect(CULT_BASELINE_V1_TREE.startingTechIds).toEqual([
       "GATHERING",
       "ADMINISTRATION",
     ]);
-    expect(CULT_STARTING_FAVOUR_V7).toBe(4);
+    expect(CULT_STARTING_FAVOUR_V7).toBe(1);
     const created = createPlayableGameV7(goblinSetupV7(["CULT", "ORIGINAL"]));
     if (!created.ok) throw new Error(created.error.code);
     let state = created.state;
     const cult = state.players.find((player) => player.faction === "CULT");
     if (cult === undefined) throw new Error("no Cult seat");
     expect(cult.researchedTechs).toEqual(["GATHERING", "ADMINISTRATION"]);
-    expect(favourOfV7(state, cult.id)).toBe(4);
+    expect(favourOfV7(state, cult.id)).toBe(1);
     // Its starting technologies do not use up the free opener.
     expect(researchedBeyondStartV7("CULT", cult.researchedTechs)).toBe(0);
     if (state.turnOrder[state.activeSeatIndex] !== cult.id)

@@ -3505,9 +3505,10 @@ trains, rewards, hires, or places a unit of them (`factionFieldsRoleV7`).
 
 ### 23.2 Favour, the cap, and the Hunger
 
-- **Start:** 4 Favour (`CULT_STARTING_FAVOUR_V7`; 2 before `7r152`; a
-  mission seat's own Favour, clamped to the cap, replaces it), so the
-  first Summoner can summon an Imp at once, and another the next turn. A
+- **Start:** 1 Favour (`CULT_STARTING_FAVOUR_V7`; 4 from `7r152`, 2
+  before; a mission seat's own Favour, clamped to the cap, replaces it), so
+  with the first trickle a Summoner trained in round 1 summons an Imp on
+  its first turn, and a Horror waits for round 4 (section 23.9). A
   Cult seat also starts with **Leadership** (Administration, with
   Gathering) researched since `7r152`, so it trains a Summoner from turn 1;
   its first tier-1 research is still free (section 23.7).
@@ -3631,7 +3632,8 @@ in [section 26 of the current rules](RULESET_7_CURRENT.md#26-cultist-faction-rul
 1. **A Leadership start.** A Cult seat starts with Administration
    (Leadership) researched, with its prerequisite Gathering (the player
    schema keeps a researched list closed under prerequisites), and with 4
-   Favour. A mission seat's own technology list and Favour replace them.
+   Favour (1 since `7r154`, section 23.9). A mission seat's own
+   technology list and Favour replace them.
    The free tech is not held against the seat: its first tier-1 research
    is still free, because the free opener and the research price count
    only technologies beyond the faction's start (`researchedBeyondStartV7`;
@@ -3697,6 +3699,67 @@ point of damage. Built in
    its strand."
 
 No number was tuned by simulation and no match was played for it.
+
+### 23.9 The early trim (`pulp_wars-ze7t`, `7r154`)
+
+The user, after the buff: the Cult is "maybe too strong straight away in
+early game". The wish stays the one that led to the buff: start weaker than
+the others, reach the summons in a normal game, and be stronger late.
+
+**What made the start a spike.** Not the Imp, Star-fall, or the strands:
+the Favour clock. A Cult seat opens with 5 Coins and Leadership, so it
+trains a Summoner in round 1; at round 2 it holds its 4 starting Favour
+plus the first trickle, 5, and a Horror costs 4. A Horror in round 2 (18
+HP, Attack 4, Move 2, no Coins, no unit slot) one-shots a full 12-HP
+Fighter while the enemy has only one or two of them, every kill pays its
+victim's value in Favour (2 for a Fighter), and that Favour buys Imps that
+take the villages. In a text-mode game as the Cult against the Normal
+Humans (dry land 11 x 11, seed 7) the round-2 Horror killed a Fighter in
+round 4 and took the Human's second city in round 5; by round 7 the Cult
+held 3 cities and 6 units against 1 city and 2 units (score 160 to 49).
+The Normal AI's own Cult never found the spike: it trains its first
+Summoner late, so in 50 headless games against Humans, Goblins and Undead
+(rounds 1 to 20) it summoned an Imp in 29 (the first in round 4) and a
+Horror in 20 (the first in round 8).
+
+**The change.** One number: `CULT_STARTING_FAVOUR_V7` 4 to **1**. With
+the trickle a Summoner trained in round 1 has 2 on its first turn, an
+Imp's price, so the buff's "an Imp at once" stays; a Horror's 4 comes in
+round 4 if the seat saves (an Imp in round 2 puts it at round 5 with a
+second Summoner). A seat that Sacrifices its Initiate in round 2 (+2) can
+still summon a Horror in round 3, which costs it the Initiate, a second
+one to help, and both of the Summoner's early actions. Leadership at the
+start, the trickle, the Imp, Star-fall, the strands, and every price are
+unchanged. Every Cult seat of every mission names its own Favour, so no
+mission changed (CU1 to CU6 keep 4, 8, 4, 8, 16, and 10).
+
+| Starting Favour (Summoner trained in round 1) | First Imp | First Horror, saving | First Horror with a round-2 Sacrifice |
+| --------------------------------------------- | --------: | -------------------: | ------------------------------------: |
+| 4 (`7r152`, `7r153`)                          |   round 2 |              round 2 |                               round 2 |
+| 2                                             |   round 2 |              round 3 |                               round 3 |
+| **1 (`7r154`)**                               |   round 2 |              round 4 |                               round 3 |
+| 0                                             |   round 3 |              round 5 |                               round 3 |
+
+Other levers were weighed: 2 Favour still buys the Horror in round 3;
+a later or capped trickle would also slow the mid game the user wants
+stronger and would change every mission's Favour clock; the Imp is weak
+alone (a Fighter kills it in two blows) and was what the user asked to
+make useful; and Leadership at the start was the user's own idea. 1 is the
+largest cut that keeps the Imp on the first Summoner's first turn.
+
+**Checks.** The same seed played with 1 Favour and the Sacrifice line (the
+strongest early line): the Horror came in round 3, killed two Fighters
+and died in round 6; at round 7 the seats were level (2 cities each, score
+106 to 93). The Normal AI's Cult changed little: in the same 50 games its
+cities were the same at rounds 5, 10, 15 and 20, its units and score
+within 6%, and its Favour at round 5 fell from 4.2 to 1.8; but it summoned
+an Imp in 24 games (the first in round 6) and a Horror in 13 (the first in
+round 9), because it trains its first Summoner late. That is the AI's
+opening, not this rule, and is left to a follow-up. Mission CU1 (its own 4
+Favour) was replayed with `scripts/play-text`: won on the first attempt in
+round 10 of 12, two stars (an Imp and an Initiate took the villages, Imps
+swarmed the patrol, and a Horror summoned at Incanton killed Hobb). Unit
+tests pin the start and the timeline on hand-built states (`tests/unit/ruleset-v7-cult-early-trim-ze7t.test.ts`).
 
 ## Appendix A. The proposal's fifteen decisions, answered
 

@@ -4860,9 +4860,13 @@ export function factionHasFavourV7(faction: FactionIdV7): boolean {
  * `pulp_wars-mch9.31`): the Favour every Cult seat starts a match with (0
  * before), so its first Summoner can act at once. A mission seat's own
  * `favour` replaces it. The Cult buff (`pulp_wars-k1li`, 7r152): 4 (2
- * before), two Imps or a Horror for the first Summoner.
+ * before), two Imps or a Horror for the first Summoner. The early trim
+ * (`pulp_wars-ze7t`, 7r154): 1, so with the trickle the first Summoner
+ * (trained in round 1) has 2 on its first turn, an Imp but not a Horror;
+ * a Horror (4) waits for round 4 (4 with a Summoner from round 1 took a
+ * Horror in round 2).
  */
-export const CULT_STARTING_FAVOUR_V7 = 4 as const;
+export const CULT_STARTING_FAVOUR_V7 = 1 as const;
 
 /**
  * The Cult buff (`pulp_wars-k1li`, 7r152): the technologies a Cult seat

@@ -153,14 +153,14 @@ describe("the Cult's Favour: identity", () => {
   // (`pulp_wars-mch9.5`) 7r74, and the Cult's Unbound (`pulp_wars-mch9.6`)
   // 7r75, so 7r72 is a prior identity.
   it("was 7r72 after 7r71, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r153");
-    expect(PRIOR_RULESET_7_IDS.slice(-82, -80)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
+    expect(PRIOR_RULESET_7_IDS.slice(-83, -81)).toEqual([
       "pulp-wars-poc-7r71",
       "pulp-wars-poc-7r72",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r153.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-82, -80)).toEqual([
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-83, -81)).toEqual([
       "pulpWars.save.v7r71.current",
       "pulpWars.save.v7r72.current",
     ]);
@@ -325,8 +325,10 @@ describe("the Cult's Favour: the registry (sections 4, 5, 8.2, and 11)", () => {
     expect(isRobedCultistV7(state, unitAtV7(state, at(4, 2)))).toBe(false);
   });
 
-  it("starts every Cult seat with 4 Favour (the Cult buff, `pulp_wars-k1li`)", () => {
-    expect(CULT_STARTING_FAVOUR_V7).toBe(4);
+  // The Cult buff (`pulp_wars-k1li`, 7r152) started it at 4; the early
+  // trim (`pulp_wars-ze7t`, 7r154) at 1.
+  it("starts every Cult seat with 1 Favour (the early trim, `pulp_wars-ze7t`)", () => {
+    expect(CULT_STARTING_FAVOUR_V7).toBe(1);
     for (const factions of [
       ["CULT", "ORIGINAL"],
       ["ORIGINAL", "CULT"],
@@ -337,7 +339,7 @@ describe("the Cult's Favour: the registry (sections 4, 5, 8.2, and 11)", () => {
       expect(created.state.cult.favour).toEqual([
         {
           playerId: seatIdV7(created.state, cultSeat),
-          favour: 4,
+          favour: 1,
         },
       ]);
     }
