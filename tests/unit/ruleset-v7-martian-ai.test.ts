@@ -15,7 +15,12 @@ import {
   setMartianPolicyOptionsV7,
   type MartianPolicyOptionsV7,
 } from "../../src/ai/v7-martian";
-import { ARMY_STEP_BACK_PRIORITY_V7 } from "../../src/ai/v7-army";
+import {
+  ARMY_AGGRESSION_DEFAULT_V7,
+  ARMY_AGGRESSION_LEVELS_V7,
+  ARMY_STEP_BACK_PRIORITY_V7,
+  setArmyAggressionV7,
+} from "../../src/ai/v7-army";
 import {
   queryCombatPreviewV7,
   type CommandV7,
@@ -229,6 +234,22 @@ describe("Martian Normal AI: ranged play (`pulp_wars-b5f.2`)", () => {
 
 describe("Martian Normal AI: Saucer, Brain, and Mothership", () => {
   it("beams a freshly trained Grunt from the capital to the front", () => {
+    // `pulp_wars-b0ax`: five Martians crush the lone Human Fighter, and a
+    // crushing seat sends no unit to a village, so the Saucer would beam
+    // the Grunt on (5, 6) closer to the front (906) instead; the scene is
+    // read with the crush off.
+    setArmyAggressionV7({
+      ...ARMY_AGGRESSION_LEVELS_V7.HIGH,
+      crushPercent: Number.POSITIVE_INFINITY,
+    });
+    try {
+      beamsTheFreshGrunt();
+    } finally {
+      setArmyAggressionV7(ARMY_AGGRESSION_DEFAULT_V7);
+    }
+  });
+
+  function beamsTheFreshGrunt(): void {
     const state = asMartian([
       // The Grunt trained this turn: exhausted on the capital center.
       own("FIGHTER", 8, 8, {
@@ -256,7 +277,7 @@ describe("Martian Normal AI: Saucer, Brain, and Mothership", () => {
     } finally {
       setMartianPolicyOptionsV7(previous);
     }
-  });
+  }
 
   it("takes a Mind Control on the most valuable convertible target", () => {
     // (The third pass, `pulp_wars-9s0.14`: the Marksman has 6 HP, so that

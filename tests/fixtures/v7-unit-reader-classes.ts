@@ -415,7 +415,11 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/ai/v7.ts::armyAlliedFightersV7": "BOARD",
     // `pulp_wars-181t`: the aggression hits and the dominance weights.
     "src/ai/v7.ts::armyGangHitsV7": "BOARD",
-    "src/ai/v7.ts::armyDominantV7": "BOARD",
+    // `pulp_wars-b0ax`: the side's and each known hostile seat's weights
+    // (read by the dominance and the crush), and the own and allied
+    // fighting units a crushing side's target city is weighed by.
+    "src/ai/v7.ts::armySideWeightsV7": "BOARD",
+    "src/ai/v7-campaign.ts::crushTargetV7": "BOARD",
     // `pulp_wars-q23w`: the fight at a city an assault landing goes in
     // beside, and the free tile an approaching transport lands on.
     "src/ai/v7.ts::navalAssaultLandingV7": "BOARD",

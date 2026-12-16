@@ -740,6 +740,13 @@ export function armyUnitStrengthV7(
 // and the campaign plan's waves are `dominanceWave` units and set out with
 // `dominanceWaveOut` out (skirmish only: a mission keeps its own clock).
 //
+// **The crush** (`pulp_wars-b0ax`): when the side outweighs every hostile
+// seat it knows a city of by `crushPercent`, weighed as for dominance, the
+// seat's campaign plays `RUSH` (every free unit marches at once, no
+// village, chest, or scouting job, raids as before) and prefers the
+// crushed seats' city its side stands closest to, so the allies converge
+// on it; the opening's "villages first" hold is off meanwhile.
+//
 // The levels were compared in headless matches (the doc section above);
 // `CURRENT` is the policy before this bead (every rule off). Easy plays
 // `CURRENT` (it stays gentler). Read from the public view; no PRNG.
@@ -771,6 +778,12 @@ export interface ArmyAggressionV7 {
   readonly dominanceWaveOut: number;
   /** ... and its front need ratio (`CAMPAIGN_FRONT_NEED_RATIO_V7`, 150). */
   readonly dominanceFrontNeedRatio: number;
+  /**
+   * `pulp_wars-b0ax`: the side's weight, in percent of each known hostile
+   * seat's, that crushes them: the seat's campaign rushes them with every
+   * free unit (`CampaignArmyFactsV7.crush`).
+   */
+  readonly crushPercent: number;
 }
 
 /** A known hostile city counts as at least this much of its seat's weight. */
@@ -793,6 +806,7 @@ export const ARMY_AGGRESSION_LEVELS_V7 = Object.freeze({
     dominanceWave: 3,
     dominanceWaveOut: 2,
     dominanceFrontNeedRatio: 150,
+    crushPercent: Number.POSITIVE_INFINITY,
   }),
   MODERATE: Object.freeze({
     id: "MODERATE",
@@ -808,6 +822,7 @@ export const ARMY_AGGRESSION_LEVELS_V7 = Object.freeze({
     dominanceWave: 2,
     dominanceWaveOut: 1,
     dominanceFrontNeedRatio: 120,
+    crushPercent: Number.POSITIVE_INFINITY,
   }),
   HIGH: Object.freeze({
     id: "HIGH",
@@ -827,6 +842,7 @@ export const ARMY_AGGRESSION_LEVELS_V7 = Object.freeze({
     // (Played at 100 in the matches; at 100 a dominant seat opened a front
     // it could not outweigh, the "no token front" pin of tuning 8.)
     dominanceFrontNeedRatio: 120,
+    crushPercent: 300,
   }),
 } satisfies Record<ArmyAggressionV7["id"], ArmyAggressionV7>);
 

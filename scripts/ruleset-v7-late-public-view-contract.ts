@@ -231,7 +231,12 @@ export const RULESET7_LATE_PUBLIC_VIEW_NORMAL_DECISION = Object.freeze({
     // Aggression (`pulp_wars-181t`): the seat dominates the view's weak
     // seat, so some candidates' values move; the command and the candidate
     // count are unchanged (was 5147c7…4d0e).
-    "5e7f1f6dc27440e49cf4b5aec0574bfaf7f19724487998bb92bc7011b994d565",
+    // The crush (`pulp_wars-b0ax`): the seat crushes the view's weak seat,
+    // so it keeps no scout: unit 31's three Moves and unit 19's Move to
+    // (3, 3) now make progress toward the march on city 1 (objective value
+    // 1, was 0); the command and the candidate count are unchanged (was
+    // 5e7f1f…d565).
+    "b8866ad1232a35b91d67ed84888421295bc797ed4d210ae3644a626aa7e805e8",
   command: Object.freeze({
     kind: "RESEARCH",
     tech: "MARKSMANSHIP",

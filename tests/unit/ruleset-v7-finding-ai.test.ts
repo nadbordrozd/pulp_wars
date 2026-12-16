@@ -5,6 +5,7 @@ import {
 } from "../../src/ai/v7";
 import {
   ARMY_AGGRESSION_DEFAULT_V7,
+  ARMY_AGGRESSION_LEVELS_V7,
   setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
@@ -227,6 +228,14 @@ describe("pulp_wars-q23w: a dominant seat at war keeps one scout", () => {
   };
 
   it("one scout explores and the rest march; before, more scouted", () => {
+    // `pulp_wars-b0ax`: the player has no unit, so the five Fighters crush
+    // him and none scouts (`ruleset-v7-crush-ai.test.ts`); the rule here
+    // is read with the crush off.
+    expect(explorers(board())).toBe(0);
+    setArmyAggressionV7({
+      ...ARMY_AGGRESSION_LEVELS_V7.HIGH,
+      crushPercent: Number.POSITIVE_INFINITY,
+    });
     expect(explorers(board())).toBe(1);
     setArmyAggressionV7("CURRENT");
     expect(explorers(board())).toBeGreaterThan(1);

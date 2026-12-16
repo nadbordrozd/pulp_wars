@@ -327,8 +327,11 @@ describe("ruleset-7 Normal AI campaign (pulp_wars-9s0.1)", () => {
     // Tuning 7 (`pulp_wars-w49.10`): the seat concentrates on one
     // neighbor (the weakest it can reach; these two are equal) instead of
     // sending a pair at each. A seat that already fights on a front keeps
-    // its units there (`ruleset-v7-tuning-7.test.ts`).
-    expect([...byTarget].sort()).toEqual([["11,11", 2]]);
+    // its units there (`ruleset-v7-tuning-7.test.ts`). `pulp_wars-b0ax`:
+    // four Knights crush both empty seats, and the crushing seat converges
+    // on the city its side stands closest to (ties by city id), (11, 2)
+    // (was (11, 11)).
+    expect([...byTarget].sort()).toEqual([["11,2", 2]]);
     // Since the Vampires capture (`pulp_wars-ke95`), tuning 7's lone raid
     // also sends a fast capturer to each undefended hostile capital; the
     // rest of the army still concentrates on one seat (all four marched on

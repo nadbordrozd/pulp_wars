@@ -1028,6 +1028,12 @@ export interface NormalAiDecisionV7 {
   readonly prngDraws: 0 | 1;
 }
 
+/** `pulp_wars-b0ax`: the side's weight and each known hostile seat's. */
+interface ArmySideWeightsV7 {
+  readonly side: number;
+  readonly seats: ReadonlyMap<PlayerId, number>;
+}
+
 interface ThreatV7 {
   readonly cityId: CityId;
   readonly unitId: UnitId;
@@ -1209,6 +1215,8 @@ interface PolicyContextV7 {
   readonly armyGang: Map<UnitId, ReadonlyMap<UnitId, number>>;
   /** `pulp_wars-181t`: `armyDominantV7` (cached). */
   armyDominant: boolean | undefined;
+  /** `pulp_wars-b0ax`: `armySideWeightsV7` (cached). */
+  armySideWeights: ArmySideWeightsV7 | undefined;
   /** `pulp_wars-mch9.27`: `armyGarrisonPlanV7`, once a decision. */
   armyGarrisonPlan: ArmyGarrisonPlanV7 | undefined;
   /** Correction pass: `armyBatteryOverV7` by center. */
@@ -2377,6 +2385,7 @@ function bareContext(
     armyWeakGarrison: new Map(),
     armyGang: new Map(),
     armyDominant: undefined,
+    armySideWeights: undefined,
     armyGarrisonPlan: undefined,
     armyBattery: new Map(),
     armyResearchFloor: undefined,
@@ -2727,7 +2736,12 @@ function* tacticalPlanWorkV7(
             // enemy was seen (never an Easy seat, never in a mission).
             ...(armyAggressionForV7(context).enabled &&
             view.setup.mapType !== "MISSION"
-              ? { leads: true, dominant: armyDominantV7(context) }
+              ? {
+                  leads: true,
+                  dominant: armyDominantV7(context),
+                  // `pulp_wars-b0ax`: the hostile seats the side crushes.
+                  crush: armyCrushedSeatsV7(context),
+                }
               : {}),
           },
         }
@@ -6633,7 +6647,9 @@ function armyVillagesFirstV7(context: PolicyContextV7): boolean {
   if (
     armyEconomySeatV7(context) &&
     !navalOverseasV7(context) &&
-    view.round <= ARMY_VILLAGES_FIRST_ROUNDS_V7
+    view.round <= ARMY_VILLAGES_FIRST_ROUNDS_V7 &&
+    // `pulp_wars-b0ax`: not while the side crushes a hostile seat.
+    armyCrushedSeatsV7(context).size === 0
   ) {
     const centers = view.cities
       .filter((city) => city.ownerId === view.viewer.id)
@@ -10534,11 +10550,47 @@ function armyHostileCenterV7(context: PolicyContextV7, at: CoordV7): boolean {
  */
 function armyDominantV7(context: PolicyContextV7): boolean {
   if (context.armyDominant !== undefined) return context.armyDominant;
+  const level = armyAggressionForV7(context);
+  const weights = armySideWeightsV7(context);
+  let dominant = false;
+  for (const weight of weights.seats.values())
+    if (100 * weights.side >= level.dominancePercent * weight) dominant = true;
+  context.armyDominant = dominant;
+  return dominant;
+}
+
+/**
+ * `pulp_wars-b0ax`: the hostile seats the seat's side crushes: every
+ * hostile seat it knows a city of, when the side outweighs each of them by
+ * the level's `crushPercent` (weighed as for `armyDominantV7`); none while
+ * one of them is not crushed (the army chooses its front by reach, not by
+ * weakness: tuning 7). Empty off the aggression rules and in a mission.
+ */
+function armyCrushedSeatsV7(context: PolicyContextV7): ReadonlySet<PlayerId> {
+  const level = armyAggressionForV7(context);
+  const weights = armySideWeightsV7(context);
+  const crushed = new Set<PlayerId>();
+  for (const [ownerId, weight] of weights.seats) {
+    if (100 * weights.side < level.crushPercent * weight) return new Set();
+    crushed.add(ownerId);
+  }
+  return crushed;
+}
+
+/**
+ * Aggression: the weight of the seat's side (its own and its allies'
+ * visible fighting land and embarked units) and of every hostile seat with
+ * a known city (its visible such units, at least
+ * `ARMY_DOMINANCE_CITY_STRENGTH_V7` for each known city). Nothing off the
+ * aggression rules or in a mission.
+ */
+function armySideWeightsV7(context: PolicyContextV7): ArmySideWeightsV7 {
+  if (context.armySideWeights !== undefined) return context.armySideWeights;
   const view = context.view;
   const level = armyAggressionForV7(context);
-  let dominant = false;
+  let side = 0;
+  const seats = new Map<PlayerId, number>();
   if (level.enabled && view.setup.mapType !== "MISSION") {
-    let side = 0;
     const hostile = new Map<PlayerId, number>();
     for (const unit of view.units) {
       if (
@@ -10562,16 +10614,17 @@ function armyDominantV7(context: PolicyContextV7): boolean {
         isHostile(view, city.ownerId)
       )
         cities.set(city.ownerId, (cities.get(city.ownerId) ?? 0) + 1);
-    for (const [ownerId, count] of cities) {
-      const weight = Math.max(
-        hostile.get(ownerId) ?? 0,
-        count * ARMY_DOMINANCE_CITY_STRENGTH_V7,
+    for (const [ownerId, count] of cities)
+      seats.set(
+        ownerId,
+        Math.max(
+          hostile.get(ownerId) ?? 0,
+          count * ARMY_DOMINANCE_CITY_STRENGTH_V7,
+        ),
       );
-      if (100 * side >= level.dominancePercent * weight) dominant = true;
-    }
   }
-  context.armyDominant = dominant;
-  return dominant;
+  context.armySideWeights = { side, seats };
+  return context.armySideWeights;
 }
 
 /**

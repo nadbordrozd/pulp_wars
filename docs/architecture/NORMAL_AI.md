@@ -1,5 +1,157 @@
 # Greedy Normal AI
 
+## The crush: every unit on the weak seat, no errands (`pulp_wars-b0ax`)
+
+The follow-up of `pulp_wars-q23w` (below): in Cooperative matches against a
+puny player the allies knew one of his cities by about round 7 and took it
+only around round 13. No rule changed and the identity did not move;
+everything is read from the seat's public view, nothing is remembered
+between decisions, and nothing draws from the PRNG.
+
+**Diagnosis** (traced matches of the harness below, on `main` at `7r154`):
+
+- **The siege phase is short; the gathering is long.** In the 36 puny
+  matches the first AI unit stood within two tiles of the city that fell
+  first in round 8.0 (the city was known in 7.4), three AI units in round
+  9.9, and the city fell in 12.8. Part of that is the walk (Fighters
+  cover a tile a round, the player's city is 7 to 9 tiles off), part the
+  rules below.
+- **The opening's "villages first" held the army back until round 10.** An
+  army seat (Human, Martian, Dinosaur, Ice Folk, Dwarf, Candy, Cult) that
+  knew a free village within six tiles of its center made no Move into
+  an enemy's reach outside its own land in rounds 1 to 10, so its units
+  stood two or three tiles from the player's garrison (seed 101: a Candy
+  Fighter on (3, 5) had a 1177 Move next to the player's center and the
+  filter dropped it).
+- **The allies split and peeled off.** Each seat picked its own front
+  (seed 101: Candy marched on one player city, the Ice Folk on another),
+  and dominant seats kept four of six units on villages (seed 109).
+- **The terrain and the empty centers.** On mountain-ringed player cities
+  (seeds 101, 109) the one tile beside the center is held by a wounded
+  unit that heals, and the rest queue behind it; a garrison killed by a
+  ranged shot was not replaced the same turn (0.8 times a match), and the
+  puny player trained a new one. In the weak matches the player's city
+  often stood empty for rounds with AI units beside it (seed 118: a Dwarf
+  Raider next to the empty center scored the step onto it as an ordinary
+  march Move, 700, and went elsewhere; not changed here). A rule that let
+  a capturer keep its Move whenever the seat's own hits (melee and
+  Move-and-attack too) kill a crushed seat's garrison was tried and
+  changed nothing measurable (puny 12.2, weak 11.3); it was dropped.
+
+**The rules** (a Normal seat outside missions; Easy plays as before):
+
+| Rule              | Where                                                      | What                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The crush         | `src/ai/v7.ts` (`armyCrushedSeatsV7`, `armySideWeightsV7`) | the side (own and allied fighting land and embarked units, `armyUnitStrengthV7`) crushes the hostile seats it knows a city of when it weighs at least `crushPercent` (`HIGH` 300, `CURRENT` and `MODERATE` off) of each of them (its visible units, at least 30 for each known city, as for dominance); otherwise none |
+| Every unit        | `src/ai/v7-campaign.ts` (`CampaignArmyFactsV7.crush`)      | while a crushed seat's city is known and an own land unit or center can walk to it, the seat plays the mission directive `RUSH`: every free unit marches at once (waves of one), and no unit takes a village, a chest, or a scouting job; only the reserve answers invaders; fronts are sized and raids sent as before |
+| The same city     | `crushTargetV7`, `CAMPAIGN_CRUSH_DISTANCE_CAP_V7` (12)     | of those cities, the one with the least weight of distance from the side's fighting land units (own and allied, each counted at most 12 tiles off), ties by city id, is the preferred front, as if the seat were at war there already (`CAMPAIGN_FRONT_WAR_STEPS_V7`): the allies read the same units and converge     |
+| No villages first | `armyVillagesFirstV7`                                      | the opening's "villages first" hold (rounds 1 to 10) is off while the side crushes a hostile seat                                                                                                                                                                                                                      |
+
+`armyDominantV7` now reads the same weights (`armySideWeightsV7`, cached
+per decision); its result is unchanged. The crush needs every known
+hostile seat crushed because the army chooses its front by reach, not by
+weakness (tuning 7, `ruleset-v7-tuning-7.test.ts`); a first form that
+assaulted one crushed seat's city with the mission directive `ASSAULT`
+broke that and the sizing of a second front, and played the same in the
+Cooperative matches (the threshold table below).
+
+**Measurements.** The harness of `pulp_wars-q23w` (the Normal policy on
+every seat; not committed), at `7r154`, with 36 Cooperative matches
+instead of 18 (seeds 101 to 124 with three AI seats against seat 0, 201
+to 212 with two; Dry Land, Pangea and Lakes, 12 each), seat 0 "puny"
+(trains only below four units, 40 rounds) or "weak" (never trains, 30
+rounds). Free-for-all: 12 matches, four seats, Dry Land, Pangea and
+Continents, seeds 301 to 312, 40 rounds. Baseline: `main` (`5c8c0575`)
+from a snapshot of its source. Means per match; a round never reached
+counts as the cap plus one.
+
+| Run          | Maps     | player city known | first city taken | eliminated | AI units lost |
+| ------------ | -------- | ----------------- | ---------------- | ---------- | ------------- |
+| puny, before | all 36   | 7.4               | 12.8             | 17.9       | 6.1           |
+| puny, before | Dry Land | 7.6               | 14.3             | 18.7       | 5.5           |
+| puny, before | Pangea   | 6.7               | 10.0             | 15.2       | 4.2           |
+| puny, before | Lakes    | 7.8               | 14.0             | 19.9       | 8.5           |
+| puny, after  | all 36   | 7.4               | 12.1             | 17.0       | 5.8           |
+| puny, after  | Dry Land | 7.6               | 11.8             | 15.8       | 5.1           |
+| puny, after  | Pangea   | 6.7               | 9.8              | 14.8       | 3.8           |
+| puny, after  | Lakes    | 7.8               | 14.6             | 20.2       | 8.5           |
+| weak, before | all 36   | 7.6               | 11.4             | 15.0       | 2.6           |
+| weak, before | Dry Land | 7.8               | 11.0             | 13.8       | 2.7           |
+| weak, before | Pangea   | 6.8               | 10.2             | 13.8       | 1.6           |
+| weak, before | Lakes    | 8.2               | 13.2             | 17.4       | 3.7           |
+| weak, after  | all 36   | 7.6               | 11.1             | 14.8       | 2.4           |
+| weak, after  | Dry Land | 7.8               | 10.8             | 14.2       | 2.7           |
+| weak, after  | Pangea   | 6.8               | 9.7              | 13.5       | 1.2           |
+| weak, after  | Lakes    | 8.2               | 12.8             | 16.8       | 3.2           |
+
+The threshold (`crushPercent`, set with `setArmyAggressionV7` in the
+harness), swept on the first form (one-city `ASSAULT`):
+
+| Crush threshold       | puny first city | puny eliminated | puny lost | weak first city | weak eliminated | weak lost |
+| --------------------- | --------------- | --------------- | --------- | --------------- | --------------- | --------- |
+| off (before)          | 12.8            | 17.9            | 6.1       | 11.4            | 15.0            | 2.6       |
+| 200, one-city assault | 12.1            | 17.0            | 5.8       | 11.2            | 14.9            | 2.2       |
+| 300, one-city assault | 12.1            | 16.9            | 5.8       | 11.1            | 14.9            | 2.3       |
+| 500, one-city assault | 12.0            | 17.3            | 6.0       | 11.2            | 15.0            | 2.4       |
+| 300, rush (shipped)   | 12.1            | 17.0            | 5.8       | 11.1            | 14.8            | 2.4       |
+
+| Free-for-all | attacks a round | chip deaths | AI units lost | cities taken | decided by round 40 | deciding round |
+| ------------ | --------------- | ----------- | ------------- | ------------ | ------------------- | -------------- |
+| before       | 4.8             | 2.2         | 89.7          | 7.9          | 4 of 12             | 37.3           |
+| after        | 5.2             | 2.1         | 92.5          | 9.0          | 4 of 12             | 37.4           |
+
+| Easy Cooperative (8, weak) | first attack on seat 0 | first city taken | eliminated |
+| -------------------------- | ---------------------- | ---------------- | ---------- |
+| before                     | 10.1                   | 13.1             | 17.0       |
+| after                      | 10.1                   | 13.1             | 17.0       |
+
+**What it bought.** Against the puny player the first city fell 0.7 rounds
+sooner (12.8 to 12.1; Dry Land 14.3 to 11.8) and he was eliminated about a
+round sooner, with fewer AI units lost (6.1 to 5.8); against the weak
+player 0.3 rounds sooner, with fewer losses. Lakes did not improve (14.0
+to 14.6 against the puny player, within the noise of 12 matches): there
+the march is a sea crossing. The free-for-all took more cities (7.9 to
+9.0) at a few more units lost (89.7 to 92.5); Easy replayed identically.
+The goal, the first city clearly sooner, was met on Dry Land only: once
+the seats know the city, the walk of Fighters from home and the turn a
+capture takes leave about four rounds, and the rules here only take the
+detours out of them. 200, 300 and 500 played alike; 300 is the middle.
+
+Commands (the harness in the session scratchpad, `sim-b0ax/`; `run.sh`
+sets `PATH` and `PW_ROOT`, a snapshot of the worktree's source or the
+`base/` snapshot of `main`): `COOP_N=24 COOP3_N=12 ./run.sh <tag> puny 9`
+(that is, `HUMAN=puny ROUNDS=40 node batch.mjs coop HIGH <tag>-puny.jsonl 9`),
+`COOP_N=24 COOP3_N=12 ./run.sh <tag> weak 9`, `./run.sh <tag> ffa 9`,
+`./run.sh <tag> easy 9`, with `LEVEL_JSON='{"crushPercent":200}'` for the
+sweep; `node summary.mjs`, `python3 permap.py`, `python3 phase.py` and
+`python3 tables.py` read the results.
+
+**Tests.** `tests/unit/ruleset-v7-crush-ai.test.ts`, on the three-seat
+open arena (Cooperative, one known player city, his villages kept): five
+Fighters against a player with no unit all take the `ATTACK` job on his
+capital (`CURRENT`, Easy and `HIGH` with the crush off still take villages
+or scout); against four player Fighters there is no crush and the errands
+stay; both allied seats march on the same city; in the opening a crushing
+seat's Fighter may step into the player's reach outside its land, which
+"villages first" refuses with the crush off; the decision is
+deterministic.
+
+**Pins moved.** A crushing seat keeps no scout and takes no village, so:
+`ruleset-v7-early-aggression-ai.test.ts` (five Fighters next door march
+with five, was four and a scout); `ruleset-v7-finding-ai.test.ts` (the
+dominant seat at war keeps its one scout with the crush off; with it, none);
+`ruleset-v7-campaign-ai.test.ts` (four Knights against two empty seats
+converge on (11, 2), the nearer by city id, was (11, 11));
+`ruleset-v7-martian-ai.test.ts` (the Saucer's beam of a fresh Grunt is
+read with the crush off: with it, the Grunt freed from the village errand
+is beamed first); the late public view decision
+(`scripts/ruleset-v7-late-public-view-contract.ts` and its revision-12
+ordinal copy in `ruleset-v7-normal-policy.test.ts`: two units' Moves now
+progress toward the march, the command and the candidate count are
+unchanged); the reader audits classify `armySideWeightsV7` and
+`crushTargetV7` (`tests/fixtures/v7-unit-reader-classes.ts`) and count one
+more land-form test in `src/ai/v7-campaign.ts`.
+
 ## Finding the enemy: leads, remote land, one scout at war, assault landings (`pulp_wars-q23w`)
 
 The follow-up of `pulp_wars-181t` (below): its Cooperative matches against a
@@ -229,6 +381,7 @@ tests and headless tuning only):
 | `dominanceWave`           | 3                  | 2          | 1      |
 | `dominanceWaveOut`        | 2                  | 1          | 1      |
 | `dominanceFrontNeedRatio` | 150                | 120        | 120    |
+| `crushPercent` (b0ax)     | off                | off        | 300    |
 
 **Measurements.** Headless matches with a throwaway harness (the Normal
 policy on every seat, levels switched with `setArmyAggressionV7`; not

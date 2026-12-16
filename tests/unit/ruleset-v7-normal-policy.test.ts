@@ -1234,7 +1234,9 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // nothing else changes (was 28e9ce…8f57).
       // Aggression (`pulp_wars-181t`): the cause is in the pin's comment
       // (was 0931e7…8896).
-      "a8214ce4ecde0a8c250073c9d9b9f9909869f39c4da2ee90274dfb57554ae82e",
+      // The crush (`pulp_wars-b0ax`): the cause is in the pin's comment
+      // (was a8214c…ae82e).
+      "e0633aa413dd8ca20504348d7f63fd908ef4da5536d965fbd876e8186527cd0d",
     );
     const revision4Commands = new Set([
       '{"kind":"ATTACK","unitId":19,"targetUnitId":34}',

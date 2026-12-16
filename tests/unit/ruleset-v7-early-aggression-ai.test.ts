@@ -109,9 +109,11 @@ describe("pulp_wars-g01v: a front next door", () => {
     // Before: three scouts and two marchers. `pulp_wars-q23w`: the seat
     // outweighs the player (dominance) and knows his capital, so it keeps
     // one scout and marches with four (before that bead: three and two).
+    // `pulp_wars-b0ax`: five Fighters against one (a third of their weight)
+    // crush the player, so all five march (before that bead: four and one).
     expect(jobs(field([PLAYER, ...AI_FIGHTERS], home))).toEqual({
-      attack: 4,
-      explore: 1,
+      attack: 5,
+      explore: 0,
     });
   });
 

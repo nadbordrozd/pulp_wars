@@ -743,7 +743,9 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     // units only: the unit class (an Egg and an embarked unit are `OTHER`
     // and stay off the lane) and the lane Moves take a land-form mover.
     "src/ai/v7-dwarf.ts": 4,
-    "src/ai/v7-campaign.ts": 1,
+    // `pulp_wars-b0ax`: the side a crushing seat's target city is weighed
+    // by and the units that walk to it are land-form units.
+    "src/ai/v7-campaign.ts": 2,
     "src/ai/v7-chokepoint.ts": 1,
     // `pulp_wars-737.4`: a sole city defender is a land-form unit (an Egg
     // lies next to a center, never on one, and an embarked unit or a boat

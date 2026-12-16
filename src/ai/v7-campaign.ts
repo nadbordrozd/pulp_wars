@@ -359,7 +359,24 @@ export interface CampaignArmyFactsV7 {
   readonly leads?: boolean;
   /** `pulp_wars-q23w`: the seat is dominant (`armyDominantV7`). */
   readonly dominant?: boolean;
+  /**
+   * `pulp_wars-b0ax`: the hostile seats the seat's side crushes
+   * (`armyCrushedSeatsV7`). While one of their cities is known and the
+   * seat can walk to it, the seat plays `RUSH`: every free unit marches at
+   * once (waves of one), no unit takes a village, a chest, or a scouting
+   * job, and the city of those seats that its side stands closest to
+   * (`CAMPAIGN_CRUSH_DISTANCE_CAP_V7`) is the front it prefers, as if it
+   * were at war there already (`CAMPAIGN_FRONT_WAR_STEPS_V7`); fronts are
+   * sized and raids sent as before. Absent or empty: the plan as before.
+   */
+  readonly crush?: ReadonlySet<PlayerId>;
 }
+
+/**
+ * `pulp_wars-b0ax`: a unit of the side counts at most this many tiles from
+ * a city when the crushing side picks the city it converges on.
+ */
+export const CAMPAIGN_CRUSH_DISTANCE_CAP_V7 = 12;
 
 /** A raider is a capturer with at least this much Move. */
 export const CAMPAIGN_RAID_MOVE_V7 = 2;
@@ -582,6 +599,58 @@ export function campaignPlanForPolicyV7(
 
   // The frontier: explored land next to unexplored tiles.
   const targets = view.cities.filter((city) => facts.isHostile(city.ownerId));
+  /**
+   * `pulp_wars-b0ax`: the city the crushing side converges on: of the known
+   * cities of the crushed seats that an own land unit or center can walk
+   * to, the one with the least weight of distance from the side's
+   * fighting land units (own and allied, each counted at most
+   * `CAMPAIGN_CRUSH_DISTANCE_CAP_V7` tiles away), ties by city id. The
+   * allies read the same units, so they pick the same city.
+   */
+  function crushTargetV7(): PublicCityV7 | null {
+    const crushed = facts.army?.crush;
+    const weigh = facts.army?.strength;
+    if (crushed === undefined || crushed.size === 0 || weigh === undefined)
+      return null;
+    const side = view.units.filter((unit) => {
+      if (
+        unit.hp <= 0 ||
+        unit.form !== "LAND" ||
+        (unit.ownerId !== view.viewer.id && !facts.isAllied(unit.ownerId))
+      )
+        return false;
+      const rule = unitRoleRuleV7(view, unit);
+      return rule.abilities.includes("ATTACK") && rule.attack2 > 0;
+    });
+    const walkers = view.units.filter(
+      (unit) =>
+        unit.ownerId === view.viewer.id && unit.hp > 0 && unit.form === "LAND",
+    );
+    let best: PublicCityV7 | null = null;
+    let bestCost = Number.POSITIVE_INFINITY;
+    for (const city of targets) {
+      if (city.ownerId === null || !crushed.has(city.ownerId)) continue;
+      const route = field([indexOf(city.at)]);
+      if (
+        !walkers.some((unit) => route.get(unit.at) !== undefined) &&
+        !ownCenters.some((center) => route.get(center) !== undefined)
+      )
+        continue;
+      let cost = 0;
+      for (const unit of side)
+        cost +=
+          weigh(unit) *
+          Math.min(chebyshev(unit.at, city.at), CAMPAIGN_CRUSH_DISTANCE_CAP_V7);
+      if (
+        cost < bestCost ||
+        (cost === bestCost && best !== null && city.id < best.id)
+      ) {
+        best = city;
+        bestCost = cost;
+      }
+    }
+    return best;
+  }
   const leads: CoordV7[] = [];
   const frontier: number[] = [];
   for (let index = 0; index < size; index += 1) {
@@ -617,8 +686,16 @@ export function campaignPlanForPolicyV7(
   // that is a known hostile city.
   // pulp_wars-v642.10: and so do the units outside a GUARD garrison whose
   // others play RUSH or ASSAULT (the garrison keeps its RETURN job).
-  const attacking =
-    directive?.kind === "GUARD" ? (directive.others ?? null) : directive;
+  // `pulp_wars-b0ax`: a seat whose side crushes the hostile seats it knows
+  // rushes them (never in a mission: a directive keeps its own plan).
+  const crushTarget =
+    directive === undefined ? crushTargetV7() : (null as PublicCityV7 | null);
+  const attacking: CampaignDirectiveV7 | null | undefined =
+    crushTarget !== null
+      ? { kind: "RUSH" }
+      : directive?.kind === "GUARD"
+        ? (directive.others ?? null)
+        : directive;
   const rush =
     (attacking?.kind === "RUSH" || attacking?.kind === "ASSAULT") &&
     targets.length > 0;
@@ -1285,7 +1362,8 @@ export function campaignPlanForPolicyV7(
     // Tuning 7: a hostile city with no unit on or next to its center gets
     // the nearest fast capturer, alone and at once (undefended rear cities
     // were left alone for whole games).
-    if (armyFacts !== undefined && !rush)
+    // (`pulp_wars-b0ax`: a crushing seat raids too.)
+    if (armyFacts !== undefined && (!rush || crushTarget !== null))
       marchTargets.forEach((city, order) => {
         if (
           indexOf(city.at) === seaTargetIndex ||
@@ -1485,6 +1563,10 @@ export function campaignPlanForPolicyV7(
             reach +
             held -
             (contact ? CAMPAIGN_FRONT_WAR_STEPS_V7 : 0) -
+            // `pulp_wars-b0ax`: the city the crushing side converges on.
+            (marchTargets[order]?.id === crushTarget?.id
+              ? CAMPAIGN_FRONT_WAR_STEPS_V7
+              : 0) -
             (fresh ? CAMPAIGN_FRONT_SAME_SEAT_STEPS_V7 : 0),
           reach,
         };
