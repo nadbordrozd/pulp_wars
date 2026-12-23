@@ -1,5 +1,171 @@
 # Greedy Normal AI
 
+## AI strength, iteration 3: retake, feeding, finishing; no policy change (`pulp_wars-mleu.3`)
+
+Iteration 3 took iteration 2's three play-log targets in turn: retaking lost
+cities, piecemeal feeding, and finishing wounded units. Each became a rule
+with a hand-built unit test that failed without it. Each was gated like
+iteration 2 (a Normal army seat outside a mission), counted in the harness,
+and measured on iteration 2's head-start harness. **None of them helped, so
+all three were dropped. No rule, policy, or identity changed** (`main` at
+`a6227f86`, `7r154`). This section records the evidence.
+
+**Telemetry first** (16 head-start matches, frozen `main` on every seat,
+victim seats only, 1,533 seat-turns). The harness gained four counters:
+
+- **fed**: own units that hit without a kill and were dead by the seat's
+  next turn;
+- **woundLeft**: hostile units at a third of their HP or less, standing
+  beside an own unit that did not attack;
+- **missed kills**: a ready killing attack that was passed over for a Move
+  of the same unit or for End Turn, and whose target was still alive at
+  the end of the turn;
+- **lost cities**: turns that began with a city the seat once owned now in
+  another seat's hands.
+
+| Counter                                                | Value                                       |
+| ------------------------------------------------------ | ------------------------------------------- |
+| Hits without a kill per seat-turn                      | 1.12                                        |
+| Of those, the hitter died before its next turn ("fed") | 26% (0.29 units per seat-turn)              |
+| Missed kills per seat-turn                             | 0.024 (13 at End Turn, 11 for a step aside) |
+| Wounded hostile units left beside an idle own unit     | 0.040 per seat-turn                         |
+| Lost-city turns (capital)                              | 369 (128)                                   |
+| Hostile units within 2 of the lost city, mean          | 6.49                                        |
+| Own units within 4 of it, mean                         | 2.65 (none in 133 turns)                    |
+| Turns in which a unit next to it was attacked          | 29.8% (53% when 2+ own units were within 4) |
+| Cities retaken                                         | 3                                           |
+
+- **Missed kills are rare.** Almost all of them were filtered on purpose:
+  the garrison rule (`armyGarrisonHoldsV7`) keeps a garrison from killing
+  and advancing off its center while another hostile unit is near.
+- **A lost city is held by the head-start seat's stack** (six or seven
+  units around it), not by a lone occupier.
+
+**The rules tried** (each against the frozen `main`, 48 head-start
+matches, the same jobs):
+
+- **F, piecemeal feeding** (`armyFeedsV7`). A hit is not made, and no Move
+  is made into it, when all of these hold:
+  - it does not kill;
+  - the side's other hits this turn (`armyGangHitsV7`) do not finish the
+    target either;
+  - the visible enemies then kill the hitter (`visibleImmediateDamage` at
+    the tile, against the HP left after the retaliation);
+  - the share of the target's cost it takes is worth less than the
+    hitter's cost.
+
+  Exempt: a unit with Escape, a target on an own center, and a unit that
+  has moved and dies where it stands anyway. It vetoed 4,965 unit-turns.
+  It cut fed units by a quarter (0.29 to 0.22 a seat-turn), but the
+  victims lost more cities. The chip that costs the unit still slows the
+  head-start seat.
+
+- **R, retake** (`armyRetakeCitiesV7`, `CampaignArmyFactsV7.retake`). A
+  seat's lost original capital, or any hostile city within 4 of an own
+  center and nearer to it than to any other city of its owner (the view
+  keeps no record of a capture), counted 10 steps nearer when the
+  campaign picks its fronts (`CAMPAIGN_RETAKE_STEPS_V7`). Such a city was
+  known on 2,360 victim seat-turns, and units marched on it on 1,682 of
+  them. Retakes stayed at 0.03 a seat: the army massed in front of a
+  stack it could not beat, while the seat lost cities elsewhere.
+- **K, the garrison's kill that steps it aside**
+  (`armyGarrisonKillStepsAsideV7`). A garrison that would step off its
+  center so its city can train (`armyVacatesCenterV7`) may instead kill
+  the hostile unit on that tile and advance there. The kill was let past
+  the garrison filters at `ARMY_VACATE_PRIORITY_V7 + 1`. It fired on 184
+  unit-turns, and the kills missed for a step aside fell from 19 to 6, but
+  the victims did no better.
+
+| Head start (48 matches, 40 rounds) | `main` (frozen) | F            | R + K        | K            |
+| ---------------------------------- | --------------- | ------------ | ------------ | ------------ |
+| Victims' score share at the end    | 46.3%           | 44.1%        | 45.5%        | 45.1%        |
+| Victim cities per seat, round 20   | 3.09            | 3.10         | 3.04         | 3.06         |
+| Victim cities per seat, round 30   | 2.65            | 2.58         | 2.55         | 2.53         |
+| Victim cities per seat, end        | 2.01            | 1.76         | 1.85         | 1.82         |
+| Head-start seat's cities, end      | 8.29            | 9.06         | 8.69         | 8.83         |
+| Victim seats alive at the end      | 46.5%           | 43.1%        | 45.8%        | 42.4%        |
+| Head-start seat wins               | 66.7%           | 66.7%        | 68.8%        | 66.7%        |
+| Cities lost to it per victim seat  | 1.99            | 2.26         | 2.15         | 2.13         |
+| Taken from it per seat (retaken)   | 0.50 (0.03)     | 0.49 (0.06)  | 0.50 (0.03)  | 0.47 (0.05)  |
+| Score share against `main`, paired | -               | -2.3 ± 2.9   | -0.8 ± 2.2   | -1.3 ± 2.3   |
+| End cities against `main`, paired  | -               | -0.24 ± 0.21 | -0.15 ± 0.15 | -0.19 ± 0.17 |
+
+(Paired: the mean per-seed difference ± its standard error.) Every column
+is within noise of `main`, and every one leans the wrong way, so none was
+kept. The frozen run's numbers differ from iteration 2's table because the
+head-start seat now plays iteration 2's policy too.
+
+**Think time and head to head**: with no policy change there is nothing to
+measure. Iteration 1's budget and iteration 2's numbers stand.
+
+**The confirmation game.** Iteration 2's game 1 was continued from its
+round-16 save (`g1_r16.json`) with iteration 2's own commands for rounds
+16 to 21, against the R + K build. The AI seats played move for move as
+in iteration 2 through round 22:
+
+- The Goblin, down to three units and two Orc Brutes, never went for its
+  capital and trained only Orc Brutes.
+- On round 21 its Brute killed a Raider and advanced off Urgzit's center,
+  and the city trained another Brute onto it.
+- The Martian killed a Fighter and a Knight on round 20 and two Knights on
+  round 22.
+
+None of the three rules found a decision to change there. By round 16 the
+Goblin had nothing to retake with.
+
+**What this says, ranked for iteration 4:**
+
+1. **The measurement floor.** 48 head-start matches give a standard error
+   of 2 to 3 points on the victims' score share, and one changed decision
+   reshuffles a whole match. A rule worth +2 points needs about 200
+   matches, or staged positions that isolate the decision (a lab or
+   scene per rule) before a harness confirms it.
+2. **Ganging up on the leader** (iteration 2's second item, still
+   untried). The head-start seat wins two matches in three while the three
+   victims keep fighting each other. It is the one lever that adds strength
+   against the stack instead of trading it.
+3. **Rebuilding, not routing.** A lost city sits under six or seven
+   hostile units, with fewer than three own units within 4 tiles.
+   Retaking it is a production problem, and the training side is still
+   untried. A city's trained unit always starts as the garrison of its
+   center, which is why threatened cities train Guards. Candidates:
+   training attackers away from the front, and the empty slots of
+   iteration 1.
+4. **Chips are not the leak.** Stopping exposed hits made the victims
+   weaker. The opposite may be worth a try: commit sooner where the
+   group's hits kill (the focus and the gang hits).
+5. **The garrison's advancing kill** (confirmation game, round 21): a
+   defended center still loses its garrison to a kill that advances when
+   no other hostile unit is near (the filter only holds it when one is).
+   It is harmless while the city trains a replacement at once, as it did
+   here.
+6. Iteration 1's list still stands: production capacity, heavy units
+   sooner, and plinking.
+
+**Commands** (session scratchpad, `sim-mleu3/`, not committed; iteration
+2's harness with `base/` a frozen copy of `main` at `a6227f86`).
+`h2h.mts` gained:
+
+- the `fed`, `chips`, `woundLeft` and `lost` telemetry;
+- the missed-kill check (`MISSK=1`; harness time only, outside the timed
+  policy call);
+- a per-match `trig` count of the rule triggers. The candidates counted
+  them through a temporary `globalThis.__mleu3` hook, removed with them.
+
+`tel3.py` reads the telemetry and `paired.py` the per-seed differences.
+`g1plan.py` prints iteration 2's game 1 commands of a round as `play:text`
+ids.
+
+```text
+python3 gen.py footO jobs_footO.json 16   # + the 32 _b jobs: jobs_footO48.json, jobs_footN48.json
+./run.sh jobs_footO48.json footO48.jsonl 10
+MISSK=1 ./run.sh jobs_footO16.json telO16.jsonl 10 ; python3 tel3.py telO16.jsonl
+MISSK=1 ./run.sh jobs_footN48.json footN_F.jsonl 10    # likewise footN_RK, footN_K
+python3 foot.py footO48.jsonl footN_F.jsonl footN_RK.jsonl footN_K.jsonl
+python3 paired.py footO48.jsonl footN_K.jsonl ; python3 tel3.py footN_K.jsonl
+cp pt/g1_r16.json pt/g3.json ; ./pt.sh g3 do $(python3 g1plan.py 16) --end   # rounds 16 to 21
+```
+
 ## AI strength, iteration 2: the home guard and the wounded garrison (`pulp_wars-mleu.2`)
 
 Iteration 1 found that new-against-old mirror matches stay even, so this
