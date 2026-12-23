@@ -1,5 +1,184 @@
 # Greedy Normal AI
 
+## AI strength, iteration 1: think-time budget, mid-game diagnosis, no policy change (`pulp_wars-mleu.1`)
+
+The first iteration of the AI strength push (`pulp_wars-mleu`): the user
+finds that once he has a foothold the Normal AI collapses in the middle
+game, and asks that its thinking time stay about where it is. This
+iteration measured the think-time budget, built a head-to-head harness
+(new policy against a frozen copy of `main` in the same match), traced the
+middle game, and tried six candidate rules. None of them won head to head
+clearly enough to keep, so **no rule, policy, or identity changed**
+(`main` at `5ad4fe48`, `7r154`); this section records the budget, the
+evidence, and what was tried.
+
+**The think-time budget** (the baseline every later iteration must stay
+within, +20% on the mean and the p95). Wall-clock milliseconds of
+`chooseNormalCommandV7` summed over one AI turn, `main`'s policy on every
+seat, Domination, curiosities on, 40 rounds (a match ends earlier when seat
+0 is eliminated), six matches run six at a time on a 10-core Apple Silicon
+machine (Node 24): 4 seats on 16 x 16 (Dry Land, Pangea, Continents, Lakes;
+seeds 901 to 904, factions rotated over Humans, Undead, Goblins, Martians,
+Dinosaurs) and 6 seats on 20 x 20 (Dry Land 911, Pangea 912).
+
+| Map              | Rounds | AI turns | Mean ms | p95 ms | Max ms |
+| ---------------- | ------ | -------- | ------- | ------ | ------ |
+| 4 seats, 16 x 16 | 1-14   | 224      | 29.2    | 77.3   | 182.1  |
+| 4 seats, 16 x 16 | 15-40  | 329      | 141.1   | 477.5  | 2140.3 |
+| 4 seats, 16 x 16 | all    | 553      | 95.8    | 376.4  | 2140.3 |
+| 6 seats, 20 x 20 | 1-14   | 168      | 28.2    | 74.5   | 514.1  |
+| 6 seats, 20 x 20 | 15-40  | 200      | 192.4   | 903.8  | 3439.7 |
+| 6 seats, 20 x 20 | all    | 368      | 117.4   | 514.8  | 3439.7 |
+
+The numbers depend on load (ten processes at once read about 60% higher:
+mid game 4 seats 239.7 mean, 856.5 p95) and on the match's course, since a
+changed policy plays other games. A later iteration compares like with
+like: the same command at the same parallelism, and the paired bench
+(`bench: true` jobs, below), which plays every third round's turns from the
+same state with both policies. The bench has an order bias (the policy
+that plays first runs colder): K3 below, which needs 10 Coins of income
+and so rarely fires before round 15, read 32% slower than `main` in
+rounds 1 to 14 (54.0 against 40.9 ms), so read it per phase and against
+that offset, or run it twice with the order swapped.
+
+**The head-to-head harness** (session scratchpad, `sim-mleu1/`, not
+committed): `h2h.mts` plays one match per job with the worktree's engine;
+each seat dispatches to the worktree's policy (`N`) or to a frozen copy of
+`main`'s `src/` (`O`, `sim-mleu1/base/`), so both play in the same match.
+Jobs (`gen.py`): `ffa`, 4 seats on 16 x 16, seeds from 1000, maps Dry
+Land, Pangea, Continents, Lakes in turn, factions rotated over the five
+balanced factions, each seed played `NONO` and `ONON` (seat-swapped);
+`duel`, 2 seats on 14 x 14, seeds from 2000, `NO` and `ON`; `big`, 6 seats
+on 20 x 20, seeds from 3000, `NONONO` and `ONONON`. 40 rounds. `h2h.py`
+reports the new side's win rate (the top score at the end, or the
+outcome's winner), its share of the score and of the cities at the end and
+at rounds 20 and 30. The harness also records per-turn telemetry
+(unspent Coins, spending by command kind, units and unit slots, trained
+roles, research, kills, units hit and left alive, units beside an empty
+hostile center); `diag.py`, `empty.py`, `pf.py`, `think.py` and
+`bench.py` read it. `LEVEL_JSON` overrides the new side's aggression level
+(`setArmyAggressionV7`) without a code change.
+
+**Diagnosis.** Sixteen 4-seat matches of `main` against itself (seeds 1000
+to 1015), means per seat-turn:
+
+| Rounds | Unspent Coins | Spent | on research | on training | Units / slots | Kills | Hit, left alive |
+| ------ | ------------- | ----- | ----------- | ----------- | ------------- | ----- | --------------- |
+| 1-10   | 1.9           | 4.9   | 2.1         | 1.3         | 4.9 / 6.4     | 0.25  | 0.19            |
+| 11-20  | 2.2           | 8.0   | 3.7         | 2.1         | 8.6 / 11.2    | 0.77  | 0.78            |
+| 21-30  | 2.2           | 13.0  | 6.2         | 2.9         | 12.3 / 16.1   | 1.20  | 1.14            |
+| 31-40  | 2.7           | 21.7  | 5.0         | 6.6         | 18.1 / 24.1   | 1.75  | 1.33            |
+
+Units trained per seat-turn, by role: rounds 11 to 20 Fighter 0.35, Guard
+0.23, Marksman 0.17, Raider 0.08, heavy (`SWORDSMAN` role) 0.00; rounds 21
+to 30 Fighter 0.32, Guard 0.22, Marksman 0.14, Raider 0.11, heavy 0.09,
+Catapult 0.08, Knight 0.01. The first heavy unit of a Human seat came in
+round 60 on average (99 counted for never in 40 rounds), an Undead seat's
+in round 86.
+
+- **Not hoarding.** The seats end their turns with about 2 Coins; the
+  economy is spent.
+- **Research takes half the spending in the middle game** (6.2 of 13 Coins
+  a turn in rounds 21 to 30, 2.9 on units) while a quarter of the unit
+  slots stand empty. Part of the slack is structural: a city trains only
+  onto an empty center, and garrisons stand on centers.
+- **Weak units in the middle game.** Fighters and Guards are still most of
+  what is trained in rounds 21 to 30, and the heavy unit, Catapults, and
+  Knights come after round 30: the research order reaches the heavy
+  technology late (a traced Human seat researched Fortification in round
+  19, Engineering in 21, Armoury in 25 and trained its first Champion in
+  27, Fighters until then).
+- **Plinking.** In the trace a lone Marksman shot a full-HP Guard on a city
+  center for 3 a turn for three rounds while the Guard healed, until a
+  second Marksman joined; the center then stood empty and nothing captured
+  it (seed 1000, seat 0, rounds 19 to 25). Units beside an empty hostile
+  center at the end of their side's turn: 0.05 per seat-turn in rounds 11
+  to 20, 0.09 in 21 to 30, 0.13 in 31 to 40; the step onto an empty center
+  is already priority 1290 when the unit can still move.
+- **Hand play** (`LAB_UNDEAD_MID`, the agent as the Undead against the
+  Human AI, rounds 1 to 4): the AI played the middle game well
+  tactically. It focus-fired a Zombie that stepped into reach (two
+  Catapults and a Marksman, dead in one turn), shelled the next one from
+  outside its reach, kept its Knights back, and spent its Coins on two
+  Monuments (both cities to level 3). The labs are mission setups, so a
+  rule gated off in missions does not show there. A generated match the
+  agent played passively (Humans against the Goblin AI, 14 x 14, seed 7)
+  was lost by round 23: the early pressure is real.
+- **AI against AI the seats are even.** Rules that fire only when a side
+  outweighs another (the dominance and crush waves) never fired in these
+  matches: the `HIGH` level with waves of 3 (`dominanceWave` 3,
+  `dominanceWaveOut` 2) replayed all 72 matches identically. Turning the
+  aggression of `pulp_wars-181t` off (`CURRENT`) lost both seat-swapped
+  duels of a first check (21.5% of the score), so that work holds.
+
+**What was tried** (each against the frozen `main`, same jobs; dropped):
+
+| Candidate                                                                                                                          | Matches                 | New win % | Score % | Cities % | Kept |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------- | ------- | -------- | ---- |
+| E1: production value adds `2 x (3 x attack2 + defense2) x maxHp / 40` and halves the per-Coin penalty at 10 Coins of income        | 32 ffa + 40 duel        | 50.0      | 49.9    | 49.5     | no   |
+| K1: at war, training before research until every slot is filled (was two thirds) at 10 Coins of income                             | 32 ffa                  | 50.0      | 48.7    | 48.1     | no   |
+| K2: an alert seat trains at the training priority at 10 Coins of income                                                            | 32 ffa + 40 duel        | 50.0      | 50.0    | 50.0     | no   |
+| V1: dominance waves of 3 (`dominanceWave` 3, `dominanceWaveOut` 2)                                                                 | 32 ffa + 40 duel        | 50.0      | 50.0    | 50.0     | no   |
+| K3: at 10 Coins of income the research target is the heavy unit's technology chain (`SWORDSMAN` role) before the rest of the order | 80 ffa, 40 duel, 12 big | 51.5      | 50.4    | 50.7     | no   |
+| K3b: K3 at 7 Coins of income                                                                                                       | 32 ffa + 40 duel        | 52.8      | 49.6    | 50.2     | no   |
+
+- E1 and K2 changed nothing that matters: the production choice of an
+  alert army seat is the class share (`armyRoleScoreV7`, the dearest unit
+  of the class it lacks), not the production value E1 changed, and an
+  alert seat already trains at the training priority by the earlier
+  conditions of `armyTrainingPriorityV7`. K1 fired only on Continents.
+- K3 was the one that changed play: heavy units trained by round 30 per
+  seat rose from 1.38 to 3.48 for Humans, 0.19 to 1.33 for the Undead and
+  1.00 to 1.45 for Dinosaurs (Goblins 0.48 to 0.29, Martians 0.57 to
+  0.76). Head to head it won 55% of the 80 four-seat matches (51.3% of the
+  score, 52.3% of the cities; Dry Land 60% and 57.1% of the cities) but
+  47.5% of the 40 duels (49.5% of the score) and 41.7% of the twelve
+  6-seat matches (46.7% of the score). Over all 132 matches 51.5%, 50.4%
+  of the score: no measurable gain, so it was dropped (it also moved two
+  tuned pins: the Dinosaur seat's due Spitters in
+  `ruleset-v7-dinosaur-step2.test.ts` and the recorded Human research in
+  `ruleset-v7-goblin-pass.test.ts`, both to Engineering). Its paired bench
+  read +16% mean, +12% p95 in the 4-seat mid game (185.6 to 212.3, 613.2
+  to 687.8 ms), within the order bias above.
+
+**Next, ranked for iteration 2.**
+
+1. **Test against a foothold, not a mirror.** AI against AI the seats stay
+   even and middle-game rules rarely fire; the user's problem is a strong
+   opponent. Give the harness an opponent with a head start (the
+   `--ai-head-start` Coins for seat 0 only, or `main`'s policy with extra
+   Coins) and measure whether the new policy holds and retakes cities
+   against it.
+2. **Production capacity in the middle game.** A quarter of the slots stand
+   empty while research takes half the Coins; measure how often a city
+   with a free slot has its center occupied by its own garrison, and train
+   by stepping the garrison aside (`armyStepsAsideToTrainV7` exists for
+   threatened cities).
+3. **Heavy units sooner, without the 6-seat loss.** K3 put heavy units on
+   the board but lost on big maps; try it only while the seat is at war
+   with a known neighbour, or after the faction's first two units.
+4. **Plinking and empty centers.** A lone ranged unit chips a healing
+   garrison for turns; gather a kill (two shooters or a siege unit) before
+   firing at a center, and keep a capturer's Move for the center the
+   shots will empty (`armyStormWaitsV7` covers stormers only).
+5. **Martian dominance in the AI matches.** In the mirror matches the
+   Martian seat took 58% to 60% of the score of its matches and 7 cities
+   on average (Dinosaurs 36%, Humans 29%, Undead 26%, Goblins 21%): either
+   the Martian AI plays its faction best or the faction is strong for an
+   AI. Worth a look before tuning the others against it.
+
+Commands (from the worktree; `run.sh` sets `PATH`, `NEW_ROOT` (the
+worktree) and `OLD_ROOT` (`sim-mleu1/base`), and runs N processes):
+`python3 gen.py think jobs_think.json` then `./run.sh jobs_think.json
+think_base.jsonl 6` and `python3 think.py think_base.jsonl` (the budget);
+`python3 gen.py ffa jobs_ffa.json 16` (or `40`), `python3 gen.py duel
+jobs_duel.json 20`, `python3 gen.py big jobs_big.json 6`, `./run.sh
+jobs_ffa.json out.jsonl 10` and `python3 h2h.py out.jsonl` (head to head);
+`LEVEL_JSON='{"dominanceWave":3,"dominanceWaveOut":2}' ./run.sh ...` (an
+aggression variant); `bench: true` jobs (`jobs_bench.json`) and `python3
+bench.py bench.jsonl` (paired think time); `TRACE=1 TRACE_SEAT=0
+TRACE_FROM=18 TRACE_TO=24` traces one seat's commands.
+
 ## The crush: every unit on the weak seat, no errands (`pulp_wars-b0ax`)
 
 The follow-up of `pulp_wars-q23w` (below): in Cooperative matches against a
