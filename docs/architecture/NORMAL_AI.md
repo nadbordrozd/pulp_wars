@@ -1,5 +1,175 @@
 # Greedy Normal AI
 
+## AI strength, iteration 2: the home guard and the wounded garrison (`pulp_wars-mleu.2`)
+
+Iteration 1 found that new-against-old mirror matches stay even, so this
+iteration started from how a player beats the Normal AI: two `play:text`
+games as a competent player, then a harness that gives one frozen seat a
+head start (the player's foothold) and asks whether the other seats hold.
+
+**What the games showed.** Game 1: Humans against Undead, Goblin and
+Martian Normal AIs (Dry Land 16 x 16, seed 21, Rival).
+
+- Rounds 9 to 13: the Goblin fed its Fighters and Wolf Riders into the
+  player's units one or two at a time; about nine Goblin units died for one
+  Raider.
+- Rounds 10 and 13: the Goblin capital was empty, then held by one Wolf
+  Rider, while its army was away. Two Raider charges on round 14 killed the
+  garrison and took the capital on round 15. No unit came back for it, and
+  the Goblin never tried to retake it (rounds 15 to 23).
+- After the capital fell, the Goblin's last cities trained only Orc Brutes.
+  On rounds 19 and 21 a Brute left a center to chase a Raider, and the
+  Goblin lost Skragg (rounds 16 and 17) to charges.
+- Round 12: two Wolf Riders left a 6-HP Raider beside them alone.
+- The Martian was the competent seat. It focus-fired exposed Knights
+  (rounds 19 and 20), at once retook the two cities a Knight chain had
+  taken (rounds 22 and 23), and eliminated the Undead (round 23).
+
+Game 2: Martians against Human and Dinosaur AIs in Cooperative (Dry Land
+14 x 14, seed 33). The coalition overran the player's western cities by
+rounds 9 and 10 with good focus fire. On round 7 a Human Fighter that could
+have finished a 1-HP Grunt walked next to an empty city instead. The game
+was lost early and stopped at round 10. The early game is strong; the
+"foothold, then crush" collapse is the seat that is already under the
+player's army.
+
+**The head-start harness** (`foot` jobs, below; frozen `main` on every
+seat first). Seat 0 gets 25 Coins on round 10 and 5 Coins a turn after.
+Over 48 matches it wins 72.9%, and each other seat loses 2.16 cities to it
+and retakes 0.03 of them.
+
+Telemetry over the first 8 matches:
+
+- 122 victim turns began with a hostile unit on an own center. The
+  occupier was attacked in 62 and killed in 32.
+- In 35 of them no own unit stood within 2 tiles.
+- Empty centers with a hostile beside them were rare: 40 in 779 seat-turns,
+  4 with the hostile adjacent.
+
+One traced case (seed 4003, the Human seat, round 8): an Undead Fighter
+stood on a Human city. Its only neighbour, a wounded Fighter, healed,
+because its attack would have died. The rest of the army was on its way to
+enemy cities, and the city fell. The cause is the campaign plan: once an
+enemy city is known, it sends **one** responder per invader
+(`CAMPAIGN_INVADER_RESPONDERS_AT_WAR_V7`) and marches every other unit on
+the enemy.
+
+**The fixes.** Both apply only to a Normal army seat outside a mission,
+the same gate as the scouting and crush rules (`armyAggressionForV7`
+enabled, map type not `MISSION`). Easy and missions keep the old rules.
+
+1. **Home guard** (`src/ai/v7-campaign.ts`, `CampaignArmyFactsV7.homeGuard`).
+   At war, the plan assigns responders to an invader within 2 of an own
+   center until their summed field strength (`armyFieldStrengthV7`) matches the
+   invader's: 100% (`CAMPAIGN_HOME_GUARD_RATIO_V7`), or 200% when the
+   invader stands on an own center (`CAMPAIGN_HOME_GUARD_CENTER_RATIO_V7`).
+   It sends at most `CAMPAIGN_INVADER_RESPONDERS_V7` (3) units, always at
+   least the old one, and only units within the old 6 route steps. A RUSH
+   seat is unchanged (only its reserve defends).
+2. **The wounded garrison** (`armyWeakGarrisonV7` in `src/ai/v7.ts`). A
+   hostile garrison on a city without Walls, with two own units within 3
+   tiles, counts as weak at three quarters of its HP or less (was half). The
+   group beside it then storms it as before.
+
+The home guard alone was measured on the first 16 matches. It raised the
+victims' score share from 38.3% to 39.6% but left them with 1.35 cities at
+the end against 1.38. The two rules together are what is kept:
+
+| Head start (48 matches, 40 rounds) | `main` (frozen) | Iteration 2 |
+| ---------------------------------- | --------------- | ----------- |
+| Victims' score share at the end    | 44.1%           | 46.6%       |
+| Victim cities per seat, round 20   | 3.14            | 3.11        |
+| Victim cities per seat, round 30   | 2.57            | 2.54        |
+| Victim cities per seat, end        | 1.82            | 1.97        |
+| Head-start seat's cities, end      | 8.85            | 8.42        |
+| Victim seats alive at the end      | 42.4%           | 48.6%       |
+| Head-start seat wins               | 72.9%           | 68.8%       |
+| Cities lost to it per victim seat  | 2.16            | 2.02        |
+| Cities taken back from it per seat | 0.48            | 0.50        |
+
+Per seed, the victims' score share moved +2.5 points (standard error 1.5).
+It was better on 21 seeds and worse on 16. On the 32 matches of the second
+batch, turns that began with an own center occupied fell from 481 to 424.
+The gain is real but small. **The head start still wins two matches in
+three**, and the victims rarely retake anything (0.03 to 0.05 retaken a
+seat).
+
+**No regression head to head** (iteration 1's `ffa`, 8 seeds, each played
+`NONO` and `ONON`, 16 matches). The new side wins 56.2% and holds 51.0% of
+the score and 50.4% of the cities at the end (49.8% and 50.3% at round 20).
+
+**Think time** (iteration 1's six `think` matches, every seat the new
+policy and then every seat frozen `main`, both run six at a time in the
+same session; the new run went first). The frozen run read about 20% above
+iteration 1's baseline on this machine that day, so compare the columns
+with each other.
+
+| Map              | Rounds | Frozen mean | Frozen p95 | New mean | New p95 |
+| ---------------- | ------ | ----------- | ---------- | -------- | ------- |
+| 4 seats, 16 x 16 | 1-14   | 35.1        | 94.8       | 35.7     | 102.7   |
+| 4 seats, 16 x 16 | 15-40  | 167.9       | 557.4      | 182.2    | 584.3   |
+| 4 seats, 16 x 16 | all    | 114.1       | 456.6      | 120.0    | 442.3   |
+| 6 seats, 20 x 20 | 1-14   | 34.0        | 98.1       | 33.9     | 108.6   |
+| 6 seats, 20 x 20 | 15-40  | 215.8       | 1117.7     | 234.7    | 1055.5  |
+| 6 seats, 20 x 20 | all    | 132.8       | 618.4      | 149.3    | 839.9   |
+
+Every phase is within +20% on the mean and the p95: middle-game means are
++9%, and the 6-seat middle-game p95 is 6% lower. The 6-seat all-rounds
+p95 reads +36% only because the new games keep more seats alive into the
+middle game: 227 middle-game turns against 200. The rules add one strength
+sum per responder to the plan and change one threshold.
+
+**The confirmation game.** Game 1's session at round 16 was continued
+against the new AI with the same opening moves. The Goblin again did not
+retake its capital or Skragg (taken round 17), and its last city trained
+Orc Brutes. The exploit against the seat that is already broken still
+works: the home guard only helps while there are units to send. The
+Martian again punished a careless Knight and Fighter push on round 20 (two
+units lost for nothing). The new rules change the defence of a seat that
+still has an army near home, not the collapse of one that does not.
+
+**What did not change and is next** (ranked, for iteration 3):
+
+1. **Rebuilding after a loss.** A seat that loses its capital trains only
+   Guard-role units and never counterattacks (game 1, the Goblin). It
+   needs a retake plan for a lost city: mass the units within reach, train
+   attackers in the nearest city, and strike when the occupier can be
+   killed.
+2. **Ganging up on the leader.** In free-for-all the victims keep fighting
+   each other while the head-start seat grows. Seats behind a clear leader
+   could weigh the leader's units and cities as the preferred target.
+3. **Piecemeal feeding.** Units walk into the player's units one at a time
+   (game 1, rounds 9 to 13). The commit check is per position; a seat that
+   is losing the exchange there should pull back to its group rather than
+   trickle in.
+4. **Finishing wounded units.** A Fighter that could finish a 1-HP unit
+   (game 2, round 7) and Wolf Riders beside a 6-HP Raider (game 1, round 12) did something else.
+5. Iteration 1's list still stands: production capacity, heavy units
+   sooner, and plinking.
+
+**Commands** (session scratchpad, `sim-mleu2/`, not committed; it is
+iteration 1's harness with a frozen copy of `main` at `1c318052` in
+`base/`). `h2h.mts` gained the head-start fields (`bonusSeat`, `bonusFrom`,
+`bonusOnce`, `bonusPerTurn`), a capture log, and occupied-center telemetry.
+`gen.py` gained the `footN`/`footO` kinds: 4 seats on 16 x 16, seeds from
+4000, maps and factions rotated, seat 0 frozen with the head start, the
+others all `N` or all `O`. `foot.py` reads the result, and `occ.py` the
+occupied-center telemetry.
+
+```text
+python3 gen.py footO jobs_footO.json 16 ; python3 gen.py footN jobs_footN.json 16
+./run.sh jobs_footO.json footO.jsonl 10 ; ./run.sh jobs_footN.json footN.jsonl 10
+python3 foot.py footO.jsonl footN.jsonl ; python3 occ.py footN.jsonl
+python3 gen.py ffa jobs_ffa.json 8 ; ./run.sh jobs_ffa.json ffa.jsonl 10 ; python3 h2h.py ffa.jsonl
+python3 gen.py think jobs_think.json   # then the same jobs with every seat N, and every seat O
+./run.sh jobs_thinkN.json thinkN.jsonl 6 ; ./run.sh jobs_thinkO.json thinkO.jsonl 6
+python3 think.py thinkO.jsonl ; python3 think.py thinkN.jsonl
+cp pt/g1_r16.json pt/g1c.json ; npm run play:text -- do <commands> --end --session pt/g1c.json
+```
+
+The second batch of 32 head-start matches (seeds 4016 to 4047) used the
+same jobs with the seed, the map and the five factions rotated per seed.
+
 ## AI strength, iteration 1: think-time budget, mid-game diagnosis, no policy change (`pulp_wars-mleu.1`)
 
 The first iteration of the AI strength push (`pulp_wars-mleu`): the user

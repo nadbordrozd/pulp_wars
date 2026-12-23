@@ -370,7 +370,27 @@ export interface CampaignArmyFactsV7 {
    * sized and raids sent as before. Absent or empty: the plan as before.
    */
   readonly crush?: ReadonlySet<PlayerId>;
+  /**
+   * `pulp_wars-mleu.2`: home guard. At war, an invader near an own center
+   * is met by enough units to match it (`CAMPAIGN_HOME_GUARD_RATIO_V7`),
+   * not by one, up to `CAMPAIGN_INVADER_RESPONDERS_V7`. A Normal seat
+   * outside a mission; absent: one responder each, as before.
+   */
+  readonly homeGuard?: boolean;
 }
+
+/**
+ * `pulp_wars-mleu.2`: at war, a home-guard seat sends responders against an
+ * invader until their strength (`CampaignArmyFactsV7.strength`) is this
+ * percent of the invader's (`CAMPAIGN_HOME_GUARD_CENTER_RATIO_V7` when the
+ * invader stands on an own center), at most
+ * `CAMPAIGN_INVADER_RESPONDERS_V7` units. The play-text games of the
+ * iteration: once the player's army reached a seat's cities, the seat met
+ * each invader with one unit while the rest of its army marched away, and
+ * lost its cities one at a time.
+ */
+export const CAMPAIGN_HOME_GUARD_RATIO_V7 = 100;
+export const CAMPAIGN_HOME_GUARD_CENTER_RATIO_V7 = 200;
 
 /**
  * `pulp_wars-b0ax`: a unit of the side counts at most this many tiles from
@@ -1194,17 +1214,43 @@ export function campaignPlanForPolicyV7(
       targets.length === 0
         ? CAMPAIGN_INVADER_RESPONDERS_V7
         : CAMPAIGN_INVADER_RESPONDERS_AT_WAR_V7;
+    // `pulp_wars-mleu.2`: the home guard matches each invader's strength.
+    const armyFacts = facts.army;
+    const homeGuard =
+      armyFacts?.homeGuard === true && targets.length > 0 && !rush;
+    const guardNeed = invaders.map((invader) =>
+      homeGuard && armyFacts !== undefined
+        ? armyFacts.strength(invader) *
+          (ownCenters.some(
+            (at) => at.x === invader.at.x && at.y === invader.at.y,
+          )
+            ? CAMPAIGN_HOME_GUARD_CENTER_RATIO_V7
+            : CAMPAIGN_HOME_GUARD_RATIO_V7)
+        : 0,
+    );
+    const guardMet = invaders.map(() => 0);
     for (const response of responses) {
       const invader = invaders[response.invader];
       const route = invaderFields[response.invader];
+      const count = responders[response.invader] ?? 0;
+      const wanted =
+        homeGuard &&
+        count < CAMPAIGN_INVADER_RESPONDERS_V7 &&
+        (guardMet[response.invader] ?? 0) < (guardNeed[response.invader] ?? 0)
+          ? count + 1
+          : respondersWanted;
       if (
         invader === undefined ||
         route === undefined ||
-        (responders[response.invader] ?? 0) >= respondersWanted ||
+        count >= wanted ||
         assignmentByUnitId.has(response.unit.id)
       )
         continue;
-      responders[response.invader] = (responders[response.invader] ?? 0) + 1;
+      responders[response.invader] = count + 1;
+      if (homeGuard && armyFacts !== undefined)
+        guardMet[response.invader] =
+          (guardMet[response.invader] ?? 0) +
+          100 * armyFacts.strength(response.unit);
       assignmentByUnitId.set(response.unit.id, {
         job: "DEFEND",
         at: invader.at,

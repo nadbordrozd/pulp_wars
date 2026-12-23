@@ -2741,6 +2741,8 @@ function* tacticalPlanWorkV7(
                   dominant: armyDominantV7(context),
                   // `pulp_wars-b0ax`: the hostile seats the side crushes.
                   crush: armyCrushedSeatsV7(context),
+                  // `pulp_wars-mleu.2`: invaders are met in strength.
+                  homeGuard: true,
                 }
               : {}),
           },
@@ -11126,7 +11128,11 @@ function armyWeakGarrisonV7(
     target.form === "LAND" &&
     city.ownerId === target.ownerId &&
     isHostile(view, target.ownerId) &&
-    target.hp * 2 <= target.maxHp &&
+    // `pulp_wars-mleu.2`: a Normal seat outside a mission goes for a
+    // garrison at three quarters of its HP or less.
+    (armyAggressionForV7(context).enabled && view.setup.mapType !== "MISSION"
+      ? target.hp * 4 <= target.maxHp * 3
+      : target.hp * 2 <= target.maxHp) &&
     !cityHasWallsV7(city)
   ) {
     let near = 0;

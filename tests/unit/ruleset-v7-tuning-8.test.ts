@@ -2415,3 +2415,113 @@ describe("correction: small fixes", () => {
     });
   });
 });
+
+describe("pulp_wars-mleu.2: home guard and the wounded garrison", () => {
+  // The AI seat is seat 0 (capital (8, 8)); the player is seat 1 (capital
+  // (2, 8), known, so the seat is at war). Three free AI Fighters stand
+  // four tiles from the invader.
+  const homeScene = (invader: GoblinPieceV7): GameStateV7 =>
+    scene({
+      factions: HUMANS,
+      active: 0,
+      cities: [],
+      units: [
+        invader,
+        { seat: 0, role: "FIGHTER", at: at(8, 8) },
+        { seat: 0, role: "FIGHTER", at: at(9, 2) },
+        { seat: 0, role: "FIGHTER", at: at(10, 2) },
+        { seat: 0, role: "FIGHTER", at: at(8, 2) },
+        { seat: 1, role: "GUARD", at: at(2, 8) },
+      ],
+      techs: { 0: BASIC, 1: BASIC },
+    });
+  const defenders = (state: GameStateV7, where: CoordV7): number =>
+    jobsOf(state).filter((job) => job.job === "DEFEND" && same(job.at, where))
+      .length;
+
+  it("at war, a Champion beside the capital is met by enough Fighters to match it, not by one", () => {
+    const start = homeScene({ seat: 1, role: "SWORDSMAN", at: at(8, 6) });
+    expect(defenders(start, at(8, 6))).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a nearly dead invader still gets one responder", () => {
+    const start = homeScene({
+      seat: 1,
+      role: "FIGHTER",
+      at: at(8, 6),
+      hp: 1,
+    });
+    expect(defenders(start, at(8, 6))).toBe(1);
+  });
+
+  it("a border city held by a Champion at three quarters of its HP is retaken by the group beside it", () => {
+    const max = effectiveRoleRuleV7("SWORDSMAN", "ORIGINAL").maxHp;
+    const hp = Math.floor((max * 3) / 4);
+    expect(hp * 2).toBeGreaterThan(max);
+    const start = scene({
+      factions: HUMANS,
+      active: 0,
+      cities: [{ seat: 1, at: at(5, 5) }],
+      // The scene of the weak-garrison correction above (the player's
+      // line as a whole outweighs the AI group), the garrison at 3/4 HP.
+      units: [
+        { seat: 1, role: "SWORDSMAN", at: at(5, 5), hp },
+        { seat: 1, role: "FIGHTER", at: at(4, 4) },
+        { seat: 1, role: "FIGHTER", at: at(3, 4) },
+        { seat: 1, role: "GUARD", at: at(3, 5) },
+        { seat: 1, role: "SWORDSMAN", at: at(2, 5) },
+        { seat: 1, role: "SWORDSMAN", at: at(3, 3) },
+        { seat: 1, role: "MARKSMAN", at: at(2, 4) },
+        { seat: 1, role: "MARKSMAN", at: at(2, 3) },
+        { seat: 1, role: "CATAPULT", at: at(1, 4) },
+        { seat: 0, role: "RAIDER", at: at(6, 6), hp: 6 },
+        { seat: 0, role: "RAIDER", at: at(7, 7) },
+        { seat: 0, role: "SWORDSMAN", at: at(8, 6) },
+        { seat: 0, role: "GUARD", at: at(8, 8) },
+        { seat: 1, role: "GUARD", at: at(2, 8) },
+      ],
+      techs: { 0: BASIC, 1: BASIC },
+    });
+    const garrison = unitAtV7(start, at(5, 5)).id;
+    const turn = policyTurn(start);
+    expect(
+      attacksOf(turn.commands).some(
+        (command) => command.targetUnitId === garrison,
+      ),
+    ).toBe(true);
+  });
+
+  it("a hit on a garrison at three quarters of its HP earns the weak-garrison bonus, as at half its HP", () => {
+    const max = effectiveRoleRuleV7("SWORDSMAN", "ORIGINAL").maxHp;
+    const quarter = Math.floor((max * 3) / 4);
+    expect(quarter * 2).toBeGreaterThan(max);
+    const strategicAt = (hp: number): number => {
+      const start = scene({
+        factions: HUMANS,
+        active: 0,
+        cities: [{ seat: 1, at: at(5, 5) }],
+        units: [
+          { seat: 1, role: "SWORDSMAN", at: at(5, 5), hp },
+          { seat: 1, role: "SWORDSMAN", at: at(3, 5) },
+          { seat: 1, role: "SWORDSMAN", at: at(3, 4) },
+          { seat: 1, role: "GUARD", at: at(4, 3) },
+          { seat: 0, role: "FIGHTER", at: at(6, 5) },
+          { seat: 0, role: "FIGHTER", at: at(6, 6) },
+          { seat: 0, role: "GUARD", at: at(8, 8) },
+          { seat: 1, role: "GUARD", at: at(2, 8) },
+        ],
+        techs: { 0: BASIC, 1: BASIC },
+      });
+      return scoreCommandV7(viewForV7(start, seatIdV7(start, 0)), {
+        kind: "ATTACK",
+        unitId: unitAtV7(start, at(6, 5)).id,
+        targetUnitId: unitAtV7(start, at(5, 5)).id,
+      }).strategicValue;
+    };
+    // A hit on a garrison at half its HP was the weak-garrison storm
+    // already (+40 strategic); at 3/4 it is now valued the same, up to the
+    // small step each HP of the garrison is worth.
+    const half = Math.floor(max / 2);
+    expect(strategicAt(half) - strategicAt(quarter)).toBeLessThan(40);
+  });
+});
