@@ -287,6 +287,72 @@ export function iceFolkSnowTileV7(
 }
 
 /**
+ * The textured Snow of bead pulp_wars-0ply (border-grounds-manifest.ts):
+ * the cell at `place` (in cells, already reduced modulo the period) of the
+ * snow ground `ground` (a texture of whole 80 px cells), opaque, cut at the
+ * exposed edges on the same ragged line as the wash with the same 1 px
+ * `snowRim` bank and a soft shade just inside it, so the Snow still ends
+ * cleanly at a territory edge, water or the fog. Edges against another
+ * Snow cell are never cut, and the texture continues across them.
+ */
+export function iceFolkSnowGroundTileV7(
+  edges: IceFolkSnowEdgesV7,
+  variant: number,
+  ground: {
+    readonly width: number;
+    readonly height: number;
+    readonly data: ArrayLike<number>;
+  },
+  place: { readonly x: number; readonly y: number },
+): IceFolkRasterV7 {
+  const spec = ICE_FOLK_SNOW_OVERLAY_V7;
+  const size = spec.tile;
+  const data = new Uint8ClampedArray(size * size * 4);
+  const rim = rgb(ICE_FOLK_PALETTE_V7.snowRim);
+  const shade = rgb(ICE_FOLK_PALETTE_V7.snowShade);
+  const sides: readonly [boolean, number][] = [
+    [edges.north, 0],
+    [edges.east, 1],
+    [edges.south, 2],
+    [edges.west, 3],
+  ];
+  const inside = (x: number, y: number): number => {
+    let least = Number.POSITIVE_INFINITY;
+    for (const [exposed, side] of sides) {
+      if (!exposed) continue;
+      const distance =
+        side === 0
+          ? y
+          : side === 1
+            ? size - 1 - x
+            : side === 2
+              ? size - 1 - y
+              : x;
+      const along = side === 0 || side === 2 ? x : y;
+      least = Math.min(least, distance - cutDepth(variant, side, along));
+    }
+    return least;
+  };
+  const x0 = place.x * size;
+  const y0 = place.y * size;
+  for (let y = 0; y < size; y += 1)
+    for (let x = 0; x < size; x += 1) {
+      const depth = inside(x, y);
+      if (depth < 0) continue;
+      const from = ((y0 + y) * ground.width + x0 + x) * 4;
+      const o = (y * size + x) * 4;
+      data[o] = ground.data[from] ?? 0;
+      data[o + 1] = ground.data[from + 1] ?? 0;
+      data[o + 2] = ground.data[from + 2] ?? 0;
+      data[o + 3] = 255;
+      const index = y * size + x;
+      if (depth < 1) paint(data, index, rim, spec.rimAlpha);
+      else if (depth < 3) paint(data, index, shade, 0.35);
+    }
+  return { width: size, height: size, data };
+}
+
+/**
  * Snow caps or rime: the top `depth` opaque pixels of each column of every
  * shape of `body` (a pixel whose `depth` pixels above include a transparent
  * one), as a layer of the same size to draw over it. Tall terrain bodies

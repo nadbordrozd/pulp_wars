@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   FACTION_GRASS_TILE_COUNTS_V7,
-  FACTION_GRASS_TILES_V7,
+  factionGrassTilesV7,
 } from "../../src/assets/faction-grass-manifest";
 import type { RgbaRaster } from "../../scripts/art/chibi/owner-mask";
 import { readRaster, sha256 } from "../../scripts/art/chibi/pipeline";
@@ -294,11 +294,12 @@ describe("the grounds made from PixelLab fields", () => {
           factionGrassTilePath(ground.id, variant),
         ),
       );
-      // The runtime manifest lists exactly these files.
+      // The runtime manifest lists exactly these files (the Cult's with
+      // `?border-grounds=0`: its bog is a texture since pulp_wars-0ply).
       expect(
-        FACTION_GRASS_TILES_V7.filter((tile) => tile.id === ground.id).map(
-          (tile) => tile.url.replace(/^.*assets\//, "public/assets/"),
-        ),
+        factionGrassTilesV7({ jungle: true, borderGrounds: false })
+          .filter((tile) => tile.id === ground.id)
+          .map((tile) => tile.url.replace(/^.*assets\//, "public/assets/")),
       ).toEqual(ground.tiles.map((tile) => tile.path));
     }
   });

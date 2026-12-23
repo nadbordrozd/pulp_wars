@@ -230,10 +230,11 @@ import {
   type ChibiMassifArtV7,
 } from "./chibi-massif-v7";
 import { mountainFeetEnabledV7 } from "./mountain-feet-v7";
+import { factionGrassTilesV7 } from "../../assets/faction-grass-manifest";
 import {
-  FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
-  FACTION_GRASS_TILES_V7,
-} from "../../assets/faction-grass-manifest";
+  SNOW_GROUND_V7,
+  borderGroundsEnabledV7,
+} from "../../assets/border-grounds-manifest";
 import {
   coastSandEnabledV7,
   createCoastSandArtV7,
@@ -965,6 +966,10 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
     );
     this.#iceFolkArt = createIceFolkBoardArtV7(
       browserChibiRasterEnvironmentV7(this.#document),
+      // Bead pulp_wars-0ply: Snow is Border Marches' snow ground, adapted.
+      borderGroundsEnabledV7()
+        ? { snowGround: SNOW_GROUND_V7, redraw: () => this.#draw() }
+        : {},
     );
     this.#dwarfArt = createDwarfBoardArtV7(
       browserChibiRasterEnvironmentV7(this.#document),
@@ -1031,10 +1036,10 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
       this.#factionGrassArt = createFactionGrassArtV7({
         environment: browserChibiRasterEnvironmentV7(this.#document),
         redraw: () => this.#draw(),
-        tiles:
-          this.#jungleArt === undefined
-            ? FACTION_GRASS_TILES_BEFORE_JUNGLE_V7
-            : FACTION_GRASS_TILES_V7,
+        tiles: factionGrassTilesV7({
+          jungle: this.#jungleArt !== undefined,
+          borderGrounds: borderGroundsEnabledV7(),
+        }),
       });
   }
 

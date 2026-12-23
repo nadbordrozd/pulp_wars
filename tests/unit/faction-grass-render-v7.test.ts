@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { viewForV7, type FactionIdV7 } from "../../src/engine/index";
+import { BOG_GROUND_V7 } from "../../src/assets/border-grounds-manifest";
 import {
   FACTION_GRASS_TILE_COUNTS_V7,
   FACTION_GRASS_TILES_V7,
   FACTION_GRASS_WORLDS_V7,
+  factionGrassTilesV7,
 } from "../../src/assets/faction-grass-manifest";
 import { buildBoardRenderPlanV7 } from "../../src/render/canvas/board-renderer-v7";
 import type { ChibiForestRasterEnvironmentV7 } from "../../src/render/canvas/chibi-forest-v7";
@@ -89,8 +91,11 @@ describe("the faction grass switch", () => {
   });
 
   it("has three tiles per recoloured ground, six per ground made from fields and one texture per textured ground, all baked", () => {
+    // The grounds baked here: before the bog of bead pulp_wars-0ply, which
+    // the next test checks.
+    const baked = factionGrassTilesV7({ jungle: true, borderGrounds: false });
     for (const id of FACTION_GRASS_IDS_V7) {
-      const tiles = FACTION_GRASS_TILES_V7.filter((tile) => tile.id === id);
+      const tiles = baked.filter((tile) => tile.id === id);
       const count = FACTION_GRASS_TILE_COUNTS_V7[id];
       if (FACTION_GRASS_WORLDS_V7[id] !== undefined) {
         // A textured ground: one texture, no tiles
@@ -116,6 +121,25 @@ describe("the faction grass switch", () => {
           `faction-grass/chibi-${id.toLowerCase()}-grass-${tile.variant + 1}.png`,
         );
     }
+  });
+
+  it("draws the Cult's bog adapted from Border Marches in place of its six tiles", () => {
+    // Bead pulp_wars-0ply: one texture of 12 x 12 cells, its first cell the
+    // swatch; `?border-grounds=0` keeps the six tiles.
+    expect(FACTION_GRASS_TILES_V7.filter((t) => t.id === "CULT")).toEqual([
+      {
+        id: "CULT",
+        variant: 0,
+        url: BOG_GROUND_V7.url,
+        world: { columns: 12, rows: 12, swatchUrl: BOG_GROUND_V7.swatchUrl },
+      },
+    ]);
+    const before = factionGrassTilesV7({ jungle: true, borderGrounds: false });
+    expect(before.filter((t) => t.id === "CULT")).toHaveLength(6);
+    // Every other ground is the same either way.
+    expect(FACTION_GRASS_TILES_V7.filter((t) => t.id !== "CULT")).toEqual(
+      before.filter((t) => t.id !== "CULT"),
+    );
   });
 
   it("ranks the grounds from the palest to the darkest", () => {
@@ -429,24 +453,25 @@ describe("the faction grass art and drawing", () => {
   it("serves tiles as baked, a ground's own count of them, and caches spills", () => {
     const resolved = harness().art.resolve();
     if (resolved === null) throw new Error("no art");
-    const cult = pixelsOf(resolved.tile("CULT", 1));
+    const candy = pixelsOf(resolved.tile("CANDY", 1));
     // A cell's variant is one of six, and a ground of tiles has a tile for
-    // each. (No ground of three is left: the Dinosaur one is a texture.)
-    expect(resolved.tile("CULT", 4)).not.toBe(resolved.tile("CULT", 1));
-    expect(resolved.tile("CULT", 7)).toBe(resolved.tile("CULT", 1));
-    expect(resolved.spill("CULT", 4, GRASS_E, 2)).not.toBe(
-      resolved.spill("CULT", 1, GRASS_E, 2),
+    // each. (No ground of three is left: the Dinosaur one is a texture; so
+    // is the Cult's since bead pulp_wars-0ply.)
+    expect(resolved.tile("CANDY", 4)).not.toBe(resolved.tile("CANDY", 1));
+    expect(resolved.tile("CANDY", 7)).toBe(resolved.tile("CANDY", 1));
+    expect(resolved.spill("CANDY", 4, GRASS_E, 2)).not.toBe(
+      resolved.spill("CANDY", 1, GRASS_E, 2),
     );
-    const spill = resolved.spill("CULT", 1, GRASS_E, 2);
+    const spill = resolved.spill("CANDY", 1, GRASS_E, 2);
     expect(spill).not.toBeNull();
-    expect(resolved.spill("CULT", 1, GRASS_E, 2)).toBe(spill);
-    expect(resolved.spill("CULT", 1, GRASS_E, 3)).not.toBe(spill);
+    expect(resolved.spill("CANDY", 1, GRASS_E, 2)).toBe(spill);
+    expect(resolved.spill("CANDY", 1, GRASS_E, 3)).not.toBe(spill);
     const cut = pixelsOf(spill);
     // Opaque at the east edge, clear at the west one, in the tile's colour.
     expect(cut[(40 * CELL + CELL - 1) * 4 + 3]).toBe(255);
     expect(cut[40 * CELL * 4 + 3]).toBe(0);
     expect(cut[(40 * CELL + CELL - 1) * 4 + 1]).toBe(
-      cult[(40 * CELL + CELL - 1) * 4 + 1],
+      candy[(40 * CELL + CELL - 1) * 4 + 1],
     );
   });
 

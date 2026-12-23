@@ -1,0 +1,155 @@
+{
+  "source": "/Users/nadbor/projects/border_marches",
+  "commit": "8caa58bc1ca1fbf4ba8839f4446d493318a40a49",
+  "copies": [
+    {
+      "source": "public/assets/terrain/decorations/bog-bubbles-1.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/bog-bubbles-1.png",
+      "sha256": "a5965b33434543539ec932f057176e30222b817ee56ff0ed3a8d28fc05607132"
+    },
+    {
+      "source": "public/assets/terrain/decorations/bog-bubbles-2.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/bog-bubbles-2.png",
+      "sha256": "957fdeb11438b68958c3dbb8decd4a2bef6d2f57c65c9f7c37fde2f93f04365b"
+    },
+    {
+      "source": "public/assets/terrain/decorations/bog-cotton-1.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/bog-cotton-1.png",
+      "sha256": "0fe7f158a0c63afa952069da62c79690bed0f52d0bca92d01f838a69bbd8ada9"
+    },
+    {
+      "source": "public/assets/terrain/decorations/bog-cotton-2.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/bog-cotton-2.png",
+      "sha256": "bcf160d59fdb789469fcae88b919efb38fd98f40e1795ec4e926601a3abea180"
+    },
+    {
+      "source": "public/assets/terrain/decorations/cattails-1.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/cattails-1.png",
+      "sha256": "5a6eeacdc3cfe927ae526abaf8a3f98f2bcf3ac3f841c7db32d2d4831e8361b2"
+    },
+    {
+      "source": "public/assets/terrain/decorations/cattails-2.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/cattails-2.png",
+      "sha256": "3a09dcefda5391cf68efd41cd85488abb40370fccbdb36d47bad1d46b52dffad"
+    },
+    {
+      "source": "public/assets/terrain/decorations/snow-tufts-1.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/snow-tufts-1.png",
+      "sha256": "f19dd04d16e347d6ad1e767aded7f8dee357adad99869e398a00ce1383032125"
+    },
+    {
+      "source": "public/assets/terrain/decorations/snow-tufts-2.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/snow-tufts-2.png",
+      "sha256": "af287ad6581fbf38b2b0bfb432ee44854551a9135bd2d21ef5e64bd0410eb49c"
+    },
+    {
+      "source": "public/assets/terrain/decorations/swamp-reeds.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/decorations/swamp-reeds.png",
+      "sha256": "4b52f7442118669822515f58ab48f7c4ff2872b0875903edda200fbf8d169e01"
+    },
+    {
+      "source": "public/assets/terrain/doodads/snow/grass-a.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/doodads/snow/grass-a.png",
+      "sha256": "a7a0912c1eb6458446b1e8d2a8d7a62b40d3d570185de4543ae9998c612bae37"
+    },
+    {
+      "source": "public/assets/terrain/doodads/snow/stones-a.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/doodads/snow/stones-a.png",
+      "sha256": "8441f956486e3359c04783844c72d745d0d2a208bf61693d75e922af4f3b3146"
+    },
+    {
+      "source": "public/assets/terrain/doodads/snow/stones-b.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/doodads/snow/stones-b.png",
+      "sha256": "8ad7d8a5a083e3f5e2d616e924d01efa296787f70d8072f8c3c794105c23d0fa"
+    },
+    {
+      "source": "public/assets/terrain/grounds/snow.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/grounds/snow.png",
+      "sha256": "1d29d4a428e1bc84ab5e24bb18e412f4de5ab4077c97e31e5c9a92d531b3995e"
+    },
+    {
+      "source": "public/assets/terrain/grounds/swamp.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/grounds/swamp.png",
+      "sha256": "d2a09559fbcf95bdfd617aa7d485bc9bf26bd3d71224e6a5fd25be4969aef7aa"
+    },
+    {
+      "source": "public/assets/terrain/scenery/snow/drifts.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/snow/drifts.png",
+      "sha256": "066e7e4ebcfa6417776878d0e74c24bf63d75ba4368781cf3741756c5c2961e6"
+    },
+    {
+      "source": "public/assets/terrain/scenery/snow/dry-tufts.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/snow/dry-tufts.png",
+      "sha256": "8b55f4a1520145e2a1d94161748a2bf79c343c5022e37d7b0326c6d6ffb0ad07"
+    },
+    {
+      "source": "public/assets/terrain/scenery/snow/ice-puddle.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/snow/ice-puddle.png",
+      "sha256": "63654caed7f9c70c32b91c935ed10b1068a4e665248a4bcc5d8010c718a6462b"
+    },
+    {
+      "source": "public/assets/terrain/scenery/snow/pebbles.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/snow/pebbles.png",
+      "sha256": "f3288c877bc0544b9b69848fcadb88f90ea41b71c02b2fa32c5f25c28c0d9647"
+    },
+    {
+      "source": "public/assets/terrain/scenery/swamp/duckweed-pool.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/swamp/duckweed-pool.png",
+      "sha256": "32e48ccc5193a09da362b3ffecf2b9e9fe711556ae15bfc284844b374b0dd2ea"
+    },
+    {
+      "source": "public/assets/terrain/scenery/swamp/lily-pool.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/swamp/lily-pool.png",
+      "sha256": "e443e7f092a9564a3342b79340e20d42833e9b9429ba6b6f804b08376af82083"
+    },
+    {
+      "source": "public/assets/terrain/scenery/swamp/low-sedge.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/swamp/low-sedge.png",
+      "sha256": "50ae8712c321c64d7ddb450b81846c2f4ec8f15937874ceb374fd218a1067ac7"
+    },
+    {
+      "source": "public/assets/terrain/scenery/swamp/marsh-grass.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/swamp/marsh-grass.png",
+      "sha256": "82ab2e42b505f2a86474180f83f4629a2a24425e01d4247f672e0d38d3299d44"
+    },
+    {
+      "source": "public/assets/terrain/scenery/swamp/moss.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/scenery/swamp/moss.png",
+      "sha256": "176fee25221b9c41d9aa691a15a9ae77b7d38b0d4e62a0974999ab0a1b1dc296"
+    }
+  ],
+  "outputs": [
+    {
+      "recipe": "bog",
+      "path": "public/assets/chibi/terrain/border-grounds/bog.png",
+      "width": 960,
+      "height": 960,
+      "sha256": "09818c07e3421a04de45f7f437a0e5926a8e233f24f748c54c2ff85f15fc756d",
+      "pixelSha256": "78e6ba3a440c3029afdc364cc22b9e314101bd0c469c19ef4b2317b24945ab71"
+    },
+    {
+      "recipe": "bog",
+      "path": "public/assets/chibi/terrain/border-grounds/bog-swatch.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "cff13df9265e798e0f804d5e183fec4009c9e2a2eb2c1a404ba6ff11cf208b93",
+      "pixelSha256": "46fce952922464249fadcea8ee22985f8cff71ad90e5f9bd9d765e91a8606efe"
+    },
+    {
+      "recipe": "snow",
+      "path": "public/assets/chibi/terrain/border-grounds/snow.png",
+      "width": 960,
+      "height": 960,
+      "sha256": "b7b9eda2a750259f3968bc7a4b7774b14b3a25b1fd1d5bf3559beba3a269ca44",
+      "pixelSha256": "19a04eba9425dce28f94b3c3c3e44ae63c7e38c8805868a7527597d86ce96d88"
+    },
+    {
+      "recipe": "snow",
+      "path": "public/assets/chibi/terrain/border-grounds/snow-swatch.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "631876b77d5f859773b6fec3357d93c220f2d1ad5f1d27c91108bab9280099d3",
+      "pixelSha256": "1cb5e8007eab6a021737cc3e5a4976467f830f3182b5efb82fe19f21582e6f18"
+    }
+  ]
+}

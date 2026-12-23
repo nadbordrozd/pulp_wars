@@ -159,7 +159,8 @@ describe("the ground a foot stands on", () => {
       GOBLIN: "faction-grass/world/chibi-goblin-ground.png",
       MARTIAN: "faction-grass/world/chibi-martian-ground.png",
       CANDY: "faction-grass/chibi-candy-grass-1.png",
-      CULT: "faction-grass/chibi-cult-grass-1.png",
+      CULT: "border-grounds/bog.png",
+      SNOW: "border-grounds/snow.png",
     };
     for (const [ground, file] of Object.entries(files)) {
       const image = await decodePng(

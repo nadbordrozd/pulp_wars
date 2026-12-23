@@ -562,6 +562,19 @@ What keeps the board readable, and differs from Border Marches:
   turns with the territory in the same redraw; terrain behind the fog is
   packed with the explored cells and drawn only over explored cells.
 
+- **No lone palm** (bead `pulp_wars-0ply`; the user: "some of the junge
+  forest sprites are a single palm tree and it looks weird"). Blue noise
+  left a lone Forest cell or the thin end of a wood with one or two trees,
+  often a single palm, the narrowest sprite. After the canopy is placed,
+  every Forest cell is filled to a clump of at least six trees
+  (`JUNGLE_CLUMP_V7` in `jungle-crowd-v7.ts`: hashed, jittered feet on a
+  grid in the cell, crowns no closer than 0.62 of their size), a leafy tree
+  first while the cell holds only palms, under the same rules: feet and
+  sides on the cell, a glade's middle and a feature's front kept clear.
+  Trees are only added, so a large wood is unchanged. It has no switch
+  (`createJungleArtV7({ clumps: false })` draws the old canopy for the
+  review's before scene, `npm run art:terrain-looks-review -- <out> jungle`).
+
 **Switches.** `?jungle=0` (or `JUNGLE_LOOK_ENABLED_V7`) draws the Dinosaur
 territory as before the bead: the PixelLab jungle floor, the jungle pieces
 and no undergrowth. `?faction-forests=0` and `?faction-grass=0` (the

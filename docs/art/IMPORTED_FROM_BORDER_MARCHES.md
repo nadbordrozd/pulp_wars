@@ -90,3 +90,84 @@ paths to this one.
 | `public/assets/terrain/doodads/jungle/fern-a.png`       | `public/assets/chibi/terrain/jungle/doodads/fern-a.png`       | 37x38   | `d4a96d2bb606846260858cdb847340f465edc363e9a8fdd843168231cccb8347` |
 | `public/assets/terrain/doodads/jungle/leaves-a.png`     | `public/assets/chibi/terrain/jungle/doodads/leaves-a.png`     | 38x35   | `5e8b6c1c21db6a214d788dafb825a5d69f255e23d4f71bb3d493d298004c47a0` |
 | `public/assets/terrain/doodads/jungle/log-a.png`        | `public/assets/chibi/terrain/jungle/doodads/log-a.png`        | 37x30   | `8bc6c97ffd73fb6d32bf5c9e6c40257f104c184503d36f02bf5f27edea222be2` |
+
+## The Cult bog and the Snow (bead `pulp_wars-0ply`)
+
+The user, 2026-12-23: "I don't like the look of the bog terrain. make it
+nicer. you can copy from the border marches game in the same directory.
+ditto for the snowy terrain." Unlike the jungle, these grounds are not
+used as copied: Border Marches' swamp and snow are recoloured and dressed
+in code. The 23 source PNGs were copied byte for byte from Border Marches
+(commit `8caa58bc1ca1fbf4ba8839f4446d493318a40a49`, branch `main`,
+2026-12-23) into `art/imports/border-marches/`, under their Border Marches
+paths, so the derivation can be rerun and checked without Border Marches.
+Border Marches was only read.
+
+The derivation is
+[`scripts/art/border-grounds.ts`](../../scripts/art/border-grounds.ts)
+(`npm run art:border-grounds -- import <border-marches>`, `bake`, `check`);
+its record, with every copy's and output's sha256 and the outputs' pixel
+hashes, is
+[`scripts/art/border-grounds.json`](../../scripts/art/border-grounds.json).
+`npm run art:validate` and `tests/unit/border-grounds-assets.test.ts` check
+that each copy is the recorded file, that every copy is used by a recipe,
+that no unlisted PNG lies in the output folder, and that baking again from
+the copies gives the same pixels. For each ground:
+
+1. The 960 x 960 Border Marches ground (12 x 12 cells of 80 px, seamless)
+   is recoloured channel by channel to a target mean, its contrast scaled.
+2. Its scenery, decoration and doodad sprites are recoloured the same way
+   (a little contrast kept, a little blend toward the target) and placed
+   1:1, never scaled, by a seeded generator on the 960 px torus, so the
+   texture stays seamless. No piece stands within the unit spot of a cell
+   (a disc round the place where units stand, 18 to 24 px), and a piece
+   either lies inside the first cell or clear of it, so that cell is a
+   clean swatch.
+3. The first 80 x 80 cell is written as the swatch (the Gallery, the tile
+   dock).
+
+| Output                                                        | Source ground                             | Target mean | Pieces                                                                                                |
+| ------------------------------------------------------------- | ----------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `public/assets/chibi/terrain/border-grounds/bog.png`, swatch  | `public/assets/terrain/grounds/swamp.png` | `#76805a`   | duckweed and lily pools; moss, marsh grass, bog bubbles, bog cotton; cattails, swamp reeds, low sedge |
+| `public/assets/chibi/terrain/border-grounds/snow.png`, swatch | `public/assets/terrain/grounds/snow.png`  | `#c8d5e4`   | drifts, an ice puddle, pebbles; dry tufts, snow grass, snow tufts, two stones                         |
+
+The bog keeps the mean of the six PixelLab bog tiles it replaces (the
+rank, the spill, the forest bake and the foothills were tuned against
+it). The snow is a pale blue-grey a step under the units' white
+(`#f5f8fc`), so white units (the Frost Wyrm, the Yeti) keep an edge.
+
+Copied (sources relative to Border Marches; each copy at
+`art/imports/border-marches/<source>`):
+
+| Source                                                  | sha256 (first 16)  |
+| ------------------------------------------------------- | ------------------ |
+| `public/assets/terrain/grounds/swamp.png`               | `d2a09559fbcf95bd` |
+| `public/assets/terrain/grounds/snow.png`                | `1d29d4a428e1bc84` |
+| `public/assets/terrain/scenery/swamp/duckweed-pool.png` | `32e48ccc5193a09d` |
+| `public/assets/terrain/scenery/swamp/lily-pool.png`     | `e443e7f092a9564a` |
+| `public/assets/terrain/scenery/swamp/low-sedge.png`     | `50ae8712c321c64d` |
+| `public/assets/terrain/scenery/swamp/marsh-grass.png`   | `82ab2e42b505f2a8` |
+| `public/assets/terrain/scenery/swamp/moss.png`          | `176fee25221b9c41` |
+| `public/assets/terrain/decorations/bog-bubbles-1.png`   | `a5965b3343454353` |
+| `public/assets/terrain/decorations/bog-bubbles-2.png`   | `957fdeb11438b689` |
+| `public/assets/terrain/decorations/bog-cotton-1.png`    | `0fe7f158a0c63afa` |
+| `public/assets/terrain/decorations/bog-cotton-2.png`    | `bcf160d59fdb7894` |
+| `public/assets/terrain/decorations/cattails-1.png`      | `5a6eeacdc3cfe927` |
+| `public/assets/terrain/decorations/cattails-2.png`      | `3a09dcefda5391cf` |
+| `public/assets/terrain/decorations/swamp-reeds.png`     | `4b52f74421186698` |
+| `public/assets/terrain/scenery/snow/drifts.png`         | `066e7e4ebcfa6417` |
+| `public/assets/terrain/scenery/snow/dry-tufts.png`      | `8b55f4a1520145e2` |
+| `public/assets/terrain/scenery/snow/ice-puddle.png`     | `63654caed7f9c70c` |
+| `public/assets/terrain/scenery/snow/pebbles.png`        | `f3288c877bc0544b` |
+| `public/assets/terrain/decorations/snow-tufts-1.png`    | `f19dd04d16e347d6` |
+| `public/assets/terrain/decorations/snow-tufts-2.png`    | `af287ad6581fbf38` |
+| `public/assets/terrain/doodads/snow/grass-a.png`        | `a7a0912c1eb64584` |
+| `public/assets/terrain/doodads/snow/stones-a.png`       | `8441f956486e3359` |
+| `public/assets/terrain/doodads/snow/stones-b.png`       | `8ad7d8a5a083e3f5` |
+
+How the board draws them: the bog is the Cult's textured ground
+([faction grass](FACTION_GRASS.md#the-bog-and-the-snow-from-border-marches-bead-pulp_wars-0ply));
+the Snow overlay samples the snow texture by map place in place of its
+white wash over the Grass. `?border-grounds=0` draws both as before.
+Review: `npm run art:terrain-looks-review -- <out-dir>`; the before and
+after sheets of the bead are in `art/reviews/terrain-looks-0ply/`.

@@ -22,6 +22,7 @@ import {
   FACTION_GRASS_TILES_V7,
 } from "./faction-grass-manifest";
 import { JUNGLE_LOOK_URLS_V7 } from "./jungle-look-manifest";
+import { SNOW_GROUND_V7 } from "./border-grounds-manifest";
 
 /**
  * The raster inventory of the Ruleset 7 client (bead pulp_wars-2yc.6): every
@@ -217,7 +218,8 @@ function classicEntries(live = false): AssetInventoryEntryV7[] {
     // Territory ground of each faction. The board loads the set whole,
     // whoever plays (15 files of 0.6 kB), so it loads with the shared art.
     // The grounds before the jungle look too (pulp_wars-i5xw), for
-    // `?jungle=0`: the same list but for the Dinosaur ground.
+    // `?jungle=0`, and the Cult tiles before the bog (pulp_wars-0ply), for
+    // `?border-grounds=0`.
     ...[
       ...FACTION_GRASS_TILES_V7,
       ...FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
@@ -253,6 +255,10 @@ function classicEntries(live = false): AssetInventoryEntryV7[] {
       url,
       group: "DINOSAUR" as AssetGroupV7,
     })),
+    // The Snow of bead pulp_wars-0ply: Snow lies only where an Ice Folk
+    // seat plays, so it loads with the Ice Folk art.
+    { url: SNOW_GROUND_V7.url, group: "ICE_FOLK" as AssetGroupV7 },
+    { url: SNOW_GROUND_V7.swatchUrl, group: "ICE_FOLK" as AssetGroupV7 },
   ];
 }
 

@@ -251,7 +251,9 @@ wired only where the texture was clearly the better ground.
   mint with sprinkles is what it should be.
 - **Ice Folk: none.** Their land is Snow by rule, drawn by the Snow
   overlay, not by a ground of this module. `ice-folk-snow-a` was a blank
-  white field; rejected.
+  white field; rejected. (Bead `pulp_wars-0ply` later gave the overlay a
+  snow texture adapted from Border Marches, and the Cult bog one too:
+  [faction grass](FACTION_GRASS.md#the-bog-and-the-snow-from-border-marches-bead-pulp_wars-0ply).)
 - **Humans:** the default Grass, above.
 
 After stage 2 the board holds five textures (three of 8 x 8 cells, two of

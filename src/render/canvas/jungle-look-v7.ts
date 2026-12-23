@@ -160,6 +160,11 @@ export interface JungleArtV7 {
   readonly images: ReadonlyMap<string, CrowdRasterV7>;
   readonly species: readonly CanopySpeciesV7[];
   readonly undergrowth: readonly UndergrowthSpriteV7[];
+  /**
+   * Bead pulp_wars-0ply: every Forest cell of the canopy holds a clump of
+   * trees, never one lone palm (placeJungleCanopyV7's `clumps`).
+   */
+  readonly clumps: boolean;
 }
 
 /**
@@ -172,6 +177,8 @@ export function createJungleArtV7(input: {
   readonly redraw: () => void;
   readonly trees?: readonly JungleTreeAssetV7[];
   readonly scenery?: readonly JungleSceneryAssetV7[];
+  /** False places the canopy as before bead pulp_wars-0ply. */
+  readonly clumps?: boolean;
 }): { resolve(): JungleArtV7 | null } {
   const { environment } = input;
   const trees = input.trees ?? JUNGLE_TREES_V7;
@@ -220,6 +227,7 @@ export function createJungleArtV7(input: {
       environment,
       images,
       species,
+      clumps: input.clumps ?? true,
       undergrowth: scenery.map((piece) => ({
         key: piece.key,
         w: piece.width,
@@ -466,7 +474,9 @@ export function jungleCanopyCellsV7(
   return cacheOf(canopyCache, art).get(
     signatureOf(region.cells, region.sparse, region.glades),
     () => {
-      const near = nearCells(placeJungleCanopyV7(region, art.species));
+      const near = nearCells(
+        placeJungleCanopyV7(region, art.species, { clumps: art.clumps }),
+      );
       const result = new Map<string, ChibiForestCellV7>();
       for (const at of region.cells) {
         const [x = 0, y = 0] = at.split(",").map(Number);

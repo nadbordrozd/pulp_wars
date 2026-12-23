@@ -54,7 +54,7 @@ the tiles) and `package.json` (two script names). Each is marked
 | Dwarves   | Moss-covered stones (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): mottled grey-green moss thick with grey stones, moss on top of them.                                                                                                                                                                                   | `#7d8f66` | one texture, 6 x 6 cells   |
 | Candy     | Frosting (bead `pulp_wars-2yc.48`): pastel mint frosting, sugar sprinkles in pink, yellow, white and lilac, sugar crystals.                                                                                                                                                                                                            | `#a4dabd` | 6                          |
 | Ice Folk  | Snow. Every land tile of Ice Folk territory is Snow by rule, so they need no grass of their own.                                                                                                                                                                                                                                       | n/a       | n/a                        |
-| Cultists  | Peat bog (bead `pulp_wars-2yc.48`): olive peat, small teal puddles, reed tufts, pale glow specks.                                                                                                                                                                                                                                      | `#76805a` | 6                          |
+| Cultists  | Peat bog (bead `pulp_wars-2yc.48`): olive peat, small teal puddles, reed tufts, pale glow specks. Since bead `pulp_wars-0ply` a texture adapted from Border Marches' swamp (see the end of this document).                                                                                                                             | `#76805a` | 6                          |
 
 **Some grounds are textures, not tiles**
 ([textured grounds](TEXTURED_GROUNDS.md)): the default Grass, the Martian
@@ -404,3 +404,41 @@ overview scenes with `?faction-grass=0`.
   grounds is PixelLab's.
 - **The burnt ground is dark beside the default green**: the border is a
   clear step in value, softened only by the spill.
+
+## The bog and the Snow from Border Marches (bead `pulp_wars-0ply`)
+
+The user, 2026-12-23: "I don't like the look of the bog terrain. make it
+nicer. you can copy from the border marches game in the same directory.
+ditto for the snowy terrain."
+
+- **The Cult bog** is now a textured ground (one texture of 12 x 12 cells
+  sampled by map place, as the Dinosaur jungle floor and the textured
+  grounds): Border Marches' swamp recoloured to the old bog's mean
+  `#76805a`, with duckweed and lily pools, cattails, reeds, sedge, moss and
+  bog cotton laid into it
+  ([IMPORTED_FROM_BORDER_MARCHES.md](IMPORTED_FROM_BORDER_MARCHES.md#the-cult-bog-and-the-snow-bead-pulp_wars-0ply)).
+  It replaces the six PixelLab tiles of bead `pulp_wars-2yc.48`, whose flat
+  olive with 8 to 12 px puddles read as nothing at board size. The rank,
+  the spill, the forest floor and the foothills keep the same colour. The
+  spill strip into a lower-ranked ground now carries the texture, so a
+  pool's edge may show in the strip.
+- **The Snow** of Ice Folk land is drawn from Border Marches' snow, a pale
+  blue-grey (`#c8d5e4`) with wind ripples, drifts, an ice puddle, tufts and
+  stones, sampled by map place where the overlay was a white wash over the
+  green Grass (which read as a pale sage, `#bad5a3`). The overlay keeps its
+  ragged cut and rim where Snow meets land that is not Snow, and its caps
+  on trees and mountains. The texture loads with the Ice Folk art; the wash
+  is drawn until it has loaded. The foothills' Snow colour follows it.
+- **Readability.** No piece stands on a cell's unit spot (where units, cities
+  and resources stand), so the Cult and Ice Folk units read as on the old
+  grounds; the white Frost Wyrm is the weakest on snow but keeps its
+  outline.
+- **Repetition.** The period is 12 cells, larger than the screen at board
+  zoom; on a field of 14 cells the repeat shows only at the ends.
+- **Switch.** `?border-grounds=0` (or `BORDER_GROUNDS_ENABLED_V7` in
+  `src/assets/border-grounds-manifest.ts`) draws the six bog tiles and the
+  white wash.
+- **Review.** `npm run art:terrain-looks-review -- <out-dir> [scene]`: a Cult
+  and an Ice Folk patch with cities, villages, resources, units and the
+  border, and a 16 x 16 open field of each, before and after, at 1:1 and a
+  2x crop (`art/reviews/terrain-looks-0ply/`).

@@ -323,6 +323,19 @@ cache it (64 tiles at most), as the Mountain fringe does.
 - Roads stay on top and readable; a city's territory border is drawn over
   the cut edge as today.
 
+**The textured Snow (bead `pulp_wars-0ply`).** The user asked for nicer
+snow, from Border Marches. `iceFolkSnowGroundTileV7(edges, variant, ground,
+place)` draws the cell of a snow texture of 12 x 12 cells (Border Marches'
+snow recoloured to `#c8d5e4` and dressed with drifts, tufts and stones,
+[IMPORTED_FROM_BORDER_MARCHES.md](../IMPORTED_FROM_BORDER_MARCHES.md#the-cult-bog-and-the-snow-bead-pulp_wars-0ply))
+at the cell's map place, opaque, with the same ragged cut and `snowRim`
+at an exposed edge and a `snowShade` band inside it. The two objections
+above no longer hold on this board: trees, peaks, Roads, resources and
+cities are drawn over the overlay, so the terrain still reads, and the cut
+is computed per edge set as the wash's. `createIceFolkBoardArtV7(env, {
+snowGround, redraw })` loads the texture on the first Snow cell and draws
+the wash until then; `?border-grounds=0` keeps the wash.
+
 Evidence:
 [`snow-tiles-x2.png`](../../../art/pixellab/reviews/chibi-batch-direction-ice-folk/snow-tiles-x2.png)
 (every edge set on Grass and rock, and a 6 x 3 field),

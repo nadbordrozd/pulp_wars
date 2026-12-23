@@ -224,8 +224,10 @@ describe("a ground sampled by map place", () => {
   });
 
   it("costs the board what tiles cost: one image a cell, the same surfaces every frame", () => {
+    // The Candy frosting is six tiles (the Cult bog a texture since bead
+    // pulp_wars-0ply).
     for (const [id, textured] of [
-      ["CULT", false],
+      ["CANDY", false],
       ["DWARF", true],
     ] as const) {
       const { art, surfaces } = harness();

@@ -5,6 +5,7 @@ import {
   type FactionGrassTileAssetV7,
   type GroundIdV7,
 } from "../render/canvas/faction-grass-v7";
+import { BOG_GROUND_V7 } from "./border-grounds-manifest";
 import { chibiArtUrl } from "./chibi-art-manifest";
 import { JUNGLE_GROUND_V7 } from "./jungle-look-manifest";
 
@@ -89,26 +90,52 @@ export const FACTION_GRASS_TILES_BEFORE_JUNGLE_V7: readonly FactionGrassTileAsse
     }));
   });
 
+/** A textured ground of a manifest elsewhere, as a tile asset of `id`. */
+const worldTile = (
+  id: GroundIdV7,
+  ground: {
+    readonly url: string;
+    readonly swatchUrl: string;
+    readonly columns: number;
+    readonly rows: number;
+  },
+): FactionGrassTileAssetV7 => ({
+  id,
+  variant: 0,
+  url: ground.url,
+  world: {
+    columns: ground.columns,
+    rows: ground.rows,
+    swatchUrl: ground.swatchUrl,
+  },
+});
+
 /**
- * The grounds the board draws. The Dinosaur ground is Border Marches'
- * jungle ground (bead pulp_wars-i5xw, docs/art/IMPORTED_FROM_BORDER_MARCHES.md):
- * a texture of 12 x 12 cells, copied as it is.
+ * The grounds of the board with each later look on or off:
+ *
+ * - `jungle` (bead pulp_wars-i5xw, docs/art/IMPORTED_FROM_BORDER_MARCHES.md):
+ *   the Dinosaur ground is Border Marches' jungle ground, a texture of
+ *   12 x 12 cells copied as it is;
+ * - `borderGrounds` (bead pulp_wars-0ply, border-grounds-manifest.ts): the
+ *   Cult ground is the bog adapted from Border Marches' swamp ground, a
+ *   texture of 12 x 12 cells, in place of its six tiles.
  */
+export function factionGrassTilesV7(options: {
+  readonly jungle: boolean;
+  readonly borderGrounds: boolean;
+}): readonly FactionGrassTileAssetV7[] {
+  return FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.flatMap((tile) => {
+    if (tile.id === "DINOSAUR" && options.jungle)
+      return [worldTile(tile.id, JUNGLE_GROUND_V7)];
+    if (tile.id === "CULT" && options.borderGrounds)
+      return tile.variant === 0 ? [worldTile(tile.id, BOG_GROUND_V7)] : [];
+    return [tile];
+  });
+}
+
+/** The grounds the board draws: every look on. */
 export const FACTION_GRASS_TILES_V7: readonly FactionGrassTileAssetV7[] =
-  FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.map((tile) =>
-    tile.id === "DINOSAUR"
-      ? {
-          id: tile.id,
-          variant: 0,
-          url: JUNGLE_GROUND_V7.url,
-          world: {
-            columns: JUNGLE_GROUND_V7.columns,
-            rows: JUNGLE_GROUND_V7.rows,
-            swatchUrl: JUNGLE_GROUND_V7.swatchUrl,
-          },
-        }
-      : tile,
-  );
+  factionGrassTilesV7({ jungle: true, borderGrounds: true });
 
 /**
  * One 80 x 80 picture of a ground for the interface: a tile's own file, a

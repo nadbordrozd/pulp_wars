@@ -3421,7 +3421,14 @@ export function drawBoardV7(input: {
       "CELL",
     );
     if (ground && entry.snow !== undefined)
-      drawSnowCellV7(context, iceFolkArt, cell, entry.snow, sceneAlpha);
+      drawSnowCellV7(
+        context,
+        iceFolkArt,
+        cell,
+        entry.snow,
+        sceneAlpha,
+        entry.at,
+      );
     if (ground && entry.seaIce !== undefined) {
       // The frozen sea: the cut ice sheet of the water's depth over it (a
       // code-drawn floe while the sheet loads or is missing), then cracks.
@@ -3884,6 +3891,7 @@ export function drawBoardV7(input: {
                   : (iceFolkArt?.snowTile(
                       entry.snow.edges,
                       entry.snow.variant,
+                      entry.at,
                     ) ?? null);
               if (snowTile !== null)
                 drawChibiForestGladeV7(

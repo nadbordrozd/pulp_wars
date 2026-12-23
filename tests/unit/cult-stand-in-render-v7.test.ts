@@ -496,8 +496,9 @@ describe("Cult art subjects stand in with the shared art", () => {
     // since bead pulp_wars-2yc.48, twenty forest pieces and five seam
     // clumps, which the inventory
     // lists with the composed terrain of every look but LEGACY, as it lists
-    // every faction's).
-    const terrainFiles = 6 + 20 + 5;
+    // every faction's; and since bead pulp_wars-0ply the bog texture and its
+    // swatch, the six tiles kept for `?border-grounds=0`).
+    const terrainFiles = 6 + 2 + 20 + 5;
     const cultFiles = assetInventoryV7("LIVE").filter(
       (entry) => entry.group === "CULT",
     );

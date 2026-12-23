@@ -261,7 +261,8 @@ describe("Gallery presentation", () => {
       expect(galleryBuildingGroundV7("FARM", faction).layers).toEqual([
         ground(faction),
       ]);
-    expect(swatch("CULT")).toContain("chibi-cult-grass-1.png");
+    // The bog of bead pulp_wars-0ply: the first cell of its texture.
+    expect(swatch("CULT")).toContain("border-grounds/bog-swatch.png");
     expect(swatch("CANDY")).toContain("chibi-candy-grass-1.png");
     expect(galleryBuildingGroundV7("FARM", "ORIGINAL").layers).toEqual([
       ground("NEUTRAL"),

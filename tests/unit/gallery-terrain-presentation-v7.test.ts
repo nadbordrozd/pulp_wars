@@ -66,8 +66,10 @@ describe("Gallery terrain presentation", () => {
     expect(galleryTerrainNameV7("GRASS", "MARTIAN")).toBe("Regolith");
     expect(galleryTerrainNameV7("GRASS", "DINOSAUR")).toBe("Jungle floor");
     expect(galleryTerrainNameV7("FOREST", "CULT")).toBe("Forest");
-    // Six tiles for a ground made from PixelLab fields, three otherwise.
-    expect(galleryTerrainPiecesV7("GRASS", "CULT")).toHaveLength(6);
+    // Six tiles for a ground made from PixelLab fields (the Candy frosting;
+    // the Cult bog is a texture since bead pulp_wars-0ply).
+    expect(galleryTerrainPiecesV7("GRASS", "CANDY")).toHaveLength(6);
+    expect(galleryTerrainPiecesV7("GRASS", "CULT")).toHaveLength(1);
     expect(galleryTerrainPiecesV7("GRASS", "UNDEAD")).toHaveLength(1);
     // A textured ground shows one cell of its texture, as an 80 x 80 file.
     const dwarf = galleryTerrainPiecesV7("GRASS", "DWARF");

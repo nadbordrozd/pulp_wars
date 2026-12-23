@@ -11,6 +11,10 @@ import {
   GALLERY_TILE_BOX_V7,
   galleryPiecePlacementV7,
 } from "./gallery-sprite-v7";
+import {
+  SNOW_GROUND_V7,
+  borderGroundsEnabledV7,
+} from "../../assets/border-grounds-manifest";
 import { createIceFolkBoardArtV7 } from "./ice-folk-canvas-v7";
 
 /**
@@ -162,6 +166,14 @@ export function createGalleryTerrainArtV7(input: {
       };
     }
     if (layer.kind === "SNOW") {
+      // Bead pulp_wars-0ply: the Snow is the textured snow ground, whose
+      // first cell is its swatch; the wash with `?border-grounds=0`.
+      if (borderGroundsEnabledV7()) {
+        const record = raster(SNOW_GROUND_V7.swatchUrl);
+        if (record.state !== "READY" || record.image === null)
+          return record.state === "READY" ? "MISSING" : record.state;
+        return { image: record.image, ...cell };
+      }
       const image = iceFolk.snowTile(0, layer.variant);
       return image === null ? "MISSING" : { image, ...cell };
     }

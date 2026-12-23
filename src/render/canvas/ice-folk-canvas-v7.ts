@@ -19,12 +19,14 @@ import {
   iceFolkBlizzardFlakesV7,
   iceFolkFrozenCasingV7,
   iceFolkSnowCapsV7,
+  iceFolkSnowGroundTileV7,
   iceFolkSnowTileV7,
   type IceFolkRasterV7,
 } from "../../assets/chibi-direction-ice-folk-presentation";
 import { seaIceTileV7 } from "../../assets/sea-ice-v7";
 import { BOARD_LABEL_FONT_FAMILY_V7 } from "./board-label-font-v7";
 import type { ChibiRasterEnvironmentV7 } from "./chibi-art-resolver-v7";
+import { isWholeScale } from "./chibi-geometry-v7";
 import {
   SNOW_EDGE_EAST_V7,
   SNOW_EDGE_NORTH_V7,
@@ -115,7 +117,17 @@ export function drawIceFolkBadgeV7(
  * simple code-drawn stand-in.
  */
 export interface IceFolkBoardArtV7 {
-  snowTile(edges: number, variant: number): CanvasImageSource | null;
+  /**
+   * `at` is the cell's place on the map: the textured Snow of bead
+   * pulp_wars-0ply is sampled by it (absent: the texture's first cell).
+   */
+  snowTile(
+    edges: number,
+    variant: number,
+    at?: { readonly x: number; readonly y: number },
+  ): CanvasImageSource | null;
+  /** True once the Snow is the textured ground (drawn crisp, not smoothed). */
+  snowTextured?(): boolean;
   caps(
     image: CanvasImageSource,
     kind: "SNOW" | "RIME",
@@ -137,6 +149,14 @@ export interface IceFolkBoardArtV7 {
     permanent: boolean,
   ): CanvasImageSource | null;
 }
+
+interface SnowGroundPixels {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8ClampedArray;
+}
+
+const modulo = (value: number, by: number): number => ((value % by) + by) % by;
 
 function intrinsicSize(
   image: CanvasImageSource,
@@ -163,10 +183,59 @@ function intrinsicSize(
     : null;
 }
 
+/**
+ * `options.snowGround` (bead pulp_wars-0ply, border-grounds-manifest.ts): a
+ * periodic snow texture of `columns` x `rows` cells that a Snow cell draws
+ * at its place on the map in place of the wash. It loads on the first Snow
+ * cell; until then, and for good when it cannot be loaded or read, the
+ * Snow is the wash. `redraw` is called when it has loaded.
+ */
 export function createIceFolkBoardArtV7(
   environment: ChibiRasterEnvironmentV7,
+  options: {
+    readonly snowGround?: {
+      readonly url: string;
+      readonly columns: number;
+      readonly rows: number;
+    };
+    readonly redraw?: () => void;
+  } = {},
 ): IceFolkBoardArtV7 {
   const tiles = new Map<string, CanvasImageSource | null>();
+  const snowGround = options.snowGround;
+  let groundState: "IDLE" | "LOADING" | "READY" | "FAILED" =
+    snowGround === undefined ? "FAILED" : "IDLE";
+  let groundPixels: SnowGroundPixels | null = null;
+  /** The snow texture's pixels, or null while it loads or without one. */
+  const ground = (): SnowGroundPixels | null => {
+    if (groundState === "IDLE" && snowGround !== undefined) {
+      groundState = "LOADING";
+      const width = snowGround.columns * ICE_FOLK_SNOW_OVERLAY_V7.tile;
+      const height = snowGround.rows * ICE_FOLK_SNOW_OVERLAY_V7.tile;
+      let image: CanvasImageSource | null = null;
+      let early: boolean | null = null;
+      const finish = (ok: boolean): void => {
+        if (groundState !== "LOADING" || image === null) return;
+        const data = ok ? environment.readPixels(image, width, height) : null;
+        groundPixels = data === null ? null : { width, height, data };
+        groundState = groundPixels === null ? "FAILED" : "READY";
+        // The wash may have been cached meanwhile: build the cells again.
+        if (groundState === "READY") tiles.clear();
+      };
+      // A synchronous environment settles inside loadImage, before the
+      // image is recorded, so that outcome is read after the call.
+      image = environment.loadImage(snowGround.url, (ok) => {
+        if (image === null) {
+          early = ok;
+          return;
+        }
+        finish(ok);
+        options.redraw?.();
+      });
+      if (early !== null) finish(early);
+    }
+    return groundState === "READY" ? groundPixels : null;
+  };
   const derived = new WeakMap<object, Map<string, unknown>>();
   const surface = (raster: IceFolkRasterV7): CanvasImageSource | null =>
     environment.createSurface(raster.data, raster.width, raster.height);
@@ -195,20 +264,34 @@ export function createIceFolkBoardArtV7(
     return result;
   };
   return {
-    snowTile(edges, variant) {
-      const cacheKey = `${edges}|${variant}`;
+    snowTextured: () => ground() !== null,
+    snowTile(edges, variant, at) {
+      const texture = ground();
+      // A textured cell is one per place in the period and cut; the wash,
+      // one per edge set and variant.
+      const place =
+        texture === null || snowGround === undefined
+          ? null
+          : {
+              x: modulo(at?.x ?? 0, snowGround.columns),
+              y: modulo(at?.y ?? 0, snowGround.rows),
+            };
+      const cacheKey =
+        place === null
+          ? `${edges}|${variant}`
+          : `${edges}|${edges === 0 ? 0 : variant}|${place.x},${place.y}`;
       const cached = tiles.get(cacheKey);
       if (cached !== undefined) return cached;
+      const sides = {
+        north: (edges & SNOW_EDGE_NORTH_V7) !== 0,
+        east: (edges & SNOW_EDGE_EAST_V7) !== 0,
+        south: (edges & SNOW_EDGE_SOUTH_V7) !== 0,
+        west: (edges & SNOW_EDGE_WEST_V7) !== 0,
+      };
       const tile = surface(
-        iceFolkSnowTileV7(
-          {
-            north: (edges & SNOW_EDGE_NORTH_V7) !== 0,
-            east: (edges & SNOW_EDGE_EAST_V7) !== 0,
-            south: (edges & SNOW_EDGE_SOUTH_V7) !== 0,
-            west: (edges & SNOW_EDGE_WEST_V7) !== 0,
-          },
-          variant,
-        ),
+        texture === null || place === null
+          ? iceFolkSnowTileV7(sides, variant)
+          : iceFolkSnowGroundTileV7(sides, variant, texture, place),
       );
       tiles.set(cacheKey, tile);
       return tile;
@@ -262,13 +345,18 @@ export function drawSnowCellV7(
   cell: Rect,
   snow: { readonly edges: number; readonly variant: number },
   sceneAlpha: number,
+  at?: { readonly x: number; readonly y: number },
 ): void {
-  const tile = art?.snowTile(snow.edges, snow.variant) ?? null;
+  const tile = art?.snowTile(snow.edges, snow.variant, at) ?? null;
   context.save();
   context.globalAlpha = sceneAlpha;
   if (tile !== null) {
-    // The wash is soft, so a smoothed scale never shows a seam.
-    context.imageSmoothingEnabled = true;
+    // The wash is soft, so a smoothed scale never shows a seam. The
+    // textured Snow follows the live rule of the grounds: smoothed only at
+    // a fractional device scale.
+    context.imageSmoothingEnabled =
+      art?.snowTextured?.() !== true ||
+      !isWholeScale(cell.width / ICE_FOLK_SNOW_OVERLAY_V7.tile);
     context.drawImage(tile, cell.x, cell.y, cell.width, cell.height);
   } else {
     context.globalAlpha = sceneAlpha * ICE_FOLK_SNOW_OVERLAY_V7.washAlpha;

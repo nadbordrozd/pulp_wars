@@ -59,8 +59,9 @@ export type MountainFootGroundV7 = GroundIdV7 | "SNOW";
 
 /**
  * The mean colour of each ground as the board draws it, measured from the
- * ground files (the Dinosaur ground is the jungle floor; the Snow is the
- * Ice Folk overlay's). The foothill tufts are toned from it.
+ * ground files (the Dinosaur ground is the jungle floor, the Cult's the
+ * bog of bead pulp_wars-0ply; the Snow is the Ice Folk overlay's). The
+ * foothill tufts are toned from it.
  */
 export const MOUNTAIN_FOOT_GROUND_COLOURS_V7: Readonly<
   Record<MountainFootGroundV7, readonly [number, number, number]>
@@ -73,8 +74,9 @@ export const MOUNTAIN_FOOT_GROUND_COLOURS_V7: Readonly<
   MARTIAN: [0xb3, 0x6a, 0x45],
   CULT: [0x75, 0x80, 0x5a],
   UNDEAD: [0x79, 0x72, 0x6b],
-  // The Snow overlay's wash over the default ground, as drawn.
-  SNOW: [0xba, 0xd5, 0xa3],
+  // The Snow overlay's ground (bead pulp_wars-0ply: Border Marches' snow,
+  // adapted); the wash over the default ground was #bad5a3.
+  SNOW: [0xc7, 0xd4, 0xe2],
 };
 
 /** Fresh snow: the drifts' light (the Ice Folk palette's snow). */

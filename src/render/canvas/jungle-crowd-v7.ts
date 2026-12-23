@@ -400,6 +400,7 @@ function footAllowed(region: CrowdRegionV7, bx: number, by: number): boolean {
 export function placeJungleCanopyV7(
   region: CrowdRegionV7,
   species: readonly CanopySpeciesV7[],
+  options: { readonly clumps?: boolean } = {},
 ): PlacedSpriteV7[] {
   if (region.cells.size === 0 || species.length === 0) return [];
   const G = JUNGLE_CANOPY_V7.grid;
@@ -480,7 +481,103 @@ export function placeJungleCanopyV7(
       if (!beaten && unit(gi, gj, 6, SEED_CANOPY) < own.keep)
         out.push(own.tree);
     }
+  if (options.clumps === true) fillJungleClumps(region, species, out);
   return out.sort(byBase);
+}
+
+/**
+ * Bead pulp_wars-0ply. The user, 2026-12-23: "some of the junge forest
+ * sprites are a single palm tree and it looks weird". A Forest cell on its
+ * own, or at the thin end of a wood, lies mostly outside the canopy's
+ * outline, so the blue noise left it one or two trees, often the narrow
+ * palm (the one sprite that fits). Every Forest cell is now filled up to
+ * `least` trees standing in it, packed closer than the canopy (`spacing`
+ * of its ellipse), from a jittered set of feet in a hashed order, with a
+ * broadleaf or a banana first where the cell has only palms: a clump of
+ * jungle, never one palm. The rules of the canopy still hold (feet and
+ * sides on the wood's cells, the cap, sparse cells and glades).
+ */
+export const JUNGLE_CLUMP_V7 = {
+  /** The fewest trees whose foot stands in a Forest cell. */
+  least: 6,
+  /** The spacing between a clump's trunks, a share of the canopy's. */
+  spacing: 0.62,
+  /** The feet tried, cell px: every row with every column, jittered. */
+  rows: [28, 38, 48, 58, 68, 77],
+  columns: [14, 24, 34, 44, 54, 64],
+  jitter: 3,
+} as const;
+
+const SEED_CLUMP = 0xc1a7;
+
+function fillJungleClumps(
+  region: CrowdRegionV7,
+  species: readonly CanopySpeciesV7[],
+  out: PlacedSpriteV7[],
+): void {
+  const { least, spacing, rows, columns, jitter } = JUNGLE_CLUMP_V7;
+  const { rx, ry } = JUNGLE_CANOPY_V7;
+  const footCell = (tree: PlacedSpriteV7): string =>
+    cellKey(Math.floor(tree.baseX / CELL), Math.floor((tree.baseY - 1) / CELL));
+  const palms = new Set(
+    species
+      .filter((kind) => kind.name === "palm")
+      .flatMap((kind) => kind.sprites.map((sprite) => sprite.key)),
+  );
+  const leafy = species.filter(
+    (kind) => kind.name !== "palm" && kind.sprites.length > 0,
+  );
+  const crowded = (bx: number, by: number): boolean =>
+    out.some((tree) => {
+      const ex = (tree.baseX - bx) / (rx * spacing);
+      const ey = (tree.baseY - by) / (ry * spacing);
+      return ex * ex + ey * ey < 1;
+    });
+  for (const at of [...region.cells].sort()) {
+    const [cx = 0, cy = 0] = at.split(",").map(Number);
+    const own = out.filter((tree) => footCell(tree) === at);
+    if (own.length >= least) continue;
+    let count = own.length;
+    let onlyPalms = own.every((tree) => palms.has(tree.key));
+    const feet = rows
+      .flatMap((row, j) => columns.map((column, i) => ({ row, column, i, j })))
+      .map((foot) => ({
+        ...foot,
+        order: forestHashV7(cx * 7 + foot.i, cy * 7 + foot.j, 7, SEED_CLUMP),
+      }))
+      .sort((a, b) => a.order - b.order);
+    for (const foot of feet) {
+      if (count >= least) break;
+      const shift = (salt: number): number =>
+        (forestHashV7(foot.order, salt, 9, SEED_CLUMP) % (2 * jitter + 1)) -
+        jitter;
+      const bx = cx * CELL + foot.column + shift(1);
+      const by = cy * CELL + foot.row + shift(2);
+      if (!footAllowed(region, bx, by) || crowded(bx, by)) continue;
+      const roll = forestHashV7(foot.order, 3, 11, SEED_CLUMP) / 0x1_0000_0000;
+      const kind =
+        onlyPalms && leafy.length > 0
+          ? pickSpecies(leafy, bx, by, roll)
+          : pickSpecies(species, bx, by, roll);
+      if (kind === undefined || kind.sprites.length === 0) continue;
+      const pick =
+        kind.sprites[
+          forestHashV7(foot.order, 4, 13, SEED_CLUMP) % kind.sprites.length
+        ];
+      const shortest = [...kind.sprites].sort((a, b) => a.h - b.h)[0];
+      const narrowest = [...kind.sprites].sort((a, b) => a.w - b.w)[0];
+      let tree: PlacedSpriteV7 | null = null;
+      for (const sprite of [pick, shortest, narrowest]) {
+        if (sprite === undefined) continue;
+        tree = fitTree(region, sprite, bx, by);
+        if (tree !== null) break;
+      }
+      if (tree === null) continue;
+      out.push(tree);
+      count += 1;
+      if (!palms.has(tree.key)) onlyPalms = false;
+    }
+  }
 }
 
 // -------------------------------------------------------------- undergrowth

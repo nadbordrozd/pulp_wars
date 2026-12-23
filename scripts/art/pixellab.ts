@@ -46,6 +46,7 @@ import { mountainRangeProblems } from "./chibi-mountain-ranges";
 import { submergedSubmarineProblems } from "./naval-branch/submerged";
 import { campaignPictureProblems } from "./campaign-pictures";
 import { faviconProblems } from "./favicon";
+import { borderGroundsProblems } from "./border-grounds";
 import { jungleLookProblems } from "./jungle-look";
 
 type ArtClass = "units" | "terrain" | "buildings" | "ui";
@@ -726,6 +727,9 @@ async function main(): Promise<void> {
       // The Dinosaur jungle look (pulp_wars-i5xw): copied from Border
       // Marches byte for byte, each file's sha256 recorded.
       ...(await jungleLookProblems(ROOT)),
+      // The Cult bog and the Snow (pulp_wars-0ply): adapted from Border
+      // Marches' grounds, re-derived from the recorded copies.
+      ...(await borderGroundsProblems(ROOT)),
     ];
     if (chibiProblems.length > 0)
       throw new Error(
