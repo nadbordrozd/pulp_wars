@@ -1,5 +1,193 @@
 # Greedy Normal AI
 
+## AI strength, iteration 4: ganging up on the leader, rebuilding attackers; no policy change (`pulp_wars-mleu.4`)
+
+Iteration 4 tried the two levers iteration 3 ranked first and second:
+the trailing seats ganging up on a runaway leader, and threatened cities
+of a losing seat training attackers instead of guards. Each became a rule
+(four rules in all) with a hand-built unit test, gated like iteration 2's
+rules (a Normal army seat outside a mission), counted in the harness, and
+measured on 150 head-start matches paired seed for seed with the frozen
+`main`. **None of them helped, so all four were dropped. No rule, policy,
+or identity changed** (`main` at `969af254`, `7r154`).
+
+**The rules tried:**
+
+- **L, the runaway leader** (`armyLeaderV7`). From round 10, a hostile
+  seat leads when its public score is at least 135% of every other active
+  seat's. It keeps the lead at 115% while its public peak still leads by
+  135% (hysteresis without state). The leader is found from the public
+  leaderboard only, never by who plays the seat. It is off in Cooperative
+  (one hostile seat), on Easy, and with the aggression rules off. Behind a
+  leader:
+  - the campaign front prefers the leader's cities (6 steps off their
+    cost);
+  - a leader's city counts as contested when another trailing seat's land
+    unit stands near it;
+  - garrisons and defenders of the leader's cities are weighed against
+    the front, other seats' units are not;
+  - a hit on the leader's unit gains 20 strategic value.
+
+  It fired on 34 seat-turns a match. In six traced matches it moved the
+  victims' ATTACK jobs onto the leader (474 against 290 unit-turns), and
+  the jobs on other trailing seats fell from 425 to 241. The DEFEND jobs
+  (527) did not change.
+
+- **B, rebuilding attackers** (`armyRebuildsV7`). A threatened city of a
+  losing seat (score under 90% of its public peak, or its original capital
+  lost), with an empty center and a healthy own Defender or Line unit
+  beside it, trains attack units (no garrison bonus, no threatened role
+  weights). It fired 6.4 times a match.
+- **C, the coalition against the leader** (in `armyAssaultV7`). Another
+  trailing seat's fighting units within 2 tiles of the leader's units
+  weigh in at the leader's position beside the seat's own, as a
+  Cooperative ally's do (`pulp_wars-9fug`), and form no position of their
+  own. It fired on 9.6 seat-turns a match.
+- **P, peace behind the leader** (in `campaignPlanForPolicyV7`). While a
+  city of the leader is known, the army marches on no other seat's city.
+
+**The harness.** Iteration 3's head-start harness, frozen `main` on seat
+0 with the head start (25 Coins at round 10, then 5 a turn). Seats 1 to 3
+play the candidate (`N`) or frozen `main` (`O`). There are 150 seeds (4000
+to 4149), the maps rotate over Dry Land, Pangea, Continents and Lakes, and
+the five balanced factions rotate. Each arm plays the same 150 jobs, so
+every difference is paired per seed (± one standard error). "Victims" are
+seats 1 to 3.
+
+| Metric (victims unless named) | Frozen | L                    | B                    | L + B                | L + C                | L + C + P            |
+| ----------------------------- | ------ | -------------------- | -------------------- | -------------------- | -------------------- | -------------------- |
+| Score share %                 | 40.69  | 40.40 (-0.29 ± 0.53) | 39.41 (-1.29 ± 1.00) | 39.92 (-0.77 ± 0.97) | 40.44 (-0.26 ± 0.53) | 40.16 (-0.54 ± 0.61) |
+| Seats alive at the end %      | 37.33  | 34.67 (-2.67 ± 1.07) | 32.89 (-4.44 ± 1.43) | 33.56 (-3.78 ± 1.50) | 36.00 (-1.33 ± 1.33) | 34.89 (-2.44 ± 1.55) |
+| Cities, round 20              | 3.05   | 3.05 (-0.01 ± 0.01)  | 3.03 (-0.03 ± 0.01)  | 3.02 (-0.04 ± 0.01)  | 3.04 (-0.01 ± 0.01)  | 3.04 (-0.02 ± 0.01)  |
+| Cities, round 30              | 2.40   | 2.42 (+0.02 ± 0.02)  | 2.33 (-0.08 ± 0.04)  | 2.37 (-0.04 ± 0.04)  | 2.40 (-0.01 ± 0.02)  | 2.38 (-0.02 ± 0.03)  |
+| Cities, end                   | 1.56   | 1.52 (-0.04 ± 0.04)  | 1.43 (-0.13 ± 0.08)  | 1.48 (-0.08 ± 0.07)  | 1.51 (-0.05 ± 0.04)  | 1.48 (-0.07 ± 0.04)  |
+| Leader's cities, end          | 9.66   | 9.81 (+0.15 ± 0.13)  | 10.04 (+0.38 ± 0.23) | 9.91 (+0.25 ± 0.23)  | 9.79 (+0.13 ± 0.11)  | 9.86 (+0.20 ± 0.13)  |
+| Leader wins %                 | 73.33  | 74.67 (+1.33 ± 1.63) | 76.67 (+3.33 ± 2.58) | 75.33 (+2.00 ± 2.59) | 76.00 (+2.67 ± 1.88) | 75.33 (+2.00 ± 2.00) |
+| Cities lost to the leader     | 2.27   | 2.29 (+0.02 ± 0.04)  | 2.38 (+0.10 ± 0.06)  | 2.33 (+0.06 ± 0.06)  | 2.29 (+0.02 ± 0.03)  | 2.31 (+0.04 ± 0.04)  |
+| Cities taken from the leader  | 0.36   | 0.34 (-0.02 ± 0.01)  | 0.35 (-0.01 ± 0.02)  | 0.34 (-0.02 ± 0.03)  | 0.34 (-0.02 ± 0.01)  | 0.33 (-0.03 ± 0.01)  |
+| of which retaken              | 0.04   | 0.04 (-0.01 ± 0.01)  | 0.04 (-0.01 ± 0.01)  | 0.03 (-0.01 ± 0.01)  | 0.04 (-0.01 ± 0.01)  | 0.04 (-0.01 ± 0.01)  |
+| Victim-on-victim captures     | 0.87   | 0.86 (-0.01 ± 0.02)  | 0.88 (+0.01 ± 0.03)  | 0.88 (+0.01 ± 0.04)  | 0.88 (+0.01 ± 0.03)  | 0.84 (-0.03 ± 0.03)  |
+| Rule triggers a match         |        | L 34.1               | B 6.4                | L 33.1, B 6.2        | L 33.8, C 9.6        | L 34.8, C 10.1       |
+| Matches identical to frozen   |        | 74                   | 41                   | 29                   | 56                   | 44                   |
+
+Every arm is within noise or worse; no metric moved the right way by more
+than a standard error. Survival fell in every arm (L by 2.7 ± 1.1 points,
+B by 4.4 ± 1.4). Between 29 and 74 of the 150 matches ended identical to
+the frozen run; most of the others first differed between rounds 15 and 30.
+
+**Why it did not help** (the likely reading; the harness measures only
+outcomes). The leader rule does what it says: the victims' attack jobs
+move onto the leader. But by round 10 to 15 the head-start seat already
+fields the largest army, and each victim has two or three cities and three
+to five units. Sending them at the leader trades them into its stack
+sooner; the victims' captures of each other did not change (0.84 to 0.88
+a seat in every arm). The coalition weighting commits seats that do not
+move together: each plays its own turn, so the other seat's weight is
+often gone or spent when the hits land. Rebuilding trains an attacker
+where the city would have trained a guard onto its empty center, so the
+threatened city has a weaker garrison and falls sooner (survival −4.4).
+
+**Think time and head to head**: with no policy change there is nothing to
+measure against the budget. For the push's closing summary, iteration
+1's six `think` matches were run in one session, six at a time: first
+with iteration 1's code (`1c318052`, the budget's policy) on every seat,
+then twice with today's `main` (`969af254`, iteration 2's rules).
+Today's columns are the mean of the two runs.
+
+| Map              | Rounds | Iteration 1 mean | Iteration 1 p95 | Today mean | Today p95 |
+| ---------------- | ------ | ---------------- | --------------- | ---------- | --------- |
+| 4 seats, 16 x 16 | 1-14   | 31.7             | 85.8            | 34.4       | 95.7      |
+| 4 seats, 16 x 16 | 15-40  | 160.5            | 547.7           | 177.2      | 557.2     |
+| 4 seats, 16 x 16 | all    | 108.3            | 431.5           | 116.7      | 435.1     |
+| 6 seats, 20 x 20 | 1-14   | 31.8             | 87.1            | 32.8       | 89.5      |
+| 6 seats, 20 x 20 | 15-40  | 210.1            | 1065.6          | 226.4      | 1021.8    |
+| 6 seats, 20 x 20 | all    | 128.7            | 614.0           | 144.0      | 808.7     |
+
+Middle-game means are 8% to 10% above the budget's policy and the
+middle-game p95 is within 2% (6 seats: 4% lower). The 6-seat all-rounds
+p95 reads +32% for the reason iteration 2 gave: today's games keep more
+seats alive into the middle game (227 middle-game turns against 200).
+The iteration 1 code read 14% above its own published numbers on this
+machine today, so compare the columns with each other.
+
+**The confirmation game** (`play:text`, all four rules on). A head-start
+match (seed 4040, Dry Land, Humans against Undead, Goblin and Martian
+Normal AIs, Rival) was played by the policy to round 16 and continued by
+hand as the Humans from there to round 20. At round 16 the board read
+Humans 451 (5 cities), Martian 273 (4), Undead 137 (2), Goblin 123 (2).
+
+- All three AI seats saw the Humans as the leader on every turn.
+- The Goblin's campaign attacked the Humans on rounds 16 to 18, where
+  frozen `main` sent it at the Undead. The Undead did the same on rounds
+  19 and 20 (frozen `main`: at the Goblin).
+- The Martian knew no hostile city and only explored, though its units
+  killed a Raider of mine on round 18 with focus fire.
+- I killed a Skeleton at Owlrest, took the village Yarrowick, trained
+  Champions and killed a Ray Gunner and a Grunt. The two small seats had
+  three to five units each: they turned on me, and it changed nothing.
+
+That is the harness result in miniature: by the time a leader is clear,
+the seats that turn on it have too little to hurt it.
+
+**Commands** (session scratchpad, `sim-mleu4/`, not committed; iteration
+3's harness with `base/` a frozen copy of `main` at `969af254`, and
+`cand/`, `cand2/` and `cand3/` snapshots of the candidate). The candidates
+read a temporary `globalThis.__mleu4` switch (the `MLEU4` variable, a list
+of rule letters) and counted triggers through `globalThis.__mleu3`; both
+hooks were removed with the rules. `foot4.py` prints the arms and the
+paired differences, `same.py` the identical matches, `diag4.mts` the
+victims' campaign jobs behind a leader, and `mkpt.mts` builds a
+`play:text` session from a head-start match at a given round.
+
+```text
+python3 gen.py footO jobs_footO150.json 150 ; python3 gen.py footN jobs_footN150.json 150
+./run.sh jobs_footO150.json footO150.jsonl 10
+NEW_ROOT=$PWD/cand MLEU4=L ./run.sh jobs_footN150.json footN_L.jsonl 10   # B, L,B likewise
+NEW_ROOT=$PWD/cand2 MLEU4=L,C ./run.sh jobs_footN150.json footN_LC.jsonl 10
+NEW_ROOT=$PWD/cand3 MLEU4=L,C,P ./run.sh jobs_footN150.json footN_LCP.jsonl 10
+python3 foot4.py footO150.jsonl footN_L.jsonl footN_B.jsonl footN_LB.jsonl footN_LC.jsonl footN_LCP.jsonl
+python3 same.py footO150.jsonl footN_L.jsonl
+tsx mkpt.mts 4040 DRY_LAND ORIGINAL,UNDEAD,GOBLIN,MARTIAN 16 pt/c2.json
+npm run play:text -- state --session pt/c2.json
+git archive 1c318052 src package.json tsconfig.json | tar -x -C base1   # iteration 1's code
+./run.sh jobs_thinkO.json thinkB1.jsonl 6 $PWD/base1 ; python3 think.py thinkB1.jsonl
+./run.sh jobs_thinkO.json thinkO.jsonl 6 ; python3 think.py thinkO.jsonl   # twice
+```
+
+### The AI strength push in summary (`pulp_wars-mleu`, iterations 1 to 4)
+
+The user's complaint: once a player has a foothold, the Normal AI is
+hopeless in the middle game. Four iterations of about three hours each
+tried 15 candidate rules against a frozen `main`, by mirror head to head
+(iteration 1) and then by a head-start harness that gives one frozen seat
+the player's foothold (iterations 2 to 4).
+
+- **What helped (kept, iteration 2):** the home guard (at war, up to 3
+  home units answer an invader within 2 of an own city until they match
+  it) and the wounded garrison (a hostile garrison at 3/4 HP or less is
+  weak). Victims' score share +2.5 ± 1.5 points; AI seats alive at round
+  40 against a head-start rival 42% to 49%.
+- **What did not:** iteration 1's six mirror rules (none won head to
+  head), iteration 3's retake, anti-feeding and finish-the-wounded rules,
+  and iteration 4's leader, coalition, peace and rebuild rules. Every one
+  was within noise or worse, most leaning worse.
+- **What the evidence points to:** the collapse is a production gap more
+  than a tactics gap. The head-start seat outproduces the victims by round 10 to
+  15 and wins about three matches in four (73% here). Rules that change
+  where the victims' few units go reshuffle the matches without closing
+  the gap. A lost city sits under six or seven hostile units with fewer
+  than three own units near it.
+- **Think time:** today's `main` thinks 8% to 10% longer than the
+  iteration 1 budget's policy in the middle game, with the p95 within 2%,
+  measured in the same session (iteration 4's table). That is inside the
+  +20% budget; the only policy change since is iteration 2's two rules.
+
+**Next, if the push resumes:** production rather than routing. Iteration
+1's list (production capacity, heavy units sooner, empty training slots)
+is untried. Each candidate should be tested on staged positions before a
+150-match paired harness, which resolves about ±0.5 to 1 point of the
+victims' score share.
+
 ## AI strength, iteration 3: retake, feeding, finishing; no policy change (`pulp_wars-mleu.3`)
 
 Iteration 3 took iteration 2's three play-log targets in turn: retaking lost
