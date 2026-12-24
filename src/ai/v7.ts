@@ -4781,6 +4781,11 @@ export function inspectNormalArmyV7(view: PlayerViewV7): {
    * (`armyDominantV7`).
    */
   readonly dominant: boolean;
+  /**
+   * `pulp_wars-am51`: the hostile land units near the seat's centers
+   * outweigh its own there (`armyOutmatchedAtHomeV7`).
+   */
+  readonly outmatched: boolean;
   /** Tuning 7: the positions, each with its weights. */
   readonly positions: readonly {
     readonly hostileIds: readonly UnitId[];
@@ -4812,6 +4817,7 @@ export function inspectNormalArmyV7(view: PlayerViewV7): {
     wideResearchClock: armyWideResearchClockDueV7(context),
     researchFloor: armyResearchFloorV7(context),
     dominant: armyDominantV7(context),
+    outmatched: armyOutmatchedAtHomeV7(context),
     positions: [...new Set(armyAssaultV7(context).positionByHostile.values())]
       .map((position) => ({
         hostileIds: position.hostiles
@@ -11583,11 +11589,85 @@ function armyResearchClockDueV7(context: PolicyContextV7): boolean {
   if (!context.army) return false;
   const target = armyResearchTargetV7(context);
   if (target === null) return false;
+  // `pulp_wars-am51`: a seat outmatched at home trains before the clock.
+  if (armyOutmatchedDefersResearchV7(context, target)) return false;
   const view = context.view;
   return (
     view.round >=
     // (The Industry reshuffle, 7r56: the root does not count.)
     armyResearchRoundsV7(context, target) * armyTempoTechnologiesV7(view)
+  );
+}
+
+/**
+ * `pulp_wars-am51`: the production rules apply to a Normal army seat
+ * outside a mission (the gate of `pulp_wars-mleu.2`).
+ */
+function armyProductionRulesV7(context: PolicyContextV7): boolean {
+  return (
+    context.army &&
+    !navalOverseasV7(context) &&
+    armyAggressionForV7(context).enabled &&
+    context.view.setup.mapType !== "MISSION"
+  );
+}
+
+/**
+ * `pulp_wars-am51`: the seat is outmatched at home: the visible hostile
+ * land units within `ARMY_ALERT_RADIUS_V7` of an own center weigh more
+ * (`armyFieldStrengthV7`) than the own fighting land units within that
+ * radius of an own center. Such a seat buys units before technology: its
+ * war research clock is not due (`armyResearchClockDueV7`), any other due
+ * research ranks below training (`scoreCommandWithContext`) and it
+ * keeps no Coins for a technology (`armyResearchFloorV7`), unless the
+ * technology brings growth. In the head-start harness the trailing seats
+ * spent more on research than on units from round 10 and lost the race of
+ * attrition (docs/architecture/NORMAL_AI.md, "AI strength, iteration 5").
+ */
+function armyOutmatchedAtHomeV7(context: PolicyContextV7): boolean {
+  if (!armyProductionRulesV7(context)) return false;
+  const cached = ARMY_OUTMATCHED_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const centers = view.cities.filter((city) => city.ownerId === view.viewer.id);
+  const home = (at: CoordV7): boolean =>
+    centers.some((city) => distance(at, city.at) <= ARMY_ALERT_RADIUS_V7);
+  let hostile = 0;
+  for (const unit of armyHostilesV7(context))
+    if (home(unit.at)) hostile += armyFieldStrengthV7(view, unit);
+  let own = 0;
+  if (hostile > 0)
+    for (const unit of view.units)
+      if (
+        unit.ownerId === view.viewer.id &&
+        unit.form === "LAND" &&
+        unit.hp > 0 &&
+        home(unit.at) &&
+        armyFightsV7(context, unit)
+      )
+        own += armyFieldStrengthV7(view, unit);
+  const result = hostile > own;
+  ARMY_OUTMATCHED_CACHE_V7.set(context, result);
+  return result;
+}
+
+const ARMY_OUTMATCHED_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/**
+ * `pulp_wars-am51`: a seat outmatched at home (`armyOutmatchedAtHomeV7`)
+ * defers its next technology for units while it stays outmatched. It
+ * supersedes tuning 8's war research clock for such a seat. Not deferred:
+ * a technology that brings growth, and the urgent blocker
+ * (`armyBlockerResearchV7`, the answer to a unit in sight).
+ */
+function armyOutmatchedDefersResearchV7(
+  context: PolicyContextV7,
+  target: ArmyResearchTargetV7,
+): boolean {
+  return (
+    !target.growth &&
+    armyOutmatchedAtHomeV7(context) &&
+    !armyBlockerResearchV7(context, target.tech)
   );
 }
 
@@ -11750,6 +11830,12 @@ function armyResearchFloorV7(context: PolicyContextV7): number {
     return 0;
   }
   const target = armyResearchTargetV7(context);
+  // `pulp_wars-am51`: a seat outmatched at home keeps nothing for the
+  // technology it defers.
+  if (target !== null && armyOutmatchedDefersResearchV7(context, target)) {
+    context.armyResearchFloor = 0;
+    return 0;
+  }
   // The Martian pass, correction: also for the economy technology of
   // `armyEconomyFirstV7` (a seat with 4 Coins and 5 a turn trained a
   // 3-Coin unit every turn and bought its 9-Coin Forestry in round 8).
@@ -17052,6 +17138,15 @@ function scoreCommandWithContext(
       !armyUndeadBodiesFirstV7(context)
     )
       priority = ARMY_WIDE_RESEARCH_PRIORITY_V7;
+    // `pulp_wars-am51`: a seat outmatched at home trains first; the
+    // technology it defers waits below training.
+    const deferred = armyResearchTargetV7(context);
+    if (
+      priority > ARMY_RESEARCH_PRIORITY_V7 &&
+      deferred !== null &&
+      armyOutmatchedDefersResearchV7(context, deferred)
+    )
+      priority = ARMY_RESEARCH_PRIORITY_V7;
     strategicValue = Math.max(strategicValue, 100);
   }
 

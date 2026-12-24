@@ -48,7 +48,7 @@ describe("ruleset-7 revision-3 headless CLI dispatch", () => {
     });
     expect(() =>
       runCli("match", "--ruleset", "pulp-wars-poc-6", "--max-commands", "1"),
-    ).toThrow(/--ruleset must be pulp-wars-poc-7r153/);
+    ).toThrow(/--ruleset must be pulp-wars-poc-7r154/);
 
     const result = runCli(
       "match",
@@ -108,7 +108,7 @@ describe("ruleset-7 revision-3 headless CLI dispatch", () => {
     ).toThrow(/ruleset 7 --factions must contain exactly 2 seat values/);
     expect(() =>
       runCli("match", "--ruleset", "pulp-wars-poc-7", "--max-commands", "1"),
-    ).toThrow(/pulp-wars-poc-7r151/);
+    ).toThrow(/pulp-wars-poc-7r154/);
   }, 15_000);
 
   it("accepts seat-ordered Human, Undead, and Goblin factions in match and batch modes", () => {
@@ -295,7 +295,7 @@ describe("ruleset-7 revision-3 headless CLI dispatch", () => {
       runCli("match", ...common, "--map-type", "showcase", "--size", "20"),
     ).toThrow(/--size must be 16 for the showcase map type/);
     expect(() => runCli("match", ...common, "--map-type", "plains")).toThrow(
-      /--map-type must be dry_land, pangea, continents, archipelago, lakes, showcase, or mission/,
+      /--map-type must be dry_land, pangea, fjords, continents, archipelago, lakes, showcase, or mission/,
     );
 
     const batch = runCli<{
@@ -339,7 +339,7 @@ describe("ruleset-7 revision-3 headless CLI dispatch", () => {
 
   // Many seats (`pulp_wars-ykw.3`, docs/product/RULESET_7_MAP_SCALE.md
   // section 9): 1 to F - 1 AI, the auto size, and the sizes a width holds.
-  it("accepts 1 to 7 AI seats, defaults to the auto size, and names the allowed sizes", () => {
+  it("accepts 1 to 8 AI seats, defaults to the auto size, and names the allowed sizes", () => {
     const common = [
       "--ruleset",
       "pulp-wars-poc-7r154",
@@ -396,11 +396,12 @@ describe("ruleset-7 revision-3 headless CLI dispatch", () => {
     );
     expect(auto.metrics.setupHash).toBe(twenty.metrics.setupHash);
     expect(auto.metrics.factionsBySeat).toHaveLength(5);
-    expect(() => runCli("match", ...common, "--ai-count", "8")).toThrow(
-      /--ai-count must be 1 to 7/,
+    // Nine factions since the Cult seat: 1 to 8 AI.
+    expect(() => runCli("match", ...common, "--ai-count", "9")).toThrow(
+      /--ai-count must be 1 to 8/,
     );
     expect(() => runCli("match", ...common, "--ai-count", "0")).toThrow(
-      /--ai-count must be 1 to 7/,
+      /--ai-count must be 1 to 8/,
     );
     // A width that does not hold the seats names the allowed sizes.
     expect(() =>
@@ -422,7 +423,7 @@ describe("ruleset-7 revision-3 headless CLI dispatch", () => {
     ).toThrow(/--ai-count 4 has no board size on the showcase map type/);
     expect(() =>
       runCli("batch", ...common, "--seeds", "0", "--ai-counts", "1,9"),
-    ).toThrow(/--ai-counts must be a comma list of 1 to 7/);
+    ).toThrow(/--ai-counts must be a comma list of 1 to 8/);
     // A batch entry takes its own auto size and refuses a size too small.
     const batch = runCli<{
       readonly matches: number;

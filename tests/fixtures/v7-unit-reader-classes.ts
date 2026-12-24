@@ -375,6 +375,7 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // weighed in its own function.
     "src/ai/v7.ts::armyBombSplashAcceptedV7": "BOARD",
     "src/ai/v7.ts::armyStrikerNearV7": "BOARD",
+    "src/ai/v7.ts::armyOutmatchedAtHomeV7": "BOARD",
     // `pulp_wars-1yv7`: the wide research clock counts the land army on
     // the board, the unfielded kinds are those with no unit on the board,
     // and the Kaboom trade looks for an own finisher on the board.

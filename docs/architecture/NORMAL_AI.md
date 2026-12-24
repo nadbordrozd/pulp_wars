@@ -1,5 +1,259 @@
 # Greedy Normal AI
 
+## AI strength, iteration 5: production (`pulp_wars-am51`)
+
+Iterations 3 and 4 found that the trailing seats lose the middle game on
+production: by round 10 to 15 the head-start seat fields the largest army
+and the others cannot replace what they lose. Iteration 5 measured where
+the trailing seats' Coins go, tried three production rules, and **kept
+one: a seat outmatched at home buys units before technology** (`main`
+at `79aaed15`, `7r154`; the ruleset identity did not change). For such
+a seat it supersedes tuning 8's war research clock (docs/product/
+RULESET_7_TUNING_HUMAN.md, section 15.11, item 1); the urgent blocker and
+growth are never deferred, and a seat that is not outmatched keeps the
+clock.
+
+**Diagnosis.** Iteration 4's head-start harness (below) with telemetry
+at the end of every seat's turn, 40 frozen matches, rounds 5 to 25. "V"
+is the three trailing seats, "L" the head-start seat. Coins a turn:
+
+| Rounds | Seat | Income | Coins at the end | Training | Research | Buildings | Units | Cities | Turns threatened |
+| ------ | ---- | ------ | ---------------- | -------- | -------- | --------- | ----- | ------ | ---------------- |
+| 5-9    | V    | 5.05   | 1.84             | 1.50     | 2.47     | 0.87      | 5.89  | 2.68   | 80%              |
+| 10-14  | V    | 6.75   | 2.19             | 2.54     | 3.62     | 1.09      | 7.99  | 3.21   | 91%              |
+| 10-14  | L    | 8.30   | 1.85             | 4.49     | 8.72     | 5.87      | 10.19 | 3.17   | 96%              |
+| 15-19  | V    | 7.65   | 2.28             | 2.72     | 3.85     | 1.15      | 9.09  | 3.26   | 96%              |
+| 15-19  | L    | 13.76  | 1.87             | 5.09     | 9.35     | 4.63      | 13.86 | 3.87   | 94%              |
+| 20-25  | V    | 9.27   | 2.10             | 3.45     | 4.17     | 1.50      | 10.33 | 3.37   | 97%              |
+| 20-25  | L    | 19.87  | 2.08             | 8.19     | 9.79     | 6.41      | 19.16 | 4.65   | 93%              |
+
+(The head-start seat's spending includes its 5 extra Coins a turn.)
+
+- The trailing seats do not hoard: they end their turns with about 2
+  Coins, and no seat ever ended a turn with an affordable training
+  command on offer.
+- They spend more on research than on units in every bucket (3.6 against
+  2.5 a turn in rounds 10 to 14) while their army holds at 8 to 10 units:
+  about one unit trained and one lost a turn. Their units are mostly
+  Fighters still in rounds 20 to 25.
+- Their income stalls (6.8 to 9.3 a turn from round 10 to 25) while the
+  leader's compounds (8.3 to 19.9, five cities). From round 10 a hostile
+  land unit stands within 4 tiles of a trailing seat's center on 91% to
+  97% of its turns, and that blocks the cheap growth
+  (`armyUnthreatenedV7`); on its few unthreatened turns a trailing seat
+  builds 2 to 4 Coins a turn.
+- A city with a free unit slot and Coins to train is blocked by its own
+  garrison on the center 0.46 to 0.60 times a turn
+  (`armyVacatesCenterV7`).
+
+So three levers: units before research when outmatched, growth while the
+threat is not at the gates, and a second unit from a threatened city.
+
+**The rules tried** (each gated like iteration 2's rules: a Normal army
+seat outside a mission, aggression rules on, not overseas):
+
+- **A, units before research when outmatched at home**
+  (`armyOutmatchedAtHomeV7`). The seat is outmatched when the visible
+  hostile land units within `ARMY_ALERT_RADIUS_V7` (6) of an own center
+  weigh more (`armyFieldStrengthV7`) than its own fighting land units
+  within 6 of an own center. Then the war research clock is not due
+  unless the technology brings growth. It fired on 22.5 seat-turns a
+  match.
+- **A2, with A: and every other due research.** An outmatched seat's due
+  research of any kind (the wide clock, the blocker, the defender's last
+  step) ranks below training, and it keeps no Coins for a technology
+  (`armyResearchFloorV7`), unless the technology brings growth. A fired
+  on 17.7 seat-turns a match in this arm and A2 on 0.9 more.
+- **A + A2 with the blocker exempt (the rule as kept,
+  `armyOutmatchedDefersResearchV7`).** As A + A2, but the urgent blocker
+  (`armyBlockerResearchV7`, the answer to a unit in sight, such as the
+  counter to a Knight) is never deferred.
+- **A75, A at a looser threshold:** outmatched when the hostile weight
+  is above three quarters of the own.
+- **B, a threatened city steps aside to train** (in
+  `armyVacatesCenterV7`). A threatened city's garrison steps off the
+  center to let the city train when no hostile land unit is within
+  `ARMY_RESEARCH_FLOOR_GATES_V7` (2) of it. It fired 0.6 times a match.
+- **C, growth while the threat is not at the gates**
+  (`armyGrowthCalmV7`, in place of `armyUnthreatenedV7` at the three
+  growth gates). Growth goes first while no hostile land unit is within 2
+  tiles of an own center and the seat is not outmatched. It fired on 9.3
+  seat-turns a match.
+
+**The harness** is iteration 4's (150 head-start matches, seeds 4000 to
+4149, frozen `main` with the head start on seat 0, the candidate or
+frozen `main` on seats 1 to 3, paired per seed ± one standard error).
+The frozen column is iteration 4's run (the engine is unchanged; seed
+4000 replays identically).
+
+| Metric (victims unless named) | Frozen | A                    | A + A2 (kept)        | B                    | C                    | A75 (76 matches)     |
+| ----------------------------- | ------ | -------------------- | -------------------- | -------------------- | -------------------- | -------------------- |
+| Score share %                 | 40.69  | 43.04 (+2.35 ± 1.21) | 44.16 (+3.47 ± 1.29) | 40.45 (-0.25 ± 0.58) | 41.45 (+0.75 ± 1.41) | 45.35 (+1.47 ± 1.57) |
+| Seats alive at the end %      | 37.33  | 38.89 (+1.56 ± 1.95) | 39.78 (+2.44 ± 2.07) | 36.00 (-1.33 ± 1.13) | 35.11 (-2.22 ± 2.27) | 39.91 (-2.19 ± 2.75) |
+| Cities, round 20              | 3.05   | 3.08 (+0.03 ± 0.02)  | 3.07 (+0.01 ± 0.02)  | 3.04 (-0.01 ± 0.01)  | 3.04 (-0.01 ± 0.03)  | 3.14 (+0.05 ± 0.04)  |
+| Cities, round 30              | 2.40   | 2.53 (+0.13 ± 0.06)  | 2.56 (+0.15 ± 0.05)  | 2.38 (-0.03 ± 0.02)  | 2.39 (-0.01 ± 0.07)  | 2.59 (+0.07 ± 0.06)  |
+| Cities, end                   | 1.56   | 1.74 (+0.19 ± 0.09)  | 1.84 (+0.28 ± 0.09)  | 1.54 (-0.02 ± 0.04)  | 1.63 (+0.07 ± 0.10)  | 1.89 (+0.07 ± 0.11)  |
+| Leader's cities, end          | 9.66   | 9.09 (-0.57 ± 0.27)  | 8.86 (-0.80 ± 0.29)  | 9.70 (+0.04 ± 0.13)  | 9.45 (-0.21 ± 0.31)  | 8.54 (-0.20 ± 0.32)  |
+| Leader wins %                 | 73.33  | 69.33 (-4.00 ± 2.97) | 68.00 (-5.33 ± 3.11) | 73.33 (+0.00 ± 1.34) | 74.00 (+0.67 ± 3.34) | 67.11 (-2.63 ± 4.18) |
+| Cities lost to the leader     | 2.27   | 2.14 (-0.13 ± 0.07)  | 2.08 (-0.19 ± 0.07)  | 2.28 (+0.01 ± 0.04)  | 2.24 (-0.04 ± 0.08)  | 2.07 (-0.02 ± 0.08)  |
+| Cities taken from the leader  | 0.36   | 0.42 (+0.06 ± 0.03)  | 0.45 (+0.09 ± 0.04)  | 0.36 (+0.00 ± 0.01)  | 0.40 (+0.04 ± 0.04)  | 0.48 (+0.05 ± 0.05)  |
+| of which retaken              | 0.04   | 0.05 (+0.00 ± 0.01)  | 0.05 (+0.01 ± 0.01)  | 0.05 (+0.00 ± 0.01)  | 0.05 (+0.00 ± 0.01)  | 0.04 (-0.00 ± 0.02)  |
+| Victim-on-victim captures     | 0.87   | 0.90 (+0.03 ± 0.04)  | 0.89 (+0.02 ± 0.04)  | 0.90 (+0.03 ± 0.02)  | 0.91 (+0.04 ± 0.06)  | 0.90 (+0.04 ± 0.06)  |
+| Rule triggers a match         |        | A 22.5               | A 17.7, A2 0.9       | B 0.6                | C 9.3                |                      |
+| Matches identical to frozen   |        | 20                   | 20                   | 98                   | 25                   |                      |
+
+(The A75 column's differences are paired over its 76 matches, its means
+over the same 76; it was stopped there.)
+
+The rule as kept, A + A2 with the blocker exempt, on the same 150
+matches: score share 44.11 (+3.41 ± 1.27), survival 39.78
+(+2.44 ± 2.07), cities at round 20 3.07 (+0.01 ± 0.02), at round 30
+2.56 (+0.15 ± 0.05), at the end 1.83 (+0.27 ± 0.09), the leader's
+cities at the end 8.89 (−0.77 ± 0.28), leader wins 68.00
+(−5.33 ± 3.11), cities lost to the leader 2.09 (−0.19 ± 0.07), taken
+from it 0.45 (+0.09 ± 0.04), victim-on-victim captures 0.89
+(+0.02 ± 0.04); 20 matches identical to frozen. Against A + A2, paired:
+146 of 150 seeds identical, score share −0.05 ± 0.24.
+
+- **A + A2 is kept, with the blocker exempt** (see the paragraph under
+  the table; the exemption changes 4 of 150 matches). It is the first
+  rule of the push to move every
+  main metric the right way by more than a standard error: score share
+  +3.5 ± 1.3 points, cities at round 30 +0.15 ± 0.05 and at the end
+  +0.28 ± 0.09 a victim, the leader's cities at the end −0.80 ± 0.29,
+  cities lost to the leader −0.19 ± 0.07 and taken from it +0.09 ± 0.04.
+  Survival (+2.4 ± 2.1) and the leader's wins (−5.3 ± 3.1) lean the
+  right way within noise, and the victims' captures of each other did not
+  change. Against A alone, paired per seed: score share +1.12 ± 0.53
+  (30 seeds better, 13 worse) and cities at the end +0.09 ± 0.04.
+  Most matches first differ at round 15, when the clock starts to strike
+  for a seat at war.
+- **B is dropped:** within noise on everything and leaning worse
+  (survival −1.3 ± 1.1). It fires 0.6 times a match: a threatened city
+  almost always has a hostile land unit within 2 tiles of its center,
+  and when it has none it usually has no Coins left either.
+- **C is dropped:** score +0.75 ± 1.41 and survival −2.2 ± 2.3. Growth
+  under a nearby threat buys income that pays off after the city has
+  already fallen or been stripped of its army.
+- **A75 was stopped at 76 matches**: every metric was behind A at the
+  same point, and survival read −2.2 ± 2.8.
+- **A + A2 bounded is not kept.** Four unit tests of the routine tier
+  pinned research at war (below). So A + A2 was tried with two limits: the
+  urgent blocker is never deferred, and the deferral ends once the war
+  clock is a whole technology behind. On the same 150 matches that is
+  within noise: score share 41.32 (+0.63 ± 1.14), survival 36.00
+  (−1.33 ± 1.84), cities at round 30 2.52 (+0.11 ± 0.05), at the end
+  1.58 (+0.03 ± 0.08), leader wins 77.33 (+4.00 ± 2.82); 29 matches
+  identical to frozen. The gain comes from deferring research for as
+  long as the seat stays outmatched.
+
+**Decision: units first over research at war.** A + A2 failed four
+unit tests that pinned tuning 8's and the Goblin pass's research at war,
+in hand-built scenes where an outmatched seat used to stall:
+`ruleset-v7-tuning-8.test.ts` r8e (a Goblin seat with the enemy two
+tiles away buys its next unit technology within three turns) and r8d (an
+Undead seat buys Marksmanship within five turns),
+`ruleset-v7-goblin-pass.test.ts` (the Human seat of `gb` round 15
+researches) and `ruleset-v7-goblin-step2.test.ts` (the urgent blocker
+first with a Knight in sight). The bounded variant kept none of the
+gain. The orchestrator chose units first with the blocker exempt. That
+version passes the blocker test as it was. The other three now check
+both sides of the rule:
+
+- outmatched, the seat trains and defers the technology, and keeps no
+  Coins for it;
+- in the same scene without the hostile units that outweigh it (r8e and
+  r8d: the player's two Swordsmen removed; `gb`: every other seat's unit
+  removed), the old research clock still buys it.
+
+`inspectNormalArmyV7` reports `outmatched` for these tests.
+
+**Head to head.** Iteration 1's free-for-all head to head (32 matches,
+4 seats, candidate against frozen `main` seat for seat, no head start)
+with A: win 50.0%, score share 50.1%, city share 51.3%. A neither helps
+nor hurts a seat that is not behind, as intended: in an even match a
+seat is rarely outmatched at home (12.9 triggers a match).
+
+**Think time.** Iteration 1's six `think` matches were run in one
+session, six at a time: once with iteration 1's code (`1c318052`, the
+budget's policy), twice with frozen `main` (`79aaed15`) and twice with
+the candidate (A + A2) on every seat. The `main` and candidate columns
+are the means of their two runs; milliseconds a turn.
+
+| Map              | Rounds | Iteration 1 mean | Iteration 1 p95 | `main` mean | `main` p95 | Candidate mean | Candidate p95 |
+| ---------------- | ------ | ---------------- | --------------- | ----------- | ---------- | -------------- | ------------- |
+| 4 seats, 16 x 16 | 1-14   | 36.3             | 108.0           | 35.9        | 97.6       | 38.4           | 102.5         |
+| 4 seats, 16 x 16 | 15-40  | 183.0            | 592.8           | 185.9       | 595.8      | 185.9          | 589.9         |
+| 4 seats, 16 x 16 | all    | 123.6            | 493.4           | 122.2       | 443.3      | 128.2          | 495.6         |
+| 6 seats, 20 x 20 | 1-14   | 36.1             | 107.3           | 35.0        | 100.8      | 36.2           | 102.4         |
+| 6 seats, 20 x 20 | 15-40  | 231.5            | 1184.9          | 234.4       | 1076.5     | 255.9          | 1234.5        |
+| 6 seats, 20 x 20 | all    | 142.3            | 701.4           | 149.6       | 811.1      | 167.8          | 892.4         |
+
+Against the budget's policy the candidate's middle game is +2% (mean)
+and −0.5% (p95) on 4 seats and +10.5% and +4% on 6 seats, inside the
++20% budget. The 6-seat all-rounds figures read +18% (mean) and +27%
+(p95) because more seats live into the middle game: 251 middle-game
+turns against 200 for iteration 1 and 227 for `main` (4 seats: 348,
+329 and 304). The outmatched test is cached per decision. The machine
+read about 30% slower than at iteration 1's publication (iteration 1's
+own code: 183.0 against 141.1 ms on 4 seats), so compare the columns
+with each other. The blocker exemption, added after these runs, is one more check
+on a decision that was already being made; it was not re-measured.
+
+**The confirmation game** (`play:text`, A + A2 on). The head-start match
+of iteration 4's game (seed 4040, Dry Land, Humans against Undead,
+Goblin and Martian Normal AIs, Rival) was played by the policy to round
+16 and continued by hand as the Humans to round 20. At round 16: Humans
+462 (5 cities, 12 units), Martian 264 (4 cities, 10 units), Undead 114
+(2, 7), Goblin 121 (2, 6).
+
+- The Martian went on the offensive: Grunts, a Ray Gunner and Shield
+  Projectors killed a Raider, a Guard and a Marksman of mine and took
+  Fenwold on round 17. By round 20 it had 5 cities and 14 units (score
+  412 against my 491). In iteration 4's game it knew no hostile city and
+  only explored.
+- The Undead held 7 to 8 units although I killed three Skeletons in
+  four rounds; it built a Farm, and its Skeletons killed a Fighter and a
+  Guard of mine and a Goblin. The Goblin, between the Undead and the
+  Martian, held 6 units.
+- I trained a Champion or a Catapult every turn and played loosely (I
+  ended round 19 with 37 Coins). The AI seats replaced their losses as
+  fast as I inflicted them, and the foothold did not turn into a rout.
+
+**The simulation tier.** `npm run test:sim` had not been run since the
+aggression rules of `pulp_wars-181t`: on `main` 33 of its 219 tests
+failed (retired commands and flags, the Cult's ninth seat, new board
+draws and policy drift). Those were re-pinned with a reason beside each
+pin, and the natural-play witnesses that A + A2 moved were moved to
+seeds that show them. A seat that is behind now buys technology later,
+so fewer Undead seats reach their Liches and Plague, and the Dinosaur
+seat of `dinosaur-ai-basics` seed 4 trains Cavemen and falls to the
+Humans in round 14 without an Egg (per faction, the harness shows no
+loss for the Dinosaurs: score share −0.2 ± 0.7, survival +4.4 ± 4.2).
+Tuning 8's simulation of an Undead seat at war (seed 4) is re-pinned to
+the new rule. It used to require Marksmanship and 15 units by round 18.
+It now keeps researching (six technologies, the last Engineering, growth,
+with a Mine on it) and trains 11 units, as `main` already did. Two tests
+still fail. Both failed on `main` too, and scans found no seed for them:
+no Martian seat Mind Controls within 1,500 steps on seeds 30 to 69, and
+no Humans-against-Candy match of seeds 0 to 12 runs to the round cap
+with both a capped city and a capped Market.
+
+**Commands** (session scratchpad, `sim-am51/`, not committed; iteration
+4's harness with `base/` a frozen copy of `main` at `79aaed15`, `base1/`
+iteration 1's code at `1c318052`, and `cand/`, `cand2/`, `cand3/` and
+`cand_final/` snapshots of the candidate). The candidates read a
+temporary `globalThis.__am51` switch (the `AM51` variable, a list of
+rule letters) and counted triggers through `globalThis.__am51t`; both
+hooks were removed before the rules were made permanent. `h2h.mts`
+records the production telemetry (`diag1.py` reads it by round bucket),
+`foot4.py` prints the arms and the paired differences, `same.py` the
+identical matches, `paired.py` two candidate arms paired per seed,
+`think.py` the think time and `mkpt.mts` builds a `play:text` session
+from a head-start match at a given round. Unit tests:
+`tests/unit/ruleset-v7-production-ai.test.ts` (hand-built scenes, no
+match runner).
+
 ## AI strength, iteration 4: ganging up on the leader, rebuilding attackers; no policy change (`pulp_wars-mleu.4`)
 
 Iteration 4 tried the two levers iteration 3 ranked first and second:

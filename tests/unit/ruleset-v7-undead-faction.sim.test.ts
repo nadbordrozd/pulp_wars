@@ -228,8 +228,11 @@ describe("ruleset-7 all-Human parity digests", () => {
       // no Knight ahead of its line): round 23 (275 commands), recomputed.
       // The economy rejig (`pulp_wars-w49.16`, 7r54): 218 commands and 19
       // rounds (275 and 23); the hashes below were recomputed with it.
-      acceptedCommands: 218,
-      rounds: 19,
+      // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule): 372 commands and 28 rounds (218 and 19); the
+      // hashes of play below were recomputed (the map, the post-generation
+      // PRNG and the human's commands are unchanged).
+      acceptedCommands: 372,
+      rounds: 28,
       termination: "OUTCOME",
       mapHash:
         "251ae814b9c22679f8ed6b288c0a9ae2a06574b84b5b719521970f6f24a3e51c",
@@ -238,19 +241,27 @@ describe("ruleset-7 all-Human parity digests", () => {
       commandHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 87c815…d153).
-        "9ae0c1b18105562b526d6aafa4319e18157c3616ad8cb35b404f5160fd2044ae",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was 9ae0c1…44ae).
+        "5a04574e6498d79b4a1b1a0c8ff5784e4eeb510e93793aafc8ff9067b03f6428",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 21337f…0b84).
-        "05b2427ec56eea9978eabcf43eebd5315e6d2de8105105a3f1c7555368dff4b7",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was 05b242…f4b7).
+        "d053e44b903450275c38aa1ac64bb85d02d378fdd9645193042db030f9281c51",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // d8241e…d3d1).
-        "e437ed39e489e3babb2a459a0bd1d2aecada1759bf77f50157becbc1b018a639",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was e437ed…a639).
+        "744d36ed02f1cb29e4aaaf25d7a4c6882de3f390854d0c68d775e0be10e10a76",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 0c4cbb…f9c2).
-        "654061f7965b6325c09fca47042ae10c38bfeb4788ef0100b45b5738033cba5e",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was 654061…ba5e).
+        "85252949d120a7fc6ec8000c6d25acea1829c767505af513172e0ee0aefa9342",
       normalizedHumanCommandsHash:
         "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     },
@@ -279,7 +290,10 @@ describe("ruleset-7 all-Human parity digests", () => {
       // for a technology): 365 commands (357); the five digests of play
       // below were recomputed, the map and the post-generation PRNG
       // digests are unchanged, and so is the seed-7 match above.
-      acceptedCommands: 365,
+      // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule): 388 commands (365); the five digests of play
+      // below were recomputed (the map and the post-generation PRNG are
+      // unchanged).
+      acceptedCommands: 388,
       rounds: 19,
       termination: "ROUND_CAP",
       mapHash:
@@ -293,7 +307,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 29fd88…71a3).
         // Step two of the Human pass (`pulp_wars-w49.22`): recomputed (was
         // 253847…8b8c).
-        "dac6168851b4b6fe1495b56bc3affad1dc0abc9e83da965b10f3746eaa827a74",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was dac616…7a74).
+        "466994a1ed3982f5cbf78ef0f284df8109cbdcb858004eecbe0a63e3973a3f23",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6194fb…cc7c).
@@ -301,7 +317,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // a75ebd…9f75).
         // Step two of the Human pass (`pulp_wars-w49.22`): recomputed (was
         // 72340f…2f4c).
-        "c9421318c670efc61653ce082663d3b68b27647a6e9957fe59a0978859013ede",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was c94213…3ede).
+        "38d704647d40bc2a6bc86643a4ae7bfa7f6e029b540428beadb45486de87c065",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 1f799a…0828).
@@ -309,7 +327,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 9c21de…5fb4).
         // Step two of the Human pass (`pulp_wars-w49.22`): recomputed (was
         // 4638a2…1bc5).
-        "8a36e1e2e4951ae35e442d07ebfcae35db6ce5a9bd08085fee2c74a211d60864",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was 8a36e1…0864).
+        "d24b58929f1b15ac7149ae1cea7dfa7fa5f74c9220e18b797f40c9528bd8a8bb",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6111b8…5070).
@@ -317,7 +337,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 7825d2…a1b8).
         // Step two of the Human pass (`pulp_wars-w49.22`): recomputed (was
         // 800648…83f9).
-        "92c4d78c157733325e29f7d855741fd069a93583f6b35c41e73e0e4294eac25f",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was 92c4d7…c25f).
+        "da4165f3156832a78506b240b84032fc6e0875ab181e04d00336240849eb8a05",
       normalizedHumanCommandsHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 75cd99…98bf).
@@ -325,7 +347,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 881121…ae25).
         // Step two of the Human pass (`pulp_wars-w49.22`): recomputed (was
         // b7c041…ae40).
-        "d6186d19f519841d5cd69e3f72e624fe8d8db49fa8875f73bb05eb9bfad21e5a",
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+        // recomputed (was d6186d…1e5a).
+        "ef76e97aa8dd1bf4f99230d0a0d3521dcc04609c1294af6eded3b18288a8bd4e",
     },
   ] as const;
 
@@ -587,6 +611,10 @@ describe("ruleset-7 all-Human parity digests", () => {
           JSON.stringify(rest).replaceAll(RULESET_7_ID, "IDENTITY"),
           function (key, item: unknown) {
             if ((key === "snow" || key === "blizzard") && item === false)
+              return undefined;
+            // The one Freeze effect (`pulp_wars-xv0t`, 7r133): the empty
+            // stored-Snow list of state (an all-Human match never Freezes).
+            if (key === "snow" && Array.isArray(item) && item.length === 0)
               return undefined;
             if (key === "frozen" && item === null) return undefined;
             // pulp_wars-5ti.2: the two naval-branch unit facts of a view, at

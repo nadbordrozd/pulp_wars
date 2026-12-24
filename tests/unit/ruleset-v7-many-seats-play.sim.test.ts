@@ -39,13 +39,15 @@ function setup(overrides: Partial<MatchSetupV7> = {}): MatchSetupV7 {
 
 describe("ruleset-7 many seats in play (7r42)", () => {
   // Short capped matches only: they show that the Normal AI issues legal
-  // commands for every one of eight seats without an error or a stall. They
-  // measure neither strength nor time (`pulp_wars-ykw.4`).
+  // commands for every one of the seats (one per faction, nine since the
+  // Cult) without an error or a stall. They measure neither strength nor
+  // time (`pulp_wars-ykw.4`). Nine seats need 16 x 16 on Archipelago (14
+  // held the eight of 7r42).
   it.each([
     ["DRY_LAND", 11],
-    ["ARCHIPELAGO", 14],
+    ["ARCHIPELAGO", 16],
   ] as const)(
-    "plays eight Normal seats on %s %i for a few rounds without an error or a stall",
+    "plays a Normal seat per faction on %s %i for a few rounds without an error or a stall",
     (mapType, width) => {
       const result = runAiMatchV7(setup({ mapType, width, seed: 2 }), {
         maxRounds: 4,

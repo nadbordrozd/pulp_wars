@@ -1255,11 +1255,23 @@ describe("2. research while at war", () => {
    * kept for the due technology were dropped with an enemy within three
    * tiles of a center, so every Coin went to units.
    */
+  /** The player's units of `r8e` and `r8d`: they outweigh the seat's four Fighters. */
+  const PLAYER: readonly {
+    readonly seat: 0 | 1;
+    readonly role: UnitRoleIdV7;
+    readonly at: CoordV7;
+  }[] = [
+    { seat: 1, role: "SWORDSMAN", at: at(3, 7) },
+    { seat: 1, role: "SWORDSMAN", at: at(3, 8) },
+    { seat: 1, role: "MARKSMAN", at: at(2, 7) },
+    { seat: 1, role: "GUARD", at: at(2, 8) },
+  ];
   const stalled = (
     factions: readonly FactionIdV7[],
     owned: readonly TechnologyIdV7[],
     round: number,
     coins: number,
+    player: typeof PLAYER = PLAYER,
   ): GameStateV7 =>
     withRound(
       homeless(
@@ -1275,10 +1287,7 @@ describe("2. research while at war", () => {
             { seat: 0, role: "FIGHTER", at: at(8, 5) },
             { seat: 0, role: "FIGHTER", at: at(5, 8) },
             { seat: 0, role: "FIGHTER", at: at(6, 9) },
-            { seat: 1, role: "SWORDSMAN", at: at(3, 7) },
-            { seat: 1, role: "SWORDSMAN", at: at(3, 8) },
-            { seat: 1, role: "MARKSMAN", at: at(2, 7) },
-            { seat: 1, role: "GUARD", at: at(2, 8) },
+            ...player,
           ],
           techs: { 0: owned, 1: BASIC },
         }),
@@ -1306,22 +1315,37 @@ describe("2. research while at war", () => {
     return { research, trained };
   };
 
-  it("r8e round 10: a Goblin seat with the enemy two tiles from a center buys its next unit technology within three turns, and still trains", () => {
-    const start = stalled(
-      GOBLINS,
-      techs("GATHERING", "FARMING", "HUNTING", "MARKSMANSHIP"),
-      12,
-      3,
-    );
-    expect(armyOf(start).threatDistance).toBeLessThanOrEqual(3);
+  // AI strength, iteration 5 (`pulp_wars-am51`, docs/architecture/
+  // NORMAL_AI.md): a seat outmatched at home (the hostile land units near
+  // its centers outweigh its own there) trains before its routine research
+  // for as long as it stays outmatched; the clock below holds for a seat
+  // that is not. In 150 paired head-start matches that raised the trailing
+  // seats' score share by 3.5 points and their cities at the end by 0.28.
+  // The player's four units outweigh the seat's four Fighters, so `r8e`
+  // and `r8d` are outmatched now; with only the Marksman and the Guard
+  // (`EVEN`) they are not, and the clock still buys the technology.
+  const EVEN = PLAYER.filter((piece) => piece.role !== "SWORDSMAN");
+
+  it("r8e round 10: a Goblin seat with the enemy two tiles from a center buys its next unit technology within three turns, and still trains (not outmatched); outmatched, it trains and defers it", () => {
+    const owned = techs("GATHERING", "FARMING", "HUNTING", "MARKSMANSHIP");
+    const even = stalled(GOBLINS, owned, 12, 3, EVEN);
+    expect(armyOf(even).threatDistance).toBeLessThanOrEqual(3);
+    expect(armyOf(even).outmatched).toBe(false);
     // The Wolf Rider's technology is the next of the Goblin order.
-    expect(armyOf(start).research).toMatchObject({
+    expect(armyOf(even).research).toMatchObject({
       tech: "SCOUTING",
       unlocks: "RAIDER",
     });
+    const calm = played(even, 3);
+    expect(calm.research).toContain("SCOUTING");
+    expect(calm.trained).toBeGreaterThan(0);
+
+    const start = stalled(GOBLINS, owned, 12, 3);
+    expect(armyOf(start).outmatched).toBe(true);
+    expect(armyOf(start).researchFloor).toBe(0);
     const { research, trained } = played(start, 3);
-    expect(research).toContain("SCOUTING");
-    expect(trained).toBeGreaterThan(0);
+    expect(research).not.toContain("SCOUTING");
+    expect(trained).toBeGreaterThanOrEqual(3);
   });
 
   // The economy rejig (`pulp_wars-w49.16`, 7r54): with its three cities
@@ -1332,21 +1356,25 @@ describe("2. research while at war", () => {
   // has four units on its cities and is short of units (its cities and two
   // more), so it trains first and keeps no Coins until its research clock
   // is a whole technology behind (`ARMY_UNDEAD_WAR_RESEARCH_GRACE_V7`).
-  it("r8d round 7: an Undead seat with the enemy at its border buys Marksmanship within five turns, before Engineering, and still trains", () => {
-    const start = stalled(
-      UNDEAD,
-      techs("GATHERING", "DRILL", "FORTIFICATION", "HUNTING"),
-      12,
-      5,
-    );
-    expect(armyOf(start).research).toMatchObject({
+  it("r8d round 7: an Undead seat with the enemy at its border buys Marksmanship within five turns, before Engineering, and still trains (not outmatched); outmatched, it trains and defers it", () => {
+    const owned = techs("GATHERING", "DRILL", "FORTIFICATION", "HUNTING");
+    const even = stalled(UNDEAD, owned, 12, 5, EVEN);
+    expect(armyOf(even).outmatched).toBe(false);
+    expect(armyOf(even).research).toMatchObject({
       tech: "MARKSMANSHIP",
       unlocks: "MARKSMAN",
     });
-    expect(armyOf(start).research?.cost).toBe(10);
+    expect(armyOf(even).research?.cost).toBe(10);
+    const calm = played(even, 5);
+    expect(calm.research[0]).toBe("MARKSMANSHIP");
+    expect(calm.trained).toBeGreaterThan(0);
+
+    const start = stalled(UNDEAD, owned, 12, 5);
+    expect(armyOf(start).outmatched).toBe(true);
     const { research, trained } = played(start, 5);
-    expect(research[0]).toBe("MARKSMANSHIP");
-    expect(trained).toBeGreaterThan(0);
+    expect(research).not.toContain("MARKSMANSHIP");
+    // The Coins of the technology go to units.
+    expect(trained).toBeGreaterThan(calm.trained);
   });
 });
 // APPEND-MARKER

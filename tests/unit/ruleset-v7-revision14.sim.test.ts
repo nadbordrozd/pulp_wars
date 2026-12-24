@@ -59,8 +59,11 @@ describe("ruleset-7 revision-14 natural play and persistence", () => {
     // Undead seat trains before it researches while it is short of units)
     // the three Liches of seed 6 never plague; of seeds 0-19, seeds 0 and
     // 3 plague (seed 3: three Liches, 6 Plague applications, 51 bites,
-    // over in round 39).
-    const setup = setupWith(["UNDEAD", "ORIGINAL"], 3);
+    // over in round 39). With `pulp_wars-am51` (and the drift since
+    // `pulp_wars-181t`) seed 3 trains no Lich; of seeds 0-19, seeds 8 and
+    // 18 plague (seed 8: two Liches, 4 Plague applications, 29 bites, over
+    // in round 28).
+    const setup = setupWith(["UNDEAD", "ORIGINAL"], 8);
     const match = runAiMatchV7(setup, { maxRounds: 45 });
     expect(match.errors).toEqual([]);
     expect(match.stalls).toEqual([]);

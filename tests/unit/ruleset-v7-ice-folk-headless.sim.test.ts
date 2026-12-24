@@ -79,7 +79,9 @@ describe("headless Normal matches with Ice Folk seats", () => {
     expect(
       metrics.shatters + metrics.glideMoves + metrics.snowTilesAtEndTurnTotal,
     ).toBe(0);
-    expect(match.metrics.commandsByKind.THROW_BOLAS).toBe(0);
+    // (The Sled's `THROW_BOLAS` retired with `pulp_wars-xv0t`, 7r133: the
+    // Ice Witch's Cold Snap is the Ice Folk command now.)
+    expect(match.metrics.commandsByKind.COLD_SNAP).toBe(0);
     expect(match.metrics.eventsByKind.UNITS_FROZEN).toBe(0);
   }, 120_000);
 

@@ -75,11 +75,14 @@ describe("headless Normal matches with the frozen sea", () => {
         label,
       ).toBe(false);
       // The inventories carry the new kinds (zero-filled when unused).
-      expect(match.metrics.commandsByKind.FREEZE, label).toBeGreaterThanOrEqual(
-        0,
-      );
+      // (`FREEZE` and `WATER_FROZEN` retired with the one Freeze effect,
+      // `pulp_wars-xv0t`, 7r133: `CRACK_ICE` and `TILES_FROZEN` now.)
       expect(
-        match.metrics.eventsByKind.WATER_FROZEN,
+        match.metrics.commandsByKind.CRACK_ICE,
+        label,
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        match.metrics.eventsByKind.TILES_FROZEN,
         label,
       ).toBeGreaterThanOrEqual(0);
     });

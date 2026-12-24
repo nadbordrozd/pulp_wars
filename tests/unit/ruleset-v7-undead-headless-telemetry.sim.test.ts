@@ -29,8 +29,10 @@ describe("ruleset-7 revision-13 headless Undead telemetry", () => {
     // 8 trains no Lich; seeds 6, 9, 14, 15, 17, and 18 of 0-19 splash).
     // Seed 6 since step two of the Human pass (`pulp_wars-w49.22`: what a
     // Human seat of the Normal AI trains; seed 9 no longer splashes; seeds
-    // 6, 10, 15, and 18 of 0-19 do).
-    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 6), {
+    // 6, 10, 15, and 18 of 0-19 do). Seed 11 since `pulp_wars-am51` (and
+    // the drift since `pulp_wars-181t`: seed 6 trains no Lich; seeds 8,
+    // 11, and 18 of 0-19 splash).
+    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 11), {
       maxRounds: 45,
     });
     expect(match.errors).toEqual([]);

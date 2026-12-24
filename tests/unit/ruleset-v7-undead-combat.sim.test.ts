@@ -43,8 +43,11 @@ describe("ruleset-7 revision-13 Infect and Lifesteal: events, fog, and persisten
     // seed 9 shows 53 risings and three heals (seeds 6 and 7 of 0-15 heal
     // too). With step two of the Undead pass (`pulp_wars-w49.24`, 7r57)
     // seed 9 shows 46 risings and no heal; seed 1 shows 68 risings and two
-    // heals (the only one of seeds 0-15 that heals).
-    const setup = setupWith(["UNDEAD", "UNDEAD"], 1);
+    // heals (the only one of seeds 0-15 that heals). With `pulp_wars-am51`
+    // (and the drift since `pulp_wars-181t`) seed 1 shows 47 risings and no
+    // heal; seed 6 shows 45 risings and twelve heals (seeds 3 and 7 of 0-19
+    // heal too).
+    const setup = setupWith(["UNDEAD", "UNDEAD"], 6);
     const match = runAiMatchV7(setup, { maxRounds: 40 });
     expect(match.errors).toEqual([]);
     expect(match.metrics.eventsByKind.UNIT_INFECTED).toBeGreaterThan(0);

@@ -51,9 +51,10 @@ describe("Ruleset 7 mission dialogs", () => {
     );
     // No faction is unlocked by a win (pulp_wars-hmyk.22).
     expect(dialog.querySelector("[data-v7-region='unlock-notice']")).toBeNull();
+    // A win offers Replay mission after Next mission (pulp_wars-hmyk.24).
     expect(
       [...dialog.querySelectorAll("button")].map((node) => node.textContent),
-    ).toEqual(["Next mission", "Campaign", "Main menu"]);
+    ).toEqual(["Next mission", "Replay mission", "Campaign", "Main menu"]);
     expect(
       JSON.parse(
         window.localStorage.getItem(CAMPAIGN_PROGRESS_STORAGE_KEY_V7) ?? "",

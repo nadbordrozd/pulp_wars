@@ -146,7 +146,9 @@ describe("headless parity and the CLI flag", () => {
           // Step two of the Human pass (`pulp_wars-w49.22`: what a Human
           // seat of the Normal AI trains): recomputed (was d1beda…64cb), 17
           // rounds still; the board and the final PRNG state are unchanged.
-          "8b7c92ecd19ec9fcf3cda5b087e505140c5ba737b73c7d036c9b7195d5884f5f",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 8b7c92…4f5f).
+          "9044f6451916649add4067f945f3511b5f2bac9cad52a1089935eaa32bd6f26f",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // bd5818…355f).
@@ -154,11 +156,15 @@ describe("headless parity and the CLI flag", () => {
           // 1448d4…47f4).
           // Step two of the Human pass (`pulp_wars-w49.22`): recomputed (was
           // a5db4a…efec).
-          "c6efafd4b23acf54f9427bbcfaed57a39d70d6cfd89e9823bc1798f7f0b4004e",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was c6efaf…004e).
+          "cc4d029f6ea1f7f1619b76ad1aa02c83b6d6d8ee90416d7f7c27ac64ee473be2",
         mapHash:
           "1f6ad08d476884229d6cb8a7319ea209b8667cf4e28e24cd07352ebafc3055de",
         finalPrngHash:
-          "6ecdac89b46e4cbd434c0c8eec3723232d5419d7308165da635935e8d0fbcca1",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 6ecdac…cca1).
+          "6182b6ed99dab3b7cdde3c354dd816c55a481218f6387349cf6c5b23ed138946",
       },
       {
         mapType: "PANGEA",
@@ -206,7 +212,9 @@ describe("headless parity and the CLI flag", () => {
           // c99053…81a8).
           // Step two of the Dinosaur pass (`pulp_wars-w49.26`): recomputed
           // (was 8bce76…e78f).
-          "600a5bac1a9b86e076841ea8399d05072f13d2ab259a898623bca6da2b113373",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 600a5b…3373).
+          "ee15d50c22ef93f87e9f89103f284ab767f3be9138186157c641706007ebf111",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 6f55cd…6484).
@@ -218,7 +226,9 @@ describe("headless parity and the CLI flag", () => {
           // ac5451…4589).
           // Step two of the Dinosaur pass (`pulp_wars-w49.26`): recomputed
           // (was e0c73d…a617).
-          "11b11fcf758fee4206ee635dce06d5fd00f48c3e0ab74a503ae0fd7b28cf7cc1",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 11b11f…7cc1).
+          "5d52d203f08565d387ce25e9bf44f40cff47b8777bca3253eb180803b53dfac5",
         mapHash:
           "5b286bbe8cdb2f8a339cd7a74ba219bc2b57a4322370548442b3c8f26bef4ad9",
         finalPrngHash:
@@ -254,7 +264,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 9b3f26…3d95).
           // Step two of the Dwarf pass (`pulp_wars-w49.28`): recomputed (was
           // 6ea77a…4bfb).
-          "5af3198e087acfc3be00a4e2faa5c302c54e82ded97a027adbf015ff3dffec2d",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 5af319…ec2d).
+          "80194e656cfa35f48e5c40b3eb79c323e8c3d38f3226c3dfa868a9e13a970f1a",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // b0de91…c9cf).
@@ -264,11 +276,17 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 2aee4f…2671).
           // Step two of the Dwarf pass (`pulp_wars-w49.28`): recomputed (was
           // 16a4dd…d1f6).
-          "c474657bf2aeeae0450206bcc41ad74e01bcc4fd7bd8dfca74d70100d753b07f",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was c47465…b07f).
+          "57b97a78cc3d3ecd0a82f68de76d515c8d62696291d63692674519c38a12bd1c",
         mapHash:
-          "2cbf36a1c5d03e70dd785be13a1ed7d5dd04fecdd54925baa1b483261d71c9be",
+          // `pulp_wars-am51` (the boards changed, not the policy):
+          // recomputed (was 2cbf36…c9be).
+          "f61645567121cc5b6016e96e6b5d1ee70088916decdb5a7e1ddcdc3cdf2696c9",
         finalPrngHash:
-          "c42f592a01a3ffba7df73eb817e340aae85857fac4a465686a83fa4fd8d06f90",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was c42f59…6f90).
+          "22f71330796bf6bb2c3049a6edbb968864ca9a7c3c5e048ed4ecf9242314e9aa",
       },
       {
         mapType: "ARCHIPELAGO",
@@ -289,7 +307,9 @@ describe("headless parity and the CLI flag", () => {
           // 7d40e5…b72f).
           // Step two of the Martian pass (`pulp_wars-w49.25`): recomputed (was
           // 57e036…6414), 13 rounds still.
-          "b00168751856bb84b4441b40da7185cb007eb6071ab03ce0ffb46c325d9972a2",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was b00168…72a2).
+          "b757984598034aece221abb63407ddb494763b8d32dec2a3bfea5f04b964d95f",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // a2cb57…32ab).
@@ -297,9 +317,13 @@ describe("headless parity and the CLI flag", () => {
           // e15c18…2a2b).
           // Step two of the Martian pass (`pulp_wars-w49.25`): recomputed (was
           // 696f38…73b8).
-          "30224e6b16a03d38ffb233de427b967290767e6544d0e1a1cafd9e757be2ba2d",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 30224e…ba2d).
+          "89812ebb12c23fa993c7983b206c7f8335e1bc6175c7f364111a7d5d8b17737f",
         mapHash:
-          "be112bd78cfeb3f5ae72a6b67f8f91bd45b81814c5d0cdad9abe7f31f221be5d",
+          // `pulp_wars-am51` (the boards changed, not the policy):
+          // recomputed (was be112b…be5d).
+          "b8ee601f6389ddb53a9b702500423cb0d0fdfb9ec53c7097a5611c637bfe1f2e",
         finalPrngHash:
           "93ed9f1c09f66acd0db8cdb2a0b2e1da51eaf630d4e7fa2a4769ecbbc50084a7",
       },
@@ -312,7 +336,9 @@ describe("headless parity and the CLI flag", () => {
         // Step two of the Dwarf pass (`pulp_wars-w49.28`: the Dwarf seat and
         // the three beside it play the army rules): 10 rounds still,
         // recomputed; the board and the final PRNG state are unchanged.
-        rounds: 10,
+        // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule): 9
+        // rounds (10 before).
+        rounds: 9,
         commandHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 85af21…7e03).
@@ -320,7 +346,9 @@ describe("headless parity and the CLI flag", () => {
           // b331e2…17ee).
           // Step two of the Dwarf pass (`pulp_wars-w49.28`): recomputed (was
           // 1d70af…254e).
-          "347bb6f6ebef221abb1655afe916484771a40f728591869f8425576322524c74",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 347bb6…4c74).
+          "14193b7309ad20c07f3ddc0732f1ddf5e4c0e8f7f5a99cb2d10453b0efd1d10c",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 263a85…a9e5).
@@ -328,11 +356,17 @@ describe("headless parity and the CLI flag", () => {
           // 19d010…89f2).
           // Step two of the Dwarf pass (`pulp_wars-w49.28`): recomputed (was
           // 7ebf08…ad22).
-          "e6d2db9539b9981ff7ed2e2f32b77685387098684473e57e587443aa688bc613",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was e6d2db…c613).
+          "05a65b9a5bc63f4a7836f2df2fb8f7c772dc43490ce778a6c4edc5cbb26beed8",
         mapHash:
-          "70ff339440ce86f231bca6b2be56c748891436934f614f6ef66fa53933f3d5ab",
+          // `pulp_wars-am51` (the boards changed, not the policy):
+          // recomputed (was 70ff33…d5ab).
+          "6c5d7695c204ea2d3f897a71b8c4e69c768065391ef353259f0cb300d63da244",
         finalPrngHash:
-          "7b19df276523773e45ee21ddbff082d03424c46ae533dc4ded29b69103a8f124",
+          // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
+          // recomputed (was 7b19df…f124).
+          "8630bdec4ac415a412fcabdd82b771a39dd2dd55cb811d29e1eeb564e40f1543",
       },
     ];
     for (const pin of pins) {
@@ -434,8 +468,10 @@ describe("headless parity and the CLI flag", () => {
   }, 600_000);
 
   it("records the option in every batch entry and the placed kinds in its metrics", async () => {
+    // Seed 0 draws one curiosity (seed 1 drew one until the later map
+    // revisions moved the draw: it draws a Monster now).
     const batch = await runAiBatchV7({
-      seeds: [1],
+      seeds: [0],
       aiCounts: [1],
       boardSize: 16,
       mapTypes: ["DRY_LAND"],
@@ -443,7 +479,7 @@ describe("headless parity and the CLI flag", () => {
       maxCommands: 1,
     });
     const created = createInitialMapStateV7(
-      generatedSetup(1, "DRY_LAND", 16, 1, true),
+      generatedSetup(0, "DRY_LAND", 16, 1, true),
     );
     if (!created.ok) throw new Error(created.error.code);
     expect(batch.entries[0]).toMatchObject({
@@ -454,7 +490,7 @@ describe("headless parity and the CLI flag", () => {
     });
     expect(created.state.curiosities.length).toBe(1);
     const off = await runAiBatchV7({
-      seeds: [1],
+      seeds: [0],
       aiCounts: [1],
       boardSize: 16,
       mapTypes: ["DRY_LAND"],
@@ -487,8 +523,9 @@ describe("headless parity and the CLI flag", () => {
       "dry_land",
       "--size",
       "16",
+      // Seed 0 draws one curiosity (seed 1 until the later map revisions).
       "--seed",
-      "1",
+      "0",
       "--max-commands",
       "1",
     ];
@@ -556,8 +593,11 @@ describe("saves and replays", () => {
     // the kind draw at 7r36; seed 4 since, also on the village-density
     // boards of `pulp_wars-ykw.2` and `pulp_wars-ykw.7`; seed 12 on the
     // many-seats boards of `pulp_wars-ykw.3`; seed 17 since the round-2
-    // kinds joined the kind draw, `pulp_wars-737.14`).
-    const setup = generatedSetup(17, "DRY_LAND", 16, 1, true, [
+    // kinds joined the kind draw, `pulp_wars-737.14`; seed 34 since
+    // `pulp_wars-am51`, after the later board revisions gave seed 17 a
+    // Fountain: of seeds 0-39 only 14 and 34 draw a Shrine, and the Normal
+    // AI claims only that of seed 34 inside 30 rounds).
+    const setup = generatedSetup(34, "DRY_LAND", 16, 1, true, [
       "ORIGINAL",
       "GOBLIN",
     ]);

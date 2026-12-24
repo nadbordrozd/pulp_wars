@@ -27,12 +27,13 @@ import { createSaveEnvelopeV7, parseSaveV7 } from "../../src/persistence/index";
 
 describe("parsing, saves, and replays (sections 10.2 and 8.9)", () => {
   it("round-trips a generated match with a Monster through the replay and the save", () => {
-    // 16 x 16 Dry Land seed 8 with three seats draws a Monster (seed 7
+    // 16 x 16 Dry Land seed 10 with three seats draws a Monster (seed 7
     // before the village density, `pulp_wars-ykw.2`; seed 11 until the
-    // round-2 kinds joined the kind draw, `pulp_wars-737.14`).
+    // round-2 kinds joined the kind draw, `pulp_wars-737.14`; seed 8 until
+    // the later map revisions moved the draw).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 8,
+      seed: 10,
       width: 16,
       height: 16,
       aiCount: 2,

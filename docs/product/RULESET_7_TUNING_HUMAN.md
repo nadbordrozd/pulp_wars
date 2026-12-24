@@ -2522,6 +2522,24 @@ is the rule):
 | 5   | A wounded Guard beside the capital was disbanded; Roads was bought in round 3 of an assault; a walled Zombie did not hit the Knight beside it                               | The Disband rule weighed only the refund against the unit; with no target left any technology was allowed; a garrison's hit that does not kill waited for the step aside that lets the city train                                                                                                                                                                                 | An army seat never disbands a unit next to an enemy unit or center; the late technologies above are the target, never Roads; a garrison's hit worth 30 or more (10 a point dealt, 8 a point taken) is made first                                                                                                                                                                                                                                    |
 | 6   | The natural Continents match of `validate:ruleset7-naval-playable` landed nine units and captured with none                                                                 | The rule of item 3's root cause again: a landed unit never has "the numbers" and waited outside every reach; and the scouting rule for an expanding seat took units from the Port                                                                                                                                                                                                 | Neither rule applies to a seat whose naval plan is active (the scouting rule: or that owns Shorecraft)                                                                                                                                                                                                                                                                                                                                              |
 
+**Item 1 superseded for an outmatched seat** (AI strength, iteration 5,
+`pulp_wars-am51`, docs/architecture/NORMAL_AI.md). A seat is outmatched
+at home when the hostile land units near its centers outweigh its own
+there. For as long as it stays outmatched, it trains before its routine
+research: the war clock is not due, other due research ranks below
+training, and no Coins are kept for the technology. Not deferred: a
+technology that brings growth, and the urgent blocker (the answer to a
+unit in sight, such as the counter to a Knight). A seat that is not
+outmatched keeps item 1's clock. The measured reason: in 150 paired
+head-start matches the trailing seats spent more on research than on
+units from round 10 and lost the race of attrition. Units first raised
+their score share by about 3.5 points and their cities at the end by
+about 0.3, and cut the leader's cities. A version whose deferral ended
+once the clock was a whole technology behind kept none of that gain.
+`r8e` and `r8d` in `tests/unit/ruleset-v7-tuning-8.test.ts` now check
+both sides: outmatched it trains and defers, and with the player's two
+Swordsmen gone the clock still buys the technology.
+
 Not changed: "nothing trained in rounds 1 to 4" of `r8a`. The lab's
 attacker starts above its unit limit; the engine offers it no training
 until it has lost seven units (round 5), whatever it has in Coins.

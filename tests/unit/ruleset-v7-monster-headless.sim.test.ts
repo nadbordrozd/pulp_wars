@@ -39,13 +39,16 @@ describe("neutral-owner fuzz, headless matches (section 10.5)", () => {
       monsters: 1,
     },
     {
-      seed: 0,
+      // (Seed 0 drew no Monster after the later map revisions; seed 12
+      // draws a Sea Serpent.)
+      seed: 12,
       mapType: "LAKES",
       factions: ["ORIGINAL", "UNDEAD", "GOBLIN"],
       monsters: 1,
     },
     {
-      seed: 7,
+      // (Seed 7 drew no Monster after the later map revisions.)
+      seed: 10,
       mapType: "DRY_LAND",
       factions: ["MARTIAN", "ICE_FOLK", "DWARF"],
       monsters: 1,

@@ -109,13 +109,16 @@ describe("2. every faction's seat grows", () => {
       // at Fortification, bought right after the root.
       "RESEARCH FORTIFICATION",
       "RESEARCH FORESTRY",
-      "RESEARCH MARKSMANSHIP",
+      // `pulp_wars-am51` (measured on the aggression rules of
+      // `pulp_wars-181t` onward, which this simulation was not rerun
+      // for): the seat clears its Forest for fields instead of building a
+      // Lumber Camp (so it did before this rule), trains Fighters in
+      // rounds 14 and 16 where it bought Marksmanship in round 15, and
+      // buys Engineering in round 16 and builds a Mine on it in round 18.
+      "RESEARCH ENGINEERING",
     ]);
-    expect(bought.indexOf("BUILD_LUMBER_CAMP")).toBeGreaterThan(
-      bought.indexOf("RESEARCH FORESTRY"),
-    );
-    expect(bought.indexOf("BUILD_LUMBER_CAMP")).toBeLessThan(
-      bought.indexOf("RESEARCH MARKSMANSHIP"),
+    expect(bought.indexOf("BUILD_MINE")).toBeGreaterThan(
+      bought.indexOf("RESEARCH ENGINEERING"),
     );
   }, 120_000);
 });
@@ -134,7 +137,9 @@ describe("2. every faction's seat grows", () => {
  * pass (`pulp_wars-w49.23`): the Goblin attacker in round 6 (7 before): its
  * combined kills count Gang Up and its helpers come up before the blow.
  */
-const RETREAT_ROUNDS = [5, 6, 7] as const;
+// The aggression rules (`pulp_wars-181t` onward; the simulations were not
+// rerun until `pulp_wars-am51`): the Undead attacker in round 8 (7 before).
+const RETREAT_ROUNDS = [5, 6, 8] as const;
 
 describe("the bounded lab runs", () => {
   // The `RETREAT` script of tests/fixtures/v7-breakthrough-lab.ts: the

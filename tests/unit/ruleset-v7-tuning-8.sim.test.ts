@@ -62,7 +62,7 @@ describe("2. research while at war", () => {
   // The Undead seat trains before it researches while it is short of
   // units: Hunting in round 3, Crafting 7, Fortification 11, Forestry 14,
   // Marksmanship 18.
-  it("an Undead seat on the map of the hand-played game buys a ranged-unit technology by round 18, and keeps training", () => {
+  it("an Undead seat on the map of the hand-played game keeps researching by round 18 (growth first while outmatched), and keeps training", () => {
     // `r7d`: dry land 14 x 14, seed 4, Humans against the Undead Normal
     // AI. There the Undead seat bought Gathering, Drill, and Engineering in
     // twenty-one rounds, never Hunting or Marksmanship, and its capital
@@ -116,16 +116,25 @@ describe("2. research while at war", () => {
       }
       if (actor === undead.id && bought === 0) idleTurns += 1;
     }
+    // AI strength, iteration 5 (`pulp_wars-am51`, docs/architecture/
+    // NORMAL_AI.md): a seat outmatched at home trains before its routine
+    // research. The seat buys Gathering, Hunting, Crafting, Fortification, Forestry, and then
+    // Engineering (growth, which is never deferred) in round 16, where it
+    // bought Marksmanship in round 15 before, and builds a Mine on it. It
+    // trains 11 units by round 18 (as `main` already did before the rule,
+    // from drift since `pulp_wars-181t`; 17 at step two of the Undead
+    // pass) and buys nothing in rounds 9, 11, 15, 17, and 18.
     expect(researched).toContain("HUNTING");
-    expect(researched).toContain("MARKSMANSHIP");
-    expect(researched.length).toBeGreaterThanOrEqual(5);
-    expect(trained).toBeGreaterThanOrEqual(15);
+    expect(researched).toContain("ENGINEERING");
+    expect(researched.length).toBeGreaterThanOrEqual(6);
+    expect(trained).toBeGreaterThanOrEqual(11);
     // It bought a unit or a technology in all but a few of its turns (five
     // of sixteen since step two of the Human pass: rounds 4 and 5, and
     // rounds 12 to 14, in which it keeps its Coins for Forestry; four of
     // fifteen before; three of eighteen at most since step two of the
     // Undead pass, which keeps no Coins while the seat is short of units).
-    expect(idleTurns).toBeLessThanOrEqual(3);
+    // Five since `pulp_wars-am51` (see above).
+    expect(idleTurns).toBeLessThanOrEqual(5);
   }, 120_000);
 });
 // APPEND-MARKER
@@ -146,11 +155,13 @@ describe("the bounded lab runs", () => {
   // before; its Vampires reach the Catapults behind the capital and
   // come back). The reward ladder rework (`pulp_wars-zypi`): the Goblin
   // attacker in round 6 (7 before: the level rewards on offer, and so the
-  // seats' choices, changed).
+  // seats' choices, changed). The aggression rules (`pulp_wars-181t`
+  // onward; the simulations were not rerun until `pulp_wars-am51`): the
+  // Undead attacker in round 8 (7 before).
   it.each([
     ["LAB_BREAKTHROUGH", 6],
     ["LAB_BREAKTHROUGH_GOBLIN", 6],
-    ["LAB_BREAKTHROUGH_UNDEAD", 7],
+    ["LAB_BREAKTHROUGH_UNDEAD", 8],
   ] as const)(
     "%s: against a defender that stands off with Catapults and retrains its garrison, the capital falls in round %i and no turn passes without an attack",
     (id, capital) => {

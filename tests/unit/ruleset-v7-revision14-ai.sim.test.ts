@@ -76,10 +76,13 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // pass (`pulp_wars-w49.24`, 7r57: the Undead seat trains before it
     // researches while it is short of units): seed 10 trains no Lich; of
     // seeds 0-19, seeds 1 and 5 plague (seed 1: three Liches, 9
-    // applications, 40 rounds).
+    // applications, 40 rounds). With `pulp_wars-am51` (an outmatched seat
+    // trains before it researches) the Lich of seed 1 never plagues; of
+    // seeds 0-19 only seed 8 plagues (four Liches, 4 applications, over in
+    // round 36).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 1,
+      seed: 8,
       width: 11,
       height: 11,
       aiCount: 1,

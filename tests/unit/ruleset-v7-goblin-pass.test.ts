@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   chooseNormalCommandV7,
   chooseNormalTurnCommandV7,
+  inspectNormalArmyV7,
   scoreCommandV7,
 } from "../../src/ai/v7";
 import {
@@ -1164,7 +1165,27 @@ describe("the Goblin pass, correction: the Normal AI", () => {
     // of the Human order) is now; it researches that (Engineering, the
     // first step to the Champion, before 7r56). What the test is for is
     // that the seat buys a technology of its order here.
-    expect(policyTurn(state).commands).toContainEqual({
+    // AI strength, iteration 5 (`pulp_wars-am51`, docs/architecture/
+    // NORMAL_AI.md): the recorded seat is outmatched at home (the hostile
+    // land units near its centers outweigh its own), so it now trains
+    // before that research and keeps no Coins for it; with the hostile
+    // units gone it is not, and buys it as before.
+    if (actor === undefined) throw new Error("no active seat");
+    const outmatched = inspectNormalArmyV7(viewForV7(state, actor));
+    expect(outmatched.outmatched).toBe(true);
+    expect(outmatched.researchFloor).toBe(0);
+    const turn = policyTurn(state).commands;
+    expect(turn.some((command) => command.kind === "TRAIN")).toBe(true);
+    expect(turn).not.toContainEqual({
+      kind: "RESEARCH",
+      tech: "FORTIFICATION",
+    });
+    const alone: GameStateV7 = {
+      ...state,
+      units: state.units.filter((unit) => unit.ownerId === actor),
+    };
+    expect(inspectNormalArmyV7(viewForV7(alone, actor)).outmatched).toBe(false);
+    expect(policyTurn(alone).commands).toContainEqual({
       kind: "RESEARCH",
       tech: "FORTIFICATION",
     });

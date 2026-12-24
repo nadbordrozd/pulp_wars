@@ -28,8 +28,10 @@ describe("ruleset-7 revision-12 Raider Escape", () => {
     // 2, 8, 10, and 14). With tuning 1 (`pulp_wars-w49.3`, 7r46) seed 8
     // does (of seeds 0-15: 8, 10, and 14). With tuning 6
     // (`pulp_wars-w49.6`) seed 2 does (of seeds 0-15: 1, 2, 7, 9, 12, 13,
-    // and 14).
-    const setup = setupV7(2);
+    // and 14). Seed 17 since `pulp_wars-am51` (and the drift since
+    // `pulp_wars-181t`: seed 2 shows no natural escape within the cap; of
+    // seeds 0-19, 3, 5, 12, 14, 17, 18, and 19 do).
+    const setup = setupV7(17);
     const natural = runAiMatchV7(setup, { maxRounds: 40, maxCommands: 110 });
     const index = natural.commandLog.findIndex((entry) =>
       entry.events.some(

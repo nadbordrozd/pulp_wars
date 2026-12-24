@@ -33,7 +33,11 @@ describe("LAB_BREAKTHROUGH: numbers against a prepared line", () => {
   // The ninth unit (`pulp_wars-w49.17`, 7r55; revision 3 of the lab): the
   // Goblin attacker takes it in round 6 again (its order now holds the
   // Ogre's technologies, and the player's Champions are the same units).
-  const HOLD_ROUNDS = [6, 6, 8] as const;
+  // The aggression rules (`pulp_wars-181t` onward; the simulations were
+  // not rerun until `pulp_wars-am51`): the Undead attacker takes it in
+  // round 7 (8 before). The production rule of `pulp_wars-am51`: the
+  // Goblin attacker takes it in round 5 (6 before).
+  const HOLD_ROUNDS = [6, 5, 7] as const;
 
   // The bounded run (tests/fixtures/v7-breakthrough-lab.ts, the `HOLD`
   // script): what a competent player does cheaply (the correction pass; the
@@ -52,7 +56,10 @@ describe("LAB_BREAKTHROUGH: numbers against a prepared line", () => {
   // takes it in the rounds pinned here (section 14.2 has both tables).
   it.each([
     ["LAB_BREAKTHROUGH", 3, HOLD_ROUNDS[0]],
-    ["LAB_BREAKTHROUGH_GOBLIN", 3, HOLD_ROUNDS[1]],
+    // The aggression rules (`pulp_wars-181t` onward, measured at
+    // `pulp_wars-am51`): the Goblin attacker is on the line in round 2 (3
+    // before).
+    ["LAB_BREAKTHROUGH_GOBLIN", 2, HOLD_ROUNDS[1]],
     ["LAB_BREAKTHROUGH_UNDEAD", 3, HOLD_ROUNDS[2]],
   ] as const)(
     "%s: with twice the value the AI is on the line in round %i and takes the walled capital in round %i",

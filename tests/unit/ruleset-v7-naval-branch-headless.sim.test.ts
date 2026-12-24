@@ -63,9 +63,12 @@ describe("headless Normal matches with the naval branch", () => {
       expect(["OUTCOME", "ROUND_CAP"], label).toContain(match.termination);
       expect(parseGameStateV7(match.state), label).not.toBeNull();
       // The inventories carry the new kinds (zero-filled when unused).
-      expect(match.metrics.commandsByKind.BOARD, label).toBeGreaterThanOrEqual(
-        0,
-      );
+      // (`BOARD` retired with `pulp_wars-3u8d`, 7r131: a ship's Attack
+      // boards; the naval branch's own kind is `TRAIN_NAVAL`.)
+      expect(
+        match.metrics.commandsByKind.TRAIN_NAVAL,
+        label,
+      ).toBeGreaterThanOrEqual(0);
     }
   }, 600_000);
 
