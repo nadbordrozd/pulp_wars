@@ -47,6 +47,7 @@ import { submergedSubmarineProblems } from "./naval-branch/submerged";
 import { campaignPictureProblems } from "./campaign-pictures";
 import { faviconProblems } from "./favicon";
 import { borderGroundsProblems } from "./border-grounds";
+import { paintedGroundsProblems } from "./painted-grounds";
 import { jungleLookProblems } from "./jungle-look";
 
 type ArtClass = "units" | "terrain" | "buildings" | "ui";
@@ -730,6 +731,10 @@ async function main(): Promise<void> {
       // The Cult bog and the Snow (pulp_wars-0ply): adapted from Border
       // Marches' grounds, re-derived from the recorded copies.
       ...(await borderGroundsProblems(ROOT)),
+      // The Dwarf moss, Martian regolith and Candy frosting (pulp_wars-hqck):
+      // painted in code (the regolith from a recorded Border Marches copy),
+      // re-derived and compared.
+      ...(await paintedGroundsProblems(ROOT)),
     ];
     if (chibiProblems.length > 0)
       throw new Error(

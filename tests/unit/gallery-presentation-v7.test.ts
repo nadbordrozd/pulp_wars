@@ -263,7 +263,10 @@ describe("Gallery presentation", () => {
       ]);
     // The bog of bead pulp_wars-0ply: the first cell of its texture.
     expect(swatch("CULT")).toContain("border-grounds/bog-swatch.png");
-    expect(swatch("CANDY")).toContain("chibi-candy-grass-1.png");
+    // The painted grounds of bead pulp_wars-hqck: their first cells.
+    expect(swatch("CANDY")).toContain("painted-grounds/frosting-swatch.png");
+    expect(swatch("DWARF")).toContain("painted-grounds/moss-swatch.png");
+    expect(swatch("MARTIAN")).toContain("painted-grounds/regolith-swatch.png");
     expect(galleryBuildingGroundV7("FARM", "ORIGINAL").layers).toEqual([
       ground("NEUTRAL"),
     ]);

@@ -66,15 +66,16 @@ describe("Gallery terrain presentation", () => {
     expect(galleryTerrainNameV7("GRASS", "MARTIAN")).toBe("Regolith");
     expect(galleryTerrainNameV7("GRASS", "DINOSAUR")).toBe("Jungle floor");
     expect(galleryTerrainNameV7("FOREST", "CULT")).toBe("Forest");
-    // Six tiles for a ground made from PixelLab fields (the Candy frosting;
-    // the Cult bog is a texture since bead pulp_wars-0ply).
-    expect(galleryTerrainPiecesV7("GRASS", "CANDY")).toHaveLength(6);
+    // Six tiles for a ground made from PixelLab fields (none left on the
+    // board: the Cult bog is a texture since bead pulp_wars-0ply, the Candy
+    // frosting since bead pulp_wars-hqck).
+    expect(galleryTerrainPiecesV7("GRASS", "CANDY")).toHaveLength(1);
     expect(galleryTerrainPiecesV7("GRASS", "CULT")).toHaveLength(1);
     expect(galleryTerrainPiecesV7("GRASS", "UNDEAD")).toHaveLength(1);
     // A textured ground shows one cell of its texture, as an 80 x 80 file.
     const dwarf = galleryTerrainPiecesV7("GRASS", "DWARF");
     expect(dwarf).toHaveLength(1);
-    expect(JSON.stringify(dwarf)).toContain("chibi-dwarf-grass-1.png");
+    expect(JSON.stringify(dwarf)).toContain("painted-grounds/moss-swatch.png");
     expect(JSON.stringify(dwarf)).not.toContain("world/");
     expect(galleryTerrainPiecesV7("GRASS", "GOBLIN")).toHaveLength(1);
     expect(galleryTerrainPiecesV7("GRASS", "MARTIAN")).toHaveLength(1);

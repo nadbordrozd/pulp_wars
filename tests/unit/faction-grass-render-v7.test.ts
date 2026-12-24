@@ -134,7 +134,11 @@ describe("the faction grass switch", () => {
         world: { columns: 12, rows: 12, swatchUrl: BOG_GROUND_V7.swatchUrl },
       },
     ]);
-    const before = factionGrassTilesV7({ jungle: true, borderGrounds: false });
+    const before = factionGrassTilesV7({
+      jungle: true,
+      borderGrounds: false,
+      paintedGrounds: true,
+    });
     expect(before.filter((t) => t.id === "CULT")).toHaveLength(6);
     // Every other ground is the same either way.
     expect(FACTION_GRASS_TILES_V7.filter((t) => t.id !== "CULT")).toEqual(
@@ -396,6 +400,15 @@ describe("the faction grass spill mask", () => {
 });
 
 describe("the faction grass art and drawing", () => {
+  // The grounds before the painted ones of bead pulp_wars-hqck, so the
+  // Candy ground is still six tiles (tests/unit/painted-grounds-assets.test.ts
+  // covers the painted ones).
+  const TILES = factionGrassTilesV7({
+    jungle: true,
+    borderGrounds: true,
+    paintedGrounds: false,
+  });
+
   function harness(fail = false) {
     const surfaces: { pixels: Uint8ClampedArray; id: number }[] = [];
     const loaded: string[] = [];
@@ -427,7 +440,7 @@ describe("the faction grass art and drawing", () => {
     const art = createFactionGrassArtV7({
       environment,
       redraw,
-      tiles: FACTION_GRASS_TILES_V7,
+      tiles: TILES,
     });
     return { art, loaded, surfaces, redraw };
   }
@@ -439,9 +452,9 @@ describe("the faction grass art and drawing", () => {
     const { art, loaded } = harness();
     expect(loaded).toEqual([]);
     expect(art.resolve()).not.toBeNull();
-    expect(loaded.length).toBe(FACTION_GRASS_TILES_V7.length);
+    expect(loaded.length).toBe(TILES.length);
     art.resolve();
-    expect(loaded.length).toBe(FACTION_GRASS_TILES_V7.length);
+    expect(loaded.length).toBe(TILES.length);
   });
 
   it("is null for good when a tile fails to load", () => {

@@ -1,0 +1,61 @@
+{
+  "source": "/Users/nadbor/projects/border_marches",
+  "commit": "8caa58bc1ca1fbf4ba8839f4446d493318a40a49",
+  "copies": [
+    {
+      "source": "public/assets/terrain/grounds/regolith.png",
+      "copy": "art/imports/border-marches/public/assets/terrain/grounds/regolith.png",
+      "sha256": "fcc30fc85647d2be8a931553b1c7907353ec029ed6dda2464667a0f3d985ddef"
+    }
+  ],
+  "outputs": [
+    {
+      "ground": "frosting",
+      "path": "public/assets/chibi/terrain/painted-grounds/frosting-swatch.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "c5ea2b9c78ae25f4025d100c8e1d874c4fc1704953dd735acac2b9282e317647",
+      "pixelSha256": "b78b286bd3e6e5f105f2945d04fd98560a62994847b8b314b5fdf75f01677c8c"
+    },
+    {
+      "ground": "frosting",
+      "path": "public/assets/chibi/terrain/painted-grounds/frosting.png",
+      "width": 960,
+      "height": 960,
+      "sha256": "89fb6cb90200d27669ecd2ddd0c8724ec948c74c103b9edd3f73191a61ce0d9b",
+      "pixelSha256": "600ef1546f5d7a270b527acdd74380db83d37ac3e7eb866ef9d90b9c7b097841"
+    },
+    {
+      "ground": "moss",
+      "path": "public/assets/chibi/terrain/painted-grounds/moss-swatch.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "e3e5e9d039dc0932d74eab019cb51ce58a3f3a9ae8a0aa64aea739973f9354e0",
+      "pixelSha256": "9ef1191b32d64f1ac10fa9a424020453cfc4775fd07135f951fcdfa3fc8bad04"
+    },
+    {
+      "ground": "moss",
+      "path": "public/assets/chibi/terrain/painted-grounds/moss.png",
+      "width": 960,
+      "height": 960,
+      "sha256": "9fa7455d6147dfdc13bf16ac08d32532318d9c1c15853064779d8e3b53de3f49",
+      "pixelSha256": "d41b066385e5093dc9e41d268e7fb370ca8eec712f3be120a1a87356ac2bf4d1"
+    },
+    {
+      "ground": "regolith",
+      "path": "public/assets/chibi/terrain/painted-grounds/regolith-swatch.png",
+      "width": 80,
+      "height": 80,
+      "sha256": "63afa0fe86b08a2400959cec3acee788192a30af12b188c4664d21a72288c54d",
+      "pixelSha256": "e6d12710e71390d188362c224c37c67e9ecf1864dbc95532971b2961208c9a09"
+    },
+    {
+      "ground": "regolith",
+      "path": "public/assets/chibi/terrain/painted-grounds/regolith.png",
+      "width": 960,
+      "height": 960,
+      "sha256": "234768d87a5b643da10e58d05d450a545673d69cb5667dd96779909b68f31201",
+      "pixelSha256": "068f02e9096426fdbd03152e0e45e36a0272983ccf39e7530a0561b401c821cc"
+    }
+  ]
+}

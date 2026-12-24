@@ -50,9 +50,9 @@ the tiles) and `package.json` (two script names). Each is marked
 | Undead    | Burnt ground (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): mottled warm ash, burnt twigs and bushes, charred lumps, a few embers.                                                                                                                                                                                        | `#716a64` | one texture, 8 x 8 cells   |
 | Goblins   | Dry grass (bead `pulp_wars-2yc.53`, [textured](TEXTURED_GROUNDS.md)): straw in soft drifts, thick with tall tufts, seed heads, scrub, a few bones.                                                                                                                                                                                     | `#d3c176` | one texture, 8 x 8 cells   |
 | Dinosaurs | Jungle floor: Border Marches' jungle ground since bead `pulp_wars-i5xw` ([the jungle look](factions/DINOSAUR.md#the-jungle-look-bead-pulp_wars-i5xw)), a darker, bluer green of moss, leaf litter and low plants, with a sparse undergrowth on open Grass. Before it, a [textured](TEXTURED_GROUNDS.md) floor of the same mean colour. | `#63a35b` | one texture, 12 x 12 cells |
-| Martians  | Regolith (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): speckled rust dust with shaded rocks of several sizes.                                                                                                                                                                                                            | `#b56c46` | one texture, 8 x 8 cells   |
-| Dwarves   | Moss-covered stones (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): mottled grey-green moss thick with grey stones, moss on top of them.                                                                                                                                                                                   | `#7d8f66` | one texture, 6 x 6 cells   |
-| Candy     | Frosting (bead `pulp_wars-2yc.48`): pastel mint frosting, sugar sprinkles in pink, yellow, white and lilac, sugar crystals.                                                                                                                                                                                                            | `#a4dabd` | 6                          |
+| Martians  | Regolith (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): rust dust. Since bead `pulp_wars-hqck` painted: Border Marches' regolith recoloured, with dust ripples, craters and rocks lit from the south-west (see the end of this document).                                                                                 | `#b36a45` | one texture, 12 x 12 cells |
+| Dwarves   | Moss-covered stones (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): grey-green moss with grey stones. Since bead `pulp_wars-hqck` painted in code: velvet moss in soft patches, ragged stones half sunk in it, lit from the south-west.                                                                                    | `#849270` | one texture, 12 x 12 cells |
+| Candy     | Frosting (bead `pulp_wars-2yc.48`): pastel mint frosting with sprinkles. Since bead `pulp_wars-hqck` painted in code: buttercream spread in soft, broad swirls with a faint gloss, sprinkles in pink, yellow, white, lilac and blue.                                                                                                   | `#a5dabd` | one texture, 12 x 12 cells |
 | Ice Folk  | Snow. Every land tile of Ice Folk territory is Snow by rule, so they need no grass of their own.                                                                                                                                                                                                                                       | n/a       | n/a                        |
 | Cultists  | Peat bog (bead `pulp_wars-2yc.48`): olive peat, small teal puddles, reed tufts, pale glow specks. Since bead `pulp_wars-0ply` a texture adapted from Border Marches' swamp (see the end of this document).                                                                                                                             | `#76805a` | 6                          |
 
@@ -60,7 +60,8 @@ the tiles) and `package.json` (two script names). Each is marked
 ([textured grounds](TEXTURED_GROUNDS.md)): the default Grass, the Martian
 regolith, the Dwarf moss-covered stones, the Undead burnt ground, the
 Dinosaur jungle floor and the Goblin dry grass are each one large texture
-the board samples by a cell's place on the map. The Dwarf mine gravel
+the board samples by a cell's place on the map; so are the Cult bog (bead
+`pulp_wars-0ply`) and the Candy frosting (bead `pulp_wars-hqck`). The Dwarf mine gravel
 described further down was the Dwarf ground for a day (2026-10-13), and
 the Goblin savannah tiles until 2026-10-14 (bead `pulp_wars-2yc.53`);
 both are sample looks now; the
@@ -442,3 +443,56 @@ ditto for the snowy terrain."
   and an Ice Folk patch with cities, villages, resources, units and the
   border, and a 16 x 16 open field of each, before and after, at 1:1 and a
   2x crop (`art/reviews/terrain-looks-0ply/`).
+
+## The painted moss, regolith and frosting (bead `pulp_wars-hqck`)
+
+The user, 2026-12-23: "improve the mossy stones terrain and the regolith
+and frosting. Adding lots of loud decorations may or may not be helpful.
+The problem with this terrain is not that it lacks variety but that it just
+looks weird. frosting is flat and out of place. regolith has shadows
+pointing the wrong direction. mossy stones shows some vertical lines
+artifact when you squint. the snow is now very good looking despite not
+being very loud."
+
+The three grounds are now textures of 12 x 12 cells baked in code by
+[`scripts/art/painted-grounds.ts`](../../scripts/art/painted-grounds.ts),
+each lit from the south-west like every sprite, quiet like the Snow of
+bead `pulp_wars-0ply` (flat tonal patches, crisp edges, no loud pieces).
+How they are painted, and why the old Dwarf ground had lines:
+[textured grounds](TEXTURED_GROUNDS.md#painted-grounds-bead-pulp_wars-hqck).
+
+- **Dwarves, moss-covered stones**: velvet moss in soft, ragged patches of
+  a few greens, drifting between a yellower and a greyer green, with
+  ragged faceted stones of four sizes half sunk in it, lit on their
+  bottom-left faces, a short shadow up and to the right, moss over the tops
+  of some. No lattice: the vertical lines are gone.
+- **Martians, regolith**: Border Marches' regolith (copied, see
+  [IMPORTED_FROM_BORDER_MARCHES.md](IMPORTED_FROM_BORDER_MARCHES.md#the-martian-regolith-bead-pulp_wars-hqck))
+  recoloured to the old mean, its dust ripples and darker reaches kept, its
+  craters relit (the south-west inner wall in shade, the north-east one and
+  the outer rim's bottom left lit), its larger pebbles (small bricks)
+  replaced by rounded rocks and a few more laid on it, each lit from the
+  bottom left with its shadow up and to the right. The old rocks were lit
+  from the top.
+- **Candy, frosting**: mint buttercream spread with a palette knife: long,
+  broad, soft swirls that flow into each other, lit from the south-west in
+  close mint tones (deeper mint troughs, cream-mint slopes), a faint gloss
+  on a few broad slopes, sprinkles two pixels thick (they still read at
+  board zoom) with a lit end and a soft shadow, a few sugar crystals. It
+  was six flat tiles.
+- **Values.** Each texture keeps its old ground's mean colour within 3 per
+  channel (Dwarf `#849270`, Martian `#b36a45`, Candy `#a5dabd`), so the
+  rank, the spill, the forest bake, the foothills and the territories'
+  contrast stay as they were. The spill strip now carries the texture.
+- **Readability.** The large stones and rocks stay off a cell's unit spot;
+  the units, cities and resources read as on the old grounds.
+- **Repetition.** The period is 12 cells, as the bog's and the Snow's.
+- **Switch.** `?painted-grounds=0` (or `PAINTED_GROUNDS_ENABLED_V7` in
+  [`src/assets/painted-grounds-manifest.ts`](../../src/assets/painted-grounds-manifest.ts))
+  draws the three grounds as before; the old files are untouched.
+- **Review.** `npm run art:terrain-looks-2-review -- [out-dir] [scene]`
+  draws a Dwarf, a Martian and a Candy patch (capital, village, wood,
+  Mountains, resources, units, the border), a 12 x 12 open field of each
+  and the five lands side by side (neutral, Dwarf, Martian, Candy, Ice
+  Folk), before | after at 1:1 and a 2x crop, and the fields squinted
+  (`art/reviews/terrain-looks-2/`).

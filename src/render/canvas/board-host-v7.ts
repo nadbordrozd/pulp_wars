@@ -231,6 +231,7 @@ import {
 } from "./chibi-massif-v7";
 import { mountainFeetEnabledV7 } from "./mountain-feet-v7";
 import { factionGrassTilesV7 } from "../../assets/faction-grass-manifest";
+import { paintedGroundsEnabledV7 } from "../../assets/painted-grounds-manifest";
 import {
   SNOW_GROUND_V7,
   borderGroundsEnabledV7,
@@ -1039,6 +1040,9 @@ export class CanvasBoardHostV7 implements BoardHostV7 {
         tiles: factionGrassTilesV7({
           jungle: this.#jungleArt !== undefined,
           borderGrounds: borderGroundsEnabledV7(),
+          // Bead pulp_wars-hqck: `?painted-grounds=0` draws the old Dwarf,
+          // Martian and Candy grounds.
+          paintedGrounds: paintedGroundsEnabledV7(),
         }),
       });
   }

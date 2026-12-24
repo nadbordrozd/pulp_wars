@@ -171,3 +171,24 @@ the Snow overlay samples the snow texture by map place in place of its
 white wash over the Grass. `?border-grounds=0` draws both as before.
 Review: `npm run art:terrain-looks-review -- <out-dir>`; the before and
 after sheets of the bead are in `art/reviews/terrain-looks-0ply/`.
+
+## The Martian regolith (bead `pulp_wars-hqck`)
+
+The Martian ground is painted from Border Marches' regolith ground
+([textured grounds](TEXTURED_GROUNDS.md#painted-grounds-bead-pulp_wars-hqck)):
+recoloured to the old regolith's mean `#b36a45`, its craters relit for the
+south-west sun and a few rocks laid on it in code. The one source PNG was
+copied byte for byte from Border Marches (commit
+`8caa58bc1ca1fbf4ba8839f4446d493318a40a49`, the commit of bead
+`pulp_wars-0ply`) to `art/imports/border-marches/`, under its Border
+Marches path; Border Marches was only read. The derivation is
+[`scripts/art/painted-grounds.ts`](../../scripts/art/painted-grounds.ts)
+(`npm run art:painted-grounds -- import <border-marches>`, `bake`, `check`),
+its record [`scripts/art/painted-grounds.json`](../../scripts/art/painted-grounds.json);
+`npm run art:validate` checks the copy's hash and bakes again.
+
+| Source                                       | sha256 (first 16)  | Output                                                             |
+| -------------------------------------------- | ------------------ | ------------------------------------------------------------------ |
+| `public/assets/terrain/grounds/regolith.png` | `fcc30fc85647d2be` | `public/assets/chibi/terrain/painted-grounds/regolith.png`, swatch |
+
+`?painted-grounds=0` draws the old regolith.

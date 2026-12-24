@@ -10,7 +10,9 @@ acceptable." (The tileset endpoint is bead `pulp_wars-2yc.50`.)
 floor (stage 2, below), and the Goblin dry grass (bead `pulp_wars-2yc.53`,
 [below](#goblins-dry-grass-bead-pulp_wars-2yc53)). The other grounds are
 tiles until each has a texture that is clearly better than what is
-published ([faction grass](FACTION_GRASS.md)).
+published ([faction grass](FACTION_GRASS.md)). Since bead `pulp_wars-hqck`
+the Dwarf, Martian and Candy grounds are painted in code
+([below](#painted-grounds-bead-pulp_wars-hqck)).
 
 The user, 2026-10-13, on the grounds of
 [faction grass](FACTION_GRASS.md): "My main concern is the texture. the
@@ -411,3 +413,85 @@ is picked out on a 16 x 16 territory; a dense ground that is alike all
 over (mossy stones, jungle floor) is fine at six. The default Grass has
 eight because it is everywhere. A second, slower layer of tone over the
 quilt was not needed at these sizes and was not tried.
+
+## Painted grounds (bead `pulp_wars-hqck`)
+
+The user, 2026-12-23: "[...] frosting is flat and out of place. regolith
+has shadows pointing the wrong direction. mossy stones shows some vertical
+lines artifact when you squint. the snow is now very good looking despite
+not being very loud. so just iterate on these until they look good." The
+benchmark was the Snow of bead `pulp_wars-0ply`: quiet, painterly, flat
+tonal bands, crisp edges.
+
+**Why the moss had lines.** The quilt of `dwarf-moss-c` copies the field's
+pixels block by block, and that PixelLab field draws its moss as an ordered
+dither of dot columns (every other column, a dot every four rows). The
+autocorrelation of the old texture shows it: a pixel matched the one four
+rows down better than the one three rows down, and eight better than seven.
+Copied over the whole texture it was a lattice of faint vertical stripes,
+seen as lines when squinting. No setting of the quilt removes it; the field
+itself carries it.
+
+**How they are made.** [`scripts/art/painted-grounds.ts`](../../scripts/art/painted-grounds.ts)
+bakes three textures of 960 x 960 (12 x 12 cells) and their first cells as
+swatches; no PixelLab call. The kit
+([`painted-grounds/paint.ts`](../../scripts/art/painted-grounds/paint.ts))
+paints on the torus, so every texture is seamless: periodic gradient noise
+(its lattice divides the size), height fields lit by Lambert with the sun
+at the bottom left (50 degrees up), a short cast shadow marched toward the
+sun (up and to the right), ramps of a few flat tones whose boundaries are
+jittered by a hash (never an ordered dither), and a last shift of the mean
+onto the old ground's colour. `bake` records the files' and pixels'
+hashes in `scripts/art/painted-grounds.json`; `check` (in `art:validate`)
+bakes again and compares.
+
+- **Moss** ([`moss.ts`](../../scripts/art/painted-grounds/moss.ts)). Flat
+  greens in soft, ragged patches (a warped noise cut into the ramp), over
+  a slow swell that shades it a little; a yellower and a greyer ramp mixed
+  by a slow field, a lighter and a darker reach a few cells across, a few
+  pale flecks. Stones of four sizes (from 30 px boulders to 3 px pebbles),
+  thicker in some reaches and a few with a smaller stone against them,
+  each a ragged ellipse cut by 4 to 6 facet planes so it lights in planes,
+  its top-right edge its darkest tone, sunk into the moss (the moss at its
+  foot a tone darker), moss over the north part of some tops. The large
+  ones stay off a cell's unit spot.
+- **Regolith** ([`regolith.ts`](../../scripts/art/painted-grounds/regolith.ts)).
+  Border Marches' regolith ground (its dust ripples and darker reaches are
+  what the old regolith lacked) recoloured channel by channel onto
+  `#b36a45`, contrast 1.15. Its craters are found (dark pits with a lit
+  rim) and relit for the south-west sun: the south-west inner wall in
+  shade, the north-east inner wall lit, the outer rim lit at its bottom
+  left. The copy's larger pebbles (small bricks, which read as tiny
+  buildings at board size) are painted over with the dust round them and
+  replaced by rounded rocks; a few more rocks are laid on it. Each rock is
+  a low dome with a ragged rim and at most two shallow facets, lit from the
+  bottom left, with its shadow up and to the right.
+- **Frosting** ([`frosting.ts`](../../scripts/art/painted-grounds/frosting.ts)).
+  Buttercream spread with a palette knife: a height field of about 30
+  long, broad strokes over a gentle swell (arcs opening into swirls, each a
+  low rounded swell of icing that fades in and out at its ends and blends
+  into the icing under it), softened over 7 px so a ridge is a gradient,
+  never a line. Lit from the south-west in six mint tones close together,
+  mixed continuously (a trough a slightly deeper mint, never grey; a lit
+  slope a cream-mint), with a faint gloss only where a broad slope faces
+  the sun squarely; then sprinkles two pixels thick (they still read where
+  the board draws a cell smaller than 80 px) with a lit end toward the sun
+  and a soft shadow, and a few sugar crystals.
+
+**Rejected on the way.** Border Marches' frosting ground (chocolate brown,
+cracked: another material) and its rock and moss pieces (black outlines,
+stickers on the ground); its volcanic ground as a base for the moss
+(unlit noise); frosting drawn as contour ridges (read as a contour map or
+wood grain); frosting as many short knife crescents with hard bright
+lips and deep troughs (white scratches and grey smudges at board size, the
+root review); moss as cushions of bumps (bubble wrap, then wrinkled skin at
+board size), and as terraces of noise (a contour map); a crisp two-hue moss
+(light discs, and a ground split in two).
+
+**Cost.** Three textures of 12 x 12 cells in place of 8 x 8, 6 x 6 and six
+tiles: about 8 MB more decoded on the board. The files are 1.0 MB together.
+
+**Review.** `npm run art:terrain-looks-2-review` writes before | after
+sheets into `art/reviews/terrain-looks-2/`; `tests/unit/painted-grounds-assets.test.ts`
+holds the record, the manifest, the means and the moss's smooth
+autocorrelation (no dot lattice) together.

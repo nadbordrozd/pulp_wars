@@ -8,6 +8,7 @@ import {
 import { BOG_GROUND_V7 } from "./border-grounds-manifest";
 import { chibiArtUrl } from "./chibi-art-manifest";
 import { JUNGLE_GROUND_V7 } from "./jungle-look-manifest";
+import { PAINTED_GROUNDS_V7 } from "./painted-grounds-manifest";
 
 const tileUrl = (id: GroundIdV7, variant: number): string =>
   chibiArtUrl(
@@ -118,24 +119,39 @@ const worldTile = (
  *   12 x 12 cells copied as it is;
  * - `borderGrounds` (bead pulp_wars-0ply, border-grounds-manifest.ts): the
  *   Cult ground is the bog adapted from Border Marches' swamp ground, a
- *   texture of 12 x 12 cells, in place of its six tiles.
+ *   texture of 12 x 12 cells, in place of its six tiles;
+ * - `paintedGrounds` (bead pulp_wars-hqck, painted-grounds-manifest.ts): the
+ *   Dwarf, Martian and Candy grounds are the painted textures of 12 x 12
+ *   cells, lit from the south-west. Off unless asked for.
  */
 export function factionGrassTilesV7(options: {
   readonly jungle: boolean;
   readonly borderGrounds: boolean;
+  readonly paintedGrounds?: boolean;
 }): readonly FactionGrassTileAssetV7[] {
   return FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.flatMap((tile) => {
     if (tile.id === "DINOSAUR" && options.jungle)
       return [worldTile(tile.id, JUNGLE_GROUND_V7)];
     if (tile.id === "CULT" && options.borderGrounds)
       return tile.variant === 0 ? [worldTile(tile.id, BOG_GROUND_V7)] : [];
+    if (
+      options.paintedGrounds === true &&
+      (tile.id === "DWARF" || tile.id === "MARTIAN" || tile.id === "CANDY")
+    )
+      return tile.variant === 0
+        ? [worldTile(tile.id, PAINTED_GROUNDS_V7[tile.id])]
+        : [];
     return [tile];
   });
 }
 
 /** The grounds the board draws: every look on. */
 export const FACTION_GRASS_TILES_V7: readonly FactionGrassTileAssetV7[] =
-  factionGrassTilesV7({ jungle: true, borderGrounds: true });
+  factionGrassTilesV7({
+    jungle: true,
+    borderGrounds: true,
+    paintedGrounds: true,
+  });
 
 /**
  * One 80 x 80 picture of a ground for the interface: a tile's own file, a

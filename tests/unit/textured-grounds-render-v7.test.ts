@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   FACTION_GRASS_TILE_COUNTS_V7,
   FACTION_GRASS_TILES_BEFORE_JUNGLE_V7,
-  FACTION_GRASS_TILES_V7,
   FACTION_GRASS_WORLDS_V7,
   factionGrassSwatchUrlV7,
+  factionGrassTilesV7,
 } from "../../src/assets/faction-grass-manifest";
 import { JUNGLE_GROUND_V7 } from "../../src/assets/jungle-look-manifest";
 import type { ChibiForestRasterEnvironmentV7 } from "../../src/render/canvas/chibi-forest-v7";
@@ -22,6 +22,17 @@ import {
  * Textured grounds (bead pulp_wars-2yc.48, docs/art/TEXTURED_GROUNDS.md): a
  * ground drawn as one large texture sampled by a cell's place on the map.
  */
+
+/**
+ * The board's grounds before the painted Dwarf, Martian and Candy grounds of
+ * bead pulp_wars-hqck (`?painted-grounds=0`), which this file was written
+ * against; tests/unit/painted-grounds-assets.test.ts covers those.
+ */
+const BOARD_TILES = factionGrassTilesV7({
+  jungle: true,
+  borderGrounds: true,
+  paintedGrounds: false,
+});
 
 const WORLD_TILES = FACTION_GRASS_TILES_BEFORE_JUNGLE_V7.filter(
   (tile) => tile.world !== undefined,
@@ -71,7 +82,7 @@ function harness() {
   const art = createFactionGrassArtV7({
     environment,
     redraw: vi.fn(),
-    tiles: FACTION_GRASS_TILES_V7,
+    tiles: BOARD_TILES,
   }).resolve();
   if (art === null) throw new Error("no art");
   return { art, reads, surfaces: () => surfaces };
@@ -117,9 +128,7 @@ describe("the textured grounds of the manifest", () => {
       ).toEqual([tile]);
       // The board's list differs only in the Dinosaur ground: Border
       // Marches' jungle ground, 12 cells a side (bead pulp_wars-i5xw).
-      const drawn = FACTION_GRASS_TILES_V7.filter(
-        (other) => other.id === tile.id,
-      );
+      const drawn = BOARD_TILES.filter((other) => other.id === tile.id);
       if (tile.id === "DINOSAUR")
         expect(drawn).toEqual([
           {
@@ -136,7 +145,7 @@ describe("the textured grounds of the manifest", () => {
       else expect(drawn).toEqual([tile]);
     }
     // A ground of tiles is its own swatch.
-    const candy = FACTION_GRASS_TILES_V7.find((tile) => tile.id === "CANDY");
+    const candy = BOARD_TILES.find((tile) => tile.id === "CANDY");
     if (candy === undefined) throw new Error("no Candy tile");
     expect(factionGrassSwatchUrlV7(candy)).toBe(candy.url);
     // Every ground has tiles or a texture.
@@ -161,7 +170,7 @@ describe("a ground sampled by map place", () => {
         ).length,
       ).toBeGreaterThanOrEqual(1);
     // One read a file: 80 x 80 for a tile, the whole texture otherwise.
-    expect(reads).toHaveLength(FACTION_GRASS_TILES_V7.length);
+    expect(reads).toHaveLength(BOARD_TILES.length);
     expect(WORLD_TILES.length).toBeGreaterThanOrEqual(2);
   });
 
