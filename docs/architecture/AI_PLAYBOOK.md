@@ -107,7 +107,10 @@ The engine is the working tree's for both; so it compares policies, not rules.
   share, 150 about 2.5. Most ideas are worth less than that; say so.
 - `idle turns` and `units in contact` (rounds 6 to 20) show whether the army
   arrives even when the winner does not change.
-- **Confirm on fresh seeds.** Seeds you tuned on flatter the rule you kept.
+- **Confirm on fresh seeds.** Seeds you tuned on flatter the rule you kept:
+  in `pulp_wars-lklq` nearly the same rules went from +13.9 +-5.4 to 0.0
+  +-5.2 on Lakes and from +6.9 +-4.6 to -11.1 +-5.1 on Continents. If the fresh run makes you pick another rule, that rule needs
+  new seeds of its own.
 - Baseline rows are cached in `node_modules/.cache/ai-bench`; `--fresh`
   replays them. For `think`, let nothing else run.
 
@@ -131,3 +134,8 @@ Do not try these again without a new reason. Sections of NORMAL_AI.md.
 | Under a crush, villages 2 or 3 times nearer than the city come first   | no better than marching on                     | `3s1c`    |
 | Costlier trades against a crushed seat                                 | nothing changed                                | `3s1c`    |
 | Army production and research on for a seat that must cross water       | no better than the landfall alone, twice       | `miwj`    |
+| Sail toward the dark while no hostile city is known                    | known half a round sooner; no more wins        | `lklq`    |
+| Transports go in together, round the guarded shore                     | busier, 78% more sunk; worse on fresh seeds    | `lklq`    |
+| Fewer escorts and no unit slot held for ships                          | more transports sunk, no more landings         | `lklq`    |
+| Arms first for a seat that crosses water                               | no better than without                         | `lklq`    |
+| The Fjords coast war when an allied seat can walk to the enemy (Lakes) | +13.9 on tuning seeds, 0.0 on fresh ones       | `lklq`    |

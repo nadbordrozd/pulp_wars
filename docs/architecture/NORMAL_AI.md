@@ -1,5 +1,93 @@
 # Greedy Normal AI
 
+## Allies on the water: a pass that changed nothing (`pulp_wars-lklq`)
+
+Allied Normal AIs with the numbers still let a rich lone player live on Lakes
+and Continents. This pass traced why and tried rules for both maps. Two
+looked good on the seeds they were tuned on, and neither held on fresh ones,
+so **the policy is unchanged**. The section is here for the causes, which
+stand, and so that nobody tries the same rules again without a new reason.
+
+**Causes on Lakes** (18 traced Cooperative matches on `main`, three allies
+against one strong seat with `--head-start 3:10:6`, to round 40; the player
+fell in 2, although at round 20 the allies often had two to four times his
+units):
+
+- **The army play is off for much of the match.** While the overseas naval
+  plan is active, the army's production, research and war rules are off
+  (`navalOverseasV7`). A hostile boat in sight, an own transport afloat or a
+  sea shortcut is enough. Without the Ice Folk seats, that was so on 843 of
+  1,466 seat-turns from round 6 on (58%), and on every one of the 843 a way
+  over land led to the player. In rounds 16 to 20 such a seat spent 1.7 Coins
+  a turn on land units and 1.4 on ships; one with the army play on spent 3.5
+  and 0.1. Turning it on did not win more matches (below), so this is a
+  difference, not the cause of the lost ones.
+
+**Causes on Continents** (36 traced matches to round 24):
+
+- **No target.** The first hostile city was known in round 11 on average. By
+  rounds 9 to 14 most of the map is explored except one large dark block,
+  often with the player's land in sight at its edge.
+- **Transports wait and die.** Of 748 units that boarded, 274 landed on the
+  player's land, 135 were sunk and 256 were still afloat at the end. Those
+  that landed lived 2.3 turns ashore.
+- **The numbers go.** With the search below on, at round 12 the allies had 23 units to the player's 9,
+  but 9 of them were afloat; at round 24 it was 27 to 21.
+
+**What was tried** (Cooperative, paired with frozen `main` (`302ab6a3`), 72
+matches a row, difference +- one standard error):
+
+| Rules                      | Map        | Seeds         | Player eliminated | Allies' score share | Idle turns, rounds 6 to 20 |
+| -------------------------- | ---------- | ------------- | ----------------- | ------------------- | -------------------------- |
+| search                     | Continents | 41000, tuning | +2.8 +-3.9        | +0.1 +-2.1          | -1.8 +-1.2                 |
+| all, and arms first at sea | Continents | 41000, tuning | +8.3 +-5.1        | +2.9 +-2.5          | -3.4 +-1.1                 |
+| all                        | Continents | 41000, tuning | +6.9 +-4.6        | +3.9 +-2.6          | -4.4 +-1.2                 |
+| all                        | Continents | 50000, fresh  | **-11.1 +-5.1**   | -2.6 +-2.2          | -3.0 +-1.0                 |
+| all, and arms first at sea | Lakes      | 43000, tuning | +15.3 +-5.5       | +4.2 +-2.0          | -0.4 +-0.4                 |
+| search and coast war       | Lakes      | 43000, tuning | +13.9 +-5.4       | +2.7 +-2.0          | -0.5 +-0.4                 |
+| all                        | Lakes      | 50000, fresh  | +5.6 +-4.4        | +1.2 +-1.9          | -0.5 +-0.4                 |
+| coast war alone            | Lakes      | 52000, fresh  | **0.0 +-5.2**     | -1.6 +-1.8          | -0.6 +-0.4                 |
+| coast war alone            | Continents | 52000, fresh  | -1.4 +-3.1        | -1.7 +-1.7          | +0.5 +-0.4                 |
+
+- **Search:** while no hostile city is known, the landfall makes for the dark
+  tiles beside hostile land in sight, else for the largest dark part of the
+  map, and asks for Navigation at once. The city was known half a round
+  sooner (11.0 to 10.5).
+- **All:** the search; water in a visible enemy's reach costs 3 half-turns
+  more; transports close together share the danger they read, so that they go
+  in at once; Navigation when Deep Water saves 4 half-turns; and the coast war.
+- **Coast war:** an allied seat whose every city can walk to a known hostile
+  one gets the naval plan of Fjords, which leaves the army play on.
+- **Arms first at sea:** no routine technology and no Battleship before units.
+
+On Continents the transport rules did what they were made for: in 36 traced
+matches (the search, the danger and the company, without the last two parts)
+idle unit-turns in rounds 6 to 15 fell from 18.7% to 14.8%, and the fresh
+seeds have fewer idle turns too. But landings only went from 274 to 295 while
+sunk transports went from 135 to 240. Busier is not stronger there: more
+units went in one or two at a time and died.
+
+The coast war alone was picked after the seeds from 50000 had been seen, so it
+was given one run on new seeds to decide it, and failed that. (The player's
+first city on Lakes fell 1.8 +-1.3 rounds sooner and 0.35 +-0.21 more of his
+cities were taken: both within noise.) The variants on the tuning seeds are
+not exactly those on the fresh ones: +13.9 is with the search, and the "all"
+rows from 41000 and 43000 also counted a landing no slower than sailing on as
+one in force, which had changed nothing in the traces.
+
+**Not measured:** Dry Land and Pangea, free-for-all, head-to-head and think
+time against iteration 1, since no rule was left to measure.
+
+**Open.**
+
+- Ice Folk seats on Continents were not looked into: they cannot embark, and
+  their ice plan (`src/ai/v7-frozen-sea.ts`) has no objective until a hostile
+  city or a free village is known.
+- On Lakes, whether units behind a full neck should sail round it was not
+  tried on its own.
+- On Continents the thing to solve is a landing in strength: transports that
+  gather out of reach and go ashore in the same turn, not more or faster ones.
+
 ## Allies that arm (`pulp_wars-miwj`)
 
 Allied Normal AIs reach the lone player since `pulp_wars-3s1c` and still did
