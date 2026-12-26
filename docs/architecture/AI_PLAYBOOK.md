@@ -38,8 +38,15 @@ The player judges the AI by the middle game: does it use what it has?
 - **Easy and missions stay as they are.** New army rules apply to a Normal
   army seat outside missions with the aggression rules on
   (`armyAggressionForV7(context).enabled`).
-- **A command on offer can still be refused.** A refused command ends the
-  match with an error for the player; the bench reports each as `ERROR`.
+- **Offered means accepted.** A command on offer that the engine refuses is
+  a bug of the query or the reducer (an `INVALID_STATE` is a result that
+  breaks a state invariant): fix it there, never with a policy exception.
+  Until then the seat drops the command for the turn and takes its next
+  choice, at worst End Turn (`pulp_wars-h8v2`). In the browser the refusal is
+  in the debug bundle (`aiRefusals`), in the headless runner in `errors`
+  (`COMMAND_REJECTED:`), in the bench as `REFUSED` with a count for each arm;
+  `AI_BENCH_DUMP=<folder>` saves each refused position. Only a refused End
+  Turn stops the match (`ERROR`).
 - **Tests.** Unit tests are hand-built positions; a test that plays a match
   goes in a `*.sim.test.ts` file. Adding a function that reads units needs an
   entry in `tests/fixtures/v7-unit-reader-classes.ts`.

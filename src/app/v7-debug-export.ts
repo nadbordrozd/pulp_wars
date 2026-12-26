@@ -3,8 +3,10 @@ import {
   RULESET_7_ID,
   authorizeOmniscientArtifactV7,
   packageOmniscientArtifactV7,
+  type CommandV7,
   type GameStateV7,
   type OmniscientArtifactV7,
+  type PlayerId,
   type ReplayFileV7,
 } from "../engine/index";
 import { createSaveEnvelopeV7, type SaveEnvelopeV7 } from "../persistence/v7";
@@ -28,6 +30,19 @@ export interface Ruleset7PresentationFailureV7 {
   readonly stack: string | null;
   readonly recent: readonly string[];
   readonly count: number;
+}
+
+/**
+ * An AI command that was on offer and that the reducer refused
+ * (`pulp_wars-h8v2`): a bug the match survived. Replaying the bundle up to
+ * `commandIndex` gives the position.
+ */
+export interface Ruleset7AiRefusalV7 {
+  readonly round: number;
+  readonly commandIndex: number;
+  readonly playerId: PlayerId;
+  readonly command: CommandV7;
+  readonly code: string;
 }
 
 export type Ruleset7DiagnosticPhase =
@@ -58,6 +73,8 @@ export interface Ruleset7DebugPayloadV1 {
   };
   /** The last few presentation failures survived this session. */
   readonly presentationFailures: readonly Ruleset7PresentationFailureV7[];
+  /** The last few AI commands the reducer refused this session. */
+  readonly aiRefusals: readonly Ruleset7AiRefusalV7[];
   readonly context: {
     readonly commandIndex: number;
     readonly activeSeatIndex: number;
@@ -84,6 +101,7 @@ export interface Ruleset7DebugBundleInput {
   readonly exportedAt: string;
   readonly acknowledgeHiddenInformation: true;
   readonly presentationFailures?: readonly Ruleset7PresentationFailureV7[];
+  readonly aiRefusals?: readonly Ruleset7AiRefusalV7[];
 }
 
 /** The sole browser-facing authority path for raw v7 reproduction data. */
@@ -123,6 +141,7 @@ export function createRuleset7DebugBundle(
       ...failure,
       recent: [...failure.recent],
     })),
+    aiRefusals: (input.aiRefusals ?? []).map((refusal) => ({ ...refusal })),
     context: {
       commandIndex: input.state.commandIndex,
       activeSeatIndex: input.state.activeSeatIndex,

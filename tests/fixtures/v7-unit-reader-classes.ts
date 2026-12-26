@@ -669,9 +669,6 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/engine/v7/query.ts::IncrementalPublicRedevelopmentPossibilityWorkV7.constructor":
       "BOARD",
     "src/engine/v7/query.ts::appendPublicCityCommandsV7": "ALL",
-    // Tuning 3 (`pulp_wars-w49.3`): the Market tile's occupant is a board
-    // read; the city's used slots count every own unit.
-    "src/engine/v7/query.ts::appendPublicHireCommandsV7": "ALL",
     // Tuning 3: a blast hits what stands on the board.
     "src/engine/v7/query.ts::previewBlastMountainV7": "BOARD",
     "src/engine/v7/query.ts::appendPublicUnitCommandsV7": "BOARD",
@@ -763,7 +760,12 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/engine/v7/reducer.ts::applyMindControl": "BOARD",
     "src/engine/v7/reducer.ts::applyMove": "BOARD",
     "src/engine/v7/reducer.ts::applyPillage": "BOARD",
+    // `pulp_wars-h8v2`: a Walrus swimming where the Port would go; a
+    // burrowed unit is never on water.
+    "src/engine/v7/reducer.ts::applyPort": "BOARD",
     "src/engine/v7/reducer.ts::applyPromote": "BOARD",
+    // `pulp_wars-h8v2`: a released unit on a dock, road or ice link.
+    "src/engine/v7/reducer.ts::releasedEconomyV7": "BOARD",
     "src/engine/v7/reducer.ts::applyRaiseDead": "BOARD",
     "src/engine/v7/reducer.ts::applyRally": "BOARD",
 

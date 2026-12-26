@@ -48,6 +48,7 @@ import {
   HARPOON_ATTACK2_V7,
   unitIsSubmergedV7,
   isIceAtV7,
+  swimmerOnTileV7,
   DROWNED_CREW_HP_V7,
   drownedCrewOfV7,
   drownedCrewRaisesV7,
@@ -932,7 +933,7 @@ function appendPublicHireCommandsV7(
       tile.explored &&
       tile.improvement === "MARKET" &&
       tile.territoryCityId === city.id &&
-      !view.units.some((unit) => same(unit.at, tile.at)),
+      !tileOccupiedV7(view, tile.at),
   );
   if (markets.length === 0) return;
   const capacity =
@@ -12319,6 +12320,9 @@ function publicTileCommandLegal(
       tile.improvement === null &&
       tile.site === null &&
       !tile.road &&
+      // No dock where a Walrus swims (every unit on an explored tile is in
+      // the view).
+      !swimmerOnTileV7(view, view.units, tile.at) &&
       adjacentPublicTiles(view, tile.at).some(
         (near) =>
           near.explored &&

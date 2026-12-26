@@ -402,6 +402,14 @@ game). `proxyVariedDecisionV7` (`src/headless/v7.ts`) is the pure step. The
 CLI and batches do not expose the option; the campaign playtest script of
 `pulp_wars-68k.4` calls `runAiMatchV7` directly.
 
+### Refused commands (`pulp_wars-h8v2`)
+
+An AI command that was on offer and that `applyCommandV7` refuses is a bug,
+and stays one in the result: `errors` gets a `COMMAND_REJECTED:<code>` entry
+with the command, and `metrics.errors` counts it. The match goes on as it
+does in the browser: the seat drops the command for the turn and decides
+again. Only a refused `END_TURN` ends the match (`termination` `ERROR`).
+
 ## Map curiosities (`pulp_wars-737.2`)
 
 `pulp-wars-poc-7r35` adds the required setup field `curiosities`

@@ -7527,7 +7527,7 @@ market income = min(3, 1 + distinct adjacent families)
     two-slot dinosaur counts its two slots in the condition below.
   - **Price.** `hireCostV7`: the training price in that city (the Forge
     discount first) times 3/2, rounded up.
-  - **Conditions.** The Market tile holds no unit; the city is not besieged
+  - **Conditions.** The Market tile holds no unit and no mound; the city is not besieged
     and has no reward pending; the Coins are in hand; after the hire the
     city holds at most its capacity plus 1 (`HIRE_EXTRA_CAPACITY_V7`). The
     city action is not needed and not used, and an occupied center does not
@@ -15987,7 +15987,7 @@ it), not immunity.
 | Embarking, landing     | Only a walker lands on adjacent ice from a transport (any other crew since `7r132` never). A unit of the Ice Folk kind never embarks, and nobody embarks at a dock under ice (`7r141`).                                                                                                                       |
 | Blockade, sea links    | A dock under ice (`7r141`) is shut, not blockaded: it ends no sea link and keeps its population; a Frozen ship on a dock still blockades it; other factions' sea links run under ice, an Ice Folk link only along its own ice (`7r138`); any hostile unit on a Fishing Hole or Ice Fortress breaks its links. |
 | Capture, elimination   | The former owner's ice in the captured city's territory passes to the captor (an Ice Folk captor with Rime then freezes that territory, never its docks: the border freeze); a captured dock stays a plain dock; an eliminated seat's ice stays.                                                              |
-| Walrus on water        | A swimming Walrus is a land-form unit on open water: it takes the zone of control of ships there as any unit does, exerts its own as a land unit, is no blockader, is never on a dock, and a freeze over its tile leaves the water open.                                                                      |
+| Walrus on water        | A swimming Walrus is a land-form unit on open water: it takes the zone of control of ships there as any unit does, exerts its own as a land unit, is no blockader, is never on a dock (so no dock is built on the tile it swims in), and a freeze over its tile leaves the water open.                        |
 | Land Grant             | Claims ice tiles as it claims water; with Rime an Ice Folk grant then freezes the city's whole territory (the border freeze: another seat's ice there is taken), otherwise their owner does not change.                                                                                                       |
 | Map generation         | Unchanged; faction choice never affects any draw.                                                                                                                                                                                                                                                             |
 

@@ -694,12 +694,20 @@ export function curiosityRouteStepsV7(
   return steps;
 }
 
-/** Section 6 (and section 17): a land unit that is no veteran and never grows. */
+/**
+ * Section 6 (and section 17): a land unit that is no veteran, never grows,
+ * and is not summoned (a daemon is never Promoted).
+ */
 export function shrineEligibleForPolicyV7(
   tools: CuriosityPolicyToolsV7,
   unit: PublicUnitV7,
 ): boolean {
-  return unit.form === "LAND" && !unit.veteran && !tools.grows(unit);
+  return (
+    unit.form === "LAND" &&
+    !unit.veteran &&
+    unit.summoned === undefined &&
+    !tools.grows(unit)
+  );
 }
 
 /**

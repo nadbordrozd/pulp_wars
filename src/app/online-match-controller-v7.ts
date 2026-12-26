@@ -2,6 +2,7 @@ import {
   NORMAL_AI_MAX_ACCEPTED_COMMANDS_PER_TURN_V7,
   NormalPolicyWorkV7,
   chooseNormalTurnCommandV7,
+  includesCommandV7,
   scaleDecisionViewV7,
 } from "../ai/index";
 import {
@@ -146,10 +147,14 @@ export type OnlineBrowserSnapshotV7 = Ruleset7BrowserSnapshot & {
 
 export interface OnlineMatchControllerOptionsV7 {
   readonly client: OnlineLockstepV7;
-  /** The AI of an AI seat (the host's); the Normal AI by default. */
+  /**
+   * The AI of an AI seat (the host's); the Normal AI by default. `refused`
+   * holds what the reducer refused this turn (`pulp_wars-h8v2`).
+   */
   readonly createAiWork?: (
     view: PlayerViewV7,
     acceptedThisTurn: number,
+    refused: readonly CommandV7[],
   ) => OnlineAiWorkV7;
   /** Yields between AI slices; `setTimeout(0)` by default. */
   readonly aiProgressScheduler?: Ruleset7AiProgressScheduler;
@@ -172,6 +177,7 @@ export function normalOnlineAiWorkV7(
   view: PlayerViewV7,
   acceptedThisTurn: number,
   readClock: () => number = defaultReadClockV7,
+  refused: readonly CommandV7[] = [],
 ): OnlineAiWorkV7 {
   const work = new NormalPolicyWorkV7(view, readClock);
   return {
@@ -183,10 +189,12 @@ export function normalOnlineAiWorkV7(
         acceptedThisTurn,
         NORMAL_AI_MAX_ACCEPTED_COMMANDS_PER_TURN_V7,
         decision,
+        refused,
       );
       if (
         command === null ||
-        !commandIsOfferedV7(scaleDecisionViewV7(decision) ?? view, command)
+        (!commandIsOfferedV7(scaleDecisionViewV7(decision) ?? view, command) &&
+          !(refused.length > 0 && command.kind === "END_TURN"))
       )
         throw new Error("Normal AI produced no exact public command.");
       return command;
@@ -215,6 +223,8 @@ interface AiRunV7 {
   seat: number;
   round: number;
   accepted: number;
+  /** What the reducer refused this turn; the seat no longer picks it. */
+  refused: CommandV7[];
   work: OnlineAiWorkV7 | null;
   cancel: (() => void) | null;
   done: boolean;
@@ -237,6 +247,7 @@ export class OnlineMatchControllerV7 {
   readonly #createAiWork: (
     view: PlayerViewV7,
     acceptedThisTurn: number,
+    refused: readonly CommandV7[],
   ) => OnlineAiWorkV7;
   readonly #scheduler: Ruleset7AiProgressScheduler;
   readonly #sliceMilliseconds: number;
@@ -288,7 +299,8 @@ export class OnlineMatchControllerV7 {
     const readClock = options.readClock ?? defaultReadClockV7;
     this.#createAiWork =
       options.createAiWork ??
-      ((view, accepted) => normalOnlineAiWorkV7(view, accepted, readClock));
+      ((view, accepted, refused) =>
+        normalOnlineAiWorkV7(view, accepted, readClock, refused));
     this.#scheduler = options.aiProgressScheduler ?? defaultSchedulerV7;
     this.#sliceMilliseconds = options.policySliceMilliseconds ?? 4;
     this.#onSubscriberFailure = options.onSubscriberFailure ?? null;
@@ -736,6 +748,7 @@ export class OnlineMatchControllerV7 {
       seat: this.#client.activeSeat,
       round: this.#state.round,
       accepted: 0,
+      refused: [],
       work: null,
       cancel: null,
       done: false,
@@ -813,6 +826,7 @@ export class OnlineMatchControllerV7 {
       run.seat = seat;
       run.round = this.#state.round;
       run.accepted = 0;
+      run.refused = [];
       run.work = null;
     }
     try {
@@ -825,6 +839,7 @@ export class OnlineMatchControllerV7 {
         run.work = this.#createAiWork(
           viewForV7(this.#state, actor),
           run.accepted,
+          run.refused,
         );
       }
       const command = run.work.runSlice(this.#sliceMilliseconds);
@@ -841,10 +856,23 @@ export class OnlineMatchControllerV7 {
   #submitAi(run: AiRunV7, command: CommandV7): void {
     const before = this.#state;
     const result = this.#client.submit(command);
-    if (!result.accepted)
+    if (!result.accepted) {
+      // `pulp_wars-h8v2`: a command the reducer refuses although it was on
+      // offer is dropped, and the seat decides again without it.
+      if (
+        result.error !== undefined &&
+        command.kind !== "END_TURN" &&
+        !includesCommandV7(run.refused, command)
+      ) {
+        run.refused = [...run.refused, command];
+        run.work = null;
+        this.#scheduleAi(run);
+        return;
+      }
       throw new Error(
         `Normal AI command rejected: ${result.error?.code ?? result.reason}.`,
       );
+    }
     run.accepted += 1;
     run.work = null;
     this.#present(before, result.state, result.events, "AI");
@@ -875,6 +903,7 @@ export class OnlineMatchControllerV7 {
         this.#emit();
         if (this.#client.aiTurn && this.#state.outcome === null) {
           run.accepted = 0;
+          run.refused = [];
           this.#scheduleAi(run);
           return;
         }

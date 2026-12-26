@@ -63,6 +63,7 @@ import {
   flyerMayStandOnSiteV7,
   factionUnlocksRoleV7,
   isIceAtV7,
+  swimmerOnTileV7,
   unitFliesV7,
   unitIsMountainBornV7,
   unitMovementModeV7,
@@ -1091,10 +1092,9 @@ export function missionArrivalTileV7(
       tile.site !== null ||
       tile.improvement === "PORT" ||
       tile.improvement === "SHIPYARD" ||
-      state.units.some((unit) => unit.hp > 0 && same(unit.at, at)) ||
+      tileOccupiedV7(state, at) ||
       state.treasureChests.some((chest) => same(chest, at)) ||
-      state.curiosities.some((curiosity) => same(curiosity.at, at)) ||
-      state.barricades.some((barricade) => same(barricade.at, at))
+      state.curiosities.some((curiosity) => same(curiosity.at, at))
     )
       return false;
     return naval
@@ -1862,21 +1862,24 @@ function withSwallowedOutcomesResultV7(
       tiles: reveal.revealed,
     });
   }
-  // A victim back on a city center may lift or start a siege.
+  // A victim back on a city center may lift or start a siege. The seat that
+  // is to act settles what its cities gained (`pulp_wars-h8v2`).
   const economy = recomputeLiveEconomyV7(
     state,
     { board: state.board, cities: state.cities, units: state.units },
     state.populationContributions,
   );
   events.push(...economyAndGrowth(economy.changes));
-  const next = accepted(
-    checked({
+  const settlement = settleCityRewardsV7(
+    {
       ...state,
       cities: economy.cities,
       populationContributions: economy.populationContributions,
-    }),
-    events,
+    },
+    requireValue(state.turnOrder[state.activeSeatIndex]),
   );
+  events.push(...settlement.events);
+  const next = accepted(checked(settlement.state), events);
   if (!next.accepted) throw new RangeError("INVALID_STATE");
   return next;
 }
@@ -3629,7 +3632,8 @@ function applyPort(
       chebyshev(candidate.at, at) === 1,
   );
   // A Port stands on open Shallow Water (never on ice: the Ice Harbour is
-  // gone with `pulp_wars-s55m.2`, so `PORT_BUILT.iceMade` is always false).
+  // gone with `pulp_wars-s55m.2`, so `PORT_BUILT.iceMade` is always false),
+  // and never where a Walrus swims (`pulp_wars-h8v2`).
   if (
     tile.terrain !== "SHALLOW_WATER" ||
     iceAtV7(state, at) !== undefined ||
@@ -3638,7 +3642,8 @@ function applyPort(
     tile.road ||
     !touchesLand ||
     // `pulp_wars-4k1j`: nor on a mission's Wreck in territory.
-    curiosityRefusesTileActionV7(state.curiosities, at, "BUILD")
+    curiosityRefusesTileActionV7(state.curiosities, at, "BUILD") ||
+    swimmerOnTileV7(state, state.units, at)
   )
     return rejected(original, "INVALID_TILE", { action: "BUILD_PORT" });
   if (isTileEnemyOccupiedV7(state, actor, at))
@@ -4039,7 +4044,9 @@ function applyHire(
     !player.researchedTechs.includes(rule.technology)
   )
     return rejected(original, "TECH_REQUIRED", { tech: rule.technology });
-  if (state.units.some((unit) => unit.hp > 0 && same(unit.at, command.at)))
+  // `pulp_wars-h8v2`: a unit's mound or a Barricade on the Market fills it as
+  // a unit does.
+  if (tileOccupiedV7(state, command.at))
     return rejected(original, "CITY_SPAWN_OCCUPIED", { cityId: city.id });
   if (
     assignedUnitCountV7(state, city.id) +
@@ -8385,6 +8392,28 @@ function applyFieldDefense(
   }
 }
 
+/**
+ * `pulp_wars-h8v2`: a unit a Disband releases changes sides where it stands,
+ * so one afloat on a dock may start or lift a blockade, and one on a road or
+ * an ice link may cut or restore it. The live economy is read again after a
+ * release; `state` itself is returned when that changes nothing.
+ */
+function releasedEconomyV7(
+  state: GameStateV7,
+  actor: PlayerId,
+  events: DomainEventV7[],
+): GameStateV7 {
+  if (!events.some((event) => event.kind === "UNIT_RELEASED")) return state;
+  const economy = recomputeLiveEconomyV7(
+    state,
+    { board: state.board, cities: state.cities, units: state.units },
+    state.populationContributions,
+  );
+  return economy.changes.length === 0
+    ? state
+    : graveActionTail(state, actor, events);
+}
+
 function applyDisband(
   original: GameStateV7,
   state: GameStateV7,
@@ -8420,16 +8449,26 @@ function applyDisband(
       unitId,
       state.board,
     );
-    return accepted(
-      checked({
-        ...state,
-        commandIndex: nextSafe(state.commandIndex),
-        units: release.units,
-        burrowed: release.burrowed,
-        mindControlled: release.mindControlled,
-      }),
-      events,
-    );
+    try {
+      return accepted(
+        checked(
+          releasedEconomyV7(
+            {
+              ...state,
+              commandIndex: nextSafe(state.commandIndex),
+              units: release.units,
+              burrowed: release.burrowed,
+              mindControlled: release.mindControlled,
+            },
+            actor,
+            events,
+          ),
+        ),
+        events,
+      );
+    } catch (cause) {
+      return arithmeticFailure(original, cause);
+    }
   }
   const player = requirePlayer(state, actor);
   if (!player.researchedTechs.includes("ADMINISTRATION"))
@@ -8476,14 +8515,14 @@ function applyDisband(
       burrowed: release.burrowed,
       mindControlled: release.mindControlled,
     };
-    const next = checked({
+    const staged: GameStateV7 = {
       ...afterRemoval,
       commandIndex: nextSafe(state.commandIndex),
       players: state.players.map((item) =>
         item.id === actor ? { ...item, coins } : item,
       ),
-    });
-    return accepted(next, events);
+    };
+    return accepted(checked(releasedEconomyV7(staged, actor, events)), events);
   } catch (cause) {
     return arithmeticFailure(original, cause);
   }

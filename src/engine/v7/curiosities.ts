@@ -2220,13 +2220,22 @@ export function resolveFountainHealingV7(
 /**
  * Section 6: whether `unit` could claim a Shrine: a land-form unit for which
  * `PROMOTE` would be legal if it had the kills (not a veteran, not a
- * growing Dinosaur unit).
+ * growing Dinosaur unit, and never a summoned unit: a daemon is never
+ * Promoted, RULESET_7_CULTISTS.md section 13; it may stand on the Shrine).
  */
 export function shrineEligibleV7(
   state: GameStateV7,
-  unit: Pick<UnitStateV7, "id" | "ownerId" | "role" | "form" | "veteran">,
+  unit: Pick<
+    UnitStateV7,
+    "id" | "ownerId" | "role" | "form" | "veteran" | "summoned"
+  >,
 ): boolean {
-  return unit.form === "LAND" && !unit.veteran && !unitGrowsV7(state, unit);
+  return (
+    unit.form === "LAND" &&
+    !unit.veteran &&
+    !unitIsSummonedV7(unit) &&
+    !unitGrowsV7(state, unit)
+  );
 }
 
 /**

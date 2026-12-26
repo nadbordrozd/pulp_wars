@@ -188,10 +188,18 @@ export function reportV7(input: {
   for (const [arm, rows] of [
     ["baseline", baseline],
     ["candidate", candidate],
-  ] as const)
-    for (const row of rows)
+  ] as const) {
+    for (const row of rows) {
       if (row.error !== null)
         lines.push(`ERROR (${arm}) ${row.id}: ${row.error}`);
+      for (const refusal of row.refused ?? [])
+        lines.push(`REFUSED (${arm}) ${row.id}: ${refusal}`);
+    }
+    // Offered means accepted: anything but 0 is a bug of the engine.
+    lines.push(
+      `commands refused (${arm}): ${rows.reduce((sum, row) => sum + (row.refused?.length ?? 0), 0)} in ${rows.length} matches`,
+    );
+  }
   const measures = MEASURES.filter((measure) =>
     measure.scenarios.includes(scenario),
   );

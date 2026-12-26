@@ -15,6 +15,7 @@ import {
 } from "../../src/ai/v7-ways";
 import {
   applyCommandV7,
+  queryPlayerCommandsV7,
   viewForV7,
   type CoordV7,
   type FactionIdV7,
@@ -261,13 +262,39 @@ describe("pulp_wars-3s1c: no Port under an ally in the water", () => {
       ({ command }) => command.kind === "BUILD_PORT",
     ).length;
 
-  it("the engine refuses it, so the policy leaves it out", () => {
+  // `pulp_wars-h8v2`: a dock is never built under a swimmer, so it is not on
+  // offer there, to the AI or to a person.
+  it("is not offered there, and refused as an invalid tile", () => {
     expect(ports(shore(false))).toBe(1);
     const taken = patchUnitV7(shore(true), at(13, 12), { at: PORT });
     const port = { kind: "BUILD_PORT", at: PORT } as const;
-    expect(applyCommandV7(taken, seatIdV7(taken, 1), port).accepted).toBe(
-      false,
-    );
+    expect(queryPlayerCommandsV7(view(shore(false)))).toContainEqual(port);
+    expect(queryPlayerCommandsV7(view(taken))).not.toContainEqual(port);
+    expect(applyCommandV7(taken, seatIdV7(taken, 1), port)).toMatchObject({
+      accepted: false,
+      error: { code: "INVALID_TILE" },
+    });
     expect(ports(taken)).toBe(0);
+  });
+
+  it("is built under an allied flyer: only a swimmer is in its way", () => {
+    const over = patchUnitV7(
+      patchTileV7(
+        fieldV7([{ seat: 2, role: "RAIDER", at: at(13, 12) }], {
+          factions: ["ORIGINAL", "ORIGINAL", "DWARF"],
+          aiMode: "COOPERATIVE",
+          coins: 40,
+          activeSeat: 1,
+          techs: { 1: ["GATHERING", "SHORECRAFT"] },
+        }),
+        PORT,
+        { biome: null, terrain: "SHALLOW_WATER" },
+      ),
+      at(13, 12),
+      { at: PORT },
+    );
+    const port = { kind: "BUILD_PORT", at: PORT } as const;
+    expect(queryPlayerCommandsV7(view(over))).toContainEqual(port);
+    expect(applyCommandV7(over, seatIdV7(over, 1), port).accepted).toBe(true);
   });
 });

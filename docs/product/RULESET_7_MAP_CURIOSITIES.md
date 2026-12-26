@@ -245,7 +245,8 @@ the Shrine is Promoted at once, and the Shrine is gone.
   tunnel, or a placement does not), and only by an **eligible** unit: one
   for which `PROMOTE` would be legal if it had the kills, so a land-form
   unit that is not a veteran, not a growing unit (a dinosaur grows instead),
-  and not a Thrall. An ineligible unit may stand on the Shrine and leaves it
+  not a summoned unit (a daemon is never Promoted), and not a Thrall. An
+  ineligible unit may stand on the Shrine and leaves it
   untouched.
 - **Effect.** The ordinary Promotion: +5 maximum HP, a full heal, `veteran`
   true ([current rules section 10](RULESET_7_CURRENT.md#10-recovery-and-support));
@@ -784,7 +785,9 @@ predates the code, the implementation rules as follows:
 - **Thralls.** Section 6's "not a Thrall" is moot since the Mind Control
   revision (`7r33`): a controlled unit is Promoted by its kind's rules, so
   it may claim a Shrine. Eligibility is `form === "LAND"`, not a veteran,
-  and not a growing role (`shrineEligibleV7`).
+  not a growing role, and not a summoned unit (`shrineEligibleV7`;
+  `pulp_wars-h8v2`: until then an Imp's Move onto a Shrine was offered and
+  refused).
 - **Claims need a step onto the tile.** A Shrine or Wreck is claimed by a
   `MOVE` whose traversed path is not empty and ends on it (a unit already
   standing there, for example after a push, claims nothing until it leaves

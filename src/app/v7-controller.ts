@@ -61,6 +61,7 @@ import {
   createRuleset7DebugBundle,
   ruleset7DebugBundleFilename,
   ruleset7SafeLogFilename,
+  type Ruleset7AiRefusalV7,
   type Ruleset7DebugBundleV1,
   type Ruleset7PresentationFailureV7,
 } from "./v7-debug-export";
@@ -289,6 +290,8 @@ interface AiRunV7 {
   readonly playerEventBatches: PlayerEventEnvelopeV7[];
   acceptedCommands: number;
   acceptedThisTurn: number;
+  /** What the reducer refused this turn; the seat no longer picks it. */
+  refusedThisTurn: CommandV7[];
   currentAiId: number | null;
   policyView: PlayerViewV7 | null;
   policyWork: Ruleset7PolicyWork | null;
@@ -296,6 +299,9 @@ interface AiRunV7 {
   maximumSliceMilliseconds: number;
   cancelScheduled: (() => void) | null;
 }
+
+/** How many refused AI commands the debug export keeps. */
+const AI_REFUSALS_KEPT_V7 = 20;
 
 const defaultAiProgressSchedulerV7: Ruleset7AiProgressScheduler = (resume) => {
   const timer = setTimeout(resume, 0);
@@ -337,6 +343,8 @@ export class Ruleset7BrowserController {
   #replay: ReplayFileV7 | null = null;
   #humanViewCache: PlayerViewV7 | null = null;
   #safeEventBatches: PlayerEventEnvelopeV7[] = [];
+  /** The last AI commands the reducer refused in this match. */
+  #aiRefusals: readonly Ruleset7AiRefusalV7[] = [];
   #phase: Ruleset7BrowserPhase = "EMPTY";
   #savedAt: string | null = null;
   #storedSavePresent = false;
@@ -679,6 +687,7 @@ export class Ruleset7BrowserController {
           playerEventBatches: [],
           acceptedCommands: 0,
           acceptedThisTurn,
+          refusedThisTurn: [],
           currentAiId: actorId,
           policyView: null,
           policyWork: null,
@@ -733,6 +742,7 @@ export class Ruleset7BrowserController {
         return false;
       }
       this.#stopSavedHistoryCheck();
+      this.#aiRefusals = [];
       this.#match = null;
       this.#replay = null;
       this.#humanViewCache = null;
@@ -832,6 +842,7 @@ export class Ruleset7BrowserController {
       transitioning: this.#transitioning,
       exportedAt,
       acknowledgeHiddenInformation: input.acknowledgeHiddenInformation,
+      aiRefusals: this.#aiRefusals,
       ...(input.presentationFailures === undefined
         ? {}
         : { presentationFailures: input.presentationFailures }),
@@ -890,6 +901,7 @@ export class Ruleset7BrowserController {
       // The stored state passed the full schema, invariant and hash checks;
       // the command log was not replayed (bead pulp_wars-2yc.95): the
       // saved-history check replays it off the main thread below.
+      this.#aiRefusals = [];
       this.#match = loaded.save.state;
       this.#replay = replay;
       this.#humanViewCache = viewForV7(
@@ -969,6 +981,7 @@ export class Ruleset7BrowserController {
   #installCreatedMatch(state: GameStateV7): void {
     this.#stopSavedHistoryCheck();
     this.#tribeStarsLastAward = null;
+    this.#aiRefusals = [];
     this.#match = state;
     this.#replay = createReplayV7(state.setup);
     this.#humanViewCache = viewForV7(state, state.humanPlayerId);
@@ -1122,6 +1135,7 @@ export class Ruleset7BrowserController {
       if (actorId !== run.currentAiId) {
         run.currentAiId = actorId;
         run.acceptedThisTurn = 0;
+        run.refusedThisTurn = [];
         run.policyView = null;
         run.policyWork = null;
       }
@@ -1144,28 +1158,7 @@ export class Ruleset7BrowserController {
       }
       const aiView = run.policyView;
       if (aiView === null) throw new Error("AI policy view is missing.");
-      const command = chooseNormalTurnCommandV7(
-        aiView,
-        run.acceptedThisTurn,
-        NORMAL_AI_MAX_ACCEPTED_COMMANDS_PER_TURN_V7,
-        decision,
-      );
-      // The scale mode (`pulp_wars-z6za`): a large seat's decision offers a
-      // subset of the view's commands; the check reads that subset rather
-      // than enumerate the whole view again (the reducer still validates).
-      if (
-        command === null ||
-        !commandIsOfferedV7(scaleDecisionViewV7(decision) ?? aiView, command)
-      )
-        throw new Error("Normal AI produced no exact public command.");
-      const result = this.#applyBoundary(actorId, command);
-      if (!result.accepted) {
-        throw new Error(
-          result.reason === "ENGINE_REJECTED"
-            ? `Normal AI command rejected: ${result.error?.code ?? "UNKNOWN"}.`
-            : `Normal AI command rejected: ${result.reason}.`,
-        );
-      }
+      const result = this.#applyAiDecision(run, actorId, aiView, decision);
       run.acceptedCommands += 1;
       run.acceptedThisTurn += 1;
       run.playerEventBatches.push(result.playerEvents);
@@ -1179,6 +1172,74 @@ export class Ruleset7BrowserController {
       this.#recordSlice(run, started);
       this.#failAiRun(run, safeDiagnosticV7(error));
     }
+  }
+
+  /**
+   * Applies the seat's best command. Offered means accepted, so a refusal is
+   * a bug, but not the player's problem (`pulp_wars-h8v2`): it is recorded
+   * for the debug export and the seat takes its next choice, at worst End
+   * Turn. A refused End Turn leaves nothing to fall back on and still fails
+   * the run.
+   */
+  #applyAiDecision(
+    run: AiRunV7,
+    actorId: PlayerId,
+    aiView: PlayerViewV7,
+    decision: NormalAiDecisionV7,
+  ): Extract<Ruleset7DispatchResult, { readonly accepted: true }> {
+    for (;;) {
+      const command = chooseNormalTurnCommandV7(
+        aiView,
+        run.acceptedThisTurn,
+        NORMAL_AI_MAX_ACCEPTED_COMMANDS_PER_TURN_V7,
+        decision,
+        run.refusedThisTurn,
+      );
+      // The scale mode (`pulp_wars-z6za`): a large seat's decision offers a
+      // subset of the view's commands; the check reads that subset rather
+      // than enumerate the whole view again (the reducer still validates).
+      // The End Turn after a refusal need not be in it.
+      if (
+        command === null ||
+        (!commandIsOfferedV7(
+          scaleDecisionViewV7(decision) ?? aiView,
+          command,
+        ) &&
+          !(run.refusedThisTurn.length > 0 && command.kind === "END_TURN"))
+      )
+        throw new Error("Normal AI produced no exact public command.");
+      const result = this.#applyBoundary(actorId, command);
+      if (result.accepted) return result;
+      const code =
+        result.reason === "ENGINE_REJECTED"
+          ? (result.error?.code ?? "UNKNOWN")
+          : result.reason;
+      if (result.reason === "ENGINE_REJECTED")
+        this.#recordAiRefusal(actorId, command, code);
+      if (
+        result.reason !== "ENGINE_REJECTED" ||
+        // The replay log failed, not the command.
+        this.#phase === "ERROR" ||
+        command.kind === "END_TURN"
+      )
+        throw new Error(`Normal AI command rejected: ${code}.`);
+      run.refusedThisTurn.push(command);
+    }
+  }
+
+  #recordAiRefusal(playerId: PlayerId, command: CommandV7, code: string): void {
+    const match = this.#match;
+    if (match === null) return;
+    this.#aiRefusals = [
+      ...this.#aiRefusals,
+      {
+        round: match.round,
+        commandIndex: match.commandIndex,
+        playerId,
+        command,
+        code,
+      },
+    ].slice(-AI_REFUSALS_KEPT_V7);
   }
 
   #recordSlice(run: AiRunV7, started: number): void {

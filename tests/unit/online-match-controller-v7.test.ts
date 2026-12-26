@@ -36,6 +36,12 @@ interface Table {
   readonly match: OnlineMatchV7;
 }
 
+type AiStub = (
+  view: PlayerViewV7,
+  accepted: number,
+  refused: readonly CommandV7[],
+) => OnlineAiWorkV7;
+
 const opened: OnlineMatchControllerV7[] = [];
 
 afterEach(() => {
@@ -82,7 +88,7 @@ async function client(
 /** A controller that records its boundaries and snapshots. */
 function controllerOf(
   lockstep: OnlineLockstepV7,
-  createAiWork?: (view: PlayerViewV7, accepted: number) => OnlineAiWorkV7,
+  createAiWork?: AiStub,
 ): {
   readonly controller: OnlineMatchControllerV7;
   readonly boundaries: Ruleset7AcceptedBoundary[];
@@ -133,8 +139,8 @@ interface SideV7 {
 async function sides(
   table: Table,
   ai: {
-    readonly host?: (view: PlayerViewV7, accepted: number) => OnlineAiWorkV7;
-    readonly guest?: (view: PlayerViewV7, accepted: number) => OnlineAiWorkV7;
+    readonly host?: AiStub;
+    readonly guest?: AiStub;
   } = {},
 ): Promise<{ readonly first: SideV7; readonly second: SideV7 }> {
   const hostClient = await client(table.host, table.match.code, "host-uid");
@@ -313,6 +319,37 @@ describe("the online match controller (pulp_wars-eqc6.3)", () => {
       (side) => snap(side.controller).offeredCommands.length > 0,
     );
     expect(toMove).toBeDefined();
+  });
+
+  // `pulp_wars-h8v2`: before, one refused command ended the AI's turn.
+  it("drops a command the engine refuses and lets the AI choose again", async () => {
+    // Capturing with a unit that stands on no city is always refused.
+    const chosen: string[] = [];
+    const stub: AiStub = (view, accepted, refused) => ({
+      runSlice: () => {
+        const unit = view.units.find((item) => item.ownerId === view.viewer.id);
+        const command: CommandV7 =
+          accepted > 0 || unit === undefined
+            ? { kind: "END_TURN" }
+            : refused.length === 0
+              ? { kind: "CAPTURE", unitId: unit.id }
+              : { kind: "WAIT", unitId: unit.id };
+        chosen.push(command.kind);
+        return command;
+      },
+    });
+    const { first, second } = await sides(await startedTable(1), {
+      host: stub,
+    });
+    for (const side of [first, second]) {
+      await side.controller.dispatch({ kind: "END_TURN" });
+      await settle(first.client, second.client);
+    }
+    expect(chosen.slice(0, 3)).toEqual(["CAPTURE", "WAIT", "END_TURN"]);
+    for (const side of [first, second]) {
+      expect(snap(side.controller).phase).toBe("ACTIVE");
+      expect(snap(side.controller).diagnostic).toBeNull();
+    }
   });
 
   it("resumes from the log after a reload", async () => {

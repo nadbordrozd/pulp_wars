@@ -2201,12 +2201,31 @@ export function normalTurnClosureSlotsV7(view: PlayerViewV7): number {
   return unrewardedLevels + 1;
 }
 
-/** Select one command while preserving enough accepted slots to close the turn. */
+/** Whether `command` is one of `commands` (a seat's refused ones this turn). */
+export function includesCommandV7(
+  commands: readonly CommandV7[],
+  command: CommandV7,
+): boolean {
+  // Both come from the same public query, so their keys are in one order.
+  return commands.some(
+    (other) =>
+      other.kind === command.kind &&
+      JSON.stringify(other) === JSON.stringify(command),
+  );
+}
+
+/**
+ * Select one command while preserving enough accepted slots to close the turn.
+ * `refused` holds the commands the reducer refused this turn although they
+ * were on offer (a bug: offered means accepted, `pulp_wars-h8v2`): the seat
+ * takes its next choice instead, at worst End Turn.
+ */
 export function chooseNormalTurnCommandV7(
   view: PlayerViewV7,
   commandsThisTurn: number,
   maxCommandsPerTurn = NORMAL_AI_MAX_ACCEPTED_COMMANDS_PER_TURN_V7,
   decision = chooseNormalCommandV7(view),
+  refused: readonly CommandV7[] = [],
 ): CommandV7 | null {
   const remaining = maxCommandsPerTurn - commandsThisTurn;
   const reserved = normalTurnClosureSlotsV7(view);
@@ -2217,14 +2236,17 @@ export function chooseNormalTurnCommandV7(
   const offered = scaleDecisionViewV7(decision) ?? view;
   const safe = decision.candidates.find(
     (candidate) =>
+      !includesCommandV7(refused, candidate.command) &&
       reserved + mandatoryWorkDeltaV7(offered, candidate.command) <=
-      remaining - 1,
+        remaining - 1,
   );
   if (safe !== undefined) return safe.command;
   const closure = forcedClosureCommands(view, decision).find(
     (command) =>
+      !includesCommandV7(refused, command) &&
       reserved + mandatoryWorkDeltaV7(view, command) <= remaining - 1,
   );
+  if (closure === undefined && refused.length > 0) return { kind: "END_TURN" };
   if (closure === undefined) throw new NormalTurnCommandCapErrorV7();
   return closure;
 }
@@ -14859,19 +14881,6 @@ function isPolicyCandidate(
         (unit.role === "PATROL_BOAT" ||
           // The coast war (`pulp_wars-b4go`): any warship of its own.
           (context.naval.coast !== null && unit.form === "NAVAL")),
-    )
-  )
-    return false;
-  // `pulp_wars-3s1c`: a Port under an ally that walks on water (an Ice Folk
-  // Guard) is offered and then refused (INVALID_STATE), which ends the turn
-  // of the seat with an error.
-  if (
-    command.kind === "BUILD_PORT" &&
-    context.view.units.some(
-      (unit) =>
-        unit.ownerId !== context.view.viewer.id &&
-        unit.form === "LAND" &&
-        same(unit.at, command.at),
     )
   )
     return false;

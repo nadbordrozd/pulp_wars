@@ -556,6 +556,12 @@ export interface AiMatchResultV7 {
   readonly stateHash: string;
   readonly events: readonly DomainEventV7[];
   readonly commandLog: readonly AiCommandRecordV7[];
+  /**
+   * What went wrong. A `COMMAND_REJECTED:<code>` entry is an AI command that
+   * was on offer and refused; the seat took its next choice and the match
+   * went on, unless it was the End Turn (`termination` is `ERROR` only when
+   * the match stopped).
+   */
   readonly errors: readonly AiDiagnosticV7[];
   readonly stalls: readonly AiDiagnosticV7[];
   readonly metrics: HeadlessMetricsV7;
@@ -786,6 +792,7 @@ function runAiMatchInternalV7(
   let termination: AiMatchTerminationV7 = "COMMAND_CAP";
   let turnPlayerId = activePlayerIdV7(state);
   let commandsThisTurn = 0;
+  let refusedThisTurn: CommandV7[] = [];
   const perRound: HeadlessScoreV7["perRound"][number][] = [];
   const roundScores = (
     round: number,
@@ -813,6 +820,7 @@ function runAiMatchInternalV7(
     if (actor !== turnPlayerId) {
       turnPlayerId = actor;
       commandsThisTurn = 0;
+      refusedThisTurn = [];
     }
     const view = viewForV7(state, actor);
     if (state.commandIndex < V7_PUBLIC_EQUALITY_COMMAND_LIMIT)
@@ -862,6 +870,7 @@ function runAiMatchInternalV7(
         commandsThisTurn,
         maxCommandsPerTurn,
         decision,
+        refusedThisTurn,
       );
     } catch (cause) {
       const code =
@@ -898,10 +907,16 @@ function runAiMatchInternalV7(
           state,
           actor,
           `COMMAND_REJECTED:${applied.error.code}`,
-          `AI-selected ${command.kind} was rejected`,
+          `AI-selected ${command.kind} was rejected: ${canonicalJson(command)}`,
         ),
       );
       metrics.errors += 1;
+      // `pulp_wars-h8v2`: as in the browser, the seat drops the command and
+      // decides again; the refusal stays an error of the match.
+      if (command.kind !== "END_TURN") {
+        refusedThisTurn.push(command);
+        continue;
+      }
       termination = "ERROR";
       break;
     }
@@ -966,7 +981,10 @@ function runAiMatchInternalV7(
       termination = "STALL";
       break;
     }
-    if (command.kind === "END_TURN") commandsThisTurn = 0;
+    if (command.kind === "END_TURN") {
+      commandsThisTurn = 0;
+      refusedThisTurn = [];
+    }
   }
   if (state.outcome !== null) termination = "OUTCOME";
   const stateHash = canonicalHash(state);

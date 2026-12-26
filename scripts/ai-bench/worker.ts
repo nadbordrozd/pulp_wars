@@ -34,6 +34,11 @@ export interface MatchRowV7 {
   /** Why the match stopped: its outcome, a decided position, or the cap. */
   readonly ended: "OUTCOME" | "DECIDED" | "CAP" | "ERROR";
   readonly error: string | null;
+  /**
+   * Commands that were on offer, chosen, and refused by the engine. The seat
+   * took its next choice, as in the game; each is a bug of the engine.
+   */
+  readonly refused?: readonly string[];
   readonly strongSeat: number | null;
   readonly tested: readonly number[];
   readonly final: readonly SeatRowV7[];
@@ -167,6 +172,8 @@ async function main(): Promise<void> {
     let variation = random.randomState(job.seed);
     let ended: MatchRowV7["ended"] | null = null;
     let error: string | null = null;
+    const refused: string[] = [];
+    let refusedThisTurn: string[] = [];
     let strongOut: number | null = null;
     let firstCity: number | null = null;
     let citiesTaken = 0;
@@ -192,6 +199,7 @@ async function main(): Promise<void> {
         turnOf = actor;
         turnMs = 0;
         commands = 0;
+        refusedThisTurn = [];
         attacked = false;
         const start = job.headStart;
         if (start !== null && actor === strongId && state.round >= start.from) {
@@ -221,12 +229,24 @@ async function main(): Promise<void> {
           variation = varied.random;
           decision = varied.decision;
         }
+        const dropped = (candidate: CommandV7 | null): boolean =>
+          refusedThisTurn.length > 0 &&
+          refusedThisTurn.includes(JSON.stringify(candidate));
+        // The baseline's policy may be older than the reducer's safety net.
+        if (refusedThisTurn.length > 0)
+          decision = {
+            ...decision,
+            candidates: decision.candidates.filter(
+              (candidate) => !dropped(candidate.command),
+            ),
+          };
         command = policy.chooseNormalTurnCommandV7(
           view,
           commands,
           undefined,
           decision,
         );
+        if (dropped(command)) command = { kind: "END_TURN" };
       } catch (reason) {
         ended = "ERROR";
         error = `seat ${seat} round ${state.round}: ${String(reason)}`;
@@ -235,14 +255,20 @@ async function main(): Promise<void> {
       const applied =
         command === null ? null : engine.applyCommandV7(state, actor, command);
       if (command === null || applied === null || !applied.accepted) {
-        ended = "ERROR";
         // The position of a refused command, to look into it.
         if (process.env.AI_BENCH_DUMP !== undefined)
           writeFileSync(
-            `${process.env.AI_BENCH_DUMP}/${job.id}.json`,
+            `${process.env.AI_BENCH_DUMP}/${job.id}-${refused.length}.json`,
             JSON.stringify({ state, actor, command }),
           );
-        error = `seat ${seat} round ${state.round}: ${JSON.stringify(command)} refused: ${applied === null || applied.accepted ? "" : applied.error.code}`;
+        const what = `seat ${seat} round ${state.round}: ${JSON.stringify(command)} refused: ${applied === null || applied.accepted ? "" : applied.error.code}`;
+        if (command !== null) refused.push(what);
+        if (command !== null && command.kind !== "END_TURN") {
+          refusedThisTurn.push(JSON.stringify(command));
+          continue;
+        }
+        ended = "ERROR";
+        error = what;
         break;
       }
       const round = state.round;
@@ -318,6 +344,7 @@ async function main(): Promise<void> {
       cap: lastRound,
       ended,
       error,
+      refused,
       strongSeat: job.strongSeat,
       tested: [...testedSeats],
       final: snapshot(),

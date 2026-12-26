@@ -287,7 +287,10 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was c47465…b07f).
           // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
           // recomputed (was 57b97a…bd1c).
-          "3a1d198dba01716ae0a27c8ded0ca11367874b7671c37f428e5ba825a144b099",
+          // The Dwarf Ledger (`pulp_wars-v0uy`, 7r155): the same commands,
+          // and three BLOOD_DEBT_OPENED events for Dwarf units killed;
+          // recomputed (was 3a1d19…b099).
+          "68b2df94fb5d189d0603b2b6b190896e38960538d95e65c7caa6d453f8537a4f",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 2cbf36…c9be).
@@ -357,7 +360,10 @@ describe("headless parity and the CLI flag", () => {
           // 1d70af…254e).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was 347bb6…4c74).
-          "14193b7309ad20c07f3ddc0732f1ddf5e4c0e8f7f5a99cb2d10453b0efd1d10c",
+          // The Dwarf Ledger (`pulp_wars-v0uy`, 7r155): the Dwarf seat
+          // attacks a debtor at +1 and collects;
+          // recomputed (was 14193b…d10c).
+          "cb54c9e8ecac9985d5eda43b335fa1763a379914ac055f4c1b03241bd7a604fa",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 263a85…a9e5).
@@ -367,7 +373,9 @@ describe("headless parity and the CLI flag", () => {
           // 7ebf08…ad22).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was e6d2db…c613).
-          "05a65b9a5bc63f4a7836f2df2fb8f7c772dc43490ce778a6c4edc5cbb26beed8",
+          // The Dwarf Ledger (`pulp_wars-v0uy`, 7r155), as the commands;
+          // recomputed (was 05a65b…eed8).
+          "87af232529952b043bbed48b6567970b76e0dd205602b768d72f26e2d59b8729",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 70ff33…d5ab).

@@ -8455,6 +8455,32 @@ export function swimEntryV7(tile: {
   );
 }
 
+/**
+ * Whether a swimmer of `units` (any owner's Walrus) stands on `at`: no Port
+ * is built there, for a swimmer never stands on a dock (see
+ * {@link swimEntryV7}). `pulp_wars-h8v2`: the reducer and the public query
+ * share it; an allied Walrus, or a mind-controlled one of the builder's own,
+ * may swim in the builder's borders.
+ */
+export function swimmerOnTileV7<
+  U extends MartianUnitFactsV7 & {
+    readonly hp: number;
+    readonly at: { readonly x: number; readonly y: number };
+  },
+>(
+  roster: FactionRosterV7,
+  units: readonly U[],
+  at: { readonly x: number; readonly y: number },
+): boolean {
+  return units.some(
+    (unit) =>
+      unit.hp > 0 &&
+      unit.at.x === at.x &&
+      unit.at.y === at.y &&
+      unitSwimsV7(roster, unit, unitMovementModeV7(roster, unit)),
+  );
+}
+
 export function canCrossWaterV7(input: {
   readonly terrain: TerrainIdV7;
   readonly movementMode: MovementModeV7;

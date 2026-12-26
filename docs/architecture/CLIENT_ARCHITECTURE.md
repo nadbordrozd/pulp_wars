@@ -1732,6 +1732,14 @@ After a failure the match menu also offers "Copy error report", and the
 exported game log and debug bundle carry the failures
 (`presentationFailures`).
 
+An AI command that was on offer and that the reducer refuses does not end the
+match either (`pulp_wars-h8v2`): `Ruleset7BrowserController` drops it for the
+rest of the seat's turn, takes the policy's next choice, at worst End Turn,
+and keeps the last 20 refusals for the debug bundle (`aiRefusals`: round,
+command index, seat, command, error code; never in the player-safe log). An
+online match does the same without the record. A refused End Turn has no
+fallback and still ends in the error phase.
+
 Canvas 2D responsibilities:
 
 - camera pan/zoom, device-pixel-ratio backing size, grid projection, stable draw
