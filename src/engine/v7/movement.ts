@@ -1116,6 +1116,8 @@ interface PublicMovementContextV7 {
   readonly hostileZocKeys: Map<string, ReadonlySet<string>>;
   /** The frozen sea: the board indices of the ice the viewer knows of. */
   readonly ice: ReadonlySet<number>;
+  /** By the unit read: a projected unit is an object of its own. */
+  readonly moverFacts: WeakMap<PublicUnitV7, PublicMoverFactsV7>;
 }
 
 const PUBLIC_MOVEMENT_CONTEXTS_V7 = new WeakMap<
@@ -1147,6 +1149,7 @@ function publicMovementContextV7(view: PlayerViewV7): PublicMovementContextV7 {
     unitsByPosition,
     hostileZocKeys: new Map(),
     ice: iceIndexSetV7(view, view.board.width),
+    moverFacts: new WeakMap(),
   };
   PUBLIC_MOVEMENT_CONTEXTS_V7.set(view, context);
   return context;
@@ -1194,17 +1197,9 @@ function validatePlayerMovementPathWithContextV7(
   passThroughProbe: boolean,
 ): MovementPathResultV7 {
   if (path.length === 0) return { legal: false, reason: "EMPTY_PATH" };
-  // The Mind Control revision section 5.2: a controlled unit's movement
-  // unlocks read the viewer's research through its kind's tree.
-  const capabilities = isMindControlledV7(view, unit.id)
-    ? unitCapabilitiesV7(view, unit, view.viewer.researchedTechs)
-    : context.capabilities;
-  // The Candy revision section 5.2: the Rushed budget (the public
-  // `sugarRush` list; the same helper as the canonical validation).
-  // `pulp_wars-w49.35`: the Berserk budget (the public `berserkThisTurn`).
-  const budget2 = baseMoveBudget2V7(view, unit);
+  const facts = publicMoverFactsV7(view, unit, context);
   // Ice Folk movement (`pulp_wars-s55m.2`): the Fishing Hole dive.
-  const dive = publicDiveV7(view, unit, path, context, budget2);
+  const dive = publicDiveV7(view, unit, path, context, facts.budget2);
   if (dive !== null) return dive;
   return validatePlayerMovementPathCoreV7(
     view,
@@ -1212,8 +1207,7 @@ function validatePlayerMovementPathWithContextV7(
     path,
     context,
     passThroughProbe,
-    capabilities,
-    budget2,
+    facts,
   );
 }
 
@@ -1262,15 +1256,42 @@ export function publicUnitLaunchesV7(
   );
 }
 
-function validatePlayerMovementPathCoreV7(
+const publicIceAtV7 = (
+  view: PlayerViewV7,
+  context: PublicMovementContextV7,
+  at: CoordV7,
+): boolean =>
+  context.ice.size > 0 && context.ice.has(at.y * view.board.width + at.x);
+
+/** What the validation reads of the mover, the same for each of its paths. */
+type PublicMoverFactsV7 = ReturnType<typeof readPublicMoverFactsV7>;
+
+function publicMoverFactsV7(
   view: PlayerViewV7,
   unit: PublicUnitV7,
-  path: readonly CoordV7[],
   context: PublicMovementContextV7,
-  passThroughProbe: boolean,
-  capabilities: PublicMovementContextV7["capabilities"],
-  budget2: number,
-): MovementPathResultV7 {
+): PublicMoverFactsV7 {
+  const cached = context.moverFacts.get(unit);
+  if (cached !== undefined) return cached;
+  const facts = readPublicMoverFactsV7(view, unit, context);
+  context.moverFacts.set(unit, facts);
+  return facts;
+}
+
+function readPublicMoverFactsV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  context: PublicMovementContextV7,
+) {
+  // The Mind Control revision section 5.2: a controlled unit's movement
+  // unlocks read the viewer's research through its kind's tree.
+  const capabilities = isMindControlledV7(view, unit.id)
+    ? unitCapabilitiesV7(view, unit, view.viewer.researchedTechs)
+    : context.capabilities;
+  // The Candy revision section 5.2: the Rushed budget (the public
+  // `sugarRush` list; the same helper as the canonical validation).
+  // `pulp_wars-w49.35`: the Berserk budget (the public `berserkThisTurn`).
+  const budget2 = baseMoveBudget2V7(view, unit);
   // The Vampire and Banshee rework (`pulp_wars-ty6i`): a Bat Escape flies.
   const batEscape = batEscapeTilesV7(view, unit) > 0;
   // The Martian revision section 7: the unit's own movement mode. The
@@ -1292,14 +1313,12 @@ function validatePlayerMovementPathCoreV7(
     view.viewer.researchedTechs.includes("NAVIGATION"),
     mode,
   );
-  let current = unit.at;
   // `pulp_wars-ev6q` (7r129): Roads give the Steam Mole nothing, as the
   // canonical validation.
   const roads = !unitRoleMechanicsV7(view, unit).ignoresRoads;
-  let currentRoadNode =
+  const startsOnRoad =
     roads &&
-    isUsablePublicRoadNodeV7(view, publicTileAt(view, current), context);
-  let spentPoints2 = 0;
+    isUsablePublicRoadNodeV7(view, publicTileAt(view, unit.at), context);
   // The Ice Folk revision (section 6.2): Glide and deep snow from the
   // public Snow flags; Prowl; a surfaced rider's settlement restriction.
   const glides = unitGlidesV7(view, unit);
@@ -1315,20 +1334,13 @@ function validatePlayerMovementPathCoreV7(
   // The giants' signatures (section 6.5): Overstride.
   const overstrides = unitOverstridesV7(view, unit);
   const ownSitesOnly = unitAvoidsForeignSitesV7(view, unit);
-  const publicSnowAt = (at: CoordV7): boolean => {
-    const tile = publicTileAt(view, at);
-    return tile?.explored === true && tile.snow === true;
-  };
   // The frozen sea (naval branch sections 8.3 and 8.7): the ice on explored
   // tiles is public, so Glide over ice (`pulp_wars-ecnj`, 7r135) and the
   // ice refusal are exact here. The same rules as the canonical validation.
-  const iceSet = context.ice;
-  const iceAt = (at: CoordV7): boolean =>
-    iceSet.size > 0 && iceSet.has(at.y * view.board.width + at.x);
-  const publicFrozenAt = (at: CoordV7): boolean =>
-    publicSnowAt(at) ||
-    (publicTileAt(view, at)?.explored === true && iceAt(at));
-  let currentFrozen = publicFrozenAt(current);
+  const startTile = publicTileAt(view, unit.at);
+  const startsFrozen =
+    startTile?.explored === true &&
+    (startTile.snow === true || publicIceAtV7(view, context, unit.at));
   const iceFolkKind = unitKindWalksIceV7(view, unit);
   const summoned = unitIsSummonedV7(unit);
   // The naval branch rebuilt (`pulp_wars-tzk6`, 7r137): a Walrus swims (a
@@ -1342,13 +1354,10 @@ function validatePlayerMovementPathCoreV7(
     unit.ownerId === view.viewer.id
       ? capabilities.hoverPods
       : publicUnitHoverPodsV7(view, unit);
-  const traversedPath: CoordV7[] = [];
   // The Candy redesign (sections 6.2 and 7.7): Stuck and the hop, from the
   // public `stuck` list and the explored tiles (as the canonical rules).
   const stepLimit = moveStepLimitV7(view, unit.id);
   const hops = unitHopsV7(view, unit);
-  let hopUsed = false;
-  let steps = 0;
   // The Cultists (section 9.3): Grab, from the public Tentacles (the
   // Tentacle that holds an own unit stands next to it, so it is visible).
   const grabbedBy = grabbingTentacleAtV7(view, unit.id);
@@ -1356,6 +1365,71 @@ function validatePlayerMovementPathCoreV7(
   // visible units beside the mover (every unit beside an own unit is
   // visible), read from the context's index.
   const dragged = publicDraggedV7(view, context, unit);
+  return {
+    capabilities,
+    budget2,
+    flies,
+    mode,
+    mountainBorn,
+    navigation,
+    batEscape,
+    roads,
+    startsOnRoad,
+    glides,
+    snowStopped,
+    prowls,
+    overstrides,
+    ownSitesOnly,
+    startsFrozen,
+    iceFolkKind,
+    summoned,
+    swims,
+    hoverPods,
+    stepLimit,
+    hops,
+    grabbedBy,
+    dragged,
+  };
+}
+
+function validatePlayerMovementPathCoreV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  path: readonly CoordV7[],
+  context: PublicMovementContextV7,
+  passThroughProbe: boolean,
+  facts: PublicMoverFactsV7,
+): MovementPathResultV7 {
+  const {
+    capabilities,
+    budget2,
+    flies,
+    mode,
+    mountainBorn,
+    navigation,
+    batEscape,
+    roads,
+    glides,
+    snowStopped,
+    prowls,
+    overstrides,
+    ownSitesOnly,
+    iceFolkKind,
+    summoned,
+    swims,
+    hoverPods,
+    stepLimit,
+    hops,
+    grabbedBy,
+    dragged,
+  } = facts;
+  let current = unit.at;
+  let currentRoadNode = facts.startsOnRoad;
+  let currentFrozen = facts.startsFrozen;
+  let spentPoints2 = 0;
+  const traversedPath: CoordV7[] = [];
+  let hopUsed = false;
+  let steps = 0;
   for (let index = 0; index < path.length; index += 1) {
     const step = path[index];
     if (step === undefined) return { legal: false, reason: "OUT_OF_BOUNDS" };
@@ -1384,7 +1458,7 @@ function validatePlayerMovementPathCoreV7(
       return { legal: false, reason: "DRAGGED" };
     const tile = publicTileAt(view, step);
     if (tile === undefined) return { legal: false, reason: "OUT_OF_BOUNDS" };
-    const stepIce = tile.explored && iceAt(step);
+    const stepIce = tile.explored && publicIceAtV7(view, context, step);
     // Themed naval branches, Hover Pods (`pulp_wars-5ti.19`): the same rule
     // as the canonical validation, on the tiles the viewer has explored.
     const hoverLaunch =

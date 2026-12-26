@@ -745,7 +745,8 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     "src/ai/v7-dwarf.ts": 4,
     // `pulp_wars-b0ax`: the side a crushing seat's target city is weighed
     // by and the units that walk to it are land-form units.
-    "src/ai/v7-campaign.ts": 2,
+    // `pulp_wars-3s1c`: the march goes round standing land-form friends.
+    "src/ai/v7-campaign.ts": 3,
     "src/ai/v7-chokepoint.ts": 1,
     // `pulp_wars-737.4`: a sole city defender is a land-form unit (an Egg
     // lies next to a center, never on one, and an embarked unit or a boat
@@ -855,7 +856,8 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     // land-form target, and the dominance weights count land and embarked
     // fighters. Finding the enemy (`pulp_wars-q23w`): the fight at a city an
     // assault landing goes in beside counts land and embarked fighters.
-    "src/ai/v7.ts": 64,
+    // `pulp_wars-3s1c`: Mountains hold up land-form fighters.
+    "src/ai/v7.ts": 65,
     // The giants' signatures (`pulp_wars-w49.31`): a giant has its
     // signature in land form only (section 6.0, G2), and so has a Troll
     // that throws; the unit a crush is added to, the unit lined up behind

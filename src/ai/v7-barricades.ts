@@ -101,10 +101,11 @@ export function landRouteStepsV7(
   enterable: Uint8Array,
   sources: readonly number[],
   marks: BarricadeRouteMarksV7 | null,
+  extra: Uint8Array | null = null,
 ): Int16Array {
   const size = width * height;
   const steps = new Int16Array(size).fill(-1);
-  if (marks === null) {
+  if (marks === null && extra === null) {
     const queue = new Int32Array(size);
     let tail = 0;
     for (const source of sources)
@@ -144,7 +145,7 @@ export function landRouteStepsV7(
     steps[index] = cost;
     (buckets[cost] ??= []).push(index);
   };
-  for (const source of sources) if (marks[source] !== 2) push(source, 0);
+  for (const source of sources) if (marks?.[source] !== 2) push(source, 0);
   for (let cost = 0; cost < buckets.length; cost += 1) {
     const bucket = buckets[cost];
     if (bucket === undefined) continue;
@@ -161,9 +162,14 @@ export function landRouteStepsV7(
           if (nx < 0 || nx >= width) continue;
           const index = ny * width + nx;
           if (enterable[index] !== 1 || settled[index] === 1) continue;
-          const mark = marks[index];
+          const mark = marks?.[index];
           if (mark === 2) continue;
-          push(index, cost + (mark === 1 ? BARRICADE_CROSSING_COST_V7 : 1));
+          push(
+            index,
+            cost +
+              (mark === 1 ? BARRICADE_CROSSING_COST_V7 : 1) +
+              (extra?.[index] ?? 0),
+          );
         }
       }
     }

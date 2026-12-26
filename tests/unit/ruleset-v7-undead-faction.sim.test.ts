@@ -231,8 +231,10 @@ describe("ruleset-7 all-Human parity digests", () => {
       // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule): 372 commands and 28 rounds (218 and 19); the
       // hashes of play below were recomputed (the map, the post-generation
       // PRNG and the human's commands are unchanged).
-      acceptedCommands: 372,
-      rounds: 28,
+      // `pulp_wars-3s1c` (armies measure steps on foot, allies march): 443
+      // commands (372) and 30 rounds (28).
+      acceptedCommands: 443,
+      rounds: 30,
       termination: "OUTCOME",
       mapHash:
         "251ae814b9c22679f8ed6b288c0a9ae2a06574b84b5b719521970f6f24a3e51c",
@@ -243,25 +245,33 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 87c815…d153).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was 9ae0c1…44ae).
-        "5a04574e6498d79b4a1b1a0c8ff5784e4eeb510e93793aafc8ff9067b03f6428",
+        // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+        // recomputed (was 5a0457…6428).
+        "fc3b424662f24af6f1d7a4ee3ff771218ac781aa236f2c39e148ad9571a40a3b",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 21337f…0b84).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was 05b242…f4b7).
-        "d053e44b903450275c38aa1ac64bb85d02d378fdd9645193042db030f9281c51",
+        // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+        // recomputed (was d053e4…1c51).
+        "b14b0171443174e45d378b981db65540937dc9254e22764b63a21b491e95e354",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // d8241e…d3d1).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was e437ed…a639).
-        "744d36ed02f1cb29e4aaaf25d7a4c6882de3f390854d0c68d775e0be10e10a76",
+        // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+        // recomputed (was 744d36…0a76).
+        "bddb4132ad2f0ec85ff7b30708fe46299ed8e1cf3edfe653665c5166585d5fe2",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 0c4cbb…f9c2).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was 654061…ba5e).
-        "85252949d120a7fc6ec8000c6d25acea1829c767505af513172e0ee0aefa9342",
+        // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+        // recomputed (was 852529…9342).
+        "95629f2638cec960ef08d776557ff905fcd6f47cd321d0537196ae51ecceaec5",
       normalizedHumanCommandsHash:
         "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     },

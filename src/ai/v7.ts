@@ -380,6 +380,19 @@ import {
   barricadeOnRouteV7,
 } from "./v7-barricades";
 import {
+  mountainsHoldUpV7,
+  WAY_CLOSED_V7,
+  WAY_DETOUR_STEPS_V7,
+  WAY_HELD_UP_UNITS_V7,
+  WAY_ICE_V7,
+  WAY_MOUNTAIN_V7,
+  WAY_OPEN_V7,
+  WAY_SHALLOW_V7,
+  wayStepsV7,
+  wayStraightV7,
+  type WayBoardV7,
+} from "./v7-ways";
+import {
   ENDGAME_APPROACH_PRIORITY_V7,
   ENDGAME_VACATE_PRIORITY_V7,
   endgamePlanForPolicyV7,
@@ -2796,13 +2809,23 @@ function* hasReplacementPathWorkV7(
           : [],
       ),
     );
-    const queue: CoordV7[][] = [[]];
+    const queue: { readonly path: CoordV7[]; readonly spent: number }[] = [
+      { path: [], spent: 0 },
+    ];
     const best = new Map([[coordKey(unit.at), 0]]);
     for (let cursor = 0; cursor < queue.length; cursor += 1) {
-      const path = queue[cursor];
-      if (path === undefined) break;
+      const entry = queue[cursor];
+      if (entry === undefined) break;
+      const { path, spent } = entry;
       const current = path.at(-1) ?? unit.at;
       for (const next of neighbors8V7(view, current)) {
+        // A longer path never costs less than the path it extends, so one
+        // that already costs what `next` was reached for cannot better it.
+        if ((best.get(coordKey(next)) ?? Number.POSITIVE_INFINITY) <= spent) {
+          if (pathWork !== undefined) pathWork.replacementPathValidations += 1;
+          yield;
+          continue;
+        }
         const candidate = [...path, next];
         const validation = validatePlayerMovementPassagePathV7(
           view,
@@ -2825,7 +2848,8 @@ function* hasReplacementPathWorkV7(
         if (passedOnly && validation.stopped) continue;
         if (!passedOnly && same(next, target)) return true;
         best.set(key, validation.spentPoints2);
-        if (!validation.stopped) queue.push(candidate);
+        if (!validation.stopped)
+          queue.push({ path: candidate, spent: validation.spentPoints2 });
       }
     }
   }
@@ -5330,6 +5354,9 @@ function armyResearchTargetV7(
       if (blocker.technology !== null)
         chosen = toward(blocker.technology, "GUARD") ?? chosen;
     }
+    // `pulp_wars-3s1c`: the Mountains hold the army up.
+    if (armyBlockerV7(context) !== "URGENT" && armyNeedsEngineeringV7(context))
+      chosen = toward("ENGINEERING") ?? chosen;
     let unlocked = 0;
     const armyHostiles = armyHostilesV7(context);
     // The Cult seat (`pulp_wars-mch9.9`, RULESET_7_CULTISTS.md section
@@ -7128,7 +7155,12 @@ function armyBlockerResearchV7(
   context: PolicyContextV7,
   tech: TechnologyIdV7,
 ): boolean {
-  if (armyBlockerV7(context) !== "URGENT") return false;
+  // `pulp_wars-3s1c`: so is the way over the Mountains that hold it up.
+  if (armyBlockerV7(context) !== "URGENT")
+    return (
+      armyNeedsEngineeringV7(context) &&
+      researchChain(context.view, "ENGINEERING")[0] === tech
+    );
   const guard = effectiveRoleRuleV7("GUARD", context.view.viewer.faction);
   return (
     guard.technology !== null &&
@@ -9676,7 +9708,7 @@ function armyPlainMoveValueV7(
     const target =
       (armyZombieV7(context, actor)
         ? armyNearestPreyV7(context, actor.at)
-        : null) ?? armyNearestHostileV7(context, actor.at);
+        : null) ?? armyNearestHostileV7(context, actor.at, actor);
     if (target !== null) {
       const from = distance(actor.at, target.at);
       const next = distance(to, target.at);
@@ -9724,7 +9756,14 @@ function armyPlainMoveValueV7(
       // group went in strung out).
       (ownMode === "STAGE"
         ? distance(to, target.at) >= distance(actor.at, target.at)
-        : distance(to, target.at) > distance(actor.at, target.at))
+        : distance(to, target.at) > distance(actor.at, target.at)) &&
+      // `pulp_wars-3s1c`: (a step nearer on foot is no step away.)
+      !(
+        armyCountsStepsV7(context) &&
+        ownMode !== "STAGE" &&
+        wayV7(context, actor, to, target.at) <
+          wayV7(context, actor, actor.at, target.at)
+      )
     )
       return { priority: -1, strategic: 0 };
   }
@@ -9766,6 +9805,208 @@ function armyPlainMoveValueV7(
   return moved;
 }
 
+/** `pulp_wars-3s1c`: the board of the ways on foot (`src/ai/v7-ways.ts`). */
+function wayBoardV7(context: PolicyContextV7): WayBoardV7 {
+  const cached = WAY_BOARD_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const { width, height, tiles } = view.board;
+  const kinds = new Uint8Array(width * height);
+  for (const tile of tiles)
+    kinds[tile.at.y * width + tile.at.x] = !tile.explored
+      ? WAY_OPEN_V7
+      : queryAlliedTileClosedV7(view, view.viewer.id, tile)
+        ? WAY_CLOSED_V7
+        : isIceAtV7(view, tile.at)
+          ? WAY_ICE_V7
+          : tile.biome === null || tile.terrain === "RIFT"
+            ? tile.terrain === "SHALLOW_WATER" && tile.improvement === null
+              ? WAY_SHALLOW_V7
+              : WAY_CLOSED_V7
+            : tile.terrain === "MOUNTAIN"
+              ? WAY_MOUNTAIN_V7
+              : WAY_OPEN_V7;
+  const board = { width, height, kinds };
+  WAY_BOARD_CACHE_V7.set(context, board);
+  return board;
+}
+
+const WAY_BOARD_CACHE_V7 = new WeakMap<PolicyContextV7, WayBoardV7>();
+const WAY_FIELD_CACHE_V7 = new WeakMap<
+  PolicyContextV7,
+  Map<number, Int16Array>
+>();
+
+/** The steps on foot to `to` for a walker of the given kind, cached. */
+function wayFieldV7(
+  context: PolicyContextV7,
+  to: CoordV7,
+  mask: number,
+): Int16Array {
+  let fields = WAY_FIELD_CACHE_V7.get(context);
+  if (fields === undefined) {
+    fields = new Map();
+    WAY_FIELD_CACHE_V7.set(context, fields);
+  }
+  const board = wayBoardV7(context);
+  const key = 16 * (to.y * board.width + to.x) + mask;
+  let field = fields.get(key);
+  if (field === undefined) {
+    field = wayStepsV7(board, [to], mask);
+    fields.set(key, field);
+  }
+  return field;
+}
+
+/** What `unit` walks on, or 0 for one that crosses anything. */
+function wayMaskV7(context: PolicyContextV7, unit: PublicUnitV7): number {
+  let masks = WAY_MASK_CACHE_V7.get(context);
+  if (masks === undefined) {
+    masks = new Map();
+    WAY_MASK_CACHE_V7.set(context, masks);
+  }
+  let mask = masks.get(unit.id);
+  if (mask === undefined) {
+    const view = context.view;
+    mask =
+      unitMovementModeV7(view, unit) !== "GROUND"
+        ? 0
+        : WAY_OPEN_V7 |
+          // (Another seat is taken to cross Mountains when the viewer does.)
+          (unitMayEnterMountainV7(
+            view,
+            unit,
+            view.viewer.researchedTechs.includes("ENGINEERING"),
+            "GROUND",
+          )
+            ? WAY_MOUNTAIN_V7
+            : 0) |
+          (unitWalksOnIceV7(view, unit) ? WAY_ICE_V7 : 0) |
+          (unitRoleMechanicsV7(view, unit).swims ? WAY_SHALLOW_V7 : 0);
+    masks.set(unit.id, mask);
+  }
+  return mask;
+}
+
+const WAY_MASK_CACHE_V7 = new WeakMap<PolicyContextV7, Map<UnitId, number>>();
+
+/**
+ * The steps on foot of `unit` from `from` to `to`: the straight line for a
+ * flyer, infinite where no way leads there.
+ */
+function wayV7(
+  context: PolicyContextV7,
+  unit: PublicUnitV7,
+  from: CoordV7,
+  to: CoordV7,
+): number {
+  const mask = wayMaskV7(context, unit);
+  if (mask === 0) return distance(from, to);
+  if (wayStraightV7(wayBoardV7(context), from, to, mask))
+    return distance(from, to);
+  const steps = wayFieldV7(context, to, mask)[
+    from.y * context.view.board.width + from.x
+  ] as number;
+  return steps < 0 ? Number.POSITIVE_INFINITY : steps;
+}
+
+/** `pulp_wars-3s1c`: a Normal army seat outside a mission counts steps. */
+function armyCountsStepsV7(context: PolicyContextV7): boolean {
+  return (
+    armyAggressionForV7(context).enabled &&
+    context.view.setup.mapType !== "MISSION"
+  );
+}
+
+/**
+ * `pulp_wars-3s1c`: water or Mountains stand between a unit (on `from`) and
+ * `to`: it cannot walk there, or only by a real detour
+ * (`WAY_DETOUR_STEPS_V7`), and it cannot shoot across. Such a unit takes no
+ * part in a battle there: it is not "coming" to it, is not pulled toward it
+ * in a straight line, and is free to walk the way round, which often begins
+ * by walking away.
+ */
+function armyCutOffV7(
+  context: PolicyContextV7,
+  unit: PublicUnitV7,
+  to: CoordV7,
+  from: CoordV7 = unit.at,
+): boolean {
+  const line = distance(from, to);
+  if (
+    line <= 1 ||
+    !armyCountsStepsV7(context) ||
+    wayV7(context, unit, from, to) <= line + WAY_DETOUR_STEPS_V7
+  )
+    return false;
+  const facts = publicCombatFacts(context.view, unit, context.lookup);
+  return facts.maximumRange <= 1 || line > facts.maximumRange + facts.move;
+}
+
+/**
+ * `pulp_wars-3s1c`: the Mountains hold the army up (`mountainsHoldUpV7`):
+ * at least `WAY_HELD_UP_UNITS_V7` of the seat's land fighters and a third
+ * of them. Then Engineering is its next technology, bought like the answer
+ * to a unit in sight. In the user's game the one road from two allied seats
+ * to their cities was a single tile wide between a Mountain and a lake, and
+ * no ally bought the technology that crosses the Mountain before round 22.
+ */
+function armyNeedsEngineeringV7(context: PolicyContextV7): boolean {
+  if (!armyProductionRulesV7(context)) return false;
+  const cached = ARMY_ENGINEERING_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  let result = false;
+  const cities = view.cities.filter((city) => isHostile(view, city.ownerId));
+  if (
+    cities.length > 0 &&
+    !view.viewer.researchedTechs.includes("ENGINEERING")
+  ) {
+    const board = wayBoardV7(context);
+    const index = (at: CoordV7): number => at.y * board.width + at.x;
+    const goals = cities.map((city) => city.at);
+    const onFoot = wayStepsV7(board, goals, WAY_OPEN_V7);
+    const overMountains = wayStepsV7(
+      board,
+      goals,
+      WAY_OPEN_V7 | WAY_MOUNTAIN_V7,
+    );
+    const taken = new Set<number>();
+    for (const unit of view.units)
+      if (unit.hp > 0 && !isHostile(view, unit.ownerId))
+        taken.add(index(unit.at));
+    let fighters = 0;
+    let heldUp = 0;
+    for (const unit of view.units) {
+      if (
+        unit.ownerId !== view.viewer.id ||
+        unit.form !== "LAND" ||
+        unit.hp <= 0 ||
+        !armyFightsV7(context, unit) ||
+        unitMovementModeV7(view, unit) !== "GROUND" ||
+        unitMayEnterMountainV7(view, unit, false, "GROUND")
+      )
+        continue;
+      fighters += 1;
+      if (
+        mountainsHoldUpV7({
+          board,
+          at: unit.at,
+          onFoot,
+          overMountains,
+          taken,
+        })
+      )
+        heldUp += 1;
+    }
+    result = heldUp >= WAY_HELD_UP_UNITS_V7 && 3 * heldUp >= fighters;
+  }
+  ARMY_ENGINEERING_CACHE_V7.set(context, result);
+  return result;
+}
+
+const ARMY_ENGINEERING_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
 /** The unit of an own unit's position nearest to it (then the lowest ID). */
 function armyNearestOfPositionV7(
   context: PolicyContextV7,
@@ -9788,14 +10029,17 @@ function armyNearestOfPositionV7(
 function armyNearestHostileV7(
   context: PolicyContextV7,
   at: CoordV7,
+  /** `pulp_wars-3s1c`: not one this unit is cut off from. */
+  walker: PublicUnitV7 | null = null,
 ): PublicUnitV7 | null {
   let best: PublicUnitV7 | null = null;
   for (const unit of armyHostilesV7(context))
     if (
-      best === null ||
-      distance(unit.at, at) < distance(best.at, at) ||
-      (distance(unit.at, at) === distance(best.at, at) &&
-        (unit.hp < best.hp || (unit.hp === best.hp && unit.id < best.id)))
+      (best === null ||
+        distance(unit.at, at) < distance(best.at, at) ||
+        (distance(unit.at, at) === distance(best.at, at) &&
+          (unit.hp < best.hp || (unit.hp === best.hp && unit.id < best.id)))) &&
+      (walker === null || !armyCutOffV7(context, walker, unit.at))
     )
       best = unit;
   return best;
@@ -10014,7 +10258,8 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
   for (const hostile of hostiles) {
     let gap = Number.POSITIVE_INFINITY;
     for (const unit of fighters)
-      gap = Math.min(gap, distance(unit.at, hostile.at));
+      if (!armyCutOffV7(context, unit, hostile.at))
+        gap = Math.min(gap, distance(unit.at, hostile.at));
     gapOf.set(hostile.id, gap);
   }
   // A position is local: the units linked to its seed (the hostile unit
@@ -10091,7 +10336,7 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
     let gap = Number.POSITIVE_INFINITY;
     for (const hostile of hostiles) {
       const range = distance(hostile.at, unit.at);
-      if (range < gap) {
+      if (range < gap && !armyCutOffV7(context, unit, hostile.at)) {
         nearest = hostile;
         gap = range;
       }
@@ -10114,7 +10359,7 @@ function armyAssaultV7(context: PolicyContextV7): ArmyAssaultV7 {
     let gap = Number.POSITIVE_INFINITY;
     for (const hostile of hostiles) {
       const range = distance(hostile.at, unit.at);
-      if (range < gap) {
+      if (range < gap && !armyCutOffV7(context, unit, hostile.at)) {
         nearest = hostile;
         gap = range;
       }
@@ -12179,7 +12424,13 @@ function armyAloneV7(
     return false;
   if (
     !armyHostilesV7(context).some(
-      (unit) => distance(unit.at, at) <= ARMY_NEAR_RADIUS_V7,
+      (unit) =>
+        distance(unit.at, at) <= ARMY_NEAR_RADIUS_V7 &&
+        // `pulp_wars-3s1c`: not one across the water that cannot shoot over.
+        !(
+          armyCutOffV7(context, actor, unit.at, at) &&
+          armyCutOffV7(context, unit, at)
+        ),
     )
   )
     return false;
@@ -12874,6 +13125,7 @@ function armyStormV7(context: PolicyContextV7): ArmyStormsV7 {
             !byUnit.has(unit.id) &&
             unit.id !== held?.id &&
             distance(unit.at, city.at) <= ARMY_STORM_RADIUS_V7 &&
+            !armyCutOffV7(context, unit, city.at) &&
             !armyOnOwnCenterV7(context, unit) &&
             !isHostile(
               view,
@@ -14605,6 +14857,19 @@ function isPolicyCandidate(
         (unit.role === "PATROL_BOAT" ||
           // The coast war (`pulp_wars-b4go`): any warship of its own.
           (context.naval.coast !== null && unit.form === "NAVAL")),
+    )
+  )
+    return false;
+  // `pulp_wars-3s1c`: a Port under an ally that walks on water (an Ice Folk
+  // Guard) is offered and then refused (INVALID_STATE), which ends the turn
+  // of the seat with an error.
+  if (
+    command.kind === "BUILD_PORT" &&
+    context.view.units.some(
+      (unit) =>
+        unit.ownerId !== context.view.viewer.id &&
+        unit.form === "LAND" &&
+        same(unit.at, command.at),
     )
   )
     return false;
@@ -29893,16 +30158,17 @@ export function windmillStagingGainV7(
   to: CoordV7 | null,
 ): number {
   if (to === null || !windmillHealsUnitV7(actor)) return 0;
-  const ownedWindmills = view.board.tiles.filter(
-    (tile) =>
-      tile.explored &&
-      tile.improvement === "WINDMILL" &&
-      tile.territoryOwnerId === view.viewer.id,
-  );
-  const before = ownedWindmills.some(
-    (tile) => distance(tile.at, actor.at) === 1,
-  );
-  const after = ownedWindmills.some((tile) => distance(tile.at, to) === 1);
+  const ownWindmillBeside = (at: CoordV7): boolean =>
+    neighbors8V7(view, at).some((next) => {
+      const tile = findPublicTileV7(view, next);
+      return (
+        tile?.explored === true &&
+        tile.improvement === "WINDMILL" &&
+        tile.territoryOwnerId === view.viewer.id
+      );
+    });
+  const after = ownWindmillBeside(to);
+  const before = after && ownWindmillBeside(actor.at);
   return after && !before
     ? Math.min(WINDMILL_HEAL_V7, actor.maxHp - actor.hp) * 4
     : 0;
@@ -30010,12 +30276,22 @@ function publicRevealGain(
   const cacheKey = `${radius}:${coordKey(at)}`;
   const cached = lookup?.revealGainByRadiusAndKey.get(cacheKey);
   if (cached !== undefined) return cached;
-  const result = view.board.tiles.filter(
-    (tile) =>
-      !tile.explored &&
-      !("diplomaticBlock" in tile) &&
-      distance(tile.at, at) <= radius,
-  ).length;
+  const { width, height } = view.board;
+  let result = 0;
+  for (
+    let y = Math.max(0, at.y - radius);
+    y <= Math.min(height - 1, at.y + radius);
+    y += 1
+  )
+    for (
+      let x = Math.max(0, at.x - radius);
+      x <= Math.min(width - 1, at.x + radius);
+      x += 1
+    ) {
+      const tile = findPublicTileV7(view, { x, y });
+      if (tile !== undefined && !tile.explored && !("diplomaticBlock" in tile))
+        result += 1;
+    }
   lookup?.revealGainByRadiusAndKey.set(cacheKey, result);
   return result;
 }

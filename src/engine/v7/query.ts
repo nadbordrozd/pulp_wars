@@ -435,6 +435,7 @@ import {
   unitOverstridesV7,
 } from "./movement";
 import {
+  economyCityByIdV7,
   spatialContributionAtV7,
   spatialPlacementCountV7,
   tileAtV7,
@@ -645,6 +646,8 @@ const TILE_KINDS = [
   "BUILD_ROAD",
   "REDEVELOP",
 ] as const;
+/** The tile commands that may target land outside the viewer's cities. */
+const FOREIGN_TILE_KINDS_V7 = ["BLAST_MOUNTAIN", "BUILD_ROAD"] as const;
 /**
  * The frozen sea redesign (RULESET_7_ICE_REDESIGN.md section 2.6): the tile
  * commands an Ice Folk seat may give on its own ice (besides the dock and
@@ -848,12 +851,20 @@ function appendPublicTileCommandsV7(
   candidates: CommandV7[],
 ): void {
   if (!tile.explored) return;
-  for (const kind of TILE_KINDS)
-    if (publicTileCommandLegal(view, tile, kind, unlocked))
-      candidates.push({ kind, at: tile.at } as CommandV7);
   const monumentCity = view.cities.find(
     (city) => city.id === tile.territoryCityId,
   );
+  // Outside the viewer's cities only a Road and a blast can be legal.
+  const kinds =
+    monumentCity?.ownerId === view.viewer.id
+      ? TILE_KINDS
+      : FOREIGN_TILE_KINDS_V7;
+  for (const kind of kinds)
+    if (
+      unlocked.has(kind) &&
+      publicTileCommandLegal(view, tile, kind, unlocked)
+    )
+      candidates.push({ kind, at: tile.at } as CommandV7);
   if (
     monumentCity?.ownerId === view.viewer.id &&
     // Siege rules (`pulp_wars-0pgd`, 7r80): a siege does not block it; a
@@ -9264,7 +9275,7 @@ function graphAfterTileCommandV7(
   view: PlayerViewV7,
   graph: PublicEconomyGraphV7,
   command: Extract<CommandV7, { at: CoordV7 }>,
-  tile = graph.board.tiles.find((candidate) => same(candidate.at, command.at)),
+  tile = tileAtV7(graph.board, command.at),
 ): PublicEconomyGraphV7 | null {
   if (tile === undefined || !tile.explored) return null;
   const basic =
@@ -9404,15 +9415,37 @@ function publicDockPopulationV7(
   );
 }
 
+const IMPROVED_TILES_BY_CITY = new WeakMap<
+  PublicEconomyGraphV7,
+  ReadonlyMap<CityId, readonly PublicEconomyGraphTileV7[]>
+>();
+
+/** The improved tiles of one city's land, in board order. */
+function improvedTilesOfCityV7(
+  graph: PublicEconomyGraphV7,
+  cityId: CityId,
+): readonly PublicEconomyGraphTileV7[] {
+  let byCity = IMPROVED_TILES_BY_CITY.get(graph);
+  if (byCity === undefined) {
+    const index = new Map<CityId, PublicEconomyGraphTileV7[]>();
+    for (const tile of graph.board.tiles) {
+      if (tile.improvement === null || tile.territoryCityId === null) continue;
+      const tiles = index.get(tile.territoryCityId);
+      if (tiles === undefined) index.set(tile.territoryCityId, [tile]);
+      else tiles.push(tile);
+    }
+    byCity = index;
+    IMPROVED_TILES_BY_CITY.set(graph, byCity);
+  }
+  return byCity.get(cityId) ?? [];
+}
+
 function liveTotalForCityV7(
   graph: PublicEconomyGraphV7,
   cityId: CityId,
 ): number {
-  const improvementPopulation = graph.board.tiles
-    .filter(
-      (tile) => tile.territoryCityId === cityId && tile.improvement !== null,
-    )
-    .reduce((total, tile) => {
+  const improvementPopulation = improvedTilesOfCityV7(graph, cityId).reduce(
+    (total, tile) => {
       const improvement = tile.improvement;
       if (improvement === null) return total;
       const value =
@@ -9434,7 +9467,9 @@ function liveTotalForCityV7(
       if (!Number.isSafeInteger(value))
         throw new RangeError("INTEGER_OVERFLOW");
       return value;
-    }, 0);
+    },
+    0,
+  );
   const total = improvementPopulation + linkPopulationForCityV7(graph, cityId);
   if (!Number.isSafeInteger(total)) throw new RangeError("INTEGER_OVERFLOW");
   return total;
@@ -9483,11 +9518,8 @@ export function publicLinkPopulationForCityV7(
 }
 
 function marketForCityV7(graph: PublicEconomyGraphV7, cityId: CityId): number {
-  return graph.board.tiles
-    .filter(
-      (tile) =>
-        tile.territoryCityId === cityId && tile.improvement === "MARKET",
-    )
+  return improvedTilesOfCityV7(graph, cityId)
+    .filter((tile) => tile.improvement === "MARKET")
     .reduce((total, tile) => {
       const evaluation = spatialContributionAtV7(graph, tile.at, "MARKET");
       const value = total + marketCoinsV7(evaluation.marketIncome);
@@ -9961,28 +9993,8 @@ function economicOutputTransitionsV7(
   before: PublicEconomyGraphV7,
   after: PublicEconomyGraphV7,
 ): readonly EconomicOutputTransitionV7[] {
-  // `pulp_wars-2yc.79`: each graph's tiles indexed once by place (the first
-  // tile of each place, as `find` reads it), not searched for every tile.
-  const tileAt = (graph: PublicEconomyGraphV7) => {
-    const byX = new Map<
-      number,
-      Map<number, PublicEconomyGraphV7["board"]["tiles"][number]>
-    >();
-    for (const candidate of graph.board.tiles) {
-      let byY = byX.get(candidate.at.x);
-      if (byY === undefined) {
-        byY = new Map();
-        byX.set(candidate.at.x, byY);
-      }
-      if (!byY.has(candidate.at.y)) byY.set(candidate.at.y, candidate);
-    }
-    return (at: CoordV7) =>
-      at.x !== at.x || at.y !== at.y ? undefined : byX.get(at.x)?.get(at.y);
-  };
-  const tileAtBefore = tileAt(before);
-  const tileAtAfter = tileAt(after);
   const outputAt = (graph: PublicEconomyGraphV7, at: CoordV7) => {
-    const tile = (graph === before ? tileAtBefore : tileAtAfter)(at);
+    const tile = tileAtV7(graph.board, at);
     if (
       tile?.improvement === null ||
       tile?.improvement === undefined ||
@@ -10136,12 +10148,10 @@ export function queryPublicEconomicPotentialsV7(
  */
 export interface PublicPlanningWorkOptionsV7 {
   /**
-   * The AI scale mode (`pulp_wars-z6za`): a candidate's next placements are
-   * re-scored only in its own city and within `LOCAL_PLANNING_RADIUS_V7`
-   * of its tile; every other placement keeps its score before the
-   * candidate. An approximation (a placement farther away can change only
-   * through city-wide totals), several times cheaper on a large seat. Its
-   * results are kept apart from the exact plan's.
+   * The AI scale mode (`pulp_wars-z6za`) asked for a cheaper plan that
+   * re-scored only what stands near a candidate. Every plan does so now
+   * (`pulp_wars-3s1c`, `PLACEMENT_SCORE_REACH_V7`) and the scores are the
+   * same; only the kept results of the two stay apart.
    */
   readonly local?: boolean;
 }
@@ -10158,8 +10168,8 @@ export function createPublicPlanningWorkV7(
   );
 }
 
-/** The local plan's reach: placements this close to a candidate are re-scored. */
-const LOCAL_PLANNING_RADIUS_V7 = 2;
+/** Only what stands this close to a placement can change its score. */
+const PLACEMENT_SCORE_REACH_V7 = 2;
 
 /** Deterministic one-step per-city public spatial reservation score. */
 export function scorePublicSpatialPlanV7(
@@ -10817,6 +10827,8 @@ interface PublicPlacementEnumerationV7 {
 function createPublicPlacementEnumerationV7(
   view: PlayerViewV7,
   graph: PublicEconomyGraphV7,
+  /** The enumeration of the same view's base graph (`pulp_wars-3s1c`). */
+  base?: PublicPlacementEnumerationV7,
 ): PublicPlacementEnumerationV7 {
   return {
     view,
@@ -10824,7 +10836,8 @@ function createPublicPlacementEnumerationV7(
     placements: [],
     placementsByCity: new Map(),
     entitlementsAvailable: graph.remainingMonumentEntitlements > 0,
-    treasureKeys: new Set(view.treasureChests.map(coordKeyV7)),
+    treasureKeys:
+      base?.treasureKeys ?? new Set(view.treasureChests.map(coordKeyV7)),
     cityImprovementKeys: new Set(
       graph.board.tiles.flatMap((tile) =>
         tile.territoryCityId === null || tile.improvement === null
@@ -10832,8 +10845,37 @@ function createPublicPlacementEnumerationV7(
           : [`${tile.territoryCityId}:${tile.improvement}`],
       ),
     ),
-    cityById: new Map(graph.cities.map((city) => [city.id, city] as const)),
+    cityById: economyCityByIdV7(graph.cities),
   };
+}
+
+/**
+ * The one tile (null: none) and the city a candidate of the planner changes
+ * (`pulp_wars-3s1c`).
+ */
+interface PublicPlacementReuseV7 {
+  readonly at: CoordV7 | null;
+  readonly cityId: CityId | null;
+}
+
+const chebyshevV7 = (left: CoordV7, right: CoordV7): number =>
+  Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
+
+function appendPlacementsV7(
+  enumeration: PublicPlacementEnumerationV7,
+  placements: readonly PublicPlacementV7[],
+): void {
+  const first = placements[0];
+  if (first === undefined) return;
+  let ofCity = enumeration.placementsByCity.get(first.cityId);
+  if (ofCity === undefined) {
+    ofCity = [];
+    enumeration.placementsByCity.set(first.cityId, ofCity);
+  }
+  for (const placement of placements) {
+    enumeration.placements.push(placement);
+    ofCity.push(placement);
+  }
 }
 
 function appendPublicPlacementsForTileV7(
@@ -10991,10 +11033,15 @@ function appendPublicPlacementsForTileV7(
   }
 }
 
+/** The score of a placement where it is known without scoring it again. */
+type KnownPlacementScoreV7 = (
+  placement: PublicPlacementV7,
+) => number | undefined;
+
 interface IncrementalBestSelectionV7 {
   readonly graph: PublicEconomyGraphV7;
   readonly placementsByCity: ReadonlyMap<CityId, readonly PublicPlacementV7[]>;
-  readonly knownScores: ReadonlyMap<PublicPlacementV7, number> | null;
+  readonly knownScore: KnownPlacementScoreV7;
   readonly cities: readonly PublicEconomyGraphV7["cities"][number][];
   readonly reservedTargets: Set<string>;
   readonly bestByTarget: Map<
@@ -11015,12 +11062,12 @@ function createIncrementalBestSelectionV7(
   view: PlayerViewV7,
   graph: PublicEconomyGraphV7,
   placementsByCity: ReadonlyMap<CityId, readonly PublicPlacementV7[]>,
-  knownScores: ReadonlyMap<PublicPlacementV7, number> | null = null,
+  knownScore: KnownPlacementScoreV7,
 ): IncrementalBestSelectionV7 {
   return {
     graph,
     placementsByCity,
-    knownScores,
+    knownScore,
     cities: graph.cities
       .filter((city) => city.ownerId === view.viewer.id)
       .sort((left, right) => left.id - right.id),
@@ -11046,7 +11093,7 @@ function advanceIncrementalBestSelectionV7(
     if (placement !== undefined) {
       selection.placementIndex += 1;
       const score =
-        selection.knownScores?.get(placement) ??
+        selection.knownScore(placement) ??
         scorePublicPlacementV7(view, selection.graph, placement);
       if (publicPlacementImprovementV7(placement) !== null) {
         const targetKey = coordKeyV7(placement.at);
@@ -11089,9 +11136,6 @@ function advanceIncrementalBestSelectionV7(
   return false;
 }
 
-const publicPlacementKeyV7 = (placement: PublicPlacementV7): string =>
-  `${placement.kind}:${placement.cityId}:${placement.at.y},${placement.at.x}`;
-
 function comparePublicPlacementV7(
   left: PublicPlacementV7,
   right: PublicPlacementV7,
@@ -11126,6 +11170,9 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
   private candidateIndex = 0;
   private selection: IncrementalBestSelectionV7 | null = null;
   private readonly baseScores = new Map<PublicPlacementV7, number>();
+  private readonly baseByTile: PublicPlacementV7[][] = [];
+  private baseEnumeration: PublicPlacementEnumerationV7 | null = null;
+  private reuse: PublicPlacementReuseV7 | null = null;
   private readonly potentialStats = new Map<
     PublicEconomicPotentialKindV7,
     { targets: number; bestSpatialScore: number }
@@ -11133,15 +11180,12 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
   private readonly scores: PublicSpatialPlanScoreV7[] = [];
   private baseline = 0;
   private completed: PublicPlanningWorkResultV7 | null = null;
-  /** The local plan (`pulp_wars-z6za`): base scores by placement key. */
-  private readonly baseScoreByKey: Map<string, number> | null;
 
   constructor(
     private readonly view: PlayerViewV7,
     candidates: readonly CommandV7[],
     private readonly local = false,
   ) {
-    this.baseScoreByKey = local ? new Map() : null;
     this.candidates = [...candidates];
     this.graph = publicEconomyGraph(view);
     this.factKeyWork = createPublicPlanningFactKeyWorkV7(view);
@@ -11206,10 +11250,14 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
     if (this.phase === "BASE_ENUMERATION") {
       const tile = this.graph.board.tiles[this.tileIndex];
       if (tile !== undefined) {
+        const from = this.enumeration.placements.length;
         appendPublicPlacementsForTileV7(this.enumeration, tile);
+        this.baseByTile[this.tileIndex] =
+          this.enumeration.placements.slice(from);
         this.tileIndex += 1;
         return true;
       }
+      this.baseEnumeration = this.enumeration;
       this.phase = "BASE_SCORING";
       this.placementIndex = 0;
       return false;
@@ -11219,7 +11267,6 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
       if (placement !== undefined) {
         const score = scorePublicPlacementV7(this.view, this.graph, placement);
         this.baseScores.set(placement, score);
-        this.baseScoreByKey?.set(publicPlacementKeyV7(placement), score);
         const stats = this.potentialStats.get(placement.kind);
         if (stats !== undefined) {
           stats.targets += 1;
@@ -11232,7 +11279,7 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
         this.view,
         this.graph,
         this.enumeration.placementsByCity,
-        this.baseScores,
+        (placement) => this.baseScores.get(placement),
       );
       this.phase = "BASE_SELECTION";
       return false;
@@ -11263,7 +11310,12 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
         this.candidateIndex += 1;
         return true;
       }
-      this.enumeration = createPublicPlacementEnumerationV7(this.view, after);
+      this.enumeration = createPublicPlacementEnumerationV7(
+        this.view,
+        after,
+        this.baseEnumeration ?? undefined,
+      );
+      this.reuse = this.reuseAfter(candidate);
       this.tileIndex = 0;
       this.phase = "CANDIDATE_ENUMERATION";
       return true;
@@ -11271,7 +11323,14 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
     if (this.phase === "CANDIDATE_ENUMERATION") {
       const tile = this.enumeration.graph.board.tiles[this.tileIndex];
       if (tile !== undefined) {
-        appendPublicPlacementsForTileV7(this.enumeration, tile);
+        const reused =
+          this.enumeration.entitlementsAvailable ===
+          this.baseEnumeration?.entitlementsAvailable
+            ? this.reusedPlacements(tile)
+            : undefined;
+        if (reused === undefined)
+          appendPublicPlacementsForTileV7(this.enumeration, tile);
+        else appendPlacementsV7(this.enumeration, reused);
         this.tileIndex += 1;
         return true;
       }
@@ -11279,7 +11338,7 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
         this.view,
         this.enumeration.graph,
         this.enumeration.placementsByCity,
-        this.localKnownScores(),
+        (placement) => this.unchangedScore(placement),
       );
       this.phase = "CANDIDATE_SELECTION";
       return false;
@@ -11325,40 +11384,61 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
     return false;
   }
 
-  /**
-   * The local plan (`pulp_wars-z6za`): the base score of every placement
-   * after the current candidate that lies outside the candidate's city and
-   * reach; null for the exact plan (every placement is scored).
-   */
-  private localKnownScores(): ReadonlyMap<PublicPlacementV7, number> | null {
-    const byKey = this.baseScoreByKey;
-    const candidate = this.candidates[this.candidateIndex];
-    if (byKey === null || candidate === undefined) return null;
-    // A Road changes trade between cities: every placement is scored.
-    if (candidate.kind === "BUILD_ROAD") return null;
+  private reuseAfter(candidate: CommandV7): PublicPlacementReuseV7 | null {
+    if (this.baseEnumeration === null) return null;
     const at = "at" in candidate ? candidate.at : null;
-    const cityId =
-      at === null
-        ? "cityId" in candidate
-          ? candidate.cityId
-          : null
-        : (this.graph.board.tiles.find((tile) => same(tile.at, at))
-            ?.territoryCityId ?? null);
-    const known = new Map<PublicPlacementV7, number>();
-    for (const placement of this.enumeration.placements) {
-      if (placement.cityId === cityId) continue;
-      if (
-        at !== null &&
-        Math.max(
-          Math.abs(placement.at.x - at.x),
-          Math.abs(placement.at.y - at.y),
-        ) <= LOCAL_PLANNING_RADIUS_V7
-      )
-        continue;
-      const score = byKey.get(publicPlacementKeyV7(placement));
-      if (score !== undefined) known.set(placement, score);
-    }
-    return known;
+    return {
+      at,
+      cityId:
+        at !== null
+          ? (tileAtV7(this.graph.board, at)?.territoryCityId ?? null)
+          : "cityId" in candidate
+            ? candidate.cityId
+            : null,
+    };
+  }
+
+  /**
+   * The base placements of `tile` when the candidate cannot have changed
+   * them: whether a building fits reads the eight tiles around it, and the
+   * buildings and the pending choice of its own city.
+   */
+  private reusedPlacements(
+    tile: PublicEconomyGraphTileV7,
+  ): readonly PublicPlacementV7[] | undefined {
+    const reuse = this.reuse;
+    if (
+      reuse === null ||
+      (reuse.at !== null && chebyshevV7(tile.at, reuse.at) <= 1) ||
+      (tile.territoryCityId !== null && tile.territoryCityId === reuse.cityId)
+    )
+      return undefined;
+    return this.baseByTile[this.tileIndex];
+  }
+
+  /**
+   * The base score of a placement the candidate cannot have changed. A score
+   * is a difference between the totals before and after the placement: it
+   * reads the buildings next to the placement's tile, each of which reads
+   * the eight tiles around it, so nothing farther than
+   * `PLACEMENT_SCORE_REACH_V7` from it counts.
+   */
+  private unchangedScore(placement: PublicPlacementV7): number | undefined {
+    const reuse = this.reuse;
+    if (
+      reuse === null ||
+      (reuse.at !== null &&
+        chebyshevV7(placement.at, reuse.at) <= PLACEMENT_SCORE_REACH_V7)
+    )
+      return undefined;
+    const known = this.baseScores.get(placement);
+    if (known !== undefined) return known;
+    // Made anew for the candidate's own city: the same placement by its kind.
+    const { width } = this.graph.board;
+    const before = this.baseByTile[
+      placement.at.y * width + placement.at.x
+    ]?.find((entry) => entry.kind === placement.kind);
+    return before === undefined ? undefined : this.baseScores.get(before);
   }
 
   private recordCandidateScore(command: CommandV7, score: number): void {
@@ -11435,9 +11515,7 @@ function scorePublicPlacementV7(
   graph: PublicEconomyGraphV7,
   placement: PublicPlacementV7,
 ): number {
-  const tile = graph.board.tiles.find((candidate) =>
-    same(candidate.at, placement.at),
-  );
+  const tile = tileAtV7(graph.board, placement.at);
   if (tile === undefined) return 0;
   const basic =
     BASIC_ECONOMIC_ACTIONS_V7[placement.kind as BasicEconomicCommandKindV7];
@@ -11450,13 +11528,18 @@ function scorePublicPlacementV7(
           placement.at,
           publicBuiltTileV7(tile, "MONUMENT"),
         )
-      : graphAfterTileCommandV7(view, graph, {
-          kind: placement.kind as Exclude<
-            PublicEconomicPotentialKindV7,
-            "BUILD_MONUMENT"
-          >,
-          at: placement.at,
-        } as Extract<CommandV7, { at: CoordV7 }>);
+      : graphAfterTileCommandV7(
+          view,
+          graph,
+          {
+            kind: placement.kind as Exclude<
+              PublicEconomicPotentialKindV7,
+              "BUILD_MONUMENT"
+            >,
+            at: placement.at,
+          } as Extract<CommandV7, { at: CoordV7 }>,
+          tile,
+        );
   if (after === null) return 0;
   const beforeTotals = publicGraphTotalsV7(graph, view.viewer.id);
   const afterTotals = publicGraphTotalsAfterSingleTileChangeV7(
@@ -11563,6 +11646,17 @@ const GRAPH_DEPENDENT_IMPROVEMENTS_V7: ReadonlySet<ImprovementIdV7> = new Set([
 ]);
 
 /** Exact total update for the one-coordinate mutations used by placement scoring. */
+const graphDependentTileV7 = (
+  tile: PublicEconomyGraphTileV7 | undefined,
+  x: number,
+  y: number,
+): boolean =>
+  tile !== undefined &&
+  tile.at.x === x &&
+  tile.at.y === y &&
+  tile.improvement !== null &&
+  GRAPH_DEPENDENT_IMPROVEMENTS_V7.has(tile.improvement);
+
 function publicGraphTotalsAfterSingleTileChangeV7(
   before: PublicEconomyGraphV7,
   after: PublicEconomyGraphV7,
@@ -11573,39 +11667,30 @@ function publicGraphTotalsAfterSingleTileChangeV7(
   // These totals contain only improvement population and Market income, not
   // road population or trade sets. Every graph-dependent improvement reads
   // only its eight neighbors, so a one-tile mutation has no distant outputs.
-  const affectedKeys = new Set([coordKeyV7(changedAt)]);
-  for (let y = changedAt.y - 1; y <= changedAt.y + 1; y += 1)
-    for (let x = changedAt.x - 1; x <= changedAt.x + 1; x += 1)
-      for (const graph of [before, after]) {
-        const tile = graph.board.tiles[y * graph.board.width + x];
-        if (
-          tile !== undefined &&
-          tile.at.x === x &&
-          tile.at.y === y &&
-          tile.improvement !== null &&
-          GRAPH_DEPENDENT_IMPROVEMENTS_V7.has(tile.improvement)
-        )
-          affectedKeys.add(coordKeyV7(tile.at));
-      }
+  const width = before.board.width;
   let population = totals.population;
   let recurringCoins = totals.recurringCoins;
-  for (const tileKey of affectedKeys) {
-    const index =
-      Number(tileKey.split(",")[0]) * before.board.width +
-      Number(tileKey.split(",")[1]);
-    const beforeTile = before.board.tiles[index];
-    const afterTile = after.board.tiles[index];
-    if (beforeTile === undefined || afterTile === undefined) continue;
-    const prior = publicTileGraphOutputV7(before, beforeTile, ownerId);
-    const next = publicTileGraphOutputV7(after, afterTile, ownerId);
-    population += next.population - prior.population;
-    recurringCoins += next.recurringCoins - prior.recurringCoins;
-    if (
-      !Number.isSafeInteger(population) ||
-      !Number.isSafeInteger(recurringCoins)
-    )
-      throw new RangeError("INTEGER_OVERFLOW");
-  }
+  for (let y = changedAt.y - 1; y <= changedAt.y + 1; y += 1)
+    for (let x = changedAt.x - 1; x <= changedAt.x + 1; x += 1) {
+      const beforeTile = before.board.tiles[y * width + x];
+      const afterTile = after.board.tiles[y * width + x];
+      if (
+        !(x === changedAt.x && y === changedAt.y) &&
+        !graphDependentTileV7(beforeTile, x, y) &&
+        !graphDependentTileV7(afterTile, x, y)
+      )
+        continue;
+      if (beforeTile === undefined || afterTile === undefined) continue;
+      const prior = publicTileGraphOutputV7(before, beforeTile, ownerId);
+      const next = publicTileGraphOutputV7(after, afterTile, ownerId);
+      population += next.population - prior.population;
+      recurringCoins += next.recurringCoins - prior.recurringCoins;
+      if (
+        !Number.isSafeInteger(population) ||
+        !Number.isSafeInteger(recurringCoins)
+      )
+        throw new RangeError("INTEGER_OVERFLOW");
+    }
   return { population, recurringCoins };
 }
 
@@ -11617,7 +11702,7 @@ function publicTileGraphOutputV7(
   if (
     tile.improvement === null ||
     tile.territoryCityId === null ||
-    graph.cities.find((city) => city.id === tile.territoryCityId)?.ownerId !==
+    economyCityByIdV7(graph.cities).get(tile.territoryCityId)?.ownerId !==
       ownerId
   )
     return { population: 0, recurringCoins: 0 };

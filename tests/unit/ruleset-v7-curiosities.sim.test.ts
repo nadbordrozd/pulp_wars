@@ -134,7 +134,8 @@ describe("headless parity and the CLI flag", () => {
         // it is short of units): 18 rounds, recomputed (commands were
         // 56746d…1226, events 08f0db…7fd8); the board and the final PRNG
         // state are unchanged, and so are the four pins below.
-        rounds: 18,
+        // `pulp_wars-3s1c` (armies measure steps on foot): 17 rounds (18).
+        rounds: 17,
         // The Martian pass's correction (`pulp_wars-w49.14`: the Human
         // seat's economy-first opening, growth at war, and Knights):
         // recomputed, 15 rounds still.
@@ -148,7 +149,9 @@ describe("headless parity and the CLI flag", () => {
           // rounds still; the board and the final PRNG state are unchanged.
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was 8b7c92…4f5f).
-          "9044f6451916649add4067f945f3511b5f2bac9cad52a1089935eaa32bd6f26f",
+          // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+          // recomputed (was 9044f6…f26f).
+          "8ce80d45aab84339068cf7318a81dae029a1360e1779bb42c967f3865bdb9f1e",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // bd5818…355f).
@@ -158,7 +161,9 @@ describe("headless parity and the CLI flag", () => {
           // a5db4a…efec).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was c6efaf…004e).
-          "cc4d029f6ea1f7f1619b76ad1aa02c83b6d6d8ee90416d7f7c27ac64ee473be2",
+          // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+          // recomputed (was cc4d02…3be2).
+          "157cb9e895f31f4e135d32586bfbd1703a8d73d8fa637498d104c890d6124278",
         mapHash:
           "1f6ad08d476884229d6cb8a7319ea209b8667cf4e28e24cd07352ebafc3055de",
         finalPrngHash:
@@ -266,7 +271,9 @@ describe("headless parity and the CLI flag", () => {
           // 6ea77a…4bfb).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was 5af319…ec2d).
-          "80194e656cfa35f48e5c40b3eb79c323e8c3d38f3226c3dfa868a9e13a970f1a",
+          // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+          // recomputed (was 80194e…0f1a).
+          "c7d30c0e570132e4929f3bb38902b71da90a182fd0d29b5d87b91a36707c6875",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // b0de91…c9cf).
@@ -278,7 +285,9 @@ describe("headless parity and the CLI flag", () => {
           // 16a4dd…d1f6).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was c47465…b07f).
-          "57b97a78cc3d3ecd0a82f68de76d515c8d62696291d63692674519c38a12bd1c",
+          // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
+          // recomputed (was 57b97a…bd1c).
+          "3a1d198dba01716ae0a27c8ded0ca11367874b7671c37f428e5ba825a144b099",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 2cbf36…c9be).

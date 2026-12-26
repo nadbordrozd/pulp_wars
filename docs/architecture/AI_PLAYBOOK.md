@@ -1,0 +1,115 @@
+# AI playbook
+
+For whoever works on the Normal AI next. [NORMAL_AI.md](NORMAL_AI.md) is the
+full record, newest first; this is the short version: what good play looks
+like, what must not break, what has been tried, and how to measure.
+
+## What good play looks like
+
+The player judges the AI by the middle game: does it use what it has?
+
+1. **Every unit that can reach the enemy is fighting or on its way.** A unit
+   that shuffles between two tiles for rounds is a bug, whatever the score.
+2. **The army gets there.** Distance is steps on foot, not a straight line:
+   lakes, Mountains, closed allied centers and standing friends are all in
+   the way. If the only road is a queue, open another (Engineering, boats).
+3. **Together, on one city.** A side that outweighs the enemy converges on
+   one city. Splitting it over the nearer cities was no better.
+4. **Trades that the numbers pay for.** Hits that kill, that the attacker
+   shrugs off, or that this turn's other hits finish; never suicide chips.
+5. **Coins become units, growth or the technology the army needs.** A seat
+   outmatched at home buys units first. At the unit limit it grows.
+6. **Cities early.** More cities are more Coins and more unit slots; a unit
+   that cannot reach the enemy takes the free villages.
+
+## What must not break
+
+- **Public view only.** The policy reads `PlayerViewV7`, never the state; it
+  may not know hidden units or who is human. Nothing is keyed to a map, a
+  seed or the human seat; a faction rule belongs in that faction's file.
+- **Deterministic and memoryless.** The same view gives the same command. No
+  PRNG, no clock, no state between decisions (saves and replays rely on it).
+  A rule that flips when a unit steps in or out of sight makes units walk
+  back and forth: prefer facts that do not change with every step.
+- **Think time.** Mean and p95 per AI turn within +20% of iteration 1
+  (commit `1c318052`), measured in the same session. Cache per decision on
+  the context (a `WeakMap`), and run one search per target, not per unit.
+  A p95 from two or three matches is mostly noise: compare ten or more.
+- **Easy and missions stay as they are.** New army rules apply to a Normal
+  army seat outside missions with the aggression rules on
+  (`armyAggressionForV7(context).enabled`).
+- **A command on offer can still be refused.** A refused command ends the
+  match with an error for the player; the bench reports each as `ERROR`.
+- **Tests.** Unit tests are hand-built positions; a test that plays a match
+  goes in a `*.sim.test.ts` file. Adding a function that reads units needs an
+  entry in `tests/fixtures/v7-unit-reader-classes.ts`.
+
+## How to find out what is wrong
+
+1. **Replay before you theorise.** An exported debug bundle holds the setup
+   and every accepted command; apply them again with `applyCommandV7`.
+   Bundles are private: never commit one, nor a fixture made from it.
+2. **Ask the policy.** At the start of a seat's turn, `inspectNormalArmyV7`
+   (modes, positions, research), `inspectNormalTacticalFactsV7` (campaign
+   jobs and targets) and `inspectNormalNavalPlanV7` say what it wants. Print
+   them beside the commands it gave.
+3. **For an idle unit, ask why each Move was refused.** Copy `src/`, tag
+   every `return false` of `isPolicyCandidate` and every
+   `{ priority: -1 }` with its line, and list the unit's ready commands.
+   A priority of -1 with no tag is "no progress toward its job".
+4. **Then a small hand-built test**, then the bench.
+
+## The bench
+
+```text
+npm run ai:bench -- --help
+npm run ai:bench -- --scenario coop --matches 72
+npm run ai:bench -- --scenario ffa --matches 150 --seed 4000
+npm run ai:bench -- --scenario saved --save bundle.json --from-rounds 6,9,12
+npm run ai:bench -- --scenario think --baseline 1c318052
+```
+
+It plays every match twice on the same seed, once with the working tree's
+policy and once with a frozen one (`--baseline`, `origin/main` unless named),
+and prints the paired differences with their standard error, per map too.
+The engine is the working tree's for both; so it compares policies, not rules.
+
+| Scenario | What it plays                                                        | The question                       |
+| -------- | -------------------------------------------------------------------- | ---------------------------------- |
+| `coop`   | 3 allied tested seats against one strong seat (all factions, 4 maps) | do allies overrun a lone player?   |
+| `ffa`    | 3 tested seats against one with a head start (iterations 2 to 5)     | do they hold against a foothold?   |
+| `saved`  | a saved game from given rounds; the player's seat plays the baseline | does this game go differently now? |
+| `h2h`    | tested and frozen seats in one match, seats swapped                  | is it stronger on even terms?      |
+| `think`  | tested policy on every seat, few matches at a time                   | is it fast enough?                 |
+
+- **Simulations need the user's word** (CLAUDE.md). The bench is in no gate.
+- **Give the strong seat enough** (`--head-start round:Coins:Coins-a-turn`)
+  that the baseline wins a third to a half of its matches; the defaults do.
+  A saved game with no head start (`1:0:0`) is won every time.
+- **Trust 2 standard errors.** 72 matches resolve about 4 points of score
+  share, 150 about 2.5. Most ideas are worth less than that; say so.
+- `idle turns` and `units in contact` (rounds 6 to 20) show whether the army
+  arrives even when the winner does not change.
+- **Confirm on fresh seeds.** Seeds you tuned on flatter the rule you kept.
+- Baseline rows are cached in `node_modules/.cache/ai-bench`; `--fresh`
+  replays them. For `think`, let nothing else run.
+
+## Tried and dropped
+
+Do not try these again without a new reason. Sections of NORMAL_AI.md.
+
+| Idea                                                                   | What happened                                  | Iteration |
+| ---------------------------------------------------------------------- | ---------------------------------------------- | --------- |
+| Dearer units by production value; fill every slot before research      | nothing changed                                | 1         |
+| Heavy units' technology first                                          | better on 4 seats, worse on 6; nothing overall | 1         |
+| Waves of three before a dominant march                                 | nothing changed                                | 1         |
+| Retake lost cities; no piecemeal hits; garrison kills that step aside  | within noise, all leaning worse                | 3         |
+| Gang up on the leader; weigh others' units against it; peace behind it | seats died sooner                              | 4         |
+| Threatened cities train attackers                                      | the city fell sooner                           | 4         |
+| Step off the center to train under threat; growth under a near threat  | within noise                                   | 5         |
+| Research deferral with a time limit                                    | lost the gain of the unlimited one             | 5         |
+| A capturer keeps its Move for the center this turn's hits will empty   | nothing changed                                | `b0ax`    |
+| A crushing unit goes for a city 3 steps nearer than the common one     | no better                                      | `3s1c`    |
+| Crush at a weight of 2:1 instead of 3:1                                | nothing changed                                | `3s1c`    |
+| Under a crush, villages 2 or 3 times nearer than the city come first   | no better than marching on                     | `3s1c`    |
+| Costlier trades against a crushed seat                                 | nothing changed                                | `3s1c`    |

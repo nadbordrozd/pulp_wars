@@ -59,7 +59,11 @@ export interface EconomyGraphV7 {
 interface EconomyGraphIndexV7 {
   readonly cityById: ReadonlyMap<CityId, EconomyGraphCityV7>;
   readonly roadKeysByOwner: Map<PlayerId, ReadonlySet<string>>;
-  readonly contributions: Map<string, SpatialContributionV7>;
+  /** By improvement, then by tile index. */
+  readonly contributions: Map<
+    ImprovementIdV7,
+    Map<number, SpatialContributionV7>
+  >;
 }
 
 const ECONOMY_GRAPH_INDEXES_V7 = new WeakMap<
@@ -67,11 +71,28 @@ const ECONOMY_GRAPH_INDEXES_V7 = new WeakMap<
   EconomyGraphIndexV7
 >();
 
+/** Graphs made from one another share their city list, and so its index. */
+const ECONOMY_CITY_INDEXES_V7 = new WeakMap<
+  readonly EconomyGraphCityV7[],
+  ReadonlyMap<CityId, EconomyGraphCityV7>
+>();
+
+export function economyCityByIdV7<T extends EconomyGraphCityV7>(
+  cities: readonly T[],
+): ReadonlyMap<CityId, T> {
+  let index = ECONOMY_CITY_INDEXES_V7.get(cities);
+  if (index === undefined) {
+    index = new Map(cities.map((city) => [city.id, city]));
+    ECONOMY_CITY_INDEXES_V7.set(cities, index);
+  }
+  return index as ReadonlyMap<CityId, T>;
+}
+
 function economyGraphIndexV7(graph: EconomyGraphV7): EconomyGraphIndexV7 {
   const cached = ECONOMY_GRAPH_INDEXES_V7.get(graph);
   if (cached !== undefined) return cached;
   const index: EconomyGraphIndexV7 = {
-    cityById: new Map(graph.cities.map((city) => [city.id, city])),
+    cityById: economyCityByIdV7(graph.cities),
     roadKeysByOwner: new Map(),
     contributions: new Map(),
   };
@@ -108,11 +129,18 @@ export function spatialContributionAtV7(
   improvement: ImprovementIdV7,
 ): SpatialContributionV7 {
   const index = economyGraphIndexV7(graph);
-  const cacheKey = `${improvement}:${key(at)}`;
-  const cached = index.contributions.get(cacheKey);
+  if (tileAtV7(graph.board, at) === undefined)
+    return calculateSpatialContributionAtV7(graph, at, improvement);
+  let byTile = index.contributions.get(improvement);
+  if (byTile === undefined) {
+    byTile = new Map();
+    index.contributions.set(improvement, byTile);
+  }
+  const cacheKey = at.y * graph.board.width + at.x;
+  const cached = byTile.get(cacheKey);
   if (cached !== undefined) return cached;
   const contribution = calculateSpatialContributionAtV7(graph, at, improvement);
-  index.contributions.set(cacheKey, contribution);
+  byTile.set(cacheKey, contribution);
   return contribution;
 }
 
@@ -399,14 +427,19 @@ export function adjacentTilesV7<T extends EconomyGraphTileV7>(
   board: EconomyBoardV7<T>,
   at: CoordV7,
 ): readonly T[] {
+  // Row by row, so already in the order of `compareCoords`.
   const values: T[] = [];
-  for (let dy = -1; dy <= 1; dy += 1)
-    for (let dx = -1; dx <= 1; dx += 1)
-      if (dx !== 0 || dy !== 0) {
-        const tile = tileAtV7(board, { x: at.x + dx, y: at.y + dy });
-        if (tile !== undefined) values.push(tile);
-      }
-  return values.sort((left, right) => compareCoords(left.at, right.at));
+  const { width, height, tiles } = board;
+  for (let y = at.y - 1; y <= at.y + 1; y += 1) {
+    if (y < 0 || y >= height) continue;
+    for (let x = at.x - 1; x <= at.x + 1; x += 1) {
+      if (x < 0 || x >= width || (x === at.x && y === at.y)) continue;
+      const tile = tiles[y * width + x];
+      if (tile !== undefined && tile.at.x === x && tile.at.y === y)
+        values.push(tile);
+    }
+  }
+  return values;
 }
 export function tileAtV7<T extends EconomyGraphTileV7>(
   board: EconomyBoardV7<T>,

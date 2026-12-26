@@ -397,6 +397,8 @@ export const CAMPAIGN_HOME_GUARD_CENTER_RATIO_V7 = 200;
  * a city when the crushing side picks the city it converges on.
  */
 export const CAMPAIGN_CRUSH_DISTANCE_CAP_V7 = 12;
+/** `pulp_wars-3s1c`: what a friendly unit in the way costs, in steps. */
+export const CAMPAIGN_STANDING_UNIT_COST_V7 = 2;
 
 /** A raider is a capturer with at least this much Move. */
 export const CAMPAIGN_RAID_MOVE_V7 = 2;
@@ -525,6 +527,27 @@ export function campaignPlanForPolicyV7(
     landRouteStepsV7(width, height, enterable, sources, barricadeMarks);
   const field = (sources: readonly number[]): RouteFieldV7 =>
     new RouteFieldV7(width, height, search(sources));
+  /**
+   * `pulp_wars-3s1c`: the march goes round the friendly units that stand in
+   * its way: an ally's unit (its turn is over) and an own garrison cost
+   * `CAMPAIGN_STANDING_UNIT_COST_V7` more steps than a free tile.
+   */
+  let standing: Uint8Array | null = null;
+  const marchField = (sources: readonly number[]): RouteFieldV7 =>
+    standing === null
+      ? field(sources)
+      : new RouteFieldV7(
+          width,
+          height,
+          landRouteStepsV7(
+            width,
+            height,
+            enterable,
+            sources,
+            barricadeMarks,
+            standing,
+          ),
+        );
   /** The Ice Folk revision: a route with every explored Mountain enterable. */
   const mountainField = (sources: readonly number[]): RouteFieldV7 => {
     const saved = enterable.slice();
@@ -585,6 +608,17 @@ export function campaignPlanForPolicyV7(
   }
   free.sort((left, right) => left.id - right.id);
   reserve.sort((left, right) => left.id - right.id);
+  if (facts.army?.homeGuard === true)
+    for (const unit of view.units) {
+      if (unit.hp <= 0 || unit.form !== "LAND") continue;
+      if (
+        unit.ownerId === view.viewer.id
+          ? onOwnCenter(unit) && !free.includes(unit)
+          : facts.isAllied(unit.ownerId)
+      )
+        (standing ??= new Uint8Array(size))[indexOf(unit.at)] =
+          CAMPAIGN_STANDING_UNIT_COST_V7;
+    }
   // pulp_wars-68k.3: a leashed unit outside its zone walks back first (the
   // leash keeps only its relocations toward the zone), and a GUARD garrison
   // unit inside the zone stays; neither takes another job.
@@ -1042,7 +1076,9 @@ export function campaignPlanForPolicyV7(
     readonly index: number;
     readonly field: RouteFieldV7;
   }[] = [];
-  for (let index = 0; index < size && !rush; index += 1) {
+  const sidesteps = facts.army?.homeGuard === true && crushTarget !== null;
+  const crushField = sidesteps ? field([indexOf(crushTarget.at)]) : null;
+  for (let index = 0; index < size && (!rush || sidesteps); index += 1) {
     const tile = tiles[index];
     if (
       tile !== undefined &&
@@ -1075,6 +1111,10 @@ export function campaignPlanForPolicyV7(
       if (!captures(unit) || unit.id === coastVillageSailor) continue;
       if (errand.index === seaTargetIndex && sails(unit)) continue;
       const steps = errand.field.get(unit.at);
+      // `pulp_wars-3s1c`: under a crush only a unit with no way to the city
+      // the side converges on takes villages.
+      if (crushField !== null && crushField.get(unit.at) !== undefined)
+        continue;
       if (
         steps !== undefined &&
         (errand.job === "VILLAGE" || steps <= CAMPAIGN_CHEST_STEPS_V7)
@@ -1754,6 +1794,7 @@ export function campaignPlanForPolicyV7(
       }
     }
     const marching = marchTargets.map(() => [] as PublicUnitV7[]);
+    const marchFields: (RouteFieldV7 | undefined)[] = [];
     for (const unit of army) {
       const order = choice.get(unit.id) ?? -1;
       const city = marchTargets[order];
@@ -1768,7 +1809,7 @@ export function campaignPlanForPolicyV7(
       assignmentByUnitId.set(unit.id, {
         job: "ATTACK",
         at: city.at,
-        field: route,
+        field: (marchFields[order] ??= marchField([indexOf(city.at)])),
         targetCityId: city.id,
       });
     }

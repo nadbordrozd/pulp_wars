@@ -1,5 +1,114 @@
 # Greedy Normal AI
 
+## Allies that arrive (`pulp_wars-3s1c`)
+
+The user played four allied Normal AIs alone and won easily. Replaying the
+exported game (1,383 commands; the policy gives the same command at all 856
+of the AI's decisions) shows that two of the four armies never arrived. They
+were not waiting: from round 9 every Undead unit had the job ATTACK in mode
+COMMIT and the crush was on.
+
+**Root causes.**
+
+- **An allied queue at a one-tile neck.** The only way from two seats to the
+  player's cities ran between Mountains and a lake, past an allied capital
+  that is closed to them. In rounds 9 to 11 the ally at its head refused the
+  step into the free gap as "no progress": its route ran through its own
+  garrisoned capital, a tile it could not enter. The Undead queued behind it
+  in rounds 10 to 16.
+- **Nobody opened a second road.** Engineering crosses those Mountains. The
+  Undead held 10 to 25 Coins from round 11; no ally bought it before
+  round 22.
+- **Distances in a straight line.** The approach, the assault positions, the
+  storm and the hold rule measured across water and Mountains. An Undead
+  Fighter walked between the same two tiles in rounds 9 to 18, pulled toward
+  an enemy across the lake by one rule and along the road by another.
+- **Marching orders for units with no road.** Under a crush no unit takes a
+  village, not even one that cannot walk to the city: two villages stood free
+  until rounds 13 and 19.
+
+**The rules** (a Normal army seat outside a mission with the aggression rules
+on; nothing depends on the map, the faction or who is human):
+
+| Rule                       | Where                                              | What it does                                                                                                                                                                                                                                                                         |
+| -------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Steps, not a straight line | `src/ai/v7-ways.ts`, `armyCutOffV7`                | a unit that cannot walk to a hostile unit, or only by a detour of more than 3 steps, and cannot shoot across, is no part of a position, storm or approach there; it is free to walk round, and a step nearer on foot is no retreat                                                   |
+| Engineering for the army   | `mountainsHoldUpV7`, `armyNeedsEngineeringV7`      | when Mountains hold up at least 3 of the seat's fighters and a third of them (no way on foot, or the way is taken by friends, and crossing opens one or saves 5 steps), Engineering is the next technology, bought like the answer to a unit in sight; an urgent blocker comes first |
+| Round the standing friends | `CAMPAIGN_STANDING_UNIT_COST_V7` (2), `marchField` | on the march, a tile with an allied unit or an own garrison costs 2 more steps                                                                                                                                                                                                       |
+| No way, then a village     | `crushField` in `src/ai/v7-campaign.ts`            | under a crush a unit with no way to the common city takes villages                                                                                                                                                                                                                   |
+| No Port under an ally      | `isPolicyCandidate`                                | the engine offers a Port on a tile where an allied Walrus stands and then refuses it; the policy leaves it out                                                                                                                                                                       |
+
+**Results** against frozen `main` (`ff028c6d`), paired by seed, difference
++- one standard error. Cooperative is three allies against one strong seat
+with `--head-start 3:10:6`; the saved game is the user's, taken up at
+rounds 6, 9 and 12 with the frozen policy in the player's seat.
+
+| Measure                          | Cooperative, 172 matches, fresh seeds | The user's game, player +12 Coins a turn, 30 matches |
+| -------------------------------- | ------------------------------------- | ---------------------------------------------------- |
+| Player eliminated by round 40    | 34.3% to 40.1% (+5.8 +-2.7)           | 46.7% to 40.0% (-6.7 +-8.2)                          |
+| Round of the fall (41 if none)   | -1.06 +-0.33                          | -1.6 +-1.6                                           |
+| Allies' score share              | +1.4 +-1.3                            | +3.5 +-3.3                                           |
+| Allies still alive               | +2.1 +-1.4                            | +3.3 +-3.7                                           |
+| Idle turns, rounds 6 to 20       | -0.8 +-0.3                            | -2.2 +-0.9                                           |
+| Units in contact, rounds 6 to 20 | +0.5 +-0.4                            | +2.0 +-1.0                                           |
+
+So the allies win a little more often and about a round sooner; the score
+share is within noise. With no extra Coins the allies win the user's game
+every time with either policy, in round 23. In a free-for-all with a head
+start (100 matches) nothing changed: score share +0.2 +-1.1, seats alive
++2.3 +-2.1.
+
+- **The user's game.** Taken up at round 9, the Undead learn Engineering in
+  round 12 and have 3 to 8 units within 3 tiles of the player from round 14
+  (0 or 1 on `main`), and all four allies attack. Taken up at round 12, the
+  player falls in round 26; on `main` the player still holds three cities in round 30.
+  These are single games: from round 9 the player fell in round 19, against
+  round 17 on `main`, where the two nearer allies did it alone.
+- **`main` could crash here.** In 6 of 36 matches from the user's positions
+  `main` chose the Port under an ally and the match ended with an error.
+- **Think time.** Below iteration 1 (`1c318052`), after a speed pass that
+  changes no decision. 26 matches in one session (12 with 4 seats on
+  16 x 16, 14 with 6 seats on 20 x 20, to round 40), nothing else running:
+
+  | per AI turn     | iteration 1 | rules only  | with the speed pass |
+  | --------------- | ----------- | ----------- | ------------------- |
+  | 4 seats, mean   | 86.2 ms     | 87.1 ms     | 55.5 ms (-36%)      |
+  | 4 seats, p95    | 400 ms      | 384 ms      | 234 ms (-42%)       |
+  | 6 seats, mean   | 103.3 ms    | 100.1 ms    | 59.7 ms (-42%)      |
+  | 6 seats, p95    | 484 ms      | 455 ms      | 273 ms (-44%)       |
+  | ms per decision | 6.6 / 8.4   | 6.5 / 7.8   | 4.1 / 4.6           |
+  | decisions, turn | 13.0 / 12.4 | 13.5 / 12.9 | 13.5 / 12.9         |
+
+  The seeds matter: on iteration 1's own six the rules alone cost +22% (4
+  seats) and +82% (6 seats) at the p95, and the final code -12% and +3%.
+
+- **The speed pass.** More than half of a late decision went to the
+  building planner, which scored every building place again for every
+  candidate. A score reads only what stands within two tiles, so the
+  planner now keeps the scores and places a candidate cannot have changed.
+  The rest is board scans replaced by lookups and the mover's facts read
+  once per unit instead of once per path. Proof: 69,650 decisions of 38
+  matches (all nine factions, 4 and 6 seats, four maps) give the same
+  command as before.
+
+**Tried and dropped** (72 Cooperative matches each, seeds 7000 to 7071, on top
+of an earlier version of the rules above, share gained by the allies; none is
+beyond the noise of the others): a crushing unit goes for a
+city at least 3 steps nearer than the common one (+1.9 +-2.0); a crush at a
+weight of 2:1 instead of 3:1 (+2.9 +-2.1); costlier trades against a crushed
+seat (+3.1 +-1.9); villages 2 or 3 times nearer than the common city come
+first (+3.2 +-1.9, +4.1 +-2.0). The rules as kept gave +4.8 +-1.9 on those
+seeds; the table above is on fresh ones, and shows less.
+
+**Not solved.** A single front stays narrow: against a rich player most of the
+allies queue behind the few who fight, and the player re-garrisons a city
+every turn.
+On Continents about a quarter of the allied unit-turns are still idle, waiting
+for ships.
+
+**Tests:** `tests/unit/ruleset-v7-allied-march-ai.test.ts`. **Bench:**
+`npm run ai:bench` ([AI_PLAYBOOK.md](AI_PLAYBOOK.md)).
+
 ## AI strength, iteration 5: production (`pulp_wars-am51`)
 
 Iterations 3 and 4 found that the trailing seats lose the middle game on
@@ -6215,16 +6324,16 @@ decision is still a pure function of its public view.
 - **No Redevelop.** The seat never Redevelops (its previews and plan cost
   every decision; the policy rarely took one).
 - **The local plan.** The placement plan re-scores a candidate's next
-  placements only in its own city and within two tiles of it
-  (`createPublicPlanningWorkV7(..., { local: true })`).
+  placements only within two tiles of it
+  (`createPublicPlanningWorkV7(..., { local: true })`). Since
+  `pulp_wars-3s1c` every plan does this and its scores are exact.
 - **Replacement paths.** A defender of a threatened city has its
   replacement search run for its first Move only; its other Moves share
   the answer.
 
 What it gives up: units outside the window are not offered while the
 window acts (a Catapult behind the line may wait for its screen, a rear
-unit moves after the economy), Redevelop, and the exact spatial plan's
-far-away effects. Measurements and the quality comparison:
+unit moves after the economy) and Redevelop. Measurements and the quality comparison:
 [PERFORMANCE.md](PERFORMANCE.md#the-scale-mode-for-huge-seats-bead-pulp_wars-z6za).
 
 ## Campaign: expansion, exploration, and standing pressure (`pulp_wars-9s0.1`)

@@ -65,6 +65,7 @@
     "art:curiosities-review": "tsx scripts/art/curiosities-review.ts",
     "art:retire": "tsx scripts/art/pixellab.ts retire",
     "art:validate": "tsx scripts/art/pixellab.ts validate",
+    "ai:bench": "tsx scripts/ai-bench.ts",
     "smoke:browser": "tsx scripts/browser-smoke-v7.ts",
     "smoke:browser:ruleset7": "tsx scripts/browser-smoke-v7.ts",
     "smoke:naval-browser": "tsx scripts/browser-naval-smoke-v7.ts",
