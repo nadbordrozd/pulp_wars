@@ -731,6 +731,7 @@ describe("score and modes: the ledger fold", () => {
       creditedId,
       victimOwnerId: id(1),
       victimUnitId: victim.id,
+      killerUnitId: null,
       value: 2,
     });
     const died: DomainEventV7[] = [
@@ -765,6 +766,7 @@ describe("score and modes: the ledger fold", () => {
           creditedId: id(0),
           victimOwnerId: 0 as PlayerId,
           victimUnitId: unitId(4242),
+          killerUnitId: null,
           value: SCORE_MONSTER_VALUE_V7,
         },
       ],

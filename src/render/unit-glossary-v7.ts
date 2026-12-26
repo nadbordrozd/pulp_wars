@@ -669,6 +669,11 @@ const ENTRIES = {
   ],
 
   // ----------------------------------------------------------------- Dwarves
+  // The Ledger (`pulp_wars-v0uy`, 7r155).
+  LEDGER: [
+    "The Ledger",
+    "An enemy that kills a Dwarf owes a blood debt: the dead unit's price. Every Dwarf unit hits the debtor harder, and killing it collects the debt in Coins.",
+  ],
   RIDES_TUNNEL: [
     "Rides the tunnel",
     "Can travel underground with a Steam Mole next to it and come up beside it.",
@@ -879,6 +884,10 @@ const ENTRIES = {
   STATUS_TOOTHACHE: [
     "Toothache",
     "It bit a Jawbreaker: its next attack is 1 weaker.",
+  ],
+  STATUS_BLOOD_DEBT: [
+    "Blood debt",
+    "It killed Dwarves and owes for them. Dwarf units hit it harder, and if they kill it they collect these Coins.",
   ],
   STATUS_BOMBED: [
     "Bombed",
@@ -1203,7 +1212,9 @@ export function roleGlossaryV7(
   faction: FactionIdV7,
 ): readonly GlossaryEntryV7[] {
   const rule = effectiveRoleRuleV7(role, faction);
-  const ids: GlossaryIdV7[] = [];
+  // The Ledger (`pulp_wars-v0uy`) leads every Dwarf land unit's help.
+  const ids: GlossaryIdV7[] =
+    factionRulesV7(faction).ledger && !isNavalRoleV7(role) ? ["LEDGER"] : [];
   for (const ability of rule.abilities) {
     const id = abilityGlossaryIdV7(ability, role, faction);
     if (id !== null && !ids.includes(id)) ids.push(id);
@@ -1290,6 +1301,7 @@ const STATUS_IDS: Readonly<Record<string, GlossaryIdV7>> = {
   splatted: "STATUS_SPLATTED",
   stuck: "STATUS_STUCK",
   toothache: "STATUS_TOOTHACHE",
+  owes: "STATUS_BLOOD_DEBT",
   bombed: "STATUS_BOMBED",
   "dug-in": "STATUS_DUG_IN",
   "not-dug-in": "STATUS_NOT_DUG_IN",

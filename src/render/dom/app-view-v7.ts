@@ -723,6 +723,8 @@ import {
   barricadeInfoTextV7,
   barricadeNameV7,
   BLASTING_CHARGES_UNLOCK_TEXT_V7,
+  COMPOUND_INTEREST_UNLOCK_TEXT_V7,
+  bloodDebtChipV7,
   BOMBED_MARK_V7,
   BOMB_RUN_CONFIRM_HINT_V7,
   BOMB_RUN_LABEL_V7,
@@ -8544,6 +8546,10 @@ export class Ruleset7DomAppView {
               : this.#chibiArt(icon, CHIBI_DOM_BOXES_V7.action)?.element;
           if (glyph !== null && glyph !== undefined) {
             glyph.classList.add("v7-dwarf-chip-icon");
+            // The stylesheet sizes it to the chip's text; the art's own
+            // inline size (a 48 px tile's) would win over that.
+            glyph.style.removeProperty("width");
+            glyph.style.removeProperty("height");
             cue.append(glyph);
           } else if (status === "clockwork")
             cue.append(uiIconV7(this.#document, "gear"));
@@ -8555,6 +8561,10 @@ export class Ruleset7DomAppView {
           return cue;
         };
         const mechanics = stats?.dwarf;
+        // The Ledger (`pulp_wars-v0uy`): "Owes 5" on a debtor of any owner.
+        const debt = bloodDebtChipV7(view, unit.id);
+        if (debt !== null)
+          dwarfChip(debt.label, "owes", debt.text, "ICON:HUD:COIN");
         if (stats?.bombedThisTurn === true)
           dwarfChip(
             BOMBED_MARK_V7,
@@ -19863,7 +19873,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r154",
+    rulesetId: "pulp-wars-poc-7r155",
     seed,
     width,
     height: width,
@@ -19985,7 +19995,8 @@ function incomeDescription(view: PlayerViewV7): string {
   const commerce =
     view.viewer.faction === "GOBLIN"
       ? "Plunder earns Coins for kills"
-      : "Commerce earns trade";
+      : // The Dwarves' Commerce is Compound Interest (`pulp_wars-v0uy`).
+        `${technologyNameV7("COMMERCE", view.viewer.faction)} earns trade`;
   return `Next income ${cities.reduce((sum, city) => sum + (cityIncomeForViewerV7(view, city.id) ?? 0), 0)} from ${cities.length} cities, including capital, trade, Market, population deficit, and siege effects. Connected cities grow with Roads; ${commerce}. City income: Level (max ${CITY_LEVEL_INCOME_CAP_V7}) + capital + trade + Markets.`;
 }
 function tileCity(view: PlayerViewV7, at: CoordV7): number | null {
@@ -20177,6 +20188,9 @@ function effectDescription(
       return DIG_IN_UNLOCK_TEXT_V7;
     case "BLASTING_CHARGES":
       return BLASTING_CHARGES_UNLOCK_TEXT_V7;
+    // The Ledger (`pulp_wars-v0uy`, 7r155).
+    case "COMPOUND_INTEREST":
+      return COMPOUND_INTEREST_UNLOCK_TEXT_V7;
     // The Candy revision (docs/product/RULESET_7_CANDY.md section 4).
     case "CONFECTIONER_SUPPORT":
       return CONFECTIONER_SUPPORT_UNLOCK_TEXT_V7;
@@ -20454,6 +20468,7 @@ function technologyEffectGroupIdV7(
     case "DIVE":
     case "DIG_IN":
     case "BLASTING_CHARGES":
+    case "COMPOUND_INTEREST":
     case "CONFECTIONER_SUPPORT":
     case "HOME_SWEET_HOME":
     case "PEPPERMINT_SURPRISE":

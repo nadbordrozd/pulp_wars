@@ -50,6 +50,7 @@ import {
 } from "./observation";
 import { spatialContributionAtV7 } from "./spatial-economy";
 import { knownWinterV7 } from "./ice-folk";
+import { publicBloodDebtsV7 } from "./ledger";
 import { crumbsBiteV7 } from "./candy";
 import type {
   BoardSizeV7,
@@ -64,6 +65,7 @@ import type {
   CuriosityV7,
   SugarRushStatusV7,
   MothershipBeamsV7,
+  PublicBloodDebtV7,
   MonsterStateV7,
   EggStatusV7,
   FactionIdV7,
@@ -220,6 +222,11 @@ export interface PublicUnitV7 {
    * should show; read its rule with `unitRoleRuleV7`. Absent otherwise.
    */
   readonly summoned?: SummonedRoleIdV7;
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): `true` on an assembled Clockwork
+   * Gunner, whose blood debt is the Assemble price. Absent otherwise.
+   */
+  readonly assembled?: true;
 }
 
 /**
@@ -493,6 +500,13 @@ export interface PlayerViewV7 {
    * is none, as in the state.
    */
   readonly mothershipBeams?: readonly MothershipBeamsV7[];
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): the blood debts of the units the
+   * viewer sees (on the board or as a mound), sorted by (`playerId`,
+   * `unitId`), with their terms; absent when there is none, as in the state.
+   * A hidden debtor's entry is left out, for the seat it owes as well.
+   */
+  readonly bloodDebts?: readonly PublicBloodDebtV7[];
   /**
    * The Candy revision (docs/product/RULESET_7_CANDY.md section 12.14): the
    * `sugarRush` entries of visible units, sorted by unit ID.
@@ -926,6 +940,7 @@ export function viewForV7(
           : { ...unit.activation, tendedThisTurn: false },
       ...(unit.variant === undefined ? {} : { variant: unit.variant }),
       ...(unit.summoned === undefined ? {} : { summoned: unit.summoned }),
+      ...(unit.assembled === undefined ? {} : { assembled: unit.assembled }),
     };
   };
   const publicUnits = visibleUnits.map(publicUnit);
@@ -1283,6 +1298,11 @@ export function viewForV7(
     ),
     // `pulp_wars-eg3k` (7r146): the beams of visible Motherships.
     ...publicMothershipBeamsV7(state.mothershipBeams, visibleUnitIds),
+    // The Ledger (`pulp_wars-v0uy`, 7r155): the debts of visible units.
+    ...publicBloodDebtsV7(
+      state,
+      (unitId) => visibleUnitIds.has(unitId) || visibleBurrowedIds.has(unitId),
+    ),
     // The Candy revision (section 12.14): Rush, Splat, and Toss are public
     // on visible units; Crumbs are public on explored tiles, with the bite.
     sugarRush: state.sugarRush

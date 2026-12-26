@@ -1431,6 +1431,7 @@ function completeGreatSummoningV7(
           creditedId: playerId,
           victimOwnerId: victim.ownerId,
           victimUnitId: victim.id,
+          killerUnitId: ritual.leaderUnitId,
         },
       ]);
     events.push(

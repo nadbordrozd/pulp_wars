@@ -37,6 +37,7 @@ import {
   type CreditedDeathV7,
 } from "./explosions";
 import { recordCombatDeathV7 } from "./graves";
+import { bloodDebtOfV7 } from "./ledger";
 import {
   absorbHitV7,
   releaseControlledV7,
@@ -431,7 +432,9 @@ export function eruptionHitsV7(
  * `at` against `units`: every unit on the eight tiles around it that is
  * hostile to the Mole's owner and on the ground takes `damage`, Armoured
  * then Plated then the Shield, capped at its HP, all at once; in (y, x, id)
- * order. Shared by the resolution and the public forecast.
+ * order. The Ledger (`pulp_wars-v0uy`): a unit that owes the Mole's owner a
+ * blood debt takes `debtBonusOf` more. Shared by the resolution and the
+ * public forecast.
  */
 export function eruptionResultsV7<
   U extends Pick<UnitStateV7, "id" | "ownerId" | "role" | "form" | "at" | "hp">,
@@ -442,6 +445,7 @@ export function eruptionResultsV7<
   damage: number,
   units: readonly U[],
   shieldOf: (unitId: UnitId) => number,
+  debtBonusOf: (unitId: UnitId) => number,
 ): readonly CombatSplashEntryV7[] {
   return units
     .filter(
@@ -459,7 +463,7 @@ export function eruptionResultsV7<
       const hit = absorbHitV7(
         shieldOf(unit.id),
         unit.hp,
-        armouredDamageV7(lookup, unit, damage),
+        armouredDamageV7(lookup, unit, damage + debtBonusOf(unit.id)),
       );
       return {
         unitId: unit.id,
@@ -551,6 +555,7 @@ export function resolveStartTurnSurfacingV7(
       eruptionDamage,
       units,
       (unitId) => shieldOfV7(current.shields, unitId),
+      (unitId) => bloodDebtOfV7(current, playerId, unitId)?.bonus ?? 0,
     );
     events.push({
       kind: "UNIT_SURFACED",
@@ -684,6 +689,7 @@ export function resolveStartTurnSurfacingV7(
             before.find((unit) => unit.id === entry.unitId) as UnitStateV7
           ).ownerId,
           victimUnitId: entry.unitId,
+          killerUnitId: mole.id,
         })),
       ...chain.credits,
     ];
@@ -847,6 +853,8 @@ export function applyBombRunV7(
       gyro,
       owner.researchedTechs,
     ).bombDamage;
+    // The Ledger (`pulp_wars-v0uy`): a debtor takes the bonus on top.
+    const debtBonus = bloodDebtOfV7(state, actor, target.id)?.bonus ?? 0;
     const from = gyro.at;
     const to = { x: command.to.x, y: command.to.y };
     // Step 1: the flight; the Gyrocopter has used its Move and its primary
@@ -867,7 +875,7 @@ export function applyBombRunV7(
     const hit = absorbHitV7(
       shieldOfV7(state.shields, target.id),
       target.hp,
-      armouredDamageV7(state, target, bombDamage),
+      armouredDamageV7(state, target, bombDamage + debtBonus),
     );
     const killed = hit.hpDamage >= target.hp;
     const events: DomainEventV7[] = [
@@ -965,6 +973,7 @@ export function applyBombRunV7(
               creditedId: actor,
               victimOwnerId: target.ownerId,
               victimUnitId: target.id,
+              killerUnitId: gyro.id,
             },
           ]
         : []),
@@ -1170,6 +1179,7 @@ export function applyAssembleV7(
       veteran: false,
       captureEligible: false,
       activation: assembledGunnerActivationV7(kit),
+      assembled: true,
     };
     const tile = tileAtV7(state.board, to) as TileStateV7;
     const territoryOwner =

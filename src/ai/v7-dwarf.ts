@@ -10,6 +10,7 @@ import {
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
 import type { CommandV7 } from "../engine/v7/commands";
+import { publicBloodDebtV7 } from "../engine/v7/ledger";
 import type { CoordV7, TechnologyIdV7, UnitRoleIdV7 } from "../engine/v7/types";
 import type { PublicUnitStatsV7 } from "../engine/v7/unit-stats";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
@@ -351,15 +352,49 @@ export function meleeUnitV7(view: PlayerViewV7, unit: PublicUnitV7): boolean {
 }
 
 /**
+ * The Ledger (`pulp_wars-v0uy`, 7r155): the bonus `ownerId`'s land units have
+ * against `unitId` for a blood debt it owes that seat (1, or 2 with Compound
+ * Interest; the damage of its bombs and eruptions grows by the same number).
+ * 0 at once in a match without an open debt, and so in every match without a
+ * Dwarf seat.
+ */
+export function ledgerBonusForPolicyV7(
+  view: PlayerViewV7,
+  ownerId: PlayerId,
+  unitId: UnitId,
+): number {
+  return view.bloodDebts === undefined
+    ? 0
+    : (publicBloodDebtV7(view, ownerId, unitId)?.bonus ?? 0);
+}
+
+/** The Coins the viewer collects for the death of `unitId` (usually 0). */
+export function ledgerCoinsForPolicyV7(
+  view: PlayerViewV7,
+  unitId: UnitId,
+): number {
+  return view.bloodDebts === undefined
+    ? 0
+    : (publicBloodDebtV7(view, view.viewer.id, unitId)?.coins ?? 0);
+}
+
+/**
  * The eruption damage a ground unit takes at `at` at the next Start Turn of
  * the hostile mounds' owners: the sum over the hostile Mole mounds next to
  * it (each Mole erupts on its eight tiles).
  */
-export function eruptionAtV7(facts: DwarfFactsV7, at: CoordV7): number {
+export function eruptionAtV7(
+  view: PlayerViewV7,
+  facts: DwarfFactsV7,
+  unitId: UnitId,
+  at: CoordV7,
+): number {
   let total = 0;
   for (const mound of facts.hostileMounds)
     if (mound.mole && chebyshev(mound.unit.at, at) === 1)
-      total += mound.eruptionDamage;
+      total +=
+        mound.eruptionDamage +
+        ledgerBonusForPolicyV7(view, mound.unit.ownerId, unitId);
   return total;
 }
 
@@ -369,11 +404,18 @@ export function eruptionAtV7(facts: DwarfFactsV7, at: CoordV7): number {
  * within `BOMB_RANGE_V7` (each may bomb the same unit since
  * `pulp_wars-0c5f`, 7r149; only the largest counted before).
  */
-export function bombThreatAtV7(facts: DwarfFactsV7, at: CoordV7): number {
+export function bombThreatAtV7(
+  view: PlayerViewV7,
+  facts: DwarfFactsV7,
+  unitId: UnitId,
+  at: CoordV7,
+): number {
   let total = 0;
   for (const gyro of facts.hostileGyrocopters)
     if (chebyshev(gyro.at, at) <= BOMB_RANGE_V7)
-      total += facts.statsById.get(gyro.id)?.dwarf?.bombDamage ?? 0;
+      total +=
+        (facts.statsById.get(gyro.id)?.dwarf?.bombDamage ?? 0) +
+        ledgerBonusForPolicyV7(view, gyro.ownerId, unitId);
   return total;
 }
 
@@ -721,7 +763,9 @@ export function eruptionScoreV7(
     if (onTheGroundV7(view, unit))
       score +=
         ERUPTION_TARGET_VALUE_V7 +
-        (backLinerV7(unit) ? ERUPTION_BACKLINE_VALUE_V7 : 0);
+        (backLinerV7(unit) ? ERUPTION_BACKLINE_VALUE_V7 : 0) +
+        // The Ledger (`pulp_wars-v0uy`): the eruption hurts a debtor more.
+        ledgerBonusForPolicyV7(view, view.viewer.id, unit.id);
     if (meleeUnitV7(view, unit)) melee += 1;
   }
   return { score, melee };
@@ -1128,7 +1172,10 @@ export function planBombRunsV7(
         return Number.NEGATIVE_INFINITY;
       return (
         Math.min(damage, target.hp) +
-        (kills ? BOMB_KILL_VALUE_V7 : 0) +
+        // The Ledger (`pulp_wars-v0uy`): a kill collects the target's debt.
+        (kills
+          ? BOMB_KILL_VALUE_V7 + ledgerCoinsForPolicyV7(view, target.id)
+          : 0) +
         (backLinerV7(target) ? BOMB_BACKLINE_VALUE_V7 : 0) -
         Math.floor(threat / BOMB_LANDING_THREAT_DIVISOR_V7)
       );
@@ -1140,7 +1187,12 @@ export function planBombRunsV7(
           return { command, threat: 0, value: Number.NEGATIVE_INFINITY };
         const damage = Math.max(
           0,
-          Math.min(target.hp, bombDamage - shieldOf(target.id)),
+          Math.min(
+            target.hp,
+            bombDamage +
+              ledgerBonusForPolicyV7(view, gyro.ownerId, target.id) -
+              shieldOf(target.id),
+          ),
         );
         const threat = Math.min(gyro.hp, tools.danger(gyro, command.to));
         return {

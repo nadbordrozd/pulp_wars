@@ -129,6 +129,8 @@ describe("Dwarf faction registration (sections 2 and 14)", () => {
     // The registry assertion accepts the seventh tree unchanged.
     expect(() => assertRuleset7Registry()).not.toThrow();
     expect(factionRulesV7("DWARF")).toEqual({
+      // The Ledger (`pulp_wars-v0uy`, 7r155): the Dwarves' own.
+      ledger: true,
       restless: false,
       cityCapacityBonus: 0,
       gangUpMaximum: 0,
@@ -245,7 +247,9 @@ describe("Dwarf faction registration (sections 2 and 14)", () => {
     // (`pulp_wars-mch9.61`) adds CHANT_LEFT (161).
     // The Ice Folk freeze rework (`pulp_wars-s55m.1`) drops ICE_MELTED
     // and UNITS_CRUSHED with Icebound (159).
-    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(159);
+    // The Ledger (`pulp_wars-v0uy`, 7r155) adds BLOOD_DEBT_COLLECTED and
+    // BLOOD_DEBT_OPENED (161).
+    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(161);
     const after = (order: readonly string[], kind: string) =>
       order[order.indexOf(kind) + 1];
     for (const order of [
@@ -1034,7 +1038,7 @@ describe("Dwarf roster (section 3)", () => {
 });
 
 describe("Dwarf technology (section 4)", () => {
-  it("differs from the Human graph in six unlock entries and two display names", () => {
+  it("differs from the Human graph in seven unlock entries and its display names", () => {
     expect(DWARF_BASELINE_V1_NODES).toHaveLength(
       SHARED_BASELINE_NODES_V7.length,
     );
@@ -1091,6 +1095,13 @@ describe("Dwarf technology (section 4)", () => {
           { kind: "RAM" },
           { kind: "SEA_TUNNELS" },
         ]);
+      // The Ledger (`pulp_wars-v0uy`, 7r155): Compound Interest on top of
+      // the whole of Commerce.
+      else if (human.id === "COMMERCE")
+        expect(dwarf.unlocks).toEqual([
+          ...human.unlocks,
+          { kind: "COMPOUND_INTEREST" },
+        ]);
       else expect(dwarf.unlocks).toEqual(human.unlocks);
     });
     expect(TECHNOLOGY_DISPLAY_NAME_OVERRIDES_V7.DWARF).toEqual({
@@ -1103,6 +1114,7 @@ describe("Dwarf technology (section 4)", () => {
       SCOUTING: "Gyrocopters",
       RAIDING: "Dive Bombing",
       CHIVALRY: "Whirligigs",
+      COMMERCE: "Compound Interest",
       ENGINEERING: "Mining",
       METALLURGY: "Steam Tanks",
       // Themed naval branches (`pulp_wars-5ti.20`): Navigation keeps its

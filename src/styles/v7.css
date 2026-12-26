@@ -7906,20 +7906,33 @@ html:has(.v7-match-shell) body {
   white-space: nowrap;
 }
 
+/* Sized to the text, so a chip with an icon is as tall as one without. */
 .v7-dwarf-chip .v7-ui-icon,
-.v7-dwarf-chip .v7-dwarf-chip-icon,
-.v7-dwarf-chip .v7-dwarf-chip-icon > * {
+.v7-dwarf-chip .v7-dwarf-chip-icon {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 1.1em;
+  height: 1.1em;
   min-width: 0;
   min-height: 0;
   color: var(--pw-amber);
 }
 
+.v7-dwarf-chip .v7-dwarf-chip-icon {
+  object-fit: contain;
+  image-rendering: auto;
+}
+
 .v7-dwarf-chip[data-unit-status="dug-in"] {
   border-color: var(--pw-amber);
   background: var(--pw-brown-fill);
+  font-weight: var(--pw-fw-bold);
+}
+
+/* The Ledger (pulp_wars-v0uy): what the unit owes, in the coin's gold. */
+.v7-dwarf-chip[data-unit-status="owes"] {
+  border-color: var(--pw-amber);
+  background: var(--pw-amber-fill);
+  color: var(--pw-amber);
   font-weight: var(--pw-fw-bold);
 }
 

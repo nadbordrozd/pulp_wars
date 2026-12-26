@@ -744,8 +744,12 @@ export function corePresentationPlanV7(
           recipients: [],
           durationMs: 640,
         });
-    } else if (event.kind === "MONSTER_BOUNTY_AWARDED") {
-      // Owner only: the coins rise where the Spider fell.
+    } else if (
+      event.kind === "MONSTER_BOUNTY_AWARDED" ||
+      event.kind === "BLOOD_DEBT_COLLECTED"
+    ) {
+      // Owner only: the coins rise where the Spider (or, the Ledger,
+      // `pulp_wars-v0uy`, the debtor) fell.
       const spider = before.units.find((unit) => unit.id === event.unitId);
       if (spider !== undefined && isExplored(spider.at))
         steps.push({

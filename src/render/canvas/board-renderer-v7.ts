@@ -323,6 +323,8 @@ import {
   drawClockworkGearV7,
   drawCodeMoundV7,
   drawDigInEarthworkV7,
+  drawBloodDebtBadgeV7,
+  drawBloodDebtStudsV7,
   drawDwarfBadgeV7,
   drawEruptionRingV7,
   drawMoundChipV7,
@@ -334,6 +336,7 @@ import {
   STAYS_BEHIND_V7,
   barricadeRepairLabelV7,
   matchHasDwarfSeatV7,
+  shownBloodDebtV7,
   whirlFriendlyWarningsV7,
   whirlSummaryV7,
   whirlTargetLabelV7,
@@ -843,6 +846,11 @@ export interface MapCommandTargetV7 {
    * alone does not say it (a Tractor Beam on an own unit is a Help ring).
    */
   readonly highlight?: TargetHighlightStyleV7;
+  /**
+   * The Ledger (`pulp_wars-v0uy`): the target owes the viewer a blood debt;
+   * its mark carries gold studs.
+   */
+  readonly collectsDebt?: true;
   readonly previewLabel?: string;
   /**
    * Bead pulp_wars-2yc.81 (UI review V9): the label kills. The ` · ` parts
@@ -1352,6 +1360,12 @@ export interface BoardRenderPlanEntryV7 {
    */
   readonly terror?: true;
   /**
+   * UNIT only, the Ledger (`pulp_wars-v0uy`, 7r155): the Coins the unit's
+   * death pays the Dwarf seat it owes a blood debt; it carries the Ledger's
+   * coin in its status column.
+   */
+  readonly bloodDebt?: number;
+  /**
    * UNIT only, the naval branch interface: a submerged Submarine and a
    * ship at or below its boarding line (any owner).
    */
@@ -1815,6 +1829,7 @@ export function buildBoardRenderPlanV7(
       faction === "CULT";
     // The Dwarf revision: Dig In, clockwork and the Gyrocopter's flight.
     const dwarf = dwarfMatch ? dwarfUnitMarkersV7(view, unit) : undefined;
+    const debt = dwarfMatch ? shownBloodDebtV7(view, unit.id) : null;
     // The Ice Folk revision: the Frozen marker on units of any owner.
     const iceFolk = iceFolkMatch ? iceFolkUnitMarkersV7(view, unit) : undefined;
     // The Candy revision: Rushed, Crashed and Splatted on units of any owner.
@@ -1922,6 +1937,8 @@ export function buildBoardRenderPlanV7(
       // The Vampire and Banshee rework: a terrified unit (any owner's, from
       // the public list) carries the Terror glyph.
       ...(unitShowsTerrorV7(view, unit) ? { terror: true as const } : {}),
+      // The Ledger (`pulp_wars-v0uy`, 7r155): a debtor of any owner.
+      ...(debt === null ? {} : { bloodDebt: debt.coins }),
       ...(egg ? { egg: { turnsRemaining: eggTurns.get(unit.id) ?? 1 } } : {}),
       ...(growthStage === 1 || growthStage === 2 ? { growthStage } : {}),
       ...(gingerbreadMan ? { gingerbreadMan: true as const } : {}),
@@ -5207,6 +5224,23 @@ export function drawBoardV7(input: {
           });
           context.restore();
         }
+        // The Ledger (`pulp_wars-v0uy`): a debtor's coin in the next status
+        // slot after its afflictions, frost, Berserk and Terror.
+        if (entry.kind === "UNIT" && entry.bloodDebt !== undefined) {
+          context.save();
+          context.globalAlpha = sceneAlpha;
+          drawBloodDebtBadgeV7(context, x, y, camera.zoom, {
+            chibi: chibiPiece,
+            slot:
+              (entry.afflictions?.length ?? 0) +
+              ((entry.iceFolk?.frozen ?? null) !== null ? 1 : 0) +
+              (entry.berserk === true ? 1 : 0) +
+              (entry.terror === true ? 1 : 0),
+            coins: entry.bloodDebt,
+            highContrast: input.highContrast ?? false,
+          });
+          context.restore();
+        }
         // The giants' signatures (`pulp_wars-w49.32`): an Abomination's
         // belly badge, its victim's sprite and HP.
         if (entry.kind === "UNIT" && entry.swallowed !== undefined) {
@@ -6355,6 +6389,16 @@ function drawMapTarget(
         emphasis,
       },
     );
+    // The Ledger (`pulp_wars-v0uy`): a target that owes the viewer.
+    if (entry.target?.collectsDebt === true)
+      drawBloodDebtStudsV7(
+        context,
+        x,
+        y,
+        TILE_WIDTH * camera.zoom,
+        camera.zoom,
+        highContrast,
+      );
   }
   const target = entry.target;
   // Bead pulp_wars-2yc.81: a label that kills is on the lethal red, with a
@@ -8558,6 +8602,10 @@ function commandMapTargets(
                 semanticLabel: `Attack preview. Defender fortification level ${preview.fortificationLevel}. Primary damage ${preview.damageToDefender}.${lethalSemantic === "" ? "" : ` ${lethalSemantic}`}${martian?.pierce === undefined && iceFolk?.sweep === undefined ? splashSentence : martian?.pierce === undefined ? "" : ` ${martian.pierce.note}.`}${semanticNote === null ? "" : ` ${semanticNote}`}${martian === null || martian.notes.length + martian.shooter.length === 0 ? "" : ` ${[...martian.notes, ...martian.shooter].join(". ")}.`}${iceFolk === null || iceFolk.semantic === null ? "" : ` ${iceFolk.semantic}`}${dwarf === null || dwarf.semantic === null ? "" : ` ${dwarf.semantic}`}${candy === null || candy.semantic === null ? "" : ` ${candy.semantic}`}${naval === null || naval.semantic === null ? "" : ` ${naval.semantic}`}`,
               }),
           ...(note === null ? {} : { previewNote: note }),
+          // The Ledger (`pulp_wars-v0uy`): the target owes the viewer.
+          ...(preview?.bloodDebt === undefined
+            ? {}
+            : { collectsDebt: true as const }),
           // The Dwarf revision: the Gunner's and a construct's shooter
           // lines likewise; `pulp_wars-befg`: the Whirl's line too (every
           // target of a Whirligig shares it).

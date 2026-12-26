@@ -75,6 +75,12 @@ export interface CreditedDeathV7 {
   readonly victimOwnerId: PlayerId;
   /** Map curiosities (section 8.7): the victim, for the Monster bounty. */
   readonly victimUnitId: UnitId;
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): the unit that killed it, for its
+   * blood debt; null for a death without one (Crumbs). An exploder is named
+   * though its own blast killed it: the dead owe nothing.
+   */
+  readonly killerUnitId: UnitId | null;
 }
 
 /**
@@ -502,6 +508,7 @@ export function resolveStateExplosionChainV7(
         creditedId: explosion.ownerId,
         victimOwnerId: victim.ownerId,
         victimUnitId: victim.id,
+        killerUnitId: explosion.unitId,
       });
       const bite = biteOfV7(work, victim.id);
       // The Rift (RULESET_7_RIFT.md section 4): nothing rises on a Rift.

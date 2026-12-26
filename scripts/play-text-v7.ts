@@ -3770,6 +3770,11 @@ function unitStatusV7(view: PlayerViewV7, unit: PublicUnitV7): string {
   if (egg !== undefined) parts.push(`hatches in ${egg.turnsRemaining}`);
   const plague = view.plagued.find((entry) => entry.unitId === unit.id);
   if (plague !== undefined) parts.push(`plagued ${plague.turnsRemaining}`);
+  // The Ledger (`pulp_wars-v0uy`): what killing it pays the Dwarf seat, and
+  // the Attack (and bomb and eruption damage) that seat has against it.
+  for (const debt of view.bloodDebts ?? [])
+    if (debt.unitId === unit.id)
+      parts.push(`owes p${debt.playerId} ${debt.coins} (+${debt.bonus})`);
   if (view.bitten.some((entry) => entry.unitId === unit.id))
     parts.push("bitten");
   const frozen = view.frozen.find((entry) => entry.unitId === unit.id);

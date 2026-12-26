@@ -106,6 +106,8 @@ export const DISRUPTION_EVENT_PATHS_V7: Readonly<
   TENTACLE_SANK: NONE,
   SPOILS_AWARDED: NONE,
   PLUNDER_AWARDED: NONE,
+  BLOOD_DEBT_COLLECTED: NONE,
+  BLOOD_DEBT_OPENED: NONE,
   MONSTER_BOUNTY_AWARDED: NONE,
   CITY_CAPTURED: NONE,
   TREASURE_CAPTURED: NONE,
@@ -350,6 +352,7 @@ export const DISRUPTION_STATE_KEY_CLASSES_V7: Readonly<
   tractorUsedThisTurn: "NOT_A_STATUS",
   // `pulp_wars-eg3k` (7r146): a Mothership's own beams this turn.
   mothershipBeams: "NOT_A_STATUS",
+  bloodDebts: "NOT_A_STATUS",
   tossedThisTurn: "NOT_A_STATUS",
   berserkThisTurn: "NOT_A_STATUS",
   feastedThisTurn: "NOT_A_STATUS",

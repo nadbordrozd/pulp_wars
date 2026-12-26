@@ -145,6 +145,10 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/engine/v7/reducer.ts::resolveTreasure": "SEAT",
   "src/engine/v7/reducer.ts::applyRaiseDead": "SEAT",
   "src/engine/v7/reducer.ts::plunderAwardsV7": "SEAT",
+  // The Ledger (`pulp_wars-v0uy`, 7r155) is the seat's, like Plunder.
+  "src/engine/v7/ledger.ts::bloodDebtTermsV7": "SEAT",
+  "src/engine/v7/ledger.ts::standingDebtsV7": "SEAT",
+  "src/engine/v7/ledger.ts::settleLedgerV7": "SEAT",
   "src/engine/v7/setup.ts::validateSetupWithoutModeV7": "SEAT",
   // Score and modes (`pulp_wars-kaw6.2`): Technology counts the tiers of
   // the seat's own tree; the grade names the human seat's tribe. A unit's
@@ -571,6 +575,8 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/render/dom/app-view-v7.ts::commandLabel": "SEAT",
   "src/render/dom/app-view-v7.ts::factionBadgeArt": "SEAT",
   "src/render/dwarf-presentation-v7.ts::matchHasDwarfSeatV7": "SEAT",
+  // The Ledger (`pulp_wars-v0uy`): whether the defender's seat keeps one.
+  "src/render/dwarf-presentation-v7.ts::bloodDebtCombatNotesV7": "SEAT",
   "src/render/dwarf-presentation-v7.ts::dwarfLabelV7": "SEAT",
   "src/render/dwarf-presentation-v7.ts::dwarfRolesWith": "SEAT",
   "src/render/dwarf-presentation-v7.ts::eruptionDamageOfV7": "SEAT",

@@ -123,7 +123,7 @@ const SPENT: Partial<UnitStateV7["activation"]> = {
 
 describe("the Cult buff: the identity", () => {
   it("is ruleset 7r152", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
   });
 });
 

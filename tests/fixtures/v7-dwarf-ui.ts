@@ -472,3 +472,64 @@ export function dwarfBarricadeVictimFixtureV7(): GameStateV7 {
     ],
   });
 }
+
+/**
+ * The Ledger (`pulp_wars-v0uy`, 7r155): the Dwarf viewer (seat 0, no
+ * Commerce) against Humans who have killed some of its units. A Hammerer
+ * between a Fighter that owes 5 (its blow kills it: the coins pop there)
+ * and one that owes nothing; a Gyrocopter within reach of a Marksman that
+ * owes 12; a Steam Tank next to a Guard that owes 2 (the bonus shows, it
+ * lives); and a Hammerer on its last leg next to a Fighter (its attack is
+ * answered with its death, which opens a debt of 2).
+ */
+export const DWARF_LEDGER_V7 = {
+  hammerer: { x: 3, y: 3 },
+  debtor: { x: 4, y: 2 },
+  clean: { x: 2, y: 2 },
+  gyrocopter: { x: 6, y: 1 },
+  bombDebtor: { x: 8, y: 1 },
+  tank: { x: 7, y: 4 },
+  guardDebtor: { x: 8, y: 4 },
+  doomed: { x: 4, y: 5 },
+  killer: { x: 3, y: 6 },
+} as const;
+
+export function dwarfLedgerFixtureV7(): GameStateV7 {
+  const at = DWARF_LEDGER_V7;
+  const state = dwarfUiFieldV7(
+    [
+      { seat: 0, role: "FIGHTER", at: at.hammerer },
+      { seat: 0, role: "RAIDER", at: at.gyrocopter },
+      { seat: 0, role: "SWORDSMAN", at: at.tank },
+      { seat: 0, role: "FIGHTER", at: at.doomed, hp: 1 },
+      { seat: 1, role: "FIGHTER", at: at.debtor, hp: 7 },
+      { seat: 1, role: "FIGHTER", at: at.clean, hp: 7 },
+      { seat: 1, role: "MARKSMAN", at: at.bombDebtor, hp: 7 },
+      { seat: 1, role: "GUARD", at: at.guardDebtor },
+      { seat: 1, role: "FIGHTER", at: at.killer },
+    ],
+    {
+      techs: {
+        0: [
+          "GATHERING",
+          "ADMINISTRATION",
+          "HUNTING",
+          "FORESTRY",
+          "MARKSMANSHIP",
+          "SCOUTING",
+          "DRILL",
+          "FORTIFICATION",
+        ],
+      },
+    },
+  );
+  const seat = state.humanPlayerId;
+  return checkedV7({
+    ...state,
+    bloodDebts: [
+      { playerId: seat, unitId: unitAtV7(state, at.debtor).id, coins: 5 },
+      { playerId: seat, unitId: unitAtV7(state, at.bombDebtor).id, coins: 12 },
+      { playerId: seat, unitId: unitAtV7(state, at.guardDebtor).id, coins: 2 },
+    ].sort((left, right) => left.unitId - right.unitId),
+  });
+}

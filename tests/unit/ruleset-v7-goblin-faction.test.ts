@@ -77,11 +77,11 @@ import {
 
 describe("ruleset-7 revision-17 identity", () => {
   it("keeps r16 among the prior identities after the r55 identity and cleans the r16 key", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
-    expect(PRIOR_RULESET_7_IDS.at(-138)).toBe("pulp-wars-poc-7r16");
-    expect(PRIOR_RULESET_7_IDS).toHaveLength(153);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-138)).toBe(
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
+    expect(PRIOR_RULESET_7_IDS.at(-139)).toBe("pulp-wars-poc-7r16");
+    expect(PRIOR_RULESET_7_IDS).toHaveLength(154);
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-139)).toBe(
       "pulpWars.save.v7r16.current",
     );
     const storage = new MemoryStorage([
@@ -877,6 +877,7 @@ describe("ruleset-7 Goblin technology", () => {
         SAWMILLING: "Steam Cannons",
         SCOUTING: "Gyrocopters",
         CHIVALRY: "Whirligigs",
+        COMMERCE: "Compound Interest",
         METALLURGY: "Steam Tanks",
         RAIDING: "Dive Bombing",
         ENGINEERING: "Mining",

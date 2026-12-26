@@ -365,6 +365,8 @@ export interface ScoreCreditRecordV7 {
   readonly creditedId: PlayerId;
   readonly victimOwnerId: PlayerId;
   readonly victimUnitId: UnitId;
+  /** The Ledger (`pulp_wars-v0uy`): the killer, when the death has one. */
+  readonly killerUnitId: UnitId | null;
   readonly value: number | null;
 }
 
@@ -418,6 +420,7 @@ export function recordScoreCreditsV7(
       creditedId: death.creditedId,
       victimOwnerId: death.victimOwnerId,
       victimUnitId: death.victimUnitId,
+      killerUnitId: death.killerUnitId,
       value: victim === undefined ? null : unitScoreValueV7(state, victim),
     });
   }

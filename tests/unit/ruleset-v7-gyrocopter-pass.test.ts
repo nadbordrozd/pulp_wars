@@ -65,9 +65,9 @@ describe("the Gyrocopter pass: identity", () => {
   // Map curiosities round 3 A (`pulp_wars-737.20`) took 7r103 after it, and
   // round 3 B (`pulp_wars-737.21`) 7r104.
   it("was pulp-wars-poc-7r102, after 7r101 in the prior list", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-53, -51)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-54, -52)).toEqual([
       "pulp-wars-poc-7r101",
       "pulp-wars-poc-7r102",
     ]);
@@ -205,9 +205,14 @@ describe("the Gyrocopter pass: the threat it poses to other seats", () => {
     const human = seatIdV7(state, 1);
     const view = viewForV7(state, human);
     const facts = dwarfFactsV7(view, (owner) => owner !== human);
-    expect(bombThreatAtV7(facts, at(5, 4))).toBe(DIVE_BOMB_DAMAGE_V7);
-    expect(bombThreatAtV7(facts, at(7, 4))).toBe(DIVE_BOMB_DAMAGE_V7);
-    expect(bombThreatAtV7(facts, at(5, 5))).toBe(0);
+    const target = unitAtV7(state, at(5, 6)).id;
+    expect(bombThreatAtV7(view, facts, target, at(5, 4))).toBe(
+      DIVE_BOMB_DAMAGE_V7,
+    );
+    expect(bombThreatAtV7(view, facts, target, at(7, 4))).toBe(
+      DIVE_BOMB_DAMAGE_V7,
+    );
+    expect(bombThreatAtV7(view, facts, target, at(5, 5))).toBe(0);
   });
 });
 

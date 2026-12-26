@@ -22,6 +22,7 @@ import {
 } from "../../assets/chibi-direction-dwarf-presentation";
 import type { ChibiRasterEnvironmentV7 } from "./chibi-art-resolver-v7";
 import { BOARD_LABEL_FONT_FAMILY_V7 } from "./board-label-font-v7";
+import { STATUS_GLYPH_FRAME_V7 } from "./ice-folk-canvas-v7";
 import { UNDEAD_BADGE_FRAME_V7 } from "./undead-canvas-v7";
 
 /** The Dwarf badge sits in the Undead badge's corner, like every faction's. */
@@ -115,6 +116,113 @@ export function drawClockworkGearV7(
   context.beginPath();
   context.arc(cx, cy, radius * 0.36, 0, Math.PI * 2);
   context.fill();
+  context.restore();
+}
+
+/** The palette of the Ledger's coin (`pulp_wars-v0uy`). */
+export const BLOOD_DEBT_PALETTE_V7 = {
+  coin: "#ffd35a",
+  coinShade: "#b9791f",
+  number: "#3a0f0a",
+} as const;
+
+/** The blood-debt coin of a unit's status column: a little over a glyph. */
+export const BLOOD_DEBT_BADGE_SIZE_V7 = 31;
+
+/**
+ * The Ledger's badge on a debtor (`pulp_wars-v0uy`, 7r155): a gold coin in a
+ * copper cog rim, struck with the Coins the debtor's death pays. It stands
+ * in the unit's status column (`slot`, after its other statuses), a little
+ * larger than the other glyphs, because its number is what a fight is about.
+ * In high contrast it is black on white.
+ */
+export function drawBloodDebtBadgeV7(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  zoom: number,
+  options: {
+    readonly chibi: boolean;
+    readonly slot: number;
+    readonly coins: number;
+    readonly highContrast?: boolean;
+  },
+): void {
+  const frames = options.chibi
+    ? STATUS_GLYPH_FRAME_V7.chibi
+    : STATUS_GLYPH_FRAME_V7.legacy;
+  const frame = frames[Math.min(options.slot, frames.length - 1)] ?? frames[0];
+  const highContrast = options.highContrast ?? false;
+  const cx = x + (frame.left + frame.size / 2) * zoom;
+  const cy = y + (frame.top + frame.size / 2) * zoom;
+  // Zoomed out it shrinks less than the board, so the number stays legible.
+  const radius = Math.max(
+    (BLOOD_DEBT_BADGE_SIZE_V7 / 2) * zoom,
+    Math.min(10, 24 * zoom),
+  );
+  context.save();
+  context.lineJoin = "round";
+  cogPath(context, cx, cy, radius * 1.12, 10);
+  context.fillStyle = highContrast ? "#000000" : DWARF_PALETTE_V7.copper;
+  context.fill();
+  context.strokeStyle = highContrast ? "#ffffff" : DWARF_PALETTE_V7.outline;
+  context.lineWidth = Math.max(1, 2 * zoom);
+  context.stroke();
+  context.fillStyle = highContrast ? "#ffffff" : BLOOD_DEBT_PALETTE_V7.coin;
+  context.strokeStyle = highContrast
+    ? "#000000"
+    : BLOOD_DEBT_PALETTE_V7.coinShade;
+  context.lineWidth = Math.max(0.8, 1.6 * zoom);
+  context.beginPath();
+  context.arc(cx, cy, radius * 0.82, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+  const text = String(options.coins);
+  const size = radius * (text.length > 2 ? 0.8 : text.length > 1 ? 1.05 : 1.35);
+  context.fillStyle = highContrast ? "#000000" : BLOOD_DEBT_PALETTE_V7.number;
+  context.font = `800 ${size}px ${BOARD_LABEL_FONT_FAMILY_V7}`;
+  context.textAlign = "center";
+  context.textBaseline = "alphabetic";
+  context.fillText(text, cx, cy + size * 0.36);
+  context.restore();
+}
+
+/**
+ * The Ledger's part of an Attack mark (`pulp_wars-v0uy`): a gold stud on
+ * each corner of the frame round a target that owes the viewer, so the
+ * attack that collects stands out from the others before its label is read.
+ */
+export function drawBloodDebtStudsV7(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tileSize: number,
+  zoom: number,
+  highContrast = false,
+): void {
+  const reach = tileSize / 2 - 12 * zoom;
+  context.save();
+  context.setLineDash([]);
+  context.fillStyle = highContrast ? "#ffffff" : BLOOD_DEBT_PALETTE_V7.coin;
+  context.strokeStyle = highContrast ? "#000000" : DWARF_PALETTE_V7.outline;
+  context.lineWidth = Math.max(1, 2 * zoom);
+  for (const [dx, dy] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const) {
+    context.beginPath();
+    context.arc(
+      x + dx * reach,
+      y + dy * reach,
+      Math.max(2.5, 6.5 * zoom),
+      0,
+      Math.PI * 2,
+    );
+    context.fill();
+    context.stroke();
+  }
   context.restore();
 }
 

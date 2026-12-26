@@ -959,6 +959,10 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
       "BOARD",
     "src/render/dinosaur-presentation-v7.ts::hatchBlockedEggsV7": "BOARD",
     "src/render/dom/app-view-v7.ts::<module>": "BOARD",
+    // The Ledger (`pulp_wars-v0uy`, 7r155): the killer still on the board
+    // is entered, and the unit an attack is previewed on.
+    "src/engine/v7/ledger.ts::settleLedgerV7": "BOARD",
+    "src/render/dwarf-presentation-v7.ts::bloodDebtCombatNotesV7": "BOARD",
     "src/render/dwarf-presentation-v7.ts::dwarfBoundaryNoticeV7": "BOARD",
     "src/render/dwarf-presentation-v7.ts::dwarfCombatLinesV7": "BOARD",
     "src/render/dwarf-presentation-v7.ts::dwarfFieldDefenseBlockedV7": "BOARD",

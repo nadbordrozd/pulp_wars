@@ -365,6 +365,10 @@ export function dwarfPickTargetsV7(
             command,
             family: "BOMB_TARGET",
             previewLabel: bombTargetLabelV7(preview),
+            // The Ledger (`pulp_wars-v0uy`): the target owes the viewer.
+            ...(preview.bloodDebt === undefined
+              ? {}
+              : { collectsDebt: true as const }),
             semanticLabel: `Bomb the ${name}: ${bombPreviewLinesV7(preview).join(", ")}`,
           },
         ];

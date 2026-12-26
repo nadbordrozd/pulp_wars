@@ -148,14 +148,14 @@ describe("the Cult registration: identity", () => {
   // 7r74, and the Cult's Unbound (`pulp_wars-mch9.6`) 7r75, so 7r71 is a
   // prior identity.
   it("was 7r71 after 7r70, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
-    expect(PRIOR_RULESET_7_IDS.slice(-84, -82)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
+    expect(PRIOR_RULESET_7_IDS.slice(-85, -83)).toEqual([
       "pulp-wars-poc-7r70",
       "pulp-wars-poc-7r71",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-84, -82)).toEqual([
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-85, -83)).toEqual([
       "pulpWars.save.v7r70.current",
       "pulpWars.save.v7r71.current",
     ]);
@@ -212,6 +212,8 @@ describe("the Cult registration: the ninth faction", () => {
 
   it("has no faction-wide rule of another faction, and a Familiar in a chest", () => {
     expect(FACTION_RULES_V7.CULT).toEqual({
+      // The Ledger (`pulp_wars-v0uy`, 7r155): the Dwarves' own.
+      ledger: false,
       restless: false,
       cityCapacityBonus: 0,
       gangUpMaximum: 0,

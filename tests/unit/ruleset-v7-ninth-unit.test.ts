@@ -403,11 +403,11 @@ const productionOf = (
 
 describe("the ninth unit: identity", () => {
   it("was 7r55 after 7r54, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
-    expect(PRIOR_RULESET_7_IDS.at(-100)).toBe("pulp-wars-poc-7r54");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
+    expect(PRIOR_RULESET_7_IDS.at(-101)).toBe("pulp-wars-poc-7r54");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-100)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-101)).toBe(
       "pulpWars.save.v7r54.current",
     );
     const state = field([]);
@@ -463,7 +463,9 @@ describe("the ninth unit: identity", () => {
     // (`pulp_wars-mch9.61`) adds CHANT_LEFT (161).
     // The Ice Folk freeze rework (`pulp_wars-s55m.1`) drops ICE_MELTED
     // and UNITS_CRUSHED with Icebound (159).
-    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(159);
+    // The Ledger (`pulp_wars-v0uy`, 7r155) adds BLOOD_DEBT_COLLECTED and
+    // BLOOD_DEBT_OPENED (161).
+    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(161);
   });
 });
 
@@ -959,6 +961,7 @@ describe("the ninth unit: technology display names", () => {
       SAWMILLING: "Steam Cannons",
       SCOUTING: "Gyrocopters",
       CHIVALRY: "Whirligigs",
+      COMMERCE: "Compound Interest",
       METALLURGY: "Steam Tanks",
       RAIDING: "Dive Bombing",
       ENGINEERING: "Mining",

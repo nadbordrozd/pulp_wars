@@ -15,6 +15,7 @@ import {
   BARRICADE_COST_V7,
   BARRICADE_HP_V7,
   BLASTING_ERUPTION_DAMAGE_V7,
+  COMPOUND_INTEREST_ATTACK_V7,
   DIVE_BOMB_DAMAGE_V7,
   HEAVY_TRACTOR_PULL_V7,
   MONUMENT_POPULATION_V7,
@@ -637,6 +638,15 @@ const FIELDS: Readonly<Record<DomainEventKindV7, readonly string[]>> = {
   SPOILS_AWARDED: ["kind", "playerId", "cityId", "coins"],
   PLUNDER_AWARDED: ["kind", "playerId", "kills", "coins"],
   MONSTER_BOUNTY_AWARDED: ["kind", "playerId", "unitId", "coins"],
+  BLOOD_DEBT_COLLECTED: ["kind", "playerId", "unitId", "coins"],
+  BLOOD_DEBT_OPENED: [
+    "kind",
+    "playerId",
+    "unitId",
+    "victimUnitId",
+    "coins",
+    "owed",
+  ],
   UNIT_RECOVERED: ["kind", "unitId", "amount", "automatic"],
   UNIT_WAITED: ["kind", "playerId", "unitId"],
   // Map curiosities round 2 (section 30.2).
@@ -1804,8 +1814,9 @@ function validPayload(
         nn(e.hpAfter)
       );
     case "UNIT_BOMBED":
-      // The Dwarf revision (section 6.3): a bomb of at most 5 (Dive), split
-      // between HP and a Shield; a kill needs HP damage.
+      // The Dwarf revision (section 6.3): a bomb of at most 7 (Dive), and
+      // the Ledger's bonus against a debtor, split between HP and a Shield;
+      // a kill needs HP damage.
       return (
         id(e.playerId) &&
         id(e.unitId) &&
@@ -1817,7 +1828,8 @@ function validPayload(
         nn(e.damage) &&
         nn(e.shieldDamage) &&
         Number(e.shieldDamage) <= SHIELD_CAP_V7 &&
-        Number(e.damage) + Number(e.shieldDamage) <= DIVE_BOMB_DAMAGE_V7 &&
+        Number(e.damage) + Number(e.shieldDamage) <=
+          DIVE_BOMB_DAMAGE_V7 + COMPOUND_INTEREST_ATTACK_V7 &&
         typeof e.killed === "boolean" &&
         (e.killed !== true || Number(e.damage) > 0)
       );
@@ -2304,6 +2316,19 @@ function validPayload(
         pos(e.coins) &&
         Object.values(NEUTRAL_BOUNTIES_V7).includes(e.coins as number)
       );
+    // The Ledger (`pulp_wars-v0uy`, 7r155).
+    case "BLOOD_DEBT_COLLECTED":
+      return id(e.playerId) && id(e.unitId) && isPositiveSafeIntegerV7(e.coins);
+    case "BLOOD_DEBT_OPENED":
+      return (
+        id(e.playerId) &&
+        id(e.unitId) &&
+        id(e.victimUnitId) &&
+        e.unitId !== e.victimUnitId &&
+        isPositiveSafeIntegerV7(e.coins) &&
+        isPositiveSafeIntegerV7(e.owed) &&
+        e.owed >= e.coins
+      );
     case "UNIT_RECOVERED":
       return id(e.unitId) && pos(e.amount) && typeof e.automatic === "boolean";
     case "UNIT_WAITED":
@@ -2632,7 +2657,19 @@ function validPayload(
   }
 }
 
+/** The Ledger (`pulp_wars-v0uy`): a preview's optional `bloodDebt`. */
+function bloodDebt(input: unknown): boolean {
+  return (
+    hasExactKeysV7(input, ["attack", "coins"]) &&
+    (input.attack === 0 || input.attack === 1 || input.attack === 2) &&
+    isPositiveSafeIntegerV7(input.coins)
+  );
+}
 function combat(input: unknown): boolean {
+  const indebted =
+    typeof input === "object" &&
+    input !== null &&
+    Object.hasOwn(input, "bloodDebt");
   if (
     !hasExactKeysV7(input, [
       "advances",
@@ -2717,10 +2754,12 @@ function combat(input: unknown): boolean {
       "ricochet",
       "thump",
       "thumpUncertain",
+      ...(indebted ? ["bloodDebt"] : []),
     ])
   )
     return false;
   return (
+    (!indebted || bloodDebt(input.bloodDebt)) &&
     id(input.attackerId) &&
     id(input.targetUnitId) &&
     [
@@ -3155,7 +3194,9 @@ function surfaced(e: Record<string, unknown>, projected: boolean): boolean {
     (entry) =>
       entry.unitId !== e.unitId &&
       entry.unitId !== e.riderUnitId &&
-      entry.damage + entry.shieldDamage <= (e.eruptionDamage as number),
+      // The Ledger: a debtor takes up to `COMPOUND_INTEREST_ATTACK_V7` more.
+      entry.damage + entry.shieldDamage <=
+        (e.eruptionDamage as number) + COMPOUND_INTEREST_ATTACK_V7,
   );
 }
 /** The Dwarf revision: a projected `UNIT_TUNNELLED` with hidden tiles. */

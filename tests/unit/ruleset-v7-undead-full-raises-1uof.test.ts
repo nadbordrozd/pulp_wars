@@ -97,10 +97,10 @@ const unitById = (state: GameStateV7, id: number): UnitStateV7 | undefined =>
 
 describe("full-strength risings: the identity", () => {
   it("is 7r139 after 7r138, whose save key is obsolete", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
-    expect(PRIOR_RULESET_7_IDS.at(-16)).toBe("pulp-wars-poc-7r138");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-16)).toBe(
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
+    expect(PRIOR_RULESET_7_IDS.at(-17)).toBe("pulp-wars-poc-7r138");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-17)).toBe(
       "pulpWars.save.v7r138.current",
     );
   });

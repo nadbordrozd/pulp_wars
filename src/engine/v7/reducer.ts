@@ -214,6 +214,7 @@ import {
 } from "./graves";
 import { grownUnitV7 } from "./growth";
 import { recordInfectionV7 } from "./infect";
+import { ledgerValidV7, prunedLedgerV7, settleLedgerV7 } from "./ledger";
 import {
   prunedNinthUnitV7,
   wightRisingRuleV7,
@@ -759,6 +760,9 @@ export function applyCommandV7(
   // Mission objectives (`pulp_wars-v642.1`, 7r82): the reinforcements a
   // mission brings at this Start Turn and the outcome its objective decides
   // follow every other step of the command and precede the ledger.
+  // The Ledger (`pulp_wars-v0uy`, 7r155): blood debts are collected and
+  // opened from the same credited deaths, before a mission looks at the
+  // state.
   // `pulp_wars-mch9.61`: joining a chant is a soft order, like Wait. Any
   // other order to a joiner first takes it out of the chant (`CHANT_LEFT`),
   // and the order is judged on that state.
@@ -767,10 +771,13 @@ export function applyCommandV7(
     withMissionResultV7(
       shared,
       actor,
-      withChantsLeftResultV7(
+      withLedgerResultV7(
         shared,
-        left,
-        applyCommandUnscoredV7(left?.state ?? shared, actor, input),
+        withChantsLeftResultV7(
+          shared,
+          left,
+          applyCommandUnscoredV7(left?.state ?? shared, actor, input),
+        ),
       ),
     ),
   );
@@ -824,6 +831,30 @@ function withScoreLedgerResultV7(
   if (!scoreLedgerShapeValidV7(ledger, result.state.players))
     throw new RangeError("INVALID_STATE");
   return accepted({ ...result.state, scoreLedger: ledger }, result.events);
+}
+
+/**
+ * The Ledger (`pulp_wars-v0uy`, 7r155; `settleLedgerV7`): settles the blood
+ * debts of the deaths the command credited, its events after every other of
+ * the command. Only `players[].coins` and `bloodDebts` change, so the result
+ * is the checked state with both replaced after the Ledger's own check
+ * (`ledgerValidV7`), not a second full parse. Returns `result` itself in a
+ * match without a Dwarf seat, when nothing changed, and for a rejection.
+ */
+function withLedgerResultV7(
+  before: GameStateV7,
+  result: ApplyCommandResultV7,
+): ApplyCommandResultV7 {
+  if (!result.accepted) return result;
+  let settled: ReturnType<typeof settleLedgerV7>;
+  try {
+    settled = settleLedgerV7(before, result.state, scoreCreditsSoFarV7());
+  } catch (cause) {
+    return arithmeticFailure(before, cause);
+  }
+  if (settled.state === result.state) return result;
+  if (!ledgerValidV7(settled.state)) throw new RangeError("INVALID_STATE");
+  return accepted(settled.state, [...result.events, ...settled.events]);
 }
 
 /**
@@ -7459,6 +7490,7 @@ function resolveAttackExchangeV7(
             creditedId: attacker.ownerId,
             victimOwnerId: defender.ownerId,
             victimUnitId: defender.id,
+            killerUnitId: attacker.id,
           },
         ]
       : []),
@@ -7471,6 +7503,7 @@ function resolveAttackExchangeV7(
                 state.units.find((unit) => unit.id === entry.unitId),
               ).ownerId,
               victimUnitId: entry.unitId,
+              killerUnitId: attacker.id,
             },
           ]
         : [],
@@ -7481,6 +7514,7 @@ function resolveAttackExchangeV7(
             creditedId: defender.ownerId,
             victimOwnerId: attacker.ownerId,
             victimUnitId: attacker.id,
+            killerUnitId: defender.id,
           },
         ]
       : []),
@@ -9878,6 +9912,7 @@ function applyWail(
                 creditedId: actor,
                 victimOwnerId: victim.ownerId,
                 victimUnitId: victim.id,
+                killerUnitId: banshee.id,
               },
             ]
           : [];
@@ -9897,6 +9932,7 @@ function applyWail(
                 creditedId: actor,
                 victimOwnerId: victim.ownerId,
                 victimUnitId: victim.id,
+                killerUnitId: banshee.id,
               },
             ]
           : [];
@@ -11125,23 +11161,26 @@ function checked(state: GameStateV7): GameStateV7 {
   // strands, grips, ritual places, and Cowed entries whose units or
   // cities left the board; and (`pulp_wars-mch9.8`) the frogs, hex
   // cooldowns, Tentacle entries, and grabs whose units left it.
+  // The Ledger (`pulp_wars-v0uy`, 7r155): drop the blood debts that lapsed.
   const result = parseGameStateV7(
-    prunedCultV7(
-      prunedTricksV7(
-        prunedRitualsV7(
-          prunedChannelV7(
-            prunedNinthUnitV7(
-              prunedCandyV7(
-                prunedMonstersV7(
-                  // Map curiosities round 3 (sections 6.2 and 7.2): an
-                  // eliminated owner's Claim is unowned and an eliminated
-                  // finder's notes are gone.
-                  prunedCuriositiesV7(
-                    prunedDwarfV7(
-                      prunedIceFolkV7(
-                        prunedMartianV7(
-                          prunedEggsV7(
-                            prunedAfflictionsV7(prunedGiantsV7(state)),
+    prunedLedgerV7(
+      prunedCultV7(
+        prunedTricksV7(
+          prunedRitualsV7(
+            prunedChannelV7(
+              prunedNinthUnitV7(
+                prunedCandyV7(
+                  prunedMonstersV7(
+                    // Map curiosities round 3 (sections 6.2 and 7.2): an
+                    // eliminated owner's Claim is unowned and an eliminated
+                    // finder's notes are gone.
+                    prunedCuriositiesV7(
+                      prunedDwarfV7(
+                        prunedIceFolkV7(
+                          prunedMartianV7(
+                            prunedEggsV7(
+                              prunedAfflictionsV7(prunedGiantsV7(state)),
+                            ),
                           ),
                         ),
                       ),

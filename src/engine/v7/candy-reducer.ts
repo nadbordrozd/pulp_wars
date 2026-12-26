@@ -700,6 +700,7 @@ export function resolveCrumbsEatingV7(
       creditedId: crumbs.ownerId,
       victimOwnerId: eater.ownerId,
       victimUnitId: eater.id,
+      killerUnitId: null,
     },
     ...chain.credits,
   ];

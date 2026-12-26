@@ -72,6 +72,7 @@ describe("the score ledger (7r65)", () => {
         creditedId: candy,
         victimOwnerId: human,
         victimUnitId: victim.id,
+        killerUnitId: unitAtV7(state, at(5, 5)).id,
         value,
       },
     ]);

@@ -59,11 +59,13 @@ import {
   DWARF_BARRICADE_VICTIM_V7,
   DWARF_CROWD_CONTROL_V7,
   DWARF_DIG_IN_V7,
+  DWARF_LEDGER_V7,
   DWARF_UI_V7,
   DWARF_VICTIM_V7,
   dwarfBarricadeVictimFixtureV7,
   dwarfCrowdControlFixtureV7,
   dwarfDigInFixtureV7,
+  dwarfLedgerFixtureV7,
   dwarfUiFieldV7,
   dwarfUiFixtureV7,
   dwarfVictimFixtureV7,
@@ -555,6 +557,33 @@ describe("Dwarf abilities through the dock and the board", () => {
     // The bombed unit shows the mark for the rest of the turn.
     selectUnitAt(controller, host, AT.bombTarget);
     expect(chipText("bombed")).toBe("Bombed this turn");
+    app.destroy();
+  });
+
+  it("says on the dock what a debtor owes, and announces the debt collected", async () => {
+    const controller = new FixtureController(dwarfLedgerFixtureV7());
+    const host = new RecordingBoardHost();
+    const app = mount(controller, host);
+    const debtor = selectUnitAt(controller, host, DWARF_LEDGER_V7.debtor);
+    expect(chipText("owes")).toBe("Owes 5");
+    expect(chipTitle("owes")).toContain("killing it collects 5 Coins");
+    // The coin keeps no inline size: the stylesheet fits it to the text.
+    const coin = required(
+      document.querySelector<HTMLImageElement>('[data-unit-status="owes"] img'),
+    );
+    expect(coin.classList.contains("v7-dwarf-chip-icon")).toBe(true);
+    expect([coin.style.width, coin.style.height]).toEqual(["", ""]);
+    selectUnitAt(controller, host, DWARF_LEDGER_V7.hammerer);
+    expect(document.querySelector('[data-unit-status="owes"]')).toBeNull();
+    const attack = required(
+      boardPlan(host).targets.find(
+        (entry) =>
+          entry.command.kind === "ATTACK" &&
+          entry.command.targetUnitId === debtor.id,
+      ),
+    );
+    host.callbacks?.onCommand(attack);
+    await waitUntil(() => live().includes("Debt collected: +5 Coins"));
     app.destroy();
   });
 

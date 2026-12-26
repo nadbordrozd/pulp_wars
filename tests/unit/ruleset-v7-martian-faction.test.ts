@@ -99,7 +99,7 @@ import { at, kindsV7, movedV7 } from "../fixtures/v7-revision20";
 // (docs/product/RULESET_7_MARTIANS.md sections 2 to 4, 10.9, 10.10, and 11).
 
 /** The revision number of this identity (`pulp-wars-poc-7rNN`). */
-const REVISION = 154;
+const REVISION = 155;
 const ID = `pulp-wars-poc-7r${REVISION}`;
 const PREVIOUS_ID = `pulp-wars-poc-7r${REVISION - 1}`;
 
@@ -346,7 +346,9 @@ describe("Martian faction registration (sections 2 and 11)", () => {
     // (`pulp_wars-mch9.61`) adds CHANT_LEFT (161).
     // The Ice Folk freeze rework (`pulp_wars-s55m.1`) drops ICE_MELTED
     // and UNITS_CRUSHED with Icebound (159).
-    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(159);
+    // The Ledger (`pulp_wars-v0uy`, 7r155) adds BLOOD_DEBT_COLLECTED and
+    // BLOOD_DEBT_OPENED (161).
+    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(161);
     const after = (kind: string) =>
       DOMAIN_EVENT_KIND_ORDER_V7[
         DOMAIN_EVENT_KIND_ORDER_V7.indexOf(kind as never) + 1

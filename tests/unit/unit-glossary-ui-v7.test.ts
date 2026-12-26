@@ -325,7 +325,7 @@ describe("Ruleset 7 unit glossary", () => {
     ).toEqual(["Force Field", "Slow to strike", "Shield", "Hover Pods"]);
     expect(
       roleGlossaryV7("KNIGHT", "DWARF").map((entry) => entry.name),
-    ).toEqual(["Clockwork", "Whirl"]);
+    ).toEqual(["The Ledger", "Clockwork", "Whirl"]);
     // A Mothership's Tractor Beam is the free heavy one.
     expect(
       roleGlossaryV7("KNIGHT", "MARTIAN").map((entry) => entry.id),

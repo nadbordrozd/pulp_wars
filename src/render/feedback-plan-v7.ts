@@ -23,6 +23,8 @@ export type CoinGainCauseV7 =
   | "INCOME"
   | "REWARD"
   | "PLUNDER"
+  /** The Ledger (`pulp_wars-v0uy`): a blood debt collected. */
+  | "DEBT"
   | "PILLAGE"
   | "CHEST"
   | "SPOILS"
@@ -548,6 +550,10 @@ export function feedbackPlanV7(
       case "MONSTER_BOUNTY_AWARDED":
         if (event.playerId === viewer)
           gain("BOUNTY", unitAt(event.unitId), event.coins);
+        break;
+      case "BLOOD_DEBT_COLLECTED":
+        if (event.playerId === viewer)
+          gain("DEBT", unitAt(event.unitId), event.coins);
         break;
       case "WRECK_SALVAGED":
         if (event.playerId === viewer) gain("SALVAGE", event.at, event.coins);

@@ -319,6 +319,11 @@ import {
 } from "./building-placement";
 import { grownHpV7 } from "./growth";
 import {
+  bloodDebtPreviewV7,
+  publicBloodDebtV7,
+  type BloodDebtTermsV7,
+} from "./ledger";
+import {
   attackCrushDamageV7,
   attackSiegeHammerV7,
   breakOffActorRejectionV7,
@@ -2817,6 +2822,7 @@ export function previewTunnelV7(
       eruptionDamage,
       view.units,
       (unitId) => shieldOfV7(view.shields, unitId),
+      (unitId) => publicBloodDebtV7(view, view.viewer.id, unitId)?.bonus ?? 0,
     ),
     undermines,
   };
@@ -2847,6 +2853,12 @@ export interface BombRunPreviewV7 {
   /** What the target's Shield absorbs. */
   readonly shieldDamage: number;
   readonly kills: boolean;
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): the target owes the viewer a blood
+   * debt: `bonus` is in `damage`, and the viewer collects `coins` if it
+   * dies. Absent otherwise.
+   */
+  readonly bloodDebt?: BloodDebtTermsV7;
   /** The death blasts of a killed exploding target (the Gyrocopter beside). */
   readonly blast: readonly ExplosionPreviewV7[];
   /**
@@ -3179,10 +3191,12 @@ export function previewBombRunV7(
     gyro,
     view.viewer.researchedTechs,
   ).bombDamage;
+  // The Ledger (`pulp_wars-v0uy`): the bonus against a debtor.
+  const debt = publicBloodDebtV7(view, gyro.ownerId, target.id);
   const hit = absorbHitV7(
     shieldOfV7(view.shields, target.id),
     target.hp,
-    armouredDamageV7(view, target, bombDamage),
+    armouredDamageV7(view, target, bombDamage + (debt?.bonus ?? 0)),
   );
   const kills = hit.hpDamage >= target.hp;
   let blast: readonly ExplosionPreviewV7[] = [];
@@ -3212,6 +3226,7 @@ export function previewBombRunV7(
     damage: hit.hpDamage,
     shieldDamage: hit.shieldDamage,
     kills,
+    ...(debt === null ? {} : { bloodDebt: debt }),
     blast,
     landingThreat: publicLandingThreatV7(view, gyro, command.to),
   };
@@ -12556,6 +12571,12 @@ function publicCombatPreviewCore(
   if (defense.visibility === "BASE_ONLY") return null;
   // Revision 17 Gang Up counts only the viewer's own (always visible) units.
   const gangUp = gangUpBonusV7(view, view.units, attacker, target);
+  // The Ledger (`pulp_wars-v0uy`, 7r155): the target is visible, so its
+  // debt to the viewer is in the view.
+  const bloodDebt = bloodDebtPreviewV7(
+    attacker,
+    publicBloodDebtV7(view, attacker.ownerId, target.id),
+  );
   // Revision 20 Charge!: the run-up is already in the public Attack total
   // (the `RUN_UP` modifier); it is reported separately as `runUp`.
   const charge = attackIsChargeV7(view, attacker);
@@ -12630,6 +12651,7 @@ function publicCombatPreviewCore(
     // viewer's research, exact for its own attacker).
     (harpoon ? HARPOON_ATTACK2_V7 : 0) +
     gangUp * 2 +
+    (bloodDebt?.attack ?? 0) * 2 +
     (rockfallApplied
       ? attackerMechanics0.rockfallAttack2 - attackerRule.attack2
       : 0) +
@@ -13119,6 +13141,7 @@ function publicCombatPreviewCore(
     inspiredApplied,
     inspiredConsumed: attacker.activation.inspired,
     gangUp,
+    ...(bloodDebt === null ? {} : { bloodDebt }),
     breachApplied,
     defenseBonusNumerator: applied.numerator,
     defenseBonusDenominator: applied.denominator,

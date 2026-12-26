@@ -5,7 +5,7 @@ export const COMMAND_SCHEMA_VERSION_7 = 7 as const;
 export const EVENT_SCHEMA_VERSION_7 = 7 as const;
 export const SAVE_FORMAT_VERSION_7 = 7 as const;
 export const REPLAY_FORMAT_VERSION_7 = 7 as const;
-export const RULESET_7_ID = "pulp-wars-poc-7r154" as const;
+export const RULESET_7_ID = "pulp-wars-poc-7r155" as const;
 /**
  * Every earlier Ruleset 7 identity, oldest first. Readers report these as
  * incompatible (never invalid). An identity bump must append the outgoing
@@ -165,8 +165,9 @@ export const PRIOR_RULESET_7_IDS = Object.freeze([
   "pulp-wars-poc-7r151",
   "pulp-wars-poc-7r152",
   "pulp-wars-poc-7r153",
+  "pulp-wars-poc-7r154",
 ] as const);
-export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7r154.current" as const;
+export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7r155.current" as const;
 /**
  * The map generator a setup names (docs/product/RULESET_7_MAP_SCALE.md
  * section 8.8): `V4` is the many-seats generator of `pulp_wars-ykw.3`
@@ -764,6 +765,11 @@ export const DOMAIN_EVENT_KIND_ORDER_V7 = Object.freeze([
   "PLUNDER_AWARDED",
   // Map curiosities (section 8.7): the bounty for killing a Monster.
   "MONSTER_BOUNTY_AWARDED",
+  // The Ledger (`pulp_wars-v0uy`, 7r155): a unit's debt to a Dwarf seat was
+  // collected; a unit that killed a Dwarf seat's unit opened (or added to)
+  // one.
+  "BLOOD_DEBT_COLLECTED",
+  "BLOOD_DEBT_OPENED",
   "UNIT_RECOVERED",
   "UNIT_WAITED",
   // Map curiosities round 2 (section 30.2): a Coin tossed into the Well.
@@ -1400,6 +1406,35 @@ export interface UnitStateV7 {
    * veteran, and is never mind-controlled. Absent on every other unit.
    */
   readonly summoned?: SummonedRoleIdV7;
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): present (always `true`) on a
+   * Clockwork Gunner an Engineer assembled, whose blood debt is the Assemble
+   * price rather than its printed one. No other rule reads it. Absent on
+   * every other unit.
+   */
+  readonly assembled?: true;
+}
+
+/**
+ * The Ledger (`pulp_wars-v0uy`, 7r155): unit `unitId` killed units of the
+ * Dwarf seat `playerId` whose prices add up to `coins`.
+ */
+export interface BloodDebtV7 {
+  readonly playerId: PlayerId;
+  readonly unitId: UnitId;
+  readonly coins: number;
+}
+
+/**
+ * The Ledger as a viewer sees it (`PlayerViewV7.bloodDebts`): what killing
+ * the visible unit `unitId` is worth to the Dwarf seat `playerId` now.
+ * `coins` is what that seat collects (Compound Interest included) and
+ * `bonus` the whole Attack its attacks gain against the unit (also the
+ * damage its bombs and eruptions gain). Both are public, like the bomb and
+ * eruption damage of a Dwarf unit: they tell the debtor what to expect.
+ */
+export interface PublicBloodDebtV7 extends BloodDebtV7 {
+  readonly bonus: 1 | 2;
 }
 
 export interface CityRewardRecordV7 {
@@ -1728,6 +1763,14 @@ export interface GameStateV7 {
    * a state of a turn without a Mothership beam is the state of before.
    */
   readonly mothershipBeams?: readonly MothershipBeamsV7[];
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155; src/engine/v7/ledger.ts): the
+   * blood debts owed to Dwarf seats, sorted by (`playerId`, `unitId`), one
+   * entry a seat and debtor. The debtor exists and is hostile to the seat.
+   * The key is absent when nobody owes anything, so a match without a Dwarf
+   * seat has the state of before.
+   */
+  readonly bloodDebts?: readonly BloodDebtV7[];
   /**
    * The Candy revision (docs/product/RULESET_7_CANDY.md section 5.3): the
    * Rushed and Crashed units, sorted by `unitId`, at most one entry per

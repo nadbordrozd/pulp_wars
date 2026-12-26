@@ -646,6 +646,8 @@ import {
   dwarfTargetBonusV7,
   engineerMoveValueV7,
   eruptionAtV7,
+  ledgerBonusForPolicyV7,
+  ledgerCoinsForPolicyV7,
   meleeUnitV7,
   onTheGroundV7,
   planAssemblesV7,
@@ -27457,8 +27459,10 @@ function dwarfDangerV7(
   at: CoordV7,
 ): number {
   const facts = dwarfFactsForViewV7(view);
-  let total = onTheGroundV7(view, actor) ? eruptionAtV7(facts, at) : 0;
-  total += bombThreatAtV7(facts, at);
+  let total = onTheGroundV7(view, actor)
+    ? eruptionAtV7(view, facts, actor.id, at)
+    : 0;
+  total += bombThreatAtV7(view, facts, actor.id, at);
   for (const mound of facts.hostileMounds)
     if (distance(mound.unit.at, at) <= 2)
       total += publicProjectedDamageWithLookupV7(view, mound.unit, actor, at, {
@@ -27705,8 +27709,8 @@ function dwarfMoveValueV7(
   ) {
     const shield =
       view.shields.find((entry) => entry.unitId === actor.id)?.shield ?? 0;
-    const there = eruptionAtV7(facts, to);
-    const here = eruptionAtV7(facts, actor.at);
+    const there = eruptionAtV7(view, facts, actor.id, to);
+    const here = eruptionAtV7(view, facts, actor.id, actor.at);
     if (there > 0 && routine) {
       if (actor.hp + shield <= there) return { priority: -1, strategic: 0 };
       const role = policyTacticalRoleV7(unitRoleRuleV7(view, actor));
@@ -30852,6 +30856,11 @@ function publicProjectedDamageWithLookupV7(
     // own Triceratops projected from a tile it has not reached (0 for every
     // other unit).
     movedRunUpAttack2V7(view, attacker, lookup) +
+    // The Ledger (`pulp_wars-v0uy`, 7r155): a land unit of a Dwarf seat
+    // against a unit that owes the seat a blood debt (0 for every other).
+    (attacker.form === "LAND"
+      ? 2 * ledgerBonusForPolicyV7(view, attacker.ownerId, defender.id)
+      : 0) +
     // The Dinosaur pass, correction (`pulp_wars-w49.15`): a Caveman's Pack
     // Hunt (0 for every other unit).
     packHuntForPolicyV7(view, attacker, defender, defenderAt);
@@ -31451,6 +31460,9 @@ function targetStrategicValue(
     dwarfPolicyOptionsV7().againstDwarves && dwarfMatchForPolicyV7(view)
       ? dwarfTargetBonusV7(view, dwarfFactsForViewV7(view), unit)
       : 0;
+  // The Ledger (`pulp_wars-v0uy`, 7r155): the Coins the unit owes the viewer
+  // (0 unless the viewer is a Dwarf seat it owes a blood debt).
+  const debt = COIN_STRATEGIC_VALUE_V7 * ledgerCoinsForPolicyV7(view, unitId);
   return unit.role === "JUGGERNAUT"
     ? 40 +
         rule.attack2 +
@@ -31459,7 +31471,8 @@ function targetStrategicValue(
         dinosaur +
         martian +
         ice +
-        dwarf
+        dwarf +
+        debt
     : (rule.cost ?? 0) * 4 +
         unit.hp +
         necromancer +
@@ -31467,7 +31480,8 @@ function targetStrategicValue(
         dinosaur +
         martian +
         ice +
-        dwarf;
+        dwarf +
+        debt;
 }
 
 const NECROMANCER_TARGET_BONUS_V7 = 12;

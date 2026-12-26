@@ -109,6 +109,34 @@ for ships.
 **Tests:** `tests/unit/ruleset-v7-allied-march-ai.test.ts`. **Bench:**
 `npm run ai:bench` ([AI_PLAYBOOK.md](AI_PLAYBOOK.md)).
 
+## The Ledger (`pulp_wars-v0uy`, `7r155`)
+
+The Dwarves' blood debts
+([current rules section 22.16](../product/RULESET_7_CURRENT.md#2216-the-ledger))
+reach the policy through the view's `bloodDebts` alone
+(`ledgerBonusForPolicyV7`, `ledgerCoinsForPolicyV7` in
+`src/ai/v7-dwarf.ts`):
+
+- **Worth.** `targetStrategicValue` adds 4 for each Coin a unit owes the
+  viewer, the price every other Coin has there, so attacks, Whirls, blasts,
+  hunts, and focused fire all prefer a debtor among near-equal targets. A
+  Bomb Run that kills one scores its Coins, and a Tunnel's destination
+  counts the bonus of the eruption beside one.
+- **Damage.** The one projection every estimate goes through
+  (`publicProjectedDamageWithLookupV7`) adds the bonus of a Dwarf land unit
+  against its debtor: an own combined kill counts it, and so does every
+  seat's threat estimate for its indebted units; the bomb and eruption
+  threats add it too.
+- **Cost.** Both helpers return at once while the view has no debt, which
+  is every decision of a match without a Dwarf seat; with debts it is one
+  search of a list of a few entries. Nothing is remembered between
+  decisions.
+
+Not done: no seat avoids killing a Dwarf unit for fear of the debt, and the
+research order gives Compound Interest no weight beyond Commerce's own. No
+match was played for this change. **Tests:**
+`tests/unit/ruleset-v7-dwarf-ledger-ai-v0uy.test.ts`.
+
 ## AI strength, iteration 5: production (`pulp_wars-am51`)
 
 Iterations 3 and 4 found that the trailing seats lose the middle game on

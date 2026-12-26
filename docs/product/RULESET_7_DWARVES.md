@@ -22,6 +22,13 @@ that the Move (3) is measured from the target's tile (its own tile stays a
 landing; the target's tile never is). See
 [current rules section 22.5](RULESET_7_CURRENT.md#225-gyrocopters-and-the-bombing-run).
 
+**The Ledger** (`pulp_wars-v0uy`, `pulp-wars-poc-7r155`, user direction
+2026-12-26): the faction-wide revenge rule this document left out (decision
+D3, "No Grudge") is back in another form: a unit that kills a Dwarf unit
+owes its price, is hit harder by every Dwarf unit, and pays when it dies.
+Commerce is displayed as Compound Interest. See
+[current rules section 22.16](RULESET_7_CURRENT.md#2216-the-ledger).
+
 **Status:** **folded into [Ruleset 7: current rules](RULESET_7_CURRENT.md)
 (kept as history)** by `pulp_wars-78i.8` at `pulp-wars-poc-7r31`: the
 current rules describe the running seven-faction game, with the Dwarves in

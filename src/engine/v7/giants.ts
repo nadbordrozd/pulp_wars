@@ -1468,6 +1468,7 @@ export function resolveFixedHitsV7(
           creditedId: sourceOwner,
           victimOwnerId: (before.get(entry.unitId) as UnitStateV7).ownerId,
           victimUnitId: entry.unitId,
+          killerUnitId: creditUnitId,
         }));
   const plunder = kit.plunderAwards(state, state.players, [
     ...credits,
@@ -1623,6 +1624,7 @@ export function resolveStartTurnDigestV7(
         creditedId: playerId,
         victimOwnerId: entry.unit.ownerId,
         victimUnitId: entry.unit.id,
+        killerUnitId: holder.id,
       },
     ]);
     const kills = healedHolder.kills + 1;

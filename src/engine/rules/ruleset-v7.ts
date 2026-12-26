@@ -223,6 +223,13 @@ export type TechnologyUnlockV7 =
    */
   | { readonly kind: "BLASTING_CHARGES" }
   /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): Compound Interest (the Dwarf
+   * `COMMERCE`, beside its shared unlocks): the blood-debt bonus is
+   * `COMPOUND_INTEREST_ATTACK_V7` and every debt collected pays
+   * `COMPOUND_INTEREST_COINS_V7` more.
+   */
+  | { readonly kind: "COMPOUND_INTEREST" }
+  /**
    * The Candy revision (docs/product/RULESET_7_CANDY.md section 4): the
    * Confectioner's Re-bake and Top-Up (the Candy `ADMINISTRATION`, no
    * Rally; the Candy redesign replaced Frosting with Top-Up).
@@ -3840,7 +3847,9 @@ export const ICE_FOLK_BASELINE_V1_TREE: FactionTechnologyTreeV7 = deepFreeze({
  * `DIG_IN` instead of `BUILD_FIELD_DEFENSE`, and Explosives (displayed as
  * Blasting Charges) keeps both of its unlocks and adds `BLASTING_CHARGES`.
  * Themed naval branches (`pulp_wars-5ti.20`): Seamanship (displayed as Sea
- * Tunnels) is the Ram and `SEA_TUNNELS` instead of Board.
+ * Tunnels) is the Ram and `SEA_TUNNELS` instead of Board. The Ledger
+ * (`pulp_wars-v0uy`, 7r155): Commerce (displayed as Compound Interest) keeps
+ * its unlocks and adds `COMPOUND_INTEREST`.
  */
 export const DWARF_BASELINE_V1_NODES: readonly TechnologyNodeV7[] = deepFreeze(
   withSeamanshipUnlocksV7(
@@ -3868,6 +3877,9 @@ export const DWARF_BASELINE_V1_NODES: readonly TechnologyNodeV7[] = deepFreeze(
             : []),
           ...(original.id === "EXPLOSIVES"
             ? [{ kind: "BLASTING_CHARGES" } as const]
+            : []),
+          ...(original.id === "COMMERCE"
+            ? [{ kind: "COMPOUND_INTEREST" } as const]
             : []),
         ],
       ),
@@ -5718,6 +5730,8 @@ export const TECHNOLOGY_DISPLAY_NAME_OVERRIDES_V7: Readonly<
   DWARF: {
     FORTIFICATION: "Dig In",
     EXPLOSIVES: "Blasting Charges",
+    // The Ledger (`pulp_wars-v0uy`, 7r155).
+    COMMERCE: "Compound Interest",
     MILLING: "Steam Pumps",
     MARKSMANSHIP: "Clockwork",
     SAWMILLING: "Steam Cannons",
@@ -5837,6 +5851,12 @@ export interface FactionRulesV7 {
    * other faction's ground units are stopped by Snow.
    */
   readonly snow: boolean;
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155; RULESET_7_CURRENT.md section
+   * 22.16): a hostile unit that kills a unit of the seat owes it a blood
+   * debt (src/engine/v7/ledger.ts). Dwarf only.
+   */
+  readonly ledger: boolean;
 }
 
 export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
@@ -5847,6 +5867,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "KNIGHT",
       snow: false,
+      ledger: false,
     },
     UNDEAD: {
       restless: true,
@@ -5854,6 +5875,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "KNIGHT",
       snow: false,
+      ledger: false,
     },
     GOBLIN: {
       restless: false,
@@ -5861,6 +5883,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: GANG_UP_MAX_ATTACK_V7,
       treasureUnitRole: "KNIGHT",
       snow: false,
+      ledger: false,
     },
     DINOSAUR: {
       restless: false,
@@ -5868,6 +5891,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "RAIDER",
       snow: false,
+      ledger: false,
     },
     MARTIAN: {
       restless: false,
@@ -5875,6 +5899,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "RAIDER",
       snow: false,
+      ledger: false,
     },
     ICE_FOLK: {
       restless: false,
@@ -5882,6 +5907,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "RAIDER",
       snow: true,
+      ledger: false,
     },
     // The Dwarf revision (section 13.13): the treasure unit is a Gyrocopter.
     DWARF: {
@@ -5890,6 +5916,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "RAIDER",
       snow: false,
+      ledger: true,
     },
     // The Candy revision (section 12.16): the treasure unit is a Donut Racer.
     CANDY: {
@@ -5898,6 +5925,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "RAIDER",
       snow: false,
+      ledger: false,
     },
     // The Cultists (section 4.3): the treasure unit is a Familiar.
     CULT: {
@@ -5906,6 +5934,7 @@ export const FACTION_RULES_V7: Readonly<Record<FactionIdV7, FactionRulesV7>> =
       gangUpMaximum: 0,
       treasureUnitRole: "RAIDER",
       snow: false,
+      ledger: false,
     },
   });
 
@@ -6284,6 +6313,7 @@ export const NEUTRAL_FACTION_RULES_V7: FactionRulesV7 = deepFreeze({
   gangUpMaximum: 0,
   treasureUnitRole: "KNIGHT",
   snow: false,
+  ledger: false,
 });
 
 /** The display name of the neutral registration (no seat ever has it). */
@@ -7576,6 +7606,18 @@ export const DIG_IN_RADIUS_V7 = 1;
  */
 export const ASSEMBLE_COST_V7 = 2;
 /**
+ * The Ledger (`pulp_wars-v0uy`, 7r155): the whole Attack every land-form
+ * attack of a Dwarf seat gains against a unit that owes it a blood debt, and
+ * the damage its bombs and eruptions gain.
+ */
+export const BLOOD_DEBT_ATTACK_V7 = 1;
+/** The Ledger: the same bonus with Compound Interest. */
+export const COMPOUND_INTEREST_ATTACK_V7 = 2;
+/** The Ledger: the Coins Compound Interest adds to each debt collected. */
+export const COMPOUND_INTEREST_COINS_V7 = 2;
+/** The Ledger: the debt for a unit without a price (the Brass Titan). */
+export const BLOOD_DEBT_FREE_UNIT_COINS_V7 = 10;
+/**
  * Dwarf crowd control (`pulp_wars-w49.33`): the Coins a Barricade costs; 1
  * since `pulp_wars-cln2` (3 before).
  */
@@ -8704,6 +8746,11 @@ export interface TechnologyCapabilitiesV7 {
    */
   readonly eruptionDamage: number;
   /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): Compound Interest, a larger
+   * blood-debt bonus and more Coins for every debt collected.
+   */
+  readonly compoundInterest: boolean;
+  /**
    * The Dwarf revision (section 10.1): Blasting Charges, the player's Steam
    * Cannon shots ignore the defender's fortification.
    */
@@ -8892,6 +8939,7 @@ export function technologyCapabilitiesV7(
   let assemble = false;
   let bombDamage = BOMB_DAMAGE_V7;
   let eruptionDamage = ERUPTION_DAMAGE_V7;
+  let compoundInterest = false;
   let cannonIgnoresFortification = false;
   let homeSweetHome = false;
   let crumbsBite = 0;
@@ -9019,6 +9067,9 @@ export function technologyCapabilitiesV7(
       case "BLASTING_CHARGES":
         eruptionDamage = BLASTING_ERUPTION_DAMAGE_V7;
         cannonIgnoresFortification = true;
+        break;
+      case "COMPOUND_INTEREST":
+        compoundInterest = true;
         break;
       case "HOME_SWEET_HOME":
         homeSweetHome = true;
@@ -9151,6 +9202,7 @@ export function technologyCapabilitiesV7(
     assemble,
     bombDamage,
     eruptionDamage,
+    compoundInterest,
     cannonIgnoresFortification,
     homeSweetHome,
     crumbsBite,

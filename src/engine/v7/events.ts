@@ -126,6 +126,16 @@ export interface CombatPreviewV7 {
    * Always 0 for every non-Goblin or naval attacker.
    */
   readonly gangUp: 0 | 1 | 2 | 3;
+  /**
+   * The Ledger (`pulp_wars-v0uy`, 7r155): the target owes the attacker's
+   * owner a blood debt. `attack` is the whole Attack the attack gains
+   * (included in `attack2`; 0 for a ship, whose attacks gain nothing) and
+   * `coins` what the owner collects if the target dies. Absent otherwise.
+   */
+  readonly bloodDebt?: {
+    readonly attack: 0 | 1 | 2;
+    readonly coins: number;
+  };
   readonly breachApplied: boolean;
   readonly defenseBonusNumerator: number;
   readonly defenseBonusDenominator: number;
@@ -2001,6 +2011,33 @@ export type DomainEventV7 =
       readonly playerId: PlayerId;
       readonly unitId: UnitId;
       readonly coins: number;
+    }
+  | {
+      /**
+       * The Ledger (`pulp_wars-v0uy`, 7r155; RULESET_7_CURRENT.md section
+       * 22.16): the Dwarf seat `playerId` killed `unitId`, which owed it a
+       * blood debt, and collected `coins` (Compound Interest included).
+       * It follows every other event of the command. The seat's own, like
+       * Plunder.
+       */
+      readonly kind: "BLOOD_DEBT_COLLECTED";
+      readonly playerId: PlayerId;
+      readonly unitId: UnitId;
+      readonly coins: number;
+    }
+  | {
+      /**
+       * The Ledger: `unitId` killed the unit `victimUnitId` of the Dwarf
+       * seat `playerId` and owes it the dead unit's price, `coins`; `owed` is
+       * what its own death now pays the seat (its older debts and Compound
+       * Interest included). Seen by every viewer that sees the debtor.
+       */
+      readonly kind: "BLOOD_DEBT_OPENED";
+      readonly playerId: PlayerId;
+      readonly unitId: UnitId;
+      readonly victimUnitId: UnitId;
+      readonly coins: number;
+      readonly owed: number;
     }
   | {
       /**

@@ -618,7 +618,12 @@ describe("the disruption rule: the audit (section 6.2)", () => {
     // (`pulp_wars-eg3k`, 7r146: a Mothership's own beam count this turn,
     // no status) are optional keys, absent here.
     expect(Object.keys(DISRUPTION_STATE_KEY_CLASSES_V7).sort()).toEqual(
-      [...Object.keys(state), "heldWaves", "mothershipBeams"].sort(),
+      [
+        ...Object.keys(state),
+        "heldWaves",
+        "mothershipBeams",
+        "bloodDebts",
+      ].sort(),
     );
     expect(DISRUPTION_STATE_KEY_CLASSES_V7.mothershipBeams).toBe(
       "NOT_A_STATUS",

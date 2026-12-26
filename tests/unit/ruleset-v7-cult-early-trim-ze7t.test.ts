@@ -66,11 +66,11 @@ const nextTurn = (state: GameStateV7): GameStateV7 =>
 
 describe("the early trim: the identity", () => {
   it("is ruleset 7r154, after 7r153", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r154");
-    expect(PRIOR_RULESET_7_IDS.at(-1)).toBe("pulp-wars-poc-7r153");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
+    expect(PRIOR_RULESET_7_IDS.at(-2)).toBe("pulp-wars-poc-7r153");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r154.current");
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-1)).toBe(
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-2)).toBe(
       "pulpWars.save.v7r153.current",
     );
   });

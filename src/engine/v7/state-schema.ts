@@ -108,6 +108,7 @@ import {
   type ShieldStatusV7,
   type TechnologyIdV7,
   type MindControlledStatusV7,
+  type BloodDebtV7,
   type MothershipBeamsV7,
   type TileStateV7,
   type UnitActivationV7,
@@ -137,6 +138,7 @@ import {
   setupHasCuriositiesV7,
   authoredCuriositiesV7,
 } from "./curiosities";
+import { ledgerValidV7 } from "./ledger";
 import { missionDefinitionV7 } from "./missions/index";
 import { parseMatchSetupV7 } from "./setup";
 import { legacyScoreLedgerV7, scoreLedgerShapeValidV7 } from "./score";
@@ -270,12 +272,18 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
     typeof input === "object" &&
     input !== null &&
     Object.prototype.hasOwnProperty.call(input, "mothershipBeams");
+  // The Ledger (`pulp_wars-v0uy`, 7r155): the optional blood debts.
+  const storedDebts =
+    typeof input === "object" &&
+    input !== null &&
+    Object.prototype.hasOwnProperty.call(input, "bloodDebts");
   const keys = storedLedger ? STATE_KEYS : STATE_KEYS_WITHOUT_LEDGER;
   if (
     !hasExactKeysV7(input, [
       ...keys,
       ...(storedHeld ? ["heldWaves"] : []),
       ...(storedBeams ? ["mothershipBeams"] : []),
+      ...(storedDebts ? ["bloodDebts"] : []),
     ]) ||
     input.schemaVersion !== 7 ||
     input.rulesetId !== RULESET_7_ID
@@ -346,6 +354,9 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
   const tractorUsedThisTurn = parseSortedUnitIds(input.tractorUsedThisTurn);
   const mothershipBeams = storedBeams
     ? parseMothershipBeams(input.mothershipBeams)
+    : undefined;
+  const bloodDebts = storedDebts
+    ? parseBloodDebts(input.bloodDebts)
     : undefined;
   // The Candy revision (docs/product/RULESET_7_CANDY.md section 13): the
   // four Candy lists; the cross references are checked below.
@@ -419,6 +430,7 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
     beamedThisTurn === null ||
     tractorUsedThisTurn === null ||
     mothershipBeams === null ||
+    bloodDebts === null ||
     sugarRush === null ||
     crumbs === null ||
     splattedThisTurn === null ||
@@ -494,6 +506,7 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
       beamedThisTurn,
       tractorUsedThisTurn,
       ...(mothershipBeams === undefined ? {} : { mothershipBeams }),
+      ...(bloodDebts === undefined ? {} : { bloodDebts }),
       sugarRush,
       crumbs,
       splattedThisTurn,
@@ -556,6 +569,7 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
     beamedThisTurn,
     tractorUsedThisTurn,
     ...(mothershipBeams === undefined ? {} : { mothershipBeams }),
+    ...(bloodDebts === undefined ? {} : { bloodDebts }),
     sugarRush,
     crumbs,
     splattedThisTurn,
@@ -1286,6 +1300,13 @@ function parseUnit(
     typeof input === "object" &&
     input !== null &&
     Object.hasOwn(input, "summoned");
+  // The Ledger (`pulp_wars-v0uy`, 7r155): a Clockwork Gunner an Engineer
+  // assembled carries `assembled`; no other unit has the key. It is checked
+  // below: a Dwarf `MARKSMAN`.
+  const assembled =
+    typeof input === "object" &&
+    input !== null &&
+    Object.hasOwn(input, "assembled");
   if (
     !hasExactKeysV7(input, [
       "activation",
@@ -1300,10 +1321,12 @@ function parseUnit(
       "role",
       "form",
       "veteran",
+      ...(assembled ? ["assembled"] : []),
       ...(variant ? ["variant"] : []),
       ...(summoned ? ["summoned"] : []),
     ]) ||
     (variant && input.variant !== GINGERBREAD_MAN_VARIANT_V7) ||
+    (assembled && (input.assembled !== true || variant || summoned)) ||
     (summoned &&
       (variant ||
         !BOARD_SUMMONED_ROLE_IDS_V7.includes(
@@ -1370,6 +1393,7 @@ function parseUnit(
       (input.form !== "LAND" && input.form !== "EMBARKED"))
   )
     return null;
+  if (assembled && (role !== "MARKSMAN" || faction !== "DWARF")) return null;
   if (input.form === "EGG") {
     if (
       id === null ||
@@ -1455,6 +1479,7 @@ function parseUnit(
     activation,
     ...(variant ? { variant: GINGERBREAD_MAN_VARIANT_V7 } : {}),
     ...(summonedRole === undefined ? {} : { summoned: summonedRole }),
+    ...(assembled ? { assembled: true as const } : {}),
   };
 }
 
@@ -3149,6 +3174,7 @@ interface CrossInput {
   beamedThisTurn: readonly UnitId[];
   tractorUsedThisTurn: readonly UnitId[];
   mothershipBeams?: readonly MothershipBeamsV7[];
+  bloodDebts?: readonly BloodDebtV7[];
   sugarRush: readonly SugarRushStatusV7[];
   crumbs: readonly CrumbsV7[];
   splattedThisTurn: readonly UnitId[];
@@ -3531,6 +3557,7 @@ function validateCrossReferences(value: CrossInput): boolean {
       value.activePlayerId,
       value.setup,
     ) ||
+    !ledgerValidV7(value) ||
     !candyListsValid(value, playerById, kindOf) ||
     !ninthUnitValid(value, playerById, kindOf) ||
     !barricadesValid(value, playerById) ||
@@ -4078,6 +4105,30 @@ function martianTurnListsValid(
       );
     })
   );
+}
+
+/**
+ * The Ledger (`pulp_wars-v0uy`, 7r155): a stored `bloodDebts` is a non-empty
+ * list of whole prices; its order and its references are checked by
+ * `ledgerValidV7`.
+ */
+function parseBloodDebts(input: unknown): readonly BloodDebtV7[] | null {
+  if (!isDenseArrayV7(input) || input.length === 0) return null;
+  const entries: BloodDebtV7[] = [];
+  for (const candidate of input) {
+    if (!hasExactKeysV7(candidate, ["coins", "playerId", "unitId"]))
+      return null;
+    const playerId = parsePlayerIdV7(candidate.playerId);
+    const unitId = parseUnitIdV7(candidate.unitId);
+    if (
+      playerId === null ||
+      unitId === null ||
+      !isPositiveSafeIntegerV7(candidate.coins)
+    )
+      return null;
+    entries.push({ playerId, unitId, coins: candidate.coins });
+  }
+  return entries;
 }
 
 /**

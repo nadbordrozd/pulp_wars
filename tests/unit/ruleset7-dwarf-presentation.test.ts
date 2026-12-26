@@ -143,8 +143,11 @@ function apply(
 }
 
 describe("Dwarf texts (RULESET_7_DWARVES.md section 16)", () => {
-  it("writes the fourteen Help sentences from the registry and the constants", () => {
+  it("writes the Help sentences from the registry and the constants", () => {
     expect(DWARF_HELP_RULES_V7.map(([name]) => name)).toEqual([
+      // The Ledger (`pulp_wars-v0uy`, 7r155) leads.
+      "The Ledger",
+      "Compound Interest",
       "Tunnel",
       "Eruption",
       "Surfacing",

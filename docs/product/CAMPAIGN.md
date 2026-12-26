@@ -6648,6 +6648,32 @@ the shore to (5,6), 3 from Anvil Bay; the chest and the other two villages
 are unchanged. D5 is revision 5, re-pinned in both pin tables. Not
 hand-played.
 
+### 20.8 The Ledger, on paper (`pulp_wars-v0uy`, `7r155`)
+
+Since `7r155` a unit that kills a Dwarf unit owes its price and is hit
+harder by every Dwarf unit
+([current rules section 22.16](RULESET_7_CURRENT.md#2216-the-ledger)). The
+rule holds in every mission with a Dwarf seat. **No mission definition or
+text changed, and no mission was replayed**: this is a reading of the
+starting positions, clocks, and forbidden technologies.
+
+| Mission | Dwarf seat                                | What the Ledger does there                                                                                                                                                                | Verdict                             |
+| ------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| D1      | you, 4 units against 12 Undead and a wave | Every Hammerer lost at Copperstep pays 2 back if its killer falls to the Walls; Zombies need two blows instead of three or four. The danger (three towns' Zombies at once) is numbers     | a little easier; not trivial        |
+| D2      | you, 4 units, attacking 17 Ice Folk       | A Yeti that kills one of yours falls to one Hammerer in the open; the camps' garrisons mostly answer blows, so debts open on them. The clock (24 rounds) is unchanged                     | easier in the first exchange; watch |
+| D3      | you, escort through 15 guards             | Retaliation kills open debts on Zombies you must break anyway; the Thane still dies as easily                                                                                             | about the same                      |
+| D4      | you, against saucers                      | The Mothership that kills one of yours takes every later shot at +1 Attack and every bomb at +1; it still has to be reached over its field                                                | a little easier; not trivial        |
+| D5      | you, at sea                               | Ships have no bonus, so only the Coins count, and ship debts are large (6 to 18). A Fire Raft that blows up owes nothing                                                                  | about the same                      |
+| D6      | you, with the Rangers                     | A Lich that kills owes and is a good bomb target; the Rangers get neither bonus nor Coins, and their kill of your debtor pays nobody                                                      | about the same                      |
+| U4      | enemy, 17 units                           | Your Vampire and Zombies fight few against many: each kill makes the killer the target of the next Hammerer at +1. Crane only owes if it kills. Commerce is forbidden, so never +2        | harder; **replay first**            |
+| I3      | enemy, Anvil Bay                          | A Yeti that kills a Hammerer dies to the next one unless on Snow; the Ox and the Sled carry the assault. Commerce is forbidden                                                            | a little harder; watch              |
+| CU4     | enemy, 12 units and a late Titan          | Daemons and Things that kill owe, and are hit at +1 on the wall; killing the Titan costs its killer a debt of 10. The seat may research Commerce but has other things to buy in 12 rounds | a little harder; watch              |
+| CU6     | enemy, 12 units with a Titan              | As CU4, on the attack; Commerce is forbidden. The Dwarves are poor here, so the Coins matter more than the blows                                                                          | a little harder; watch              |
+| G6, I6  | ally, home guard                          | An ally's debts are its own; you gain nothing and lose nothing                                                                                                                            | the same                            |
+
+No mission reads as trivial or impossible. The three-star clocks were not
+touched.
+
 ## 21. The Candy campaign, "Sweet Dreams" (`pulp_wars-hmyk.11`)
 
 The first tier-3 faction campaign: six missions, `CANDY_1` to `CANDY_6`

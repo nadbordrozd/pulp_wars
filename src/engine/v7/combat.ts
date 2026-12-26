@@ -120,6 +120,7 @@ import { noRisingAtV7, riftAtV7 } from "./rift";
 import { tileAtV7 } from "./spatial-economy";
 import { tileOccupiedV7 } from "./units";
 import { grownHpV7 } from "./growth";
+import { bloodDebtOfV7, bloodDebtPreviewV7 } from "./ledger";
 import {
   attackFeastsV7,
   feastHealV7,
@@ -490,6 +491,12 @@ export function calculateCombatPreviewV7(
     attacker.activation.inspired && attacker.activation.attacksUsed === 0;
   const inspiredConsumed = attacker.activation.inspired;
   const gangUp = gangUpBonusV7(state, state.units, attacker, defender);
+  // The Ledger (`pulp_wars-v0uy`, 7r155): the target's blood debt to the
+  // attacker's owner.
+  const bloodDebt = bloodDebtPreviewV7(
+    attacker,
+    bloodDebtOfV7(state, attacker.ownerId, defender.id),
+  );
   // The Candy revision section 5.2: +1 Attack on a Rushed unit's first
   // attack, unless Charge or Inspired applies.
   const assumeRushed = options.assumeSugarRush === true;
@@ -582,6 +589,7 @@ export function calculateCombatPreviewV7(
         (inspiredApplied ? 2 : 0) +
         sugarRush2 +
         gangUp * 2 +
+        (bloodDebt?.attack ?? 0) * 2 +
         unitAlphaAttack2V7(state, attacker) +
         runUpAttack2 +
         (coldBloodApplied ? attackerMechanics.coldBloodBonus2 : 0) +
@@ -1072,6 +1080,7 @@ export function calculateCombatPreviewV7(
     inspiredApplied,
     inspiredConsumed,
     gangUp,
+    ...(bloodDebt === null ? {} : { bloodDebt }),
     breachApplied,
     defenseBonusNumerator: bonus.numerator,
     defenseBonusDenominator: bonus.denominator,

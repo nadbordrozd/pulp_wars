@@ -287,8 +287,9 @@ export function probeDangerV7(
   }
   if (!dwarfMatchForPolicyV7(view)) return total;
   const facts = dwarfFactsV7(view, (ownerId) => probeHostileV7(view, ownerId));
-  if (onTheGroundV7(view, unit)) total += eruptionAtV7(facts, at);
-  total += bombThreatAtV7(facts, at);
+  if (onTheGroundV7(view, unit))
+    total += eruptionAtV7(view, facts, unit.id, at);
+  total += bombThreatAtV7(view, facts, unit.id, at);
   for (const mound of facts.hostileMounds)
     if (chebyshevV7(mound.unit.at, at) <= 2)
       total += publicProjectedDamageForPolicyV7(view, mound.unit, unit, at, {

@@ -699,6 +699,7 @@ export function applySeizeV7(
         creditedId: actor,
         victimOwnerId: victim.ownerId,
         victimUnitId: victim.id,
+        killerUnitId: summoner.id,
       },
     ]);
     const events: DomainEventV7[] = [

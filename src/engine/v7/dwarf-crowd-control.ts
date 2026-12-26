@@ -265,6 +265,7 @@ export function resolveWhirlAttackV7(
         creditedId: actor,
         victimOwnerId: requireUnit(state, entry.unitId).ownerId,
         victimUnitId: entry.unitId,
+        killerUnitId: whirligig.id,
       })),
       ...chain.credits,
     ]);

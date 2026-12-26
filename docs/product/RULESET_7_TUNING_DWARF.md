@@ -369,3 +369,58 @@ recomputed, the boards and final PRNG states unchanged); the labs
 `tests/scripts/play-text-v7`, with the mound on the map and the burrowed
 unit's line); the source audits (one reader classified in
 `tests/fixtures/v7-kind-reader-classes.ts`).
+
+## 11. The Ledger (`7r155`)
+
+Bead `pulp_wars-v0uy`; the rule is
+[current rules section 22.16](RULESET_7_CURRENT.md#2216-the-ledger). The
+user asked for the Dwarves' own thing ("the dwarfs are boring"). No game
+was played: these are the engine's own previews of one attack, both units
+at full HP on open Grass, and every number is a first guess.
+
+Damage at **+0 / +1 / +2** Attack (no debt / a debt / a debt with Compound
+Interest); `x` marks a kill in one blow. The Gunner's column is one of its
+two shots. The Gyrocopter's is the plain bomb (6; Dive makes each 1 more).
+The Whirligig hits like the Steam Tank.
+
+| Debtor (price, HP, Defense)    | Hammerer, Steam Mole | Clockwork Gunner | Steam Cannon    | Steam Tank      | Gyrocopter   |
+| ------------------------------ | -------------------- | ---------------- | --------------- | --------------- | ------------ |
+| Human Fighter (2, 12, 2)       | 5 / 8 / 12x          | 3 / 6 / 10       | 10 / 12x / 12x  | 8 / 12x / 12x   | 6 / 7 / 8    |
+| Human Guard (3, 17, 3)         | 4 / 7 / 10           | 4 / 8 / 12       | 12 / 17x / 17x  | 7 / 10 / 14     | 6 / 7 / 8    |
+| Human Marksman (4, 12, 1)      | 6 / 10 / 12x         | 4 / 8 / 12x      | 12x / 12x / 12x | 10 / 12x / 12x  | 6 / 7 / 8    |
+| Human Champion (6, 15, 2.5)    | 4 / 7 / 11           | 3 / 6 / 9        | 9 / 13 / 15x    | 7 / 11 / 15x    | 6 / 7 / 8    |
+| Human Knight (9, 13, 1)        | 6 / 10 / 13x         | 4 / 8 / 12       | 12 / 13x / 13x  | 10 / 13x / 13x  | 6 / 7 / 8    |
+| Human Catapult (8, 10, 0.5)    | 7 / 10x / 10x        | 5 / 9 / 10x      | 10x / 10x / 10x | 10x / 10x / 10x | 6 / 7 / 8    |
+| Skeleton (2, 10, 2)            | 5 / 8 / 10x          | 2 / 5 / 8        | 8 / 10x / 10x   | 8 / 10x / 10x   | 6 / 7 / 8    |
+| Zombie (3, 18, 2)              | 5 / 8 / 12           | 3 / 6 / 10       | 10 / 14 / 18x   | 8 / 12 / 16     | 6 / 7 / 8    |
+| Goblin (1, 6, 0.5)             | 6x / 6x / 6x         | 5 / 6x / 6x      | 6x / 6x / 6x    | 6x / 6x / 6x    | 6x / 6x / 6x |
+| Caveman (2, 10, 2)             | 5 / 8 / 10x          | 3 / 6 / 10x      | 10x / 10x / 10x | 8 / 10x / 10x   | 6 / 7 / 8    |
+| Yeti (2, 9, 1.5)               | 5 / 9x / 9x          | 3 / 7 / 9x       | 9x / 9x / 9x    | 9x / 9x / 9x    | 6 / 7 / 8    |
+| Toffee Trooper (2, 10, 2)      | 5 / 8 / 10x          | 3 / 6 / 10x      | 10x / 10x / 10x | 8 / 10x / 10x   | 6 / 7 / 8    |
+| Initiate (2, 7, 1)             | 6 / 7x / 7x          | 4 / 7x / 7x      | 7x / 7x / 7x    | 7x / 7x / 7x    | 6 / 7x / 7x  |
+| Human Juggernaut (free, 40, 4) | 3 / 6 / 9            | 2 / 4 / 7        | 7 / 11 / 14     | 6 / 9 / 13      | 6 / 7 / 8    |
+
+What the table says:
+
+- **The bonus changes the fight, not the die roll.** A Hammerer kills a
+  full-HP Human Fighter in three blows, in two when it owes, and in one
+  only with Compound Interest. The Skeleton, the Caveman, and the Toffee
+  Trooper still take two blows at +1 (the first leaves 2 HP), and one only
+  with Compound Interest. A killer is seldom at full HP: it took the dead
+  unit's answer.
+- **The thin ones die at +1.** A full-HP Yeti in the open (9 HP) and an
+  Initiate (7 HP) fall to one Hammerer. A Yeti on Snow has cover
+  and survives with 1, and an Initiate already kept only 1 HP at +0. They
+  are left as they are.
+- **The clearest gains are the Cannon and the Tank,** which one-shot a
+  line unit that owes; they cost 8 and 9 Coins, and the debt is their
+  target's sentence.
+- **The Coins are a refund, not an income.** A debt pays exactly the unit
+  that was lost (the enemy traded first), so the seat ends at most where it
+  began plus the kill; with Compound Interest 2 Coins ahead. The largest
+  single debts are ships (6 to 18) and the Titan (10).
+- **No number of the design was changed.**
+
+To watch in play: a Dwarf seat that feeds Hammerers to one expensive unit
+to load it with debt; the Ice Folk and the Cult against Dwarves at +1; and
+Compound Interest as an automatic first tier-3 technology.

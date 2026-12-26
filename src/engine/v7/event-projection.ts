@@ -812,8 +812,16 @@ function eventVisible(
   }
   // Map curiosities (section 8.7): the bounty is owner-private like Plunder,
   // whether or not the owner saw the Monster die.
-  if (event.kind === "MONSTER_BOUNTY_AWARDED")
+  // The Ledger (`pulp_wars-v0uy`): a debt collected is the seat's own, too.
+  if (
+    event.kind === "MONSTER_BOUNTY_AWARDED" ||
+    event.kind === "BLOOD_DEBT_COLLECTED"
+  )
     return event.playerId === viewerId;
+  // The Ledger: a debt opened is public on a debtor the viewer sees after
+  // the command (or owns), exactly like the entry in its view: a hidden
+  // killer stays hidden, from the Dwarf seat as well.
+  if (event.kind === "BLOOD_DEBT_OPENED") return afterVisible.has(event.unitId);
   // Dwarf crowd control (`pulp_wars-w49.33`): a Barricade is public on an
   // explored tile, so its building, repair, and the attacks on it reach
   // the actor and every viewer that explored its tile and sees the unit

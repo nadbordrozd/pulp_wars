@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r154`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r155`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,22 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r155` (`pulp_wars-v0uy`, **the Ledger**; the user: "the
+dwarfs are boring", every other faction has its thing). A hostile unit that
+kills a unit of a Dwarf seat owes that seat a **blood debt**, the dead
+unit's price: every land unit of the seat attacks it with +1 Attack, bombs
+and eruptions hurt it 1 more, and the seat that kills it collects the debt
+in Coins, whoever's turn it is ([section 22.16](#2216-the-ledger)). The
+Dwarf Commerce is displayed as **Compound Interest**: it keeps land trade
+and Hire, and makes the bonus +2 and every debt 2 Coins richer. New: the
+optional state list `bloodDebts` (absent while nobody owes anything), the
+optional unit field `assembled`, the view's `bloodDebts`, the events
+`BLOOD_DEBT_COLLECTED` and `BLOOD_DEBT_OPENED`, the combat and Bomb Run
+previews' optional `bloodDebt`, the unlock `COMPOUND_INTEREST`, and the
+faction rule `ledger`. A match without a Dwarf seat plays as at `7r154`.
+A save, replay, or setup of `7r154` is rejected, and the browser autosave
+has a new key.
 
 `pulp-wars-poc-7r154` (`pulp_wars-ze7t`, **the early trim**; the user
 found the Cult "maybe too strong straight away in early game"). One
@@ -2901,10 +2917,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r154`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r155`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r154.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r155.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -6583,33 +6599,33 @@ sentence case. Eight shared names changed at `7r55`: `DRILL` was **Garrison** an
 `NAVAL_ENGINEERING` **Shipbuilding**, and `SEAMANSHIP` **Boarding**. The
 names every player sees (a cell in bold is the faction's own):
 
-| ID                  | Human         | Undead              | Goblin             | Dinosaur         | Martian            | Ice Folk          | Dwarf                | Candy                   | Cult                      |
-| ------------------- | ------------- | ------------------- | ------------------ | ---------------- | ------------------ | ----------------- | -------------------- | ----------------------- | ------------------------- |
-| `GATHERING`         | Gathering     | Gathering           | Gathering          | Gathering        | Gathering          | Gathering         | Gathering            | Gathering               | Gathering                 |
-| `FARMING`           | Farming       | Farming             | Farming            | Farming          | Farming            | Farming           | Farming              | Farming                 | **Harvest Rites**         |
-| `MILLING`           | Milling       | **Bone Mills**      | Milling            | **Grinding**     | **Solar Arrays**   | Milling           | **Steam Pumps**      | Milling                 | Milling                   |
-| `ADMINISTRATION`    | Leadership    | Leadership          | Leadership         | Leadership       | Leadership         | Leadership        | Leadership           | Leadership              | Leadership                |
-| `PLANNING`          | Land Grants   | **Grave Rites**     | Land Grants        | Land Grants      | Land Grants        | Land Grants       | Land Grants          | Land Grants             | Land Grants               |
-| `HUNTING`           | Hunting       | Hunting             | Hunting            | Hunting          | Hunting            | Hunting           | Hunting              | Hunting                 | Hunting                   |
-| `FORESTRY`          | Forestry      | Forestry            | Forestry           | Forestry         | Forestry           | Forestry          | Forestry             | Forestry                | Forestry                  |
-| `SAWMILLING`        | Sawmilling    | **Liches**          | **Rocket Carts**   | **Timber**       | **Tripods**        | **Snow Golems**   | **Steam Cannons**    | **Pie Launchers**       | **Stargazers**            |
-| `MARKSMANSHIP`      | Marksmanship  | **Banshees**        | **Bomb Chuckers**  | **Spitters**     | **Ray Gunners**    | Marksmanship      | **Clockwork**        | **Gumball Gunners**     | **Hexers**                |
-| `FIELDCRAFT`        | Pathfinding   | Pathfinding         | Pathfinding        | Pathfinding      | **Heat Sinks**     | Pathfinding       | Pathfinding          | Pathfinding             | Pathfinding               |
-| `SCOUTING`          | Scouting      | Scouting            | Scouting           | Scouting         | **Saucers**        | Scouting          | **Gyrocopters**      | Scouting                | **Familiars**             |
-| `ROADS`             | Roads         | Roads               | Roads              | Roads            | Roads              | Roads             | Roads                | Roads                   | Roads                     |
-| `COMMERCE`          | Commerce      | Commerce            | **Plunder**        | Commerce         | Commerce           | Commerce          | Commerce             | Commerce                | Commerce                  |
-| `RAIDING`           | Raiding       | Raiding             | Raiding            | Raiding          | Raiding            | Raiding           | **Dive Bombing**     | Raiding                 | Raiding                   |
-| `CHIVALRY`          | Chivalry      | **Vampires**        | **Scrap Buggies**  | **T-Rex**        | **Motherships**    | **Frost Wyrms**   | **Whirligigs**       | **Chocolate Bunnies**   | **Tentacles**             |
-| `DRILL`             | Crafting      | Crafting            | Crafting           | Crafting         | Crafting           | Crafting          | Crafting             | Crafting                | Crafting                  |
-| `ENGINEERING`       | Engineering   | Engineering         | Engineering        | Engineering      | Engineering        | Engineering       | **Mining**           | Engineering             | Engineering               |
-| `METALLURGY`        | Armoury       | Armoury             | Armoury            | **Triceratops**  | Armoury            | **Mammoths**      | **Steam Tanks**      | **Jawbreakers**         | **Gibbering Masses**      |
-| `FORTIFICATION`     | Fortification | Fortification       | Fortification      | **Nesting**      | **Force Fields**   | **Deep Winter**   | **Dig In**           | **Home Sweet Home**     | **Warding Circles**       |
-| `EXPLOSIVES`        | Explosives    | **Pestilence**      | Explosives         | **Wallbreaker**  | **Disintegrator**  | **Brittle**       | **Blasting Charges** | **Peppermint Surprise** | **The Stars Are Right**   |
-| `SHORECRAFT`        | Sailing       | **Ghost Ships**     | **Fire Rafts**     | **Dugouts**      | **Skimmers**       | **Rime**          | **Steam Launches**   | **Gumdrop Tugs**        | **Black Gondolas**        |
-| `NAVIGATION`        | Navigation    | Navigation          | Navigation         | Navigation       | Navigation         | **Pack Ice**      | Navigation           | Navigation              | Navigation                |
-| `NAVAL_ENGINEERING` | Shipbuilding  | **Plague Galleons** | **Dreadnoughts**   | **War Rafts**    | **Hover Cruisers** | **Ice Fortress**  | **Ironclads**        | **Pie Galleons**        | **Galleons of the Eye**   |
-| `SEAMANSHIP`        | Boarding      | **Drowned Crews**   | **Powder Kegs**    | **Horned Prows** | **Hover Pods**     | **Harpoons**      | **Sea Tunnels**      | **Sugar Sails**         | **Offerings to the Deep** |
-| `SUBMERSIBLES`      | Submersibles  | **Sunken Galleys**  | **Diving Barrels** | **Plesiosaurs**  | **Bathyspheres**   | **Under the Ice** | **Diving Bells**     | **Choco Subs**          | **The Kraken**            |
+| ID                  | Human         | Undead              | Goblin             | Dinosaur         | Martian            | Ice Folk          | Dwarf                 | Candy                   | Cult                      |
+| ------------------- | ------------- | ------------------- | ------------------ | ---------------- | ------------------ | ----------------- | --------------------- | ----------------------- | ------------------------- |
+| `GATHERING`         | Gathering     | Gathering           | Gathering          | Gathering        | Gathering          | Gathering         | Gathering             | Gathering               | Gathering                 |
+| `FARMING`           | Farming       | Farming             | Farming            | Farming          | Farming            | Farming           | Farming               | Farming                 | **Harvest Rites**         |
+| `MILLING`           | Milling       | **Bone Mills**      | Milling            | **Grinding**     | **Solar Arrays**   | Milling           | **Steam Pumps**       | Milling                 | Milling                   |
+| `ADMINISTRATION`    | Leadership    | Leadership          | Leadership         | Leadership       | Leadership         | Leadership        | Leadership            | Leadership              | Leadership                |
+| `PLANNING`          | Land Grants   | **Grave Rites**     | Land Grants        | Land Grants      | Land Grants        | Land Grants       | Land Grants           | Land Grants             | Land Grants               |
+| `HUNTING`           | Hunting       | Hunting             | Hunting            | Hunting          | Hunting            | Hunting           | Hunting               | Hunting                 | Hunting                   |
+| `FORESTRY`          | Forestry      | Forestry            | Forestry           | Forestry         | Forestry           | Forestry          | Forestry              | Forestry                | Forestry                  |
+| `SAWMILLING`        | Sawmilling    | **Liches**          | **Rocket Carts**   | **Timber**       | **Tripods**        | **Snow Golems**   | **Steam Cannons**     | **Pie Launchers**       | **Stargazers**            |
+| `MARKSMANSHIP`      | Marksmanship  | **Banshees**        | **Bomb Chuckers**  | **Spitters**     | **Ray Gunners**    | Marksmanship      | **Clockwork**         | **Gumball Gunners**     | **Hexers**                |
+| `FIELDCRAFT`        | Pathfinding   | Pathfinding         | Pathfinding        | Pathfinding      | **Heat Sinks**     | Pathfinding       | Pathfinding           | Pathfinding             | Pathfinding               |
+| `SCOUTING`          | Scouting      | Scouting            | Scouting           | Scouting         | **Saucers**        | Scouting          | **Gyrocopters**       | Scouting                | **Familiars**             |
+| `ROADS`             | Roads         | Roads               | Roads              | Roads            | Roads              | Roads             | Roads                 | Roads                   | Roads                     |
+| `COMMERCE`          | Commerce      | Commerce            | **Plunder**        | Commerce         | Commerce           | Commerce          | **Compound Interest** | Commerce                | Commerce                  |
+| `RAIDING`           | Raiding       | Raiding             | Raiding            | Raiding          | Raiding            | Raiding           | **Dive Bombing**      | Raiding                 | Raiding                   |
+| `CHIVALRY`          | Chivalry      | **Vampires**        | **Scrap Buggies**  | **T-Rex**        | **Motherships**    | **Frost Wyrms**   | **Whirligigs**        | **Chocolate Bunnies**   | **Tentacles**             |
+| `DRILL`             | Crafting      | Crafting            | Crafting           | Crafting         | Crafting           | Crafting          | Crafting              | Crafting                | Crafting                  |
+| `ENGINEERING`       | Engineering   | Engineering         | Engineering        | Engineering      | Engineering        | Engineering       | **Mining**            | Engineering             | Engineering               |
+| `METALLURGY`        | Armoury       | Armoury             | Armoury            | **Triceratops**  | Armoury            | **Mammoths**      | **Steam Tanks**       | **Jawbreakers**         | **Gibbering Masses**      |
+| `FORTIFICATION`     | Fortification | Fortification       | Fortification      | **Nesting**      | **Force Fields**   | **Deep Winter**   | **Dig In**            | **Home Sweet Home**     | **Warding Circles**       |
+| `EXPLOSIVES`        | Explosives    | **Pestilence**      | Explosives         | **Wallbreaker**  | **Disintegrator**  | **Brittle**       | **Blasting Charges**  | **Peppermint Surprise** | **The Stars Are Right**   |
+| `SHORECRAFT`        | Sailing       | **Ghost Ships**     | **Fire Rafts**     | **Dugouts**      | **Skimmers**       | **Rime**          | **Steam Launches**    | **Gumdrop Tugs**        | **Black Gondolas**        |
+| `NAVIGATION`        | Navigation    | Navigation          | Navigation         | Navigation       | Navigation         | **Pack Ice**      | Navigation            | Navigation              | Navigation                |
+| `NAVAL_ENGINEERING` | Shipbuilding  | **Plague Galleons** | **Dreadnoughts**   | **War Rafts**    | **Hover Cruisers** | **Ice Fortress**  | **Ironclads**         | **Pie Galleons**        | **Galleons of the Eye**   |
+| `SEAMANSHIP`        | Boarding      | **Drowned Crews**   | **Powder Kegs**    | **Horned Prows** | **Hover Pods**     | **Harpoons**      | **Sea Tunnels**       | **Sugar Sails**         | **Offerings to the Deep** |
+| `SUBMERSIBLES`      | Submersibles  | **Sunken Galleys**  | **Diving Barrels** | **Plesiosaurs**  | **Bathyspheres**   | **Under the Ice** | **Diving Bells**      | **Choco Subs**          | **The Kraken**            |
 
 The rest of this document, the tuning documents, and the faction documents
 name a technology by its ID in title case (Drill, Administration,
@@ -6853,8 +6869,10 @@ differently from the Human table are:
 
 The Dwarf tree (`DWARF_BASELINE_V1`) has the same graph, tiers,
 prerequisites, costs, free opener, Dry Land Naval rule, and technology IDs as
-the Human one, with six unlock differences. **Administration** grants
-`ENGINEER_SUPPORT` (the Engineer's Repair) instead of Captain support (no
+the Human one, with seven unlock differences. **Commerce**, displayed as
+**Compound Interest**, keeps land trade and Hire and adds
+`COMPOUND_INTEREST` ([section 22.16](#2216-the-ledger)).
+**Administration** grants `ENGINEER_SUPPORT` (the Engineer's Repair) instead of Captain support (no
 Rally). **Marksmanship** also grants `ASSEMBLE`: the player's Engineers may
 Assemble Clockwork Gunners
 ([section 22.8](#228-engineer-repair-and-assemble)). **Raiding** grants
@@ -6880,18 +6898,19 @@ also lowers the Assemble cost, and every technology still has a live
 unlock for a Dwarf seat. The Dwarf unlocks that read differently from the
 Human table are:
 
-| Technology     | Dwarf name       | Dwarf unlocks                                                                                                    |
-| -------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Administration | same             | Engineer (Repair); Market; Disband                                                                               |
-| Sawmilling     | same             | Sawmill; Steam Cannon (Knockback)                                                                                |
-| Marksmanship   | same             | Clockwork Gunner (two shots standing still); Engineers Assemble Gunners                                          |
-| Fieldcraft     | same             | Replant Forest; Gunners ignore Forest movement stops; Gunner Sight 2                                             |
-| Scouting       | same             | Gyrocopter (Bomb Run); Gyrocopter Sight 2                                                                        |
-| Raiding        | same             | Pillage; Dive: bombs deal 7                                                                                      |
-| Chivalry       | same             | Whirligig (Whirl, `w49.33`; Three Hammers at `7r55`; the Steam Tank before, now at Metallurgy); Cultivate Forest |
-| Drill          | same             | reveal Ore; Workshop; first-hostile-capture Spoils (2 Coins)                                                     |
-| Fortification  | Dig In           | Steam Mole (Tunnel; `7r56`); Hammerers and Moles that stand still on or next to your city centers are dug in     |
-| Explosives     | Blasting Charges | Blast Mountain; Breach; eruptions deal 3; Cannons ignore Walls                                                   |
+| Technology     | Dwarf name        | Dwarf unlocks                                                                                                    |
+| -------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Administration | same              | Engineer (Repair); Market; Disband                                                                               |
+| Sawmilling     | same              | Sawmill; Steam Cannon (Knockback)                                                                                |
+| Commerce       | Compound Interest | Land trade; Hire; blood debts give +2 Attack instead of +1 and pay 2 Coins more                                  |
+| Marksmanship   | same              | Clockwork Gunner (two shots standing still); Engineers Assemble Gunners                                          |
+| Fieldcraft     | same              | Replant Forest; Gunners ignore Forest movement stops; Gunner Sight 2                                             |
+| Scouting       | same              | Gyrocopter (Bomb Run); Gyrocopter Sight 2                                                                        |
+| Raiding        | same              | Pillage; Dive: bombs deal 7                                                                                      |
+| Chivalry       | same              | Whirligig (Whirl, `w49.33`; Three Hammers at `7r55`; the Steam Tank before, now at Metallurgy); Cultivate Forest |
+| Drill          | same              | reveal Ore; Workshop; first-hostile-capture Spoils (2 Coins)                                                     |
+| Fortification  | Dig In            | Steam Mole (Tunnel; `7r56`); Hammerers and Moles that stand still on or next to your city centers are dug in     |
+| Explosives     | Blasting Charges  | Blast Mountain; Breach; eruptions deal 3; Cannons ignore Walls                                                   |
 
 The Candy tree (`CANDY_BASELINE_V1`) has the same graph, tiers,
 prerequisites, costs, free opener, Dry Land Naval rule, and technology IDs as
@@ -16212,7 +16231,10 @@ enemy line and drop a bomb on whoever stands behind it, Steam Moles drill
 under the line carrying a Hammerer and burst out of the ground next to the
 back line, Engineers wind up clockwork Gunners at the front and keep the
 machines patched, and a clockwork Brass Titan hits as hard at the end of a
-fight as at the start. They are strong at home, against a soft back line,
+fight as at the start. And they **keep the Ledger**
+([section 22.16](#2216-the-ledger)): kill a Dwarf unit and you owe a blood
+debt, every Dwarf unit hits you harder, and whoever collects gets the dead
+unit's price back. They are strong at home, against a soft back line,
 and wherever a visible two-turn blow lands; they are slow to expand, weak
 against Shields and units that step away from a mound, exposed on the turn
 after every surfacing, and they lose their clockwork for good if the
@@ -16220,7 +16242,7 @@ Engineers die. Every rule in this section applies only to units of a
 `DWARF` seat, except where a rule names its target (an eruption and a bomb
 hit other players' units, and a mound reserves its tile for everyone); in a
 match without one the lists `burrowed`, `surfacedThisTurn`,
-`bombedThisTurn`, and `barricades` are empty, no tile holds a mound or a
+`bombedThisTurn`, and `barricades` are empty, `bloodDebts` is absent, no tile holds a mound or a
 Barricade, no `TUNNEL`, `BOMB_RUN`, `ASSEMBLE`, `WHIRL`, `BUILD_BARRICADE`,
 or `ATTACK_BARRICADE` is offered or accepted, every role has `construct` false, the
 per-unit living test returns what the per-owner test returned, the two
@@ -17189,6 +17211,83 @@ first guesses.
   beyond the first and costs 12 for each own or allied unit there; any
   other own land unit pays 10 to end next to an own Whirligig with a
   hostile land unit within 4 of it.
+
+### 22.16 The Ledger
+
+`pulp-wars-poc-7r155` (`pulp_wars-v0uy`). The Dwarves' own rule
+(`FactionRulesV7.ledger`, `src/engine/v7/ledger.ts`): **kill a Dwarf unit
+and you owe a blood debt: every Dwarf unit hits you harder, and whoever
+collects gets the dead unit's price back.**
+
+1. **Opened.** When the death of a unit of a Dwarf seat is credited to a
+   unit hostile to that seat that is still on the board after the command
+   (an attack, a retaliation, a splash, a bomb, a blast, a Shock Field, any
+   credited death), that unit is entered in the seat's Ledger with the dead
+   unit's printed price: never the Arms Industry discount, the Assemble
+   price (2) for a Gunner an Engineer assembled, 10
+   (`BLOOD_DEBT_FREE_UNIT_COINS_V7`) for a unit without a price (the Brass
+   Titan). Several kills by one unit add up in one entry. A death without a
+   killer on the board (Plague, an exploder that died in its own blast)
+   opens nothing, and so does a unit the seat or an ally of it killed. A
+   Monster or an Unbound daemon is hostile and can owe.
+2. **The bonus.** Every land-form unit of the seat has **+1 Attack**
+   (`BLOOD_DEBT_ATTACK_V7`) on its attack against a unit in its Ledger, the
+   Whirl's hit on it included; a bomb and an eruption deal it **1 more**,
+   before Armoured, Plated, and Shields. It stacks with every other bonus,
+   is one bonus however many kills the unit owes for, and is never on
+   retaliation. A Dwarf ship has no bonus, but its kill collects.
+3. **Collected.** When the debtor's death is credited to the seat, whatever
+   killed it and whoever's turn it is, the seat gains the whole debt in
+   Coins and the entry is closed.
+4. **Lapsed.** The entry goes, and pays nothing, when the debtor dies any
+   other way, comes under the control of the seat or of an ally of it, or
+   the seat is eliminated. It follows the unit through Mind Control to
+   another hostile seat, underground, and into an Abomination's belly. A
+   unit that rises from the debtor is a new unit and owes nothing.
+5. **Compound Interest** (the Dwarf `COMMERCE`, unlock
+   `COMPOUND_INTEREST`): the bonus is **+2** (attack, bomb, and eruption),
+   and every debt collected pays **2 Coins more**. Land trade and Hire are
+   unchanged. It is read when it matters, so a debt opened before the
+   research has both at once.
+6. **Public.** Every player who sees the debtor sees its debt, with the
+   Coins its death pays now and the bonus against it (so whether the seat
+   has Compound Interest shows on its debtors). A debtor a player does not
+   see is absent from its view, and its `BLOOD_DEBT_OPENED` from its events.
+
+**One command, one page.** The Ledger is written once, after every other
+effect of a command (`settleLedgerV7`): each blow of one command reads it
+as it stood when the command began, and so does the public preview. A
+Hammerer that dies attacking opens its debt for the next attack; the first
+of two eruptions in one Start Turn does not strengthen the second. The two
+events come after every other event of the command.
+
+- **State:** the optional `bloodDebts: [{ playerId, unitId, coins }]`,
+  sorted by seat and debtor, absent while it is empty; each entry names an
+  active Dwarf seat, an existing unit hostile to it (on the board,
+  burrowed, or swallowed), and a positive price. The optional
+  `UnitStateV7.assembled: true` marks an assembled Gunner. Both are hashed,
+  saved, and replayed.
+- **View:** `bloodDebts: [{ playerId, unitId, bonus, coins }]` for the
+  debtors the viewer sees, where `coins` includes the interest; absent when
+  there is none.
+- **Events:** `BLOOD_DEBT_COLLECTED { playerId, unitId, coins }` (the
+  seat's own, like `PLUNDER_AWARDED`) and `BLOOD_DEBT_OPENED { playerId,
+unitId, victimUnitId, coins, owed }` (`unitId` the debtor, `coins` the
+  victim's price, `owed` the whole debt), both after
+  `MONSTER_BOUNTY_AWARDED` in `DOMAIN_EVENT_KIND_ORDER_V7`.
+- **Previews:** `CombatPreviewV7.bloodDebt: { attack, coins }` and
+  `BombRunPreviewV7.bloodDebt: { bonus, coins }`, only against a debtor of
+  the attacker's owner; the eruption forecasts include the bonus.
+- **Shown:** a gold coin with a copper cog rim and the amount in the
+  debtor's status column on the board; "Owes 5" on its dock chip, whoever
+  owns it; gold studs on the corners of the Attack or Bomb mark of a unit
+  that owes the viewer, with "Blood debt +1" and, when the blow kills,
+  "Collects 5 Coins" in the preview; an attack that kills a Dwarf unit
+  warns "Blood debt: you will owe 3". A notice says when a debt opens (to
+  the Dwarves and the debtor's owner) and when the viewer collects one, and
+  the Coins rise where the debtor fell.
+- **Normal AI:** [the Ledger](../architecture/NORMAL_AI.md#the-ledger-pulp_wars-v0uy-7r155).
+- **Numbers:** [the Dwarf tuning document, section 11](RULESET_7_TUNING_DWARF.md#11-the-ledger-7r155).
 
 ## 23. Candy faction rules
 

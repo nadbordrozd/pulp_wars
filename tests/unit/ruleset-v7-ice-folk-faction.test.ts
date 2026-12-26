@@ -132,6 +132,8 @@ describe("Ice Folk faction registration (sections 2 and 11)", () => {
     // The registry assertion accepts the sixth tree unchanged.
     expect(() => assertRuleset7Registry()).not.toThrow();
     expect(factionRulesV7("ICE_FOLK")).toEqual({
+      // The Ledger (`pulp_wars-v0uy`, 7r155): the Dwarves' own.
+      ledger: false,
       restless: false,
       cityCapacityBonus: 0,
       gangUpMaximum: 0,
@@ -286,7 +288,9 @@ describe("Ice Folk faction registration (sections 2 and 11)", () => {
     // (`pulp_wars-mch9.61`) adds CHANT_LEFT (161).
     // The Ice Folk freeze rework (`pulp_wars-s55m.1`) drops ICE_MELTED
     // and UNITS_CRUSHED with Icebound (159).
-    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(159);
+    // The Ledger (`pulp_wars-v0uy`, 7r155) adds BLOOD_DEBT_COLLECTED and
+    // BLOOD_DEBT_OPENED (161).
+    expect(DOMAIN_EVENT_KIND_ORDER_V7).toHaveLength(161);
     const after = (order: readonly string[], kind: string) =>
       order[order.indexOf(kind) + 1];
     expect(after(DOMAIN_EVENT_KIND_ORDER_V7, "UNITS_RALLIED")).toBe(

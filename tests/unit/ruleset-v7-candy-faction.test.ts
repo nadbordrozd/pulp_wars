@@ -210,6 +210,8 @@ describe("Candy registration (sections 2 and 13)", () => {
   it("registers the faction rules, the starting and Militia counts, and the constants", () => {
     expect(RULESET_7.factionTrees.CANDY.roleRules).toBe(CANDY_ROLE_RULES_V7);
     expect(factionRulesV7("CANDY")).toEqual({
+      // The Ledger (`pulp_wars-v0uy`, 7r155): the Dwarves' own.
+      ledger: false,
       restless: false,
       cityCapacityBonus: 0,
       gangUpMaximum: 0,

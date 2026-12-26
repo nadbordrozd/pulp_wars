@@ -4,7 +4,11 @@ import {
   BARRICADE_COST_V7,
   BARRICADE_HP_V7,
   BLASTING_ERUPTION_DAMAGE_V7,
+  BLOOD_DEBT_ATTACK_V7,
+  BLOOD_DEBT_FREE_UNIT_COINS_V7,
   BOMB_DAMAGE_V7,
+  COMPOUND_INTEREST_ATTACK_V7,
+  COMPOUND_INTEREST_COINS_V7,
   BOMB_RANGE_V7,
   DIVE_BOMB_DAMAGE_V7,
   ERUPTION_DAMAGE_V7,
@@ -14,8 +18,10 @@ import {
   TUNNEL_MIN_RANGE_V7,
   TUNNEL_RANGE_V7,
   UNIT_ROLE_IDS_V7,
+  bloodDebtPriceV7,
   effectiveRoleRuleV7,
   knockbackDestinationV7,
+  factionRulesV7,
   unitFactionV7,
   roleMechanicsV7,
   unitIsFrozenV7,
@@ -33,6 +39,7 @@ import {
   type FactionIdV7,
   type PlayerEventV7,
   type PlayerViewV7,
+  type PublicBloodDebtV7,
   type PublicBurrowedEntryV7,
   type PublicDwarfMechanicsV7,
   type PublicUnitStatsV7,
@@ -44,6 +51,10 @@ import {
 } from "../engine/index";
 import { ninthUnitHelpRulesV7 } from "./ninth-unit-presentation-v7";
 import { playerPossessiveV7 } from "./player-names-v7";
+
+/** The Ledger (`pulp_wars-v0uy`, 7r155), the Dwarves' own rule. */
+export const LEDGER_LABEL_V7 = "The Ledger";
+export const BLOOD_DEBT_LABEL_V7 = "Blood debt";
 
 /**
  * Presentation helpers for the Steampunk Dwarf faction (docs/product/
@@ -496,6 +507,15 @@ export function dwarfHelpRulesV7(): readonly (readonly [string, string])[] {
   );
   const diggers = dwarfRolesWith("DIG_IN").map(dwarfLabelV7);
   return [
+    // The Ledger (`pulp_wars-v0uy`, 7r155) leads: it is what the Dwarves are.
+    [
+      LEDGER_LABEL_V7,
+      `kill a Dwarf unit and you owe a blood debt, the dead unit's price: every Dwarf unit attacks you with +${BLOOD_DEBT_ATTACK_V7} Attack, bombs and eruptions hurt you ${BLOOD_DEBT_ATTACK_V7} more, and whoever of them kills you collects the debt in Coins. Several kills add up, and a free unit counts ${BLOOD_DEBT_FREE_UNIT_COINS_V7}. The coin on the unit says what it owes. The debt is struck out if the debtor dies any other way.`,
+    ],
+    [
+      technologyDisplayNameV7("COMMERCE", "DWARF"),
+      `the Dwarves charge +${COMPOUND_INTEREST_ATTACK_V7} instead of +${BLOOD_DEBT_ATTACK_V7} on a blood debt and collect ${COMPOUND_INTEREST_COINS_V7} Coins more on each.`,
+    ],
     [
       TUNNEL_LABEL_V7,
       `a ${MOLE()} digs ${TUNNEL_MIN_RANGE_V7} or ${TUNNEL_RANGE_V7} tiles under anything (a step to the next tile is a plain Move, and Roads do not speed its Move), taking an adjacent ${HAMMERER()} with it; both wait as mounds everyone can see and nobody can touch.`,
@@ -698,6 +718,9 @@ export function dwarfRoleUnlockTextV7(role: UnitRoleIdV7): string {
     : `Train ${label} (${notes.join(", ")})`;
 }
 
+/** The Ledger (`pulp_wars-v0uy`, 7r155): Compound Interest. */
+export const COMPOUND_INTEREST_UNLOCK_TEXT_V7 = `Blood debts bear interest: +${COMPOUND_INTEREST_ATTACK_V7} Attack against a debtor instead of +${BLOOD_DEBT_ATTACK_V7}, and ${COMPOUND_INTEREST_COINS_V7} Coins more for each debt collected`;
+
 /** The Dwarf technology unlock texts of section 4. */
 export const ENGINEER_SUPPORT_UNLOCK_TEXT_V7 = `${pluralLabel(ENGINEER())} Repair adjacent units: ${REPAIR_CHIP_V7}`;
 export const ASSEMBLE_UNLOCK_TEXT_V7 = `${pluralLabel(ENGINEER())} Assemble ${pluralLabel(GUNNER())}`;
@@ -746,7 +769,8 @@ export interface DwarfUnitInfoLineV7 {
     | "surfaced"
     | "bombed"
     | "bomb"
-    | "eruption";
+    | "eruption"
+    | "blood-debt";
   readonly name: string;
   readonly description: string;
 }
@@ -838,6 +862,13 @@ export function dwarfUnitInfoLinesV7(
   >,
 ): readonly DwarfUnitInfoLineV7[] {
   const lines: DwarfUnitInfoLineV7[] = [];
+  const debt = bloodDebtChipV7(view, unit.id);
+  if (debt !== null)
+    lines.push({
+      id: "blood-debt",
+      name: debt.label,
+      description: `${debt.text}.`,
+    });
   if (stats.bombedThisTurn === true)
     lines.push({
       id: "bombed",
@@ -896,6 +927,88 @@ export function dwarfUnitInfoLinesV7(
   return lines;
 }
 
+// ------------------------------------------------------------- the Ledger
+
+/**
+ * The debt a unit's badge and chip show: the viewer's own when the unit owes
+ * the viewer, else the largest it owes anyone; null when it owes nothing.
+ */
+export function shownBloodDebtV7(
+  view: Pick<PlayerViewV7, "bloodDebts" | "viewer">,
+  unitId: number,
+): PublicBloodDebtV7 | null {
+  let shown: PublicBloodDebtV7 | null = null;
+  for (const debt of view.bloodDebts ?? []) {
+    if (debt.unitId !== unitId) continue;
+    if (debt.playerId === view.viewer.id) return debt;
+    if (shown === null || debt.coins > shown.coins) shown = debt;
+  }
+  return shown;
+}
+
+/** The dock chip of a debtor: "Owes 5", with its one sentence. */
+export function bloodDebtChipV7(
+  view: PlayerViewV7,
+  unitId: number,
+): { readonly label: string; readonly text: string } | null {
+  const debt = shownBloodDebtV7(view, unitId);
+  if (debt === null) return null;
+  const own = debt.playerId === view.viewer.id;
+  return {
+    label: `Owes ${debt.coins}`,
+    text: own
+      ? `${BLOOD_DEBT_LABEL_V7}: it killed yours. Your units attack it with +${debt.bonus} Attack, and killing it collects ${coinsText(debt.coins)}`
+      : `${BLOOD_DEBT_LABEL_V7} to the Dwarves: their units attack it with +${debt.bonus} Attack, and if they kill it they collect ${coinsText(debt.coins)}`,
+  };
+}
+
+const coinsText = (coins: number): string =>
+  `${coins} ${coins === 1 ? "Coin" : "Coins"}`;
+
+/** "Collects 5 Coins": an attack or a bomb that kills a debtor. */
+export function debtCollectedPreviewV7(coins: number): string {
+  return `Collects ${coinsText(coins)}`;
+}
+
+/**
+ * The Ledger's lines of one attack preview: "Blood debt +1", "Collects 5
+ * Coins" when it kills the debtor, and, for an attack on a Dwarf unit, the
+ * debt it would open or the one its own death would pay.
+ */
+export function bloodDebtCombatNotesV7(
+  view: PlayerViewV7,
+  preview: CombatPreviewV7,
+): readonly string[] {
+  const notes: string[] = [];
+  const debt = preview.bloodDebt;
+  if (debt !== undefined) {
+    if (debt.attack > 0) notes.push(`${BLOOD_DEBT_LABEL_V7} +${debt.attack}`);
+    if (preview.defenderDies) notes.push(debtCollectedPreviewV7(debt.coins));
+    return notes;
+  }
+  const defender = view.units.find((unit) => unit.id === preview.targetUnitId);
+  const keeper = view.players.find((player) => player.id === defender?.ownerId);
+  if (
+    defender === undefined ||
+    keeper === undefined ||
+    !factionRulesV7(keeper.faction).ledger
+  )
+    return notes;
+  if (preview.defenderDies && !preview.attackerDies)
+    notes.push(
+      `${BLOOD_DEBT_LABEL_V7}: you will owe ${bloodDebtPriceV7(view, defender)}`,
+    );
+  if (preview.attackerDies) {
+    const owed = (view.bloodDebts ?? []).find(
+      (entry) =>
+        entry.playerId === keeper.id && entry.unitId === preview.attackerId,
+    );
+    if (owed !== undefined)
+      notes.push(`Its debt pays the Dwarves ${owed.coins}`);
+  }
+  return notes;
+}
+
 // --------------------------------------------------------- attack preview
 
 /** The Dwarf lines of one attack preview (section 16.1). */
@@ -931,6 +1044,7 @@ export function dwarfCombatLinesV7(
   const notes: string[] = [];
   const attacker = view.units.find((unit) => unit.id === preview.attackerId);
   const defender = view.units.find((unit) => unit.id === preview.targetUnitId);
+  notes.push(...bloodDebtCombatNotesV7(view, preview));
   if (preview.dugIn) notes.push(DUG_IN_PREVIEW_V7);
   const shooter: string[] = [];
   if (preview.unflinchingApplied) shooter.push(UNFLINCHING_PREVIEW_V7);
@@ -1040,7 +1154,13 @@ export function bombPreviewLinesV7(
     ...(preview.shieldDamage > 0
       ? [`Shield absorbs ${preview.shieldDamage}`]
       : []),
+    ...(preview.bloodDebt === undefined
+      ? []
+      : [`${BLOOD_DEBT_LABEL_V7} +${preview.bloodDebt.bonus}`]),
     ...(preview.kills ? [BOMB_KILLS_V7] : []),
+    ...(preview.kills && preview.bloodDebt !== undefined
+      ? [debtCollectedPreviewV7(preview.bloodDebt.coins)]
+      : []),
     ...(bombBlastHitsGyrocopterV7(preview)
       ? ["Its death blast hits the Gyrocopter"]
       : []),
@@ -1061,7 +1181,7 @@ export function bombBlastHitsGyrocopterV7(preview: BombRunPreviewV7): boolean {
 /** The short board label of a bomb target. */
 export function bombTargetLabelV7(preview: BombRunPreviewV7): string {
   return preview.kills
-    ? `Bomb −${preview.damage} · ${BOMB_KILLS_V7}`
+    ? `Bomb −${preview.damage} · ${BOMB_KILLS_V7}${preview.bloodDebt === undefined ? "" : ` · +${coinsText(preview.bloodDebt.coins)}`}`
     : `Bomb −${preview.damage + preview.shieldDamage}`;
 }
 
@@ -1247,6 +1367,22 @@ export function dwarfBoundaryNoticeV7(
       parts.push(
         `${owner(event.playerId)} ${GYROCOPTER()} bombed ${article(name)} ${name} for ${event.damage + event.shieldDamage}${event.killed ? ", killing it" : ""}`,
       );
+    } else if (event.kind === "BLOOD_DEBT_OPENED") {
+      // The Ledger (`pulp_wars-v0uy`): the debtor is visible to this viewer.
+      const debtor = unitById(event.unitId);
+      if (debtor === undefined) continue;
+      const name = unitName(after, debtor);
+      const mine = event.playerId === viewerId;
+      if (mine || debtor.ownerId === viewerId) toast = true;
+      parts.push(
+        debtor.ownerId === viewerId
+          ? `${BLOOD_DEBT_LABEL_V7}: your ${name} owes the Dwarves ${event.owed}`
+          : `${BLOOD_DEBT_LABEL_V7}: that ${name} owes ${mine ? "you" : "the Dwarves"} ${event.owed}`,
+      );
+    } else if (event.kind === "BLOOD_DEBT_COLLECTED") {
+      if (event.playerId !== viewerId) continue;
+      toast = true;
+      parts.push(`Debt collected: +${coinsText(event.coins)}`);
     } else if (event.kind === "UNIT_ASSEMBLED") {
       parts.push(
         `${owner(event.playerId)} ${ENGINEER()} assembled ${article(GUNNER())} ${GUNNER()}`,
