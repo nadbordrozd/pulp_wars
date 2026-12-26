@@ -296,10 +296,19 @@ describe("pulp_wars-9fug: allied seats share the enemy", () => {
       viewForV7(state, seatIdV7(state, 1)),
     ).campaign;
     expect(campaign.assignments).toHaveLength(6);
-    for (const assignment of campaign.assignments) {
+    for (const assignment of campaign.assignments)
       expect(assignment.job).toBe("ATTACK");
-      expect(assignment.targetCityId).toBe(fought?.id);
-    }
+    // `pulp_wars-miwj`: before anyone has moved, the Fighter on (7, 7) is
+    // shut in behind its friends, and its plan leads round them, here to
+    // the other city. That Move ranks last (`ARMY_FLANK_PRIORITY_V7`), and
+    // the plan is made again once they have gone: the turn's commands in
+    // this scene are the same as before.
+    const shutIn = state.units.find(
+      (unit) => unit.at.x === 7 && unit.at.y === 7,
+    );
+    for (const assignment of campaign.assignments)
+      if (assignment.unitId !== shutIn?.id)
+        expect(assignment.targetCityId).toBe(fought?.id);
   });
 });
 

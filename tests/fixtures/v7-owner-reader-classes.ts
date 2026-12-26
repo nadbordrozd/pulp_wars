@@ -33,6 +33,8 @@ export const OWNER_READER_CLASSES_V7: Readonly<
   // per-unit policies, and the public Undead faction reads.
   // `pulp_wars-5ti.5`: the owner of an ice tile; an owner that is no
   // player has no Black Ice (the missing record answers false).
+  // `pulp_wars-miwj`: every seat of the match, by its own record.
+  "src/ai/v7.ts::alliedSeatPlaysV7": "PLAYER_ONLY",
   "src/ai/v7-martian.ts::factionShieldV7": "PLAYER_ONLY",
   "src/ai/v7-martian.ts::policyUnitFactionV7": "NEUTRAL_AWARE",
   "src/ai/v7-undead.ts::ownerIsRestlessV7": "NEUTRAL_SAFE",

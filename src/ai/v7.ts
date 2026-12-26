@@ -749,10 +749,12 @@ import {
   coastStepsToWaterV7,
   coastStepsV7,
   coastWarMapV7,
+  type CoastGridV7,
   type CoastObjectiveV7,
   type CoastResearchV7,
   type CoastRouteV7,
 } from "./v7-coast";
+import { landfallV7, type LandfallV7 } from "./v7-landfall";
 import {
   FIRE_RAFT_APPROACH_PRIORITY_V7,
   fireRaftApproachV7,
@@ -1451,6 +1453,13 @@ interface NavalPlanV7 {
    * water tile (sail, land, walk).
    */
   readonly coast: CoastPlanV7 | null;
+  /**
+   * Landfall (`pulp_wars-miwj`, `src/ai/v7-landfall.ts`): the transports
+   * make for the nearest of all hostile cities. `waterDistanceByKey` is
+   * then the rest of the whole trip in half-turns, and
+   * `walkDistanceByKey` the walk to the nearest hostile city.
+   */
+  readonly landfall: boolean;
 }
 
 /** The coast war's own facts (`coastNavalPlanWorkV7`). */
@@ -1498,6 +1507,7 @@ const NO_NAVAL_PLAN_V7: NavalPlanV7 = Object.freeze({
   overseasFootUnits: 0,
   seaTunnelStrait: false,
   coast: null,
+  landfall: false,
 });
 
 type AiReadyItemV7 = ReturnType<typeof queryAiReadyCommandsV7>[number];
@@ -2780,6 +2790,8 @@ function* tacticalPlanWorkV7(
                   crush: armyCrushedSeatsV7(context),
                   // `pulp_wars-mleu.2`: invaders are met in strength.
                   homeGuard: true,
+                  // `pulp_wars-miwj`: allied queues open out.
+                  flanks: alliedSeatPlaysV7(view),
                 }
               : {}),
           },
@@ -3067,6 +3079,71 @@ function* roadCorridorWorkV7(
  * the best coast it could reach with Navigation.
  */
 const NAVAL_COAST_DETOUR_V7 = 3;
+
+/** `pulp_wars-miwj`: a landing this near a hostile city is one of the plan. */
+const LANDFALL_COAST_WALK_V7 = 2;
+
+/**
+ * Landfall (`pulp_wars-miwj`, `src/ai/v7-landfall.ts`) for a Normal army seat
+ * outside a mission with an ally in play, or null (then the overseas plan
+ * has one target, as before).
+ */
+function navalLandfallV7(
+  view: PlayerViewV7,
+  commands: readonly CommandV7[],
+  homes: readonly CoordV7[],
+): (LandfallV7 & { readonly grid: CoastGridV7; target: CoordV7 }) | null {
+  if (
+    view.setup.mapType === "MISSION" ||
+    !alliedSeatPlaysV7(view) ||
+    aiPersonalityForViewV7(view).id !== "NORMAL" ||
+    !armyAggressionV7().enabled ||
+    !view.players.every((player) => armyPlayFactionV7(player.faction))
+  )
+    return null;
+  // The nearest to the own cities names the plan's target.
+  const hostile = view.cities
+    .filter((city) => isHostile(view, city.ownerId))
+    .map((city) => city.at)
+    .sort(
+      (left, right) =>
+        (homes.length === 0
+          ? 0
+          : nearestDistance(left, homes) - nearestDistance(right, homes)) ||
+        left.y - right.y ||
+        left.x - right.x,
+    );
+  const target = hostile[0];
+  if (target === undefined) return null;
+  const grid = coastGridV7(view);
+  const transports = new Map<UnitId, CoordV7>();
+  for (const unit of view.units)
+    if (unit.ownerId === view.viewer.id && unit.form === "EMBARKED")
+      transports.set(unit.id, unit.at);
+  const plan = landfallV7(view, grid, {
+    hostileCities: hostile,
+    homes,
+    transports: [...transports.values()],
+    offers: commands.flatMap((command) => {
+      const from =
+        command.kind === "DISEMBARK"
+          ? transports.get(command.unitId)
+          : undefined;
+      return from === undefined || command.kind !== "DISEMBARK"
+        ? []
+        : [{ from, at: command.at }];
+    }),
+    iceCost: (at) =>
+      iceRouteStepCostV7(
+        view,
+        (ownerId) =>
+          ownerId !== view.viewer.id &&
+          publicPlayersAllied(view, view.viewer.id, ownerId),
+        at,
+      ),
+  });
+  return plan === null ? null : { ...plan, grid, target };
+}
 
 /** One bounded public-board pass per policy decision, advanced through work slices. */
 function* navalPlanWorkV7(
@@ -3541,20 +3618,20 @@ function* navalPlanWorkV7(
       ).map((at) => [coordKey(at), at]),
     ).values(),
   ];
-  const shallowDistances = yield* publicWaterRouteDistancesV7(
+  let shallowDistances = yield* publicWaterRouteDistancesV7(
     view,
     routeGoals,
     false,
     pathWork,
   );
-  const prospectiveWaterDistanceByKey = yield* publicWaterRouteDistancesV7(
+  let prospectiveWaterDistanceByKey = yield* publicWaterRouteDistancesV7(
     view,
     routeGoals,
     true,
     pathWork,
   );
-  const shallowDistance = nearestRouteDistance(starts, shallowDistances);
-  const anyWaterDistance = nearestRouteDistance(
+  let shallowDistance = nearestRouteDistance(starts, shallowDistances);
+  let anyWaterDistance = nearestRouteDistance(
     starts,
     prospectiveWaterDistanceByKey,
   );
@@ -3626,6 +3703,7 @@ function* navalPlanWorkV7(
           view.viewer.researchedTechs.includes("NAVIGATION"),
           pathWork,
         );
+  const landfall = navalLandfallV7(view, commands, anchors);
   const active =
     (overseas.length > 0 && reachable.length === 0) ||
     seaAdvantageous ||
@@ -3633,10 +3711,23 @@ function* navalPlanWorkV7(
       captureReachableLandFrontier.length === 0 &&
       frontier.length > 0) ||
     existingTransport ||
-    visibleNavalDanger;
+    visibleNavalDanger ||
+    landfall !== null;
   if (!active) return NO_NAVAL_PLAN_V7;
+  if (landfall !== null) {
+    shallowDistances = coastMapByKeyV7(landfall.grid, landfall.today);
+    prospectiveWaterDistanceByKey = coastMapByKeyV7(
+      landfall.grid,
+      landfall.later,
+    );
+    shallowDistance = nearestRouteDistance(starts, shallowDistances);
+    anyWaterDistance = nearestRouteDistance(
+      starts,
+      prospectiveWaterDistanceByKey,
+    );
+  }
   const deepWaterRequired =
-    routeGoals.length > 0 &&
+    (landfall !== null || routeGoals.length > 0) &&
     anyWaterDistance !== null &&
     shallowDistance === null;
   // pulp_wars-9s0.14: the Port that serves the landing coast.
@@ -3736,6 +3827,7 @@ function* navalPlanWorkV7(
     servingLaunchKeys,
     overseasFootUnits,
     coast: null,
+    landfall: false,
     // Sea Tunnels (section 7.6, "Research"): the strait within tunnel reach.
     seaTunnelStrait:
       targetComponent !== undefined &&
@@ -3748,6 +3840,18 @@ function* navalPlanWorkV7(
         },
         (at) => componentByKey.get(coordKey(at)) === targetComponent,
       ),
+    ...(landfall === null
+      ? {}
+      : {
+          landfall: true,
+          target: landfall.target,
+          targetIsCity: true,
+          landing: landfall.landing,
+          holding: false,
+          seaShortcut: false,
+          walkDistanceByKey: coastMapByKeyV7(landfall.grid, landfall.walk),
+          coastDistance: LANDFALL_COAST_WALK_V7,
+        }),
   };
 }
 
@@ -9014,6 +9118,9 @@ function armyHuntGatedV7(
   );
 }
 
+/** `pulp_wars-miwj`: the Move round a queue, below every other Move. */
+const ARMY_FLANK_PRIORITY_V7 = 590;
+
 /** Routine Moves: exploration, the objective, pickets, and siege staging. */
 const ARMY_ROUTINE_MOVE_MAXIMUM_V7 = 735;
 /**
@@ -9435,6 +9542,18 @@ function armyPlainMoveValueV7(
       };
     }
   }
+  // `pulp_wars-miwj`: a unit whose way is full of friends goes round them
+  // (`flankFieldV7`), last of all Moves: those ahead of it may still go.
+  if (
+    assignment?.flank === true &&
+    engagement === undefined &&
+    priority <= ARMY_ROUTINE_MOVE_MAXIMUM_V7 &&
+    (campaignRouteProgressV7(context.tactical.campaign, actor, to) ?? 0) > 0
+  )
+    return danger < actor.hp &&
+      (danger * 2 < actor.hp || armySupportedV7(context, actor, to))
+      ? { priority: ARMY_FLANK_PRIORITY_V7, strategic: -danger - spacing }
+      : { priority: -1, strategic: 0 };
   // The Martian pass, correction: a unit with Overrun does not ride ahead
   // of its line. Its Move without an attack that ends in the enemy's reach
   // outside its own land ends beside another own unit. (A Human seat fed
@@ -11920,14 +12039,34 @@ function armyOutmatchedAtHomeV7(context: PolicyContextV7): boolean {
   return result;
 }
 
+/**
+ * `pulp_wars-miwj`: a seat with an allied seat still in play arms first:
+ * units before technology, from its first turn, as for a seat outmatched
+ * at home. A side with the numbers wins while they last: allied seats put
+ * half their Coins into technology, and from about round 19 the lone enemy
+ * outweighed them (docs/architecture/NORMAL_AI.md, "Allies that arm").
+ */
+function armyCoalitionArmsV7(context: PolicyContextV7): boolean {
+  return armyProductionRulesV7(context) && alliedSeatPlaysV7(context.view);
+}
+
+/** `pulp_wars-miwj`: another seat of the viewer's side is still in play. */
+function alliedSeatPlaysV7(view: PlayerViewV7): boolean {
+  return view.players.some(
+    (player) =>
+      player.status === "ACTIVE" && armyAlliedOwnerV7(view, player.id),
+  );
+}
+
 const ARMY_OUTMATCHED_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
 
 /**
  * `pulp_wars-am51`: a seat outmatched at home (`armyOutmatchedAtHomeV7`)
- * defers its next technology for units while it stays outmatched. It
- * supersedes tuning 8's war research clock for such a seat. Not deferred:
- * a technology that brings growth, and the urgent blocker
- * (`armyBlockerResearchV7`, the answer to a unit in sight).
+ * defers its next technology for units while it stays outmatched, and
+ * (`pulp_wars-miwj`) one with an ally in play always does
+ * (`armyCoalitionArmsV7`). It supersedes tuning 8's war research clock for
+ * such a seat. Not deferred: a technology that brings growth, and the
+ * urgent blocker (`armyBlockerResearchV7`, the answer to a unit in sight).
  */
 function armyOutmatchedDefersResearchV7(
   context: PolicyContextV7,
@@ -11935,7 +12074,7 @@ function armyOutmatchedDefersResearchV7(
 ): boolean {
   return (
     !target.growth &&
-    armyOutmatchedAtHomeV7(context) &&
+    (armyOutmatchedAtHomeV7(context) || armyCoalitionArmsV7(context)) &&
     !armyBlockerResearchV7(context, target.tech)
   );
 }
@@ -14259,7 +14398,16 @@ function navalLandingInForceAtV7(
         defenders += 1;
       continue;
     }
-    if (unit.ownerId !== view.viewer.id) continue;
+    // `pulp_wars-miwj`: an ally's units ashore are part of the force.
+    if (
+      unit.ownerId !== view.viewer.id &&
+      !(
+        context.naval.landfall &&
+        unit.form === "LAND" &&
+        publicPlayersAllied(view, view.viewer.id, unit.ownerId)
+      )
+    )
+      continue;
     if (unit.form === "LAND") {
       if (distance(unit.at, landAt) <= NAVAL_LANDING_FORCE_RADIUS_V7)
         force += 1;
@@ -22099,6 +22247,8 @@ function navalBoardingPortsV7(
         ? []
         : ports;
   }
+  // `pulp_wars-miwj`: the walk is to the nearest hostile city: it walks.
+  if (plan.landfall) return [];
   return ports.filter((port) =>
     navalSeaRouteBeatsWalkV7({
       walk,

@@ -1,5 +1,132 @@
 # Greedy Normal AI
 
+## Allies that arm (`pulp_wars-miwj`)
+
+Allied Normal AIs reach the lone player since `pulp_wars-3s1c` and still did
+not finish: they queued behind a narrow front, and on Continents their
+transports sailed about. This pass measured why, then changed what allied
+seats buy, how they queue, and how they cross water.
+
+**Causes, on land** (Dry Land, Pangea, Lakes; `coop`, three allies against
+one strong seat with `--head-start 3:10:6`, frozen `main`):
+
+- **Coins went to technology.** In rounds 8 to 14 an allied seat spent 3.9
+  Coins a turn on research, 2.9 on land units and 1.8 on growth; in rounds 15
+  to 20 6.9, 3.0 and 2.5 (8 matches). At 35% to 51% of the purchases of a
+  technology an affordable unit was on offer.
+- **The numbers do not last.** The side outweighed the player on 83% to 100%
+  of its turns to round 18, and on 49% (Dry Land) and 32% (Lakes) after
+  round 19 (9 matches). It was not timid: nearly every unit near the enemy
+  was in mode COMMIT while it had the weight.
+- **A city falls to a battle, not to a siege.** On 634 of 738 allied
+  turns at a garrisoned city the garrison lived; on 492 nobody hit it. The
+  usual picture is one or two units of a seat within 2 tiles of the city
+  against 5 to 10 enemies. No capture was missed: of 31 turns that ended with
+  the center empty, one had a step onto it on offer.
+- **The queue.** Of 2,432 unit-turns without a command within 8 tiles of the
+  player (12 matches, rounds 8 to 24), 1,047 stood on an own center. Of the
+  other 1,385, 659 had every nearer tile taken by their own side's units
+  and 398 had no Move at all, 272 of those walled in by friends.
+
+**Causes, on Continents** (20 matches to round 22):
+
+- **No target yet.** No hostile city was known on 84% of the allied
+  unit-turns of rounds 6 to 10 and 28% of rounds 11 to 15. This is most of the
+  idling of rounds 6 to 10, and it is not solved.
+- **The one target flipped.** Of 307 boardings 86 landed, 93 were sunk and
+  127 were still afloat at the end, 7.6 turns after they left. The plan had
+  one target city and the one or two coast tiles nearest to it; the target
+  followed what was in sight and changed 319 times in some 1,760
+  turns afloat.
+- **Ice Folk cannot embark**: 476 unit-turns at home without a job in rounds
+  11 to 20.
+
+**The rules** (a Normal army seat outside a mission, aggression rules on,
+with an allied seat still in play; nothing else changes):
+
+| Rule                               | Where                                                               | What it does                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Units and growth before technology | `armyCoalitionArmsV7`                                               | the rule of `pulp_wars-am51` for a seat outmatched at home, from the first turn: the next technology waits below training and no Coins are kept for it. Growth technology and the answer to a unit in sight still come first. With its unit slots full the seat researches as before. Off while the seat has an active overseas plan |
+| A queue opens out                  | `flankFieldV7` in `src/ai/v7-campaign.ts`, `ARMY_FLANK_PRIORITY_V7` | a unit whose every nearer tile is taken by a friend walks to a free tile beside its city, or beside another hostile city, by a way round every unit, at most 5 steps longer. It moves last, so that those ahead may still go                                                                                                         |
+| Landfall                           | `src/ai/v7-landfall.ts`, `navalLandfallV7`                          | every hostile city is a target. Each water tile holds the time left to sail, land and walk to the nearest of them; transports follow it and land where landing is no slower than sailing on. A beachhead no longer ends the crossing for the army at home, and allied units ashore count toward a landing in force                   |
+
+What the Coins buy with the first rule (8 matches on the same land seeds,
+Coins a turn, before and after): growth 1.8 to 3.0 in rounds 8 to 14 and 2.5
+to 5.1 in rounds 15 to 20; land units 2.9 to 3.0 and 3.0 to 3.7; research 3.9
+to 3.5 and 6.9 to 5.7. So the gain is as much in cities that grow sooner as in
+bodies.
+
+**Results** on fresh seeds (30000 to 30191) against frozen `main`
+(`bc18bdce`), 192 Cooperative matches paired by seed, difference +- one
+standard error:
+
+| Measure                        | All maps (192)                   | Dry Land (48) | Pangea (48) | Continents (48) | Lakes (48)  |
+| ------------------------------ | -------------------------------- | ------------- | ----------- | --------------- | ----------- |
+| Player eliminated by round 40  | 38.0% to 48.4% (**+10.4 +-3.3**) | -2.1 +-6.3    | +8.3 +-7.2  | +22.9 +-6.8     | +12.5 +-5.7 |
+| Round of the fall (41 if none) | 35.6 to 33.9 (-1.7 +-0.5)        | -1.0 +-0.8    | -2.3 +-1.3  | -1.7 +-0.5      | -1.6 +-1.1  |
+| Allies' score share            | 62.9% to 67.0% (+4.1 +-1.5)      | -2.8 +-2.7    | +7.2 +-3.2  | +7.3 +-2.9      | +4.7 +-3.0  |
+| Player's cities at the end     | 4.6 to 3.9 (-0.7 +-0.3)          | +0.5 +-0.6    | -1.3 +-0.6  | -1.2 +-0.4      | -0.9 +-0.6  |
+| Allies still alive             | 80.9% to 81.9% (+1.0 +-1.6)      | -4.2 +-2.4    | +4.9 +-3.0  | +5.6 +-3.8      | -2.1 +-3.4  |
+| Idle turns, rounds 6 to 20     | 16.5% to 15.5% (-1.0 +-0.5)      | -0.1 +-0.3    | +0.4 +-0.3  | -3.9 +-1.5      | -0.5 +-1.1  |
+
+So the allies finish the lone player in about half the matches instead of
+three in eight. Dry Land shows no gain, although it had the largest one on the
+tuning seeds (+20.8 +-8.5); one map of 48 matches is noisy either way.
+
+How the parts did while tuning (paired with frozen `main`; seeds 21000 on
+for land, 21000 on and 22000 on for Continents):
+
+| Candidate                      | Matches       | Player eliminated | Allies' score share | Player's cities at the end |
+| ------------------------------ | ------------- | ----------------- | ------------------- | -------------------------- |
+| queue alone                    | 72 land       | +4.2 +-4.2        | -0.9 +-1.4          | +0.14 +-0.27               |
+| units first alone              | 72 land       | +5.6 +-5.2        | +2.0 +-2.1          | -0.38 +-0.43               |
+| units first and queue          | 72 land       | +11.1 +-4.2       | +6.1 +-2.1          | -1.08 +-0.42               |
+| landfall alone, seeds 21000 on | 48 Continents | 0.0 +-4.2         | +2.9 +-2.2          | -0.35 +-0.31               |
+| landfall alone, seeds 22000 on | 48 Continents | +2.1 +-4.7        | +6.4 +-2.5          | -0.94 +-0.35               |
+
+The queue rule has no measured gain of its own. It is kept because the two
+together did better than either, though that difference is itself within
+noise; only the whole set was confirmed on fresh seeds. (The land rows ran with the landfall on,
+which touches hardly any of those matches.) On Continents, in 20 traced
+matches, landings went from 86 to 142, sunk transports from 93 to 76, those
+still afloat at round 22 from 127 to 89, and changes of target from 319 to 88.
+
+**Without an ally nothing changed:** 7,104 decisions of 8 free-for-all matches
+and 5,253 of 6 head-to-head matches, and 3,013 of 4 Cooperative matches on
+Easy (to round 24, four maps), are the same command as on `main`. So the
+free-for-all and head-to-head benches were not run.
+
+**Think time** per AI turn, nothing else running, all arms in one session:
+
+| Matches                                     | Iteration 1 (`1c318052`), mean / p95 | `main` (`bc18bdce`), mean / p95 | With the rules, mean / p95   |
+| ------------------------------------------- | ------------------------------------ | ------------------------------- | ---------------------------- |
+| Cooperative, 16 matches, 4 seats on 16 x 16 | 101.1 / 372 ms                       | 65.9 / 224 ms                   | 73.9 to 81.1 / 239 to 284 ms |
+| Rivals, 4 matches, 4 seats on 16 x 16       | 120.3 / 463 ms                       | not measured                    | 101.1 / 424 ms               |
+| Rivals, 2 matches, 6 seats on 20 x 20       | 135.9 / 676 ms                       | not measured                    | 108.9 / 570 ms               |
+
+Allied seats think about 12% longer a turn than on `main` (p95 +7%), and a
+third longer in rounds 1 to 14 (24 to 32 ms); against iteration 1 they are 20%
+faster (p95 -24%). The Cooperative range is two runs of the same matches.
+
+**Tried and dropped:** army production, research and war play kept on for a
+seat that must cross water, on top of the landfall (Continents, seeds 21000
+on, 48 matches: player eliminated -4.2 +-4.2; with units first too 0.0 +-4.2;
+score share +0.2 +-2.7 and -0.4 +-2.7), no better than the landfall alone.
+
+**Not solved.**
+
+- Rounds 6 to 15 on Continents are as idle as before (17% and 27% of the
+  allied unit-turns made no Move and no attack, in 20 traced matches): no
+  hostile city is known yet, and the ships are not there. The landfall helps
+  from round 16 (30% to 28%; transports that lie still 10% to 6%).
+- Lakes: a rich lone player still survives three matches in four, behind
+  one-tile necks between the lakes. The army never sails round while a way on foot
+  exists, however full it is.
+- Ice Folk seats sit at home on Continents until their ice plan gets there.
+- A unit that storms an empty center holds it to its next turn about one time in three.
+
+**Tests:** `tests/unit/ruleset-v7-allied-strike-ai.test.ts`.
+
 ## Allies that arrive (`pulp_wars-3s1c`)
 
 The user played four allied Normal AIs alone and won easily. Replaying the

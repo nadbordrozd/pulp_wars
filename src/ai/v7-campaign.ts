@@ -213,6 +213,11 @@ export interface CampaignAssignmentV7 {
    * to the nearest frontier whatever stands near it.
    */
   readonly safe?: boolean;
+  /**
+   * `pulp_wars-miwj`: the unit's way to its city is full of friends, and it
+   * goes round them to a free tile at a hostile city (`flankFieldV7`).
+   */
+  readonly flank?: boolean;
 }
 
 export interface CampaignTargetV7 {
@@ -377,6 +382,12 @@ export interface CampaignArmyFactsV7 {
    * outside a mission; absent: one responder each, as before.
    */
   readonly homeGuard?: boolean;
+  /**
+   * `pulp_wars-miwj`: a unit whose way is full of friends goes round them
+   * to a free tile at a hostile city. A Normal seat outside a mission with
+   * an allied seat in play.
+   */
+  readonly flanks?: boolean;
 }
 
 /**
@@ -399,6 +410,11 @@ export const CAMPAIGN_HOME_GUARD_CENTER_RATIO_V7 = 200;
 export const CAMPAIGN_CRUSH_DISTANCE_CAP_V7 = 12;
 /** `pulp_wars-3s1c`: what a friendly unit in the way costs, in steps. */
 export const CAMPAIGN_STANDING_UNIT_COST_V7 = 2;
+
+/** `pulp_wars-miwj`: steps a queued unit goes out of its way to a city. */
+export const CAMPAIGN_FLANK_STEPS_V7 = 5;
+/** What another hostile city costs a queued unit, in steps. */
+export const CAMPAIGN_SPILL_COST_V7 = 2;
 
 /** A raider is a capturer with at least this much Move. */
 export const CAMPAIGN_RAID_MOVE_V7 = 2;
@@ -1813,6 +1829,61 @@ export function campaignPlanForPolicyV7(
         targetCityId: city.id,
       });
     }
+    if (facts.army?.flanks === true) {
+      // `pulp_wars-miwj`: a queue opens out (`flankFieldV7`).
+      const friends = new Uint8Array(size);
+      const foes = new Uint8Array(size);
+      for (const unit of view.units) {
+        if (unit.hp <= 0) continue;
+        if (unit.ownerId === view.viewer.id || facts.isAllied(unit.ownerId))
+          friends[indexOf(unit.at)] = 1;
+        else foes[indexOf(unit.at)] = 1;
+      }
+      const flanks: (RouteFieldV7 | undefined)[] = [];
+      const flankTo = (order: number): RouteFieldV7 =>
+        (flanks[order] ??= new RouteFieldV7(
+          width,
+          height,
+          flankFieldV7(
+            width,
+            height,
+            enterable,
+            friends,
+            foes,
+            indexOf((marchTargets[order] as PublicCityV7).at),
+          ),
+        ));
+      marching.forEach((units, order) => {
+        const route = marchFields[order];
+        if (route === undefined) return;
+        for (const unit of units) {
+          const here = route.get(unit.at);
+          if (here === undefined || here <= 1) continue;
+          if (!queuedV7(width, height, route, friends, unit.at, here)) continue;
+          let best = -1;
+          let bestSteps = Number.POSITIVE_INFINITY;
+          marchTargets.forEach((_, other) => {
+            const steps = flankTo(other).get(unit.at);
+            if (steps === undefined || steps > here + CAMPAIGN_FLANK_STEPS_V7)
+              return;
+            const cost = steps + (other === order ? 0 : CAMPAIGN_SPILL_COST_V7);
+            if (cost < bestSteps) {
+              best = other;
+              bestSteps = cost;
+            }
+          });
+          const city = marchTargets[best];
+          if (city === undefined) continue;
+          assignmentByUnitId.set(unit.id, {
+            job: "ATTACK",
+            at: city.at,
+            field: flankTo(best),
+            targetCityId: city.id,
+            flank: true,
+          });
+        }
+      });
+    }
     // The Ice Folk revision: a wave of Mountain-born units only takes the
     // route over the Mountains.
     const mountainBorn = facts.mountainBorn;
@@ -1895,6 +1966,97 @@ export function campaignPlanForPolicyV7(
     ownCenters,
     workFields,
   };
+}
+
+/**
+ * `pulp_wars-miwj`: whether every step nearer from `at` is taken by a
+ * friend.
+ */
+function queuedV7(
+  width: number,
+  height: number,
+  route: RouteFieldV7,
+  friends: Uint8Array,
+  at: CoordV7,
+  here: number,
+): boolean {
+  let ahead = false;
+  for (
+    let y = Math.max(0, at.y - 1);
+    y <= Math.min(height - 1, at.y + 1);
+    y += 1
+  )
+    for (
+      let x = Math.max(0, at.x - 1);
+      x <= Math.min(width - 1, at.x + 1);
+      x += 1
+    ) {
+      const steps = route.get({ x, y });
+      if (steps === undefined || steps >= here) continue;
+      if (friends[y * width + x] !== 1) return false;
+      ahead = true;
+    }
+  return ahead;
+}
+
+/**
+ * `pulp_wars-miwj`: the steps from every tile to the nearest free tile
+ * beside the center `goal`, round every unit that stands in the way. -1
+ * where no such way is known: the city is full, or shut off. A tile with a
+ * friend on it carries its own steps (the friend may go), but no way leads
+ * through it.
+ */
+export function flankFieldV7(
+  width: number,
+  height: number,
+  enterable: Uint8Array,
+  friends: Uint8Array,
+  foes: Uint8Array,
+  goal: number,
+): Int16Array {
+  const size = width * height;
+  const steps = new Int16Array(size).fill(-1);
+  const queue = new Int32Array(size);
+  let tail = 0;
+  const around = (index: number, visit: (near: number) => void): void => {
+    const x = index % width;
+    const y = (index - x) / width;
+    for (
+      let ny = Math.max(0, y - 1);
+      ny <= Math.min(height - 1, y + 1);
+      ny += 1
+    )
+      for (
+        let nx = Math.max(0, x - 1);
+        nx <= Math.min(width - 1, x + 1);
+        nx += 1
+      )
+        if (nx !== x || ny !== y) visit(ny * width + nx);
+  };
+  around(goal, (near) => {
+    if (enterable[near] !== 1 || friends[near] === 1 || foes[near] === 1)
+      return;
+    steps[near] = 0;
+    queue[tail] = near;
+    tail += 1;
+  });
+  for (let head = 0; head < tail; head += 1) {
+    const current = queue[head] as number;
+    if (friends[current] === 1) continue;
+    around(current, (near) => {
+      if (
+        steps[near] !== -1 ||
+        near === goal ||
+        enterable[near] !== 1 ||
+        foes[near] === 1
+      )
+        return;
+      steps[near] = (steps[current] as number) + 1;
+      queue[tail] = near;
+      tail += 1;
+    });
+  }
+  return steps;
 }
 
 /** A village or a known enemy city can be walked to from `at`. */

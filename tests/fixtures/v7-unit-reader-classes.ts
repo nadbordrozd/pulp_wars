@@ -458,6 +458,7 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/ai/v7.ts::martianMoveValueV7": "BOARD",
     "src/ai/v7.ts::martianProjectedKillersV7": "BOARD",
     "src/ai/v7.ts::martianSoleDefenderBesideV7": "BOARD",
+    "src/ai/v7.ts::navalLandfallV7": "BOARD",
     "src/ai/v7.ts::navalPlanWorkV7": "BOARD",
     // The Ice Folk sea beasts (`pulp_wars-lf1r`, 7r142): the fleet-only plan
     // of a seat that never embarks reads the hostile units afloat on the

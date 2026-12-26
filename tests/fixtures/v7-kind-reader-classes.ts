@@ -255,6 +255,7 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/ai/v7-undead.ts::hasLivingHostileSeatV7": "SEAT",
   "src/ai/v7.ts::tacticalPlanWorkV7": "SEAT",
   "src/ai/v7.ts::roadCorridorWorkV7": "SEAT",
+  "src/ai/v7.ts::navalLandfallV7": "SEAT",
   "src/ai/v7.ts::navalPlanWorkV7": "SEAT",
   // Naval AI iteration 4 (`pulp_wars-xddb`): the HP of the ship the seat
   // itself trains.

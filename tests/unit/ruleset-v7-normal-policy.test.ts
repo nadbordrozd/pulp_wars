@@ -139,6 +139,9 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       "./v7-naval",
       // pulp_wars-b4go: the coast war of a Fjords board (public view only).
       "./v7-coast",
+      // `pulp_wars-miwj`: the landfall of allied transports (pure; the
+      // public view only).
+      "./v7-landfall",
       // pulp_wars-5ti.16: the Goblin Scrap Fleet (public view and previews).
       "./v7-naval-goblin",
       "./v7-naval-undead",

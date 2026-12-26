@@ -12,15 +12,22 @@ The player judges the AI by the middle game: does it use what it has?
    that shuffles between two tiles for rounds is a bug, whatever the score.
 2. **The army gets there.** Distance is steps on foot, not a straight line:
    lakes, Mountains, closed allied centers and standing friends are all in
-   the way. If the only road is a queue, open another (Engineering, boats).
+   the way. If the only road is a queue, open another (Engineering, boats),
+   and round a city walk to its free side.
 3. **Together, on one city.** A side that outweighs the enemy converges on
    one city. Splitting it over the nearer cities was no better.
 4. **Trades that the numbers pay for.** Hits that kill, that the attacker
    shrugs off, or that this turn's other hits finish; never suicide chips.
 5. **Coins become units, growth or the technology the army needs.** A seat
-   outmatched at home buys units first. At the unit limit it grows.
+   outmatched at home, or with an ally in play, buys units and growth first.
+   At the unit limit it grows, then researches.
 6. **Cities early.** More cities are more Coins and more unit slots; a unit
    that cannot reach the enemy takes the free villages.
+7. **Win while the numbers last.** Three allies outweigh a rich lone player to
+   about round 18; after that his income tells.
+8. **At sea, hold the course.** A transport's goal is a fact of the map (the
+   quickest sail, landing and walk to any hostile city), never of what is in
+   sight this turn: transports that change their mind are sunk.
 
 ## What must not break
 
@@ -64,7 +71,10 @@ The player judges the AI by the middle game: does it use what it has?
    every `return false` of `isPolicyCandidate` and every
    `{ priority: -1 }` with its line, and list the unit's ready commands.
    A priority of -1 with no tag is "no progress toward its job".
-4. **Then a small hand-built test**, then the bench.
+4. **Follow the Coins.** Add up what a seat spends a turn (units, growth,
+   technology) and what else was on offer when it spent it. The largest gain
+   of `pulp_wars-miwj` came from that table, not from the front.
+5. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -120,3 +130,4 @@ Do not try these again without a new reason. Sections of NORMAL_AI.md.
 | Crush at a weight of 2:1 instead of 3:1                                | nothing changed                                | `3s1c`    |
 | Under a crush, villages 2 or 3 times nearer than the city come first   | no better than marching on                     | `3s1c`    |
 | Costlier trades against a crushed seat                                 | nothing changed                                | `3s1c`    |
+| Army production and research on for a seat that must cross water       | no better than the landfall alone, twice       | `miwj`    |
