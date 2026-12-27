@@ -999,6 +999,18 @@ import {
   type RideStartV7,
   type RideV7,
 } from "./v7-ride";
+import {
+  RELIEF_CENTERS_V7,
+  RELIEF_HELP_V7,
+  RELIEF_HIT_COST_V7,
+  RELIEF_LEVEL_COST_V7,
+  RELIEF_MOVE_COST_V7,
+  RELIEF_PREVIEWS_V7,
+  RELIEF_PRIORITY_V7,
+  RELIEF_PUSH_COST_V7,
+  reliefSetsV7,
+  type ReliefHitV7,
+} from "./v7-relief";
 
 /**
  * Freezes ice docks (`pulp_wars-jjzz`, 7r141): an own dock the naval plans
@@ -14954,6 +14966,9 @@ function isPolicyCandidate(
   context: PolicyContextV7,
   command: CommandV7,
 ): boolean {
+  // The relief of an own center (`pulp_wars-kali.6`): its next step passes
+  // every rule that holds a unit back; the plan has weighed what they guard.
+  if (reliefPlanV7(context)?.step === command) return true;
   // The ride (`pulp_wars-kali.4`): its next step passes every rule that
   // holds a unit back; the plan has weighed what they guard.
   if (
@@ -29550,6 +29565,9 @@ function* scoreCommandSteps(
     readyTuple,
     knightOverrun,
   );
+  // The relief (`pulp_wars-kali.6`): its next step before everything else.
+  if (reliefPlanV7(context)?.step === command)
+    return { ...score, priority: Math.max(score.priority, RELIEF_PRIORITY_V7) };
   // The ride (`pulp_wars-kali.4`): its next step before every ordinary hit.
   if (command.kind !== "MOVE" && command.kind !== "ATTACK") return score;
   const ride = ridePlanV7(context);
@@ -30039,6 +30057,632 @@ function riderLeavesCenterV7(
     view.viewer.coins >=
       (effectiveRoleRuleV7("FIGHTER", view.viewer.faction).cost ?? 0)
   );
+}
+
+/** What clears the besieged own centers this turn (`v7-relief.ts`). */
+interface ReliefPlanV7 {
+  readonly step: CommandV7;
+  /** The besiegers it kills (or pushes off), the first to die first. */
+  readonly targets: readonly {
+    readonly cityId: CityId;
+    readonly targetId: UnitId;
+    readonly unitIds: readonly UnitId[];
+  }[];
+}
+
+/** One hit of a relief with the command that begins it. */
+interface ReliefBlowV7 extends ReliefHitV7 {
+  /** The Move before the hit, or none. */
+  readonly move: MoveCommandV7 | null;
+  /** The hit itself when it is on offer now. */
+  readonly blow: CommandV7 | null;
+  /** An ability's HP damage, the same whatever the target has left. */
+  readonly fixed: number | null;
+  /** KABOOM!: what the blast takes off every other unit, own ones too. */
+  readonly blast?: ReadonlyMap<UnitId, number>;
+}
+
+const RELIEF_PLAN_CACHE_V7 = new WeakMap<
+  PolicyContextV7,
+  ReliefPlanV7 | null
+>();
+
+/**
+ * The relief (`pulp_wars-kali.6`): the cheapest hits that kill the enemy on
+ * an own center this turn, or null when there is none or nothing kills it.
+ * It is searched again on every decision, from the view alone; a step made
+ * leaves the rest of its set on offer, so the turn ends with the kill.
+ */
+function reliefPlanV7(context: PolicyContextV7): ReliefPlanV7 | null {
+  const cached = RELIEF_PLAN_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const plan = computeReliefPlanV7(context);
+  RELIEF_PLAN_CACHE_V7.set(context, plan);
+  return plan;
+}
+
+/** What an own city is worth against another: its level, a capital one more. */
+function reliefCityWorthV7(city: PlayerViewV7["cities"][number]): number {
+  return city.level + (city.isCapital ? 1 : 0);
+}
+
+function computeReliefPlanV7(context: PolicyContextV7): ReliefPlanV7 | null {
+  const view = context.view;
+  if (
+    context.lookup.visibleHostiles.length === 0 ||
+    view.pendingChoices.length > 0 ||
+    view.setup.mapType === "MISSION" ||
+    !armyAggressionForV7(context).enabled
+  )
+    return null;
+  const sieges = view.cities
+    .flatMap((city) => {
+      if (city.ownerId !== view.viewer.id) return [];
+      const target = context.lookup.visibleHostiles.find(
+        (unit) =>
+          same(unit.at, city.at) &&
+          context.curiosities?.monsterById.has(unit.id) !== true,
+      );
+      return target === undefined ? [] : [{ city, target }];
+    })
+    .sort(
+      (a, b) =>
+        reliefCityWorthV7(b.city) - reliefCityWorthV7(a.city) ||
+        a.city.id - b.city.id,
+    )
+    .slice(0, RELIEF_CENTERS_V7);
+  if (sieges.length === 0) return null;
+  // A ride whose way leads over the center is the cheapest relief of all.
+  const ride = ridePlanV7(context);
+  const ridden = sieges.filter(
+    (siege) => ride?.targets.includes(siege.target.id) === true,
+  );
+  const open = sieges.filter((siege) => !ridden.includes(siege));
+  const blows = open.map((siege) => ({
+    ...siege,
+    blows: reliefBlowsV7(context, siege.city, siege.target).filter(
+      (blow) => ridden.length === 0 || blow.unitId !== ride?.riderId,
+    ),
+  }));
+  let best: {
+    readonly sets: readonly ((typeof blows)[number] & {
+      readonly set: readonly ReliefBlowV7[];
+    })[];
+    readonly worth: number;
+  } | null = null;
+  // As many centers as possible, the dearer first: each order in turn gives
+  // the first center the cheapest set and the next what is left.
+  for (const order of ordersV7(blows)) {
+    const used = new Set<UnitId>();
+    const taken = new Set<string>();
+    const sets = order.flatMap((siege) => {
+      const set = reliefSetV7(
+        context,
+        siege.target,
+        siege.blows.filter(
+          (blow) => !used.has(blow.unitId) && !taken.has(blow.tile),
+        ),
+      );
+      if (set === null) return [];
+      for (const blow of set) {
+        used.add(blow.unitId);
+        taken.add(blow.tile);
+      }
+      return [{ ...siege, set }];
+    });
+    const worth = sets.reduce(
+      (sum, siege) => sum + 100 + reliefCityWorthV7(siege.city),
+      0,
+    );
+    if (best === null || worth > best.worth) best = { sets, worth };
+    if (best.sets.length === blows.length) break;
+  }
+  const sets = best?.sets ?? [];
+  // The Moves of the first set, then its hits.
+  const first = sets[0]?.set;
+  const step =
+    ridden.length > 0
+      ? ride?.step
+      : (first?.find((blow) => blow.move !== null)?.move ??
+        first?.[0]?.blow ??
+        undefined);
+  if (step === undefined) return null;
+  return {
+    step,
+    targets: [
+      ...ridden.map((siege) => ({
+        cityId: siege.city.id,
+        targetId: siege.target.id,
+        unitIds: ride === null ? [] : [ride.riderId],
+      })),
+      ...sets.map((siege) => ({
+        cityId: siege.city.id,
+        targetId: siege.target.id,
+        unitIds: siege.set.map((blow) => blow.unitId),
+      })),
+    ],
+  };
+}
+
+/** Every order of at most `RELIEF_CENTERS_V7` things, the given one first. */
+function ordersV7<Item>(items: readonly Item[]): readonly (readonly Item[])[] {
+  if (items.length < 2) return [items];
+  return items.flatMap((item, index) =>
+    ordersV7(items.filter((_, other) => other !== index)).map((rest) => [
+      item,
+      ...rest,
+    ]),
+  );
+}
+
+/** The cheapest set of `blows` that a preview of all its hits confirms. */
+function reliefSetV7(
+  context: PolicyContextV7,
+  target: PublicUnitV7,
+  blows: readonly ReliefBlowV7[],
+): readonly ReliefBlowV7[] | null {
+  const shield =
+    context.view.shields.find((entry) => entry.unitId === target.id)?.shield ??
+    0;
+  for (const set of reliefSetsV7(blows, target.hp + shield)) {
+    const played = playReliefV7(context, target, set.hits);
+    if (played !== null) return played;
+    // One HP short in this order may be enough with the hardest hit last,
+    // when the target has the least left to defend itself with.
+    if (set.hits.length < 2) continue;
+    const other = playReliefV7(
+      context,
+      target,
+      [...set.hits].sort((a, b) => a.damage - b.damage || a.unitId - b.unitId),
+    );
+    if (other !== null) return other;
+  }
+  return null;
+}
+
+/**
+ * The hits one after the other with the public preview, each on the board
+ * the ones before it leave: those needed to clear the center, or null.
+ */
+function playReliefV7(
+  context: PolicyContextV7,
+  target: PublicUnitV7,
+  set: readonly ReliefBlowV7[],
+): readonly ReliefBlowV7[] | null {
+  let view = context.view;
+  let left = target.hp;
+  // Every Move first: the units beside the target help each other.
+  for (const hit of set) {
+    const actor = view.units.find((unit) => unit.id === hit.unitId);
+    if (actor === undefined) return null;
+    if (hit.move !== null) view = reliefMovedV7(view, actor, hit.move);
+  }
+  for (const [index, hit] of set.entries()) {
+    // The rest is not needed, unless its Moves helped this far.
+    const done = (): readonly ReliefBlowV7[] =>
+      set.slice(index + 1).some((later) => later.helps > 0)
+        ? set
+        : set.slice(0, index + 1);
+    if (hit.fixed !== null) {
+      left -= hit.fixed;
+      if (hit.removes || left <= 0) return done();
+      const blast = hit.blast;
+      if (blast === undefined) {
+        view = projectPublicUnitForPolicyV7(view, target.id, { hp: left });
+        continue;
+      }
+      // The blast was read before the Moves: one that ends in it is not known.
+      const from = view.units.find((unit) => unit.id === hit.unitId)?.at;
+      if (
+        from === undefined ||
+        set.some((other) => {
+          const to = other.move?.path.at(-1);
+          return to !== undefined && distance(to, from) === 1;
+        })
+      )
+        return null;
+      view = projectPublicUnits(
+        view,
+        view.units.flatMap((unit) => {
+          if (unit.id === hit.unitId) return [];
+          if (unit.id === target.id) return [{ ...unit, hp: left }];
+          const hp = unit.hp - (blast.get(unit.id) ?? 0);
+          return hp > 0 ? [{ ...unit, hp }] : [];
+        }),
+        [target.id, ...blast.keys()],
+      );
+      continue;
+    }
+    const preview = queryCombatPreviewV7(view, hit.unitId, target.id);
+    if (preview === null) return null;
+    if (hit.removes) return done();
+    if (preview.defenderDies)
+      return reliefClearsV7(context, target, preview) ? done() : null;
+    // A dinosaur grows by the kill, and has more HP than before.
+    if (preview.attackerDies && unitGrowsV7(context.view, target)) return null;
+    if (preview.push === "WILL_PUSH") return done();
+    left = left - preview.damageToDefender + preview.defenderHeal;
+    const shot = preview.defenderShieldDamage;
+    if (shot > 0)
+      view = {
+        ...view,
+        shields: view.shields.map((entry) =>
+          entry.unitId === target.id
+            ? { ...entry, shield: Math.max(0, entry.shield - shot) }
+            : entry,
+        ),
+      };
+    // A Bomb Chucker's splash may take an own unit of the set with it.
+    const splashed = new Map(
+      preview.splash.map((other) => [other.unitId, other.damage] as const),
+    );
+    view = projectPublicUnits(
+      view,
+      view.units.flatMap((unit) =>
+        unit.id === target.id
+          ? [{ ...unit, hp: left }]
+          : unit.id !== hit.unitId
+            ? unit.hp <= (splashed.get(unit.id) ?? 0)
+              ? []
+              : [{ ...unit, hp: unit.hp - (splashed.get(unit.id) ?? 0) }]
+            : preview.attackerDies
+              ? []
+              : [
+                  {
+                    ...unit,
+                    hp: unit.hp - preview.damageToAttacker,
+                    activation: {
+                      ...unit.activation,
+                      attacked: true,
+                      attacksUsed: unit.activation.attacksUsed + 1,
+                    },
+                  },
+                ],
+      ),
+      [target.id, hit.unitId, ...splashed.keys()],
+    );
+    const struck = context.lookup.unitsById.get(hit.unitId);
+    if (struck !== undefined && unitGrowsV7(context.view, struck))
+      view = { ...view, huntedThisTurn: [target.id] };
+  }
+  return null;
+}
+
+function reliefMovedV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  move: MoveCommandV7,
+): PlayerViewV7 {
+  const moved = projectPublicUnitForPolicyV7(view, unit.id, {
+    at: move.path.at(-1) ?? unit.at,
+    activation: {
+      ...unit.activation,
+      moved: true,
+      movedPathLength: move.path.length,
+    },
+  });
+  if (!isRayUnitV7(view, unit) || unit.activation.moved) return moved;
+  // A heat ray after a Move is at half power, which the projection leaves out.
+  const half2 = Math.floor(unitRoleRuleV7(view, unit).attack2 / 2);
+  return {
+    ...moved,
+    unitStats: moved.unitStats.map((stats) =>
+      stats.unitId === unit.id
+        ? {
+            ...stats,
+            stats: stats.stats.map((stat) =>
+              stat.id === "ATTACK"
+                ? { ...stat, total: { numerator: half2, denominator: 2 } }
+                : stat,
+            ),
+          }
+        : stats,
+    ),
+  };
+}
+
+/** Whether the center is clear after the kill: no hostile Zombie rises there. */
+function reliefClearsV7(
+  context: PolicyContextV7,
+  target: PublicUnitV7,
+  preview: CombatPreviewV7,
+): boolean {
+  if (!preview.defenderBittenRises || preview.defenderInfected) return true;
+  const biter = context.afflictions.bitten.get(target.id);
+  return biter === undefined || !isHostile(context.view, biter);
+}
+
+/**
+ * What the hits of one relief do for each other: a Goblin that walks up
+ * beside the target is a helper for the others' Gang Up, a dinosaur that
+ * hits it for the Cavemen's Pack Hunt.
+ */
+function reliefHelpV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  target: PublicUnitV7,
+  now: { readonly gangUp: number; readonly joins: boolean },
+): Pick<ReliefHitV7, "helps" | "gang" | "gangLimit"> {
+  const mechanics = unitRoleMechanicsV7(view, unit);
+  const gangs = factionRulesV7(unitFactionV7(view, unit)).gangUpMaximum;
+  if (gangs > 0)
+    return {
+      helps: now.joins ? mechanics.gangUpWeight : 0,
+      gang: RELIEF_HELP_V7,
+      gangLimit: Math.max(
+        0,
+        Math.min(gangs, mechanics.gangUpLimit) - now.gangUp,
+      ),
+    };
+  const hunts =
+    mechanics.packHuntBonus2 > 0 &&
+    packHuntForPolicyV7(view, unit, target, target.at) === 0;
+  return {
+    helps: unitGrowsV7(view, unit) ? 1 : 0,
+    gang: hunts ? (RELIEF_HELP_V7 * mechanics.packHuntBonus2) / 2 : 0,
+    gangLimit: hunts ? 1 : 0,
+  };
+}
+
+/** Every hit an own unit can make this turn on the besieger of `city`. */
+function reliefBlowsV7(
+  context: PolicyContextV7,
+  city: PlayerViewV7["cities"][number],
+  target: PublicUnitV7,
+): readonly ReliefBlowV7[] {
+  const view = context.view;
+  const attacks = new Map<UnitId, CommandV7>();
+  const moves = new Map<UnitId, MoveCommandV7[]>();
+  const captures = new Map<UnitId, boolean>();
+  const abilities: (
+    | Extract<CommandV7, { kind: "MIND_CONTROL" }>
+    | Extract<CommandV7, { kind: "BOMB_RUN" }>
+    | { readonly kind: "KABOOM"; readonly unitId: UnitId }
+  )[] = [];
+  const ready = new Map<UnitId, PublicCombatFactsV7 | null>();
+  for (const command of context.commands) {
+    if (command.kind === "ATTACK") {
+      if (command.targetUnitId === target.id)
+        attacks.set(command.unitId, command);
+    } else if (command.kind === "MOVE") {
+      const unit = context.lookup.unitsById.get(command.unitId);
+      const to = command.path.at(-1);
+      if (unit === undefined || to === undefined) continue;
+      let facts = ready.get(unit.id);
+      if (facts === undefined) {
+        const all = publicCombatFacts(view, unit, context.lookup);
+        facts =
+          unit.form !== "EMBARKED" &&
+          all.abilities.includes("ATTACK") &&
+          primaryReadyForPolicyV7(unit)
+            ? all
+            : null;
+        ready.set(unit.id, facts);
+      }
+      if (facts === null) continue;
+      const away = distance(to, target.at);
+      const tile = findPublicTileV7(view, to);
+      if (
+        away < Math.max(1, facts.minimumRange) ||
+        away >
+          attackMaximumRangeV7(
+            view,
+            unit,
+            tile?.explored === true ? tile : undefined,
+          ) ||
+        // A walker that ends on open water is afloat, and hits nothing.
+        (unit.form === "LAND" &&
+          tile?.explored === true &&
+          tile.biome === null &&
+          !isIceAtV7(view, to) &&
+          unitMovementModeV7(view, unit) !== "FLY") ||
+        isAutoembarkMoveV7(context, command) ||
+        gateTraversalExitV7(context, command) !== null
+      )
+        continue;
+      const known = moves.get(unit.id);
+      if (known === undefined) moves.set(unit.id, [command]);
+      else known.push(command);
+    } else if (command.kind === "CAPTURE") {
+      const unit = context.lookup.unitsById.get(command.unitId);
+      const goal =
+        unit === undefined
+          ? undefined
+          : context.lookup.citiesByKey.get(coordKey(unit.at));
+      captures.set(command.unitId, goal !== undefined);
+    } else if (
+      (command.kind === "MIND_CONTROL" || command.kind === "BOMB_RUN") &&
+      command.targetUnitId === target.id
+    )
+      abilities.push(command);
+    else if (command.kind === "KABOOM") {
+      const unit = context.lookup.unitsById.get(command.unitId);
+      if (unit !== undefined && distance(unit.at, target.at) === 1)
+        abilities.push(command as { kind: "KABOOM"; unitId: UnitId });
+    }
+  }
+  const blows: ReliefBlowV7[] = [];
+  const usable = (unit: PublicUnitV7 | undefined): unit is PublicUnitV7 =>
+    unit !== undefined &&
+    unit.hp > 0 &&
+    !heldByWaitV7(unit) &&
+    // It takes a city itself this turn: as good as this one.
+    captures.get(unit.id) !== true;
+  /** The price of a unit's turn: more for one that takes a village now. */
+  const turn = (unit: PublicUnitV7): number =>
+    RELIEF_HIT_COST_V7 + (captures.has(unit.id) ? RELIEF_LEVEL_COST_V7 : 0);
+  const read = (
+    unit: PublicUnitV7,
+    move: MoveCommandV7 | null,
+    blow: CommandV7 | null,
+    extra: number,
+  ): boolean => {
+    const from = move === null ? view : reliefMovedV7(view, unit, move);
+    const preview = queryCombatPreviewV7(from, unit.id, target.id);
+    if (preview === null) return false;
+    const swallows =
+      blow?.kind === "ATTACK" && attackSwallowsForPolicyV7(context, blow);
+    const pushes = !preview.defenderDies && preview.push === "WILL_PUSH";
+    const damage = preview.damageToDefender + preview.defenderShieldDamage;
+    if (damage <= 0 && !swallows && !pushes) return false;
+    const at = move?.path.at(-1) ?? unit.at;
+    const beside = distance(at, target.at) === 1;
+    const price = unitPriceV7(view, unit);
+    let cost = extra + turn(unit) + (pushes ? RELIEF_PUSH_COST_V7 : 0);
+    for (const hit of preview.splash) {
+      const friend = friendlySplashUnitV7(view, hit.unitId);
+      if (friend !== undefined)
+        cost += (unitPriceV7(view, friend) * hit.damage) / friend.maxHp;
+    }
+    const answer = preview.attackerDies
+      ? price
+      : (price * preview.damageToAttacker) / unit.maxHp / 2;
+    blows.push({
+      unitId: unit.id,
+      tile: coordKey(at),
+      damage,
+      most: (preview.attack2 * 9) / 4,
+      cost: cost + answer,
+      answer,
+      advances:
+        beside &&
+        unit.form === "LAND" &&
+        unitRoleMechanicsV7(view, unit).advancesAfterKill &&
+        publicCombatFacts(view, unit, context.lookup).maximumRange < 2,
+      removes: swallows || pushes,
+      ...reliefHelpV7(view, unit, target, {
+        gangUp: preview.gangUp,
+        joins: move !== null && beside && distance(unit.at, target.at) > 1,
+      }),
+      move,
+      blow,
+      fixed: null,
+    });
+    return true;
+  };
+  for (const [unitId, blow] of attacks) {
+    const unit = context.lookup.unitsById.get(unitId);
+    if (usable(unit)) read(unit, null, blow, 0);
+  }
+  for (const [unitId, offered] of moves) {
+    const unit = context.lookup.unitsById.get(unitId);
+    if (!usable(unit)) continue;
+    // The hit is already on offer: a step costs nothing but may only expose.
+    if (attacks.has(unitId)) continue;
+    const post = context.lookup.citiesByKey.get(coordKey(unit.at));
+    const garrisons = post !== undefined && post.ownerId === view.viewer.id;
+    const watched =
+      garrisons &&
+      context.threats.some(
+        (threat) => threat.cityId === post.id && threat.unitId !== target.id,
+      );
+    const far = offered
+      .map((move) => ({
+        move,
+        away: distance(move.path.at(-1) ?? unit.at, target.at),
+      }))
+      .sort(
+        (a, b) => b.away - a.away || b.move.path.length - a.move.path.length,
+      )
+      .slice(0, RELIEF_PREVIEWS_V7);
+    let missed = 0;
+    for (const { move } of far) {
+      let extra = RELIEF_MOVE_COST_V7;
+      if (
+        watched &&
+        !context.tactical.defenderReplacementActionKeys.has(
+          policyCommandKeyV7(move),
+        )
+      ) {
+        if (reliefCityWorthV7(post) >= reliefCityWorthV7(city)) continue;
+        extra += RELIEF_LEVEL_COST_V7 * post.level;
+      }
+      if (!read(unit, move, null, extra)) missed += 1;
+      // It may not attack after a Move at all.
+      if (missed >= 3 && !blows.some((blow) => blow.unitId === unitId)) break;
+    }
+  }
+  for (const command of abilities) {
+    const unit = context.lookup.unitsById.get(command.unitId);
+    if (!usable(unit)) continue;
+    const base = {
+      unitId: unit.id,
+      tile: coordKey(unit.at),
+      answer: 0,
+      advances: false,
+      helps: 0,
+      gang: 0,
+      gangLimit: 0,
+      move: null,
+      blow: command,
+    };
+    if (command.kind === "MIND_CONTROL")
+      blows.push({
+        ...base,
+        damage: target.hp,
+        most: target.hp,
+        cost: 0,
+        removes: true,
+        fixed: target.hp,
+      });
+    else if (command.kind === "BOMB_RUN") {
+      const preview = previewBombRunV7(view, command);
+      if (preview === null) continue;
+      const damage = preview.damage + preview.shieldDamage;
+      blows.push({
+        ...base,
+        tile: coordKey(command.to),
+        damage,
+        most: damage,
+        cost:
+          turn(unit) +
+          (unitPriceV7(view, unit) * preview.landingThreat) / unit.maxHp / 2,
+        removes: false,
+        fixed: preview.damage,
+      });
+    } else {
+      const preview = previewKaboomV7(view, unit.id);
+      const hit = preview?.explosions
+        .flatMap((explosion) => explosion.results)
+        .filter((result) => result.unitId === target.id);
+      if (preview === null || hit === undefined || hit.length === 0) continue;
+      const damage = hit.reduce(
+        (sum, result) => sum + result.damage + result.shieldDamage,
+        0,
+      );
+      const blast = new Map<UnitId, number>();
+      for (const { results } of preview.explosions)
+        for (const { unitId, damage: lost } of results)
+          if (unitId !== null)
+            blast.set(unitId, (blast.get(unitId) ?? 0) + lost);
+      blows.push({
+        ...base,
+        damage,
+        most: damage,
+        cost:
+          turn(unit) +
+          unitPriceV7(view, unit) +
+          preview.totals.friendlyDamage / 3,
+        removes: false,
+        fixed: hit.reduce((sum, result) => sum + result.damage, 0),
+        blast,
+      });
+    }
+  }
+  return blows;
+}
+
+/** The relief of the turn, for tests and tools. */
+export function inspectNormalReliefV7(view: PlayerViewV7): readonly {
+  readonly cityId: CityId;
+  readonly targetId: UnitId;
+  readonly unitIds: readonly UnitId[];
+}[] {
+  const context = makeContext(
+    view,
+    queryAiReadyCommandsV7(view).map((item) => item.command),
+  );
+  return reliefPlanV7(context)?.targets ?? [];
 }
 
 /** Bounded two-attack public lookahead with projected Overrun advances. */

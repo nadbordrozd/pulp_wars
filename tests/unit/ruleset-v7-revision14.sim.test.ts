@@ -62,8 +62,10 @@ describe("ruleset-7 revision-14 natural play and persistence", () => {
     // over in round 39). With `pulp_wars-am51` (and the drift since
     // `pulp_wars-181t`) seed 3 trains no Lich; of seeds 0-19, seeds 8 and
     // 18 plague (seed 8: two Liches, 4 Plague applications, 29 bites, over
-    // in round 28).
-    const setup = setupWith(["UNDEAD", "ORIGINAL"], 8);
+    // in round 28). With the relief of besieged centers (`pulp_wars-kali.6`)
+    // no seed of 0-20 plagues; of seeds 21-65 seeds 37, 47, 49, and 53 do
+    // (seed 47: 14 Liches, 21 Plague applications, 57 bites, 45 rounds).
+    const setup = setupWith(["UNDEAD", "ORIGINAL"], 47);
     const match = runAiMatchV7(setup, { maxRounds: 45 });
     expect(match.errors).toEqual([]);
     expect(match.stalls).toEqual([]);

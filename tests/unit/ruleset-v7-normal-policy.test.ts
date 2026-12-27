@@ -176,6 +176,7 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // the public command enumeration only).
       "./v7-scale",
       "./v7-ride",
+      "./v7-relief",
     ]);
     expect(source).not.toMatch(
       /\bGameStateV7\b|applyCommandV7|createPlayableGameV7|estimateCombatV7/,

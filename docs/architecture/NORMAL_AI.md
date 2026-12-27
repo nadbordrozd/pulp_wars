@@ -1,5 +1,149 @@
 # Greedy Normal AI
 
+## An enemy on an own center dies first (`pulp_wars-kali.6`)
+
+An enemy that stands on a city center at the end of the owner's turn takes the
+city at the start of its own. A Normal army seat now kills it before anything
+else, whenever its hits can (item 2 of "Two games played by hand" below). Code:
+`src/ai/v7-relief.ts` (the search and its numbers), `reliefPlanV7` in
+`src/ai/v7.ts`.
+
+**The rules.**
+
+1. _When._ On every decision, only while a visible hostile unit stands on an
+   own center. Every hit an own unit can make on it is read once with the
+   public preview: from where it stands, after one Move (up to 8 tiles a unit),
+   Mind Control, a bomb run, KABOOM!. A ride whose way leads over the center
+   counts as the relief.
+2. _The cheapest set_ of at most 9 hits that should kill it: the Coins lost to
+   the answers, one Coin per unit used, 2 Coins back if the last blow puts its
+   unit on the center. Hits without an answer come first, the unit that would
+   suffer most strikes last, since a dead enemy does not answer. The Moves come
+   before the hits, because Goblins beside the target and dinosaurs help the
+   others.
+3. _Played through before it is believed:_ the best 8 sets are run hit by hit
+   with exact previews (answers, Shield, splash on own units, a heat ray at
+   half power after its Move, a Zombie that rises on the center). The first
+   that kills is the plan.
+4. _Its next step ranks 4100_ and passes every refusal of the policy.
+5. _A garrison stays_ in a city worth as much or more (its level, a capital one
+   more) while another enemy is in reach of it and nobody can step in. A unit
+   that captures a city this turn does that instead.
+6. _Several besieged centers_ (up to three): every order is tried; the plan
+   that frees the most wins, then the dearer one.
+
+The plan has no memory. A unit that has made its Move costs a quarter Coin less
+than one that has not, so the set begun stays the cheapest and is finished.
+Where nothing kills, the old rules stand. Easy seats and missions have no
+relief.
+
+**Counted** in the user's setup (Pangea 16, four Harder AIs, the strong Human
+seat) to round 30, 189 fresh matches a policy, seeds 150000 to 150188. "Could
+be killed" is searched on the true state at the start of the seat's turn.
+
+| Faction  | Could be killed: before, now | Left: before, now | Cities lost a match, all tested seats |
+| -------- | ---------------------------- | ----------------- | ------------------------------------- |
+| Candy    | 129, 123                     | 28, 4             | -1.02 +-0.28                          |
+| Cult     | 187, 193                     | 74, 16            | -1.34 +-0.26                          |
+| Dinosaur | 147, 124                     | 17, 1             | -0.37 +-0.24                          |
+| Dwarf    | 151, 144                     | 18, 4             | -0.77 +-0.26                          |
+| Goblin   | 150, 179                     | 30, 9             | -0.94 +-0.25                          |
+| Ice Folk | 167, 187                     | 52, 23            | -0.78 +-0.26                          |
+| Martian  | 146, 174                     | 27, 5             | -0.68 +-0.22                          |
+| Undead   | 136, 106                     | 16, 0             | -0.93 +-0.25                          |
+| **All**  | 1213, 1230                   | **262, 62**       | **7.13 to 6.28, -0.85 +-0.18**        |
+
+(The last column counts the matches in which the faction plays.) Of the 262
+left before, 217 cities fell at once; now 50. The tested seats' score share
+rose by **+3.3 +-1.0** points, their cities by 0.14 +-0.05, seats alive by 2.7
++-1.3 points; the strong Human seat has 0.58 +-0.18 cities fewer. An own unit
+stands on the center again at the end of 1,095 of 1,168 relieved turns.
+
+Of the 62 still left: in about 24 a needed unit is a garrison that rule 5
+holds; in 12 another besieged center was freed instead; in most of the other
+24 the last hitter needs a tile on which another unit stands that would first
+have to die or walk away, which the search does not see.
+
+**Measured** against `de49c2ca` on fresh seeds; sizes and seeds were written
+down before the first look and no run was extended. The benches guard against
+harm; the counter above decides.
+
+| Bench                | Matches, seeds from | Score share of the tested seats |
+| -------------------- | ------------------- | ------------------------------- |
+| `ffa --all-factions` | 160, 160000         | 49.5 to 51.0, +1.5 +-1.4        |
+| `h2h`                | 96, 161000          | 48.8 (50 even), -1.2 +-2.8      |
+| `coop`               | 72, 162000          | 66.0 to 66.6, +0.7 +-1.4        |
+| `coop`, second run   | 72, 163000          | 61.6 to 63.1, +1.5 +-1.4        |
+
+In `ffa` 3.5 +-1.8 points more of the tested seats live to the end and the
+strong seat ends with 0.46 +-0.28 cities fewer, although it has fewer taken from
+it (-0.17 +-0.10; retaken ones count). One row spoke against the relief: in the
+first `coop` run the strong seat lost its first city 2.15 +-0.71 rounds later.
+The guess that this only counts allies retaking what it had just taken was
+wrong: for cities that were always its own it is +1.92 +-0.71 (but as many of them
+fell, 1.76 and 1.75 a match). A second run on fresh seeds, planned for this
+row, gave -0.25 +-0.82, and both together +0.95 +-0.54. So it is not shown, but
+watch that row when the allies' attack is next touched.
+
+The counter and the first three benches ran before two last checks were added
+to rule 3 (what a KABOOM! does to own units, a dinosaur that grows by a kill).
+They only turn down plans that would fail: 2 of 150 relief positions changed.
+The final version was counted again on 126 other fresh matches (seeds 151000 to
+151125): 156 of 776 left before, 41 of 899 now; 7.61 to 6.44 cities lost a match
+(-1.17 +-0.26), score share +1.1 +-1.2.
+
+**Tuned** on seeds 140000 to 140095 (96 matches; before: 127 of 641 left, 6.89
+cities lost a match). The first full version left 26 and lost 6.04 cities.
+More hits in a set, the help of Goblins and dinosaurs, no step into the water,
+the half power of a moved heat ray and the splash on own units made plans that
+hold (killable besiegers the seat saw and still left: 9 before, 1 after), but
+no difference in cities lost beyond noise (6.04 to 6.20).
+
+**Think time.** The relief takes 0.2% of the policy's time (eight `think`
+matches). CPU time per AI turn, the `think` matches, three policies side by
+side on the same seeds; every policy plays its own matches from there:
+
+| Per AI turn          | Iteration 1 | `de49c2ca`  | Now         |
+| -------------------- | ----------- | ----------- | ----------- |
+| First 12: mean, p95  | 223, 853 ms | 210, 811 ms | 210, 941 ms |
+| All 24: mean, p95    | 245, 1075   | 206, 850    | 200, 871    |
+| Turns over 2 seconds | 69 of 3,618 | 33 of 3,296 | 28 of 3,478 |
+
+Against iteration 1 that is -6% mean and +10% p95 on the first twelve, -18% and
+-19% on all.
+
+**One turn earlier (count only).** How did the enemy get onto the center? In
+the same 189 matches of the old policy, by the garrison at the seat's last End
+Turn. "Better unit near" is an own land unit outside any city whose Move
+reached the center and whose HP times Defense is at least 1.5 times the
+garrison's:
+
+| Center at the end of the turn before            | Besiegers a match | Cities lost at once a match |
+| ----------------------------------------------- | ----------------- | --------------------------- |
+| Held, the garrison was killed, none better near | 9.5               | 5.5                         |
+| Held, killed, a better unit near at turn start  | 2.2               | 0.9                         |
+| Held, killed, a better unit near and still idle | 1.1               | 0.5                         |
+| Empty                                           | 0.4               | 0.2                         |
+| Already besieged                                | 1.2               | 0.8                         |
+
+So an empty center is a small leak, and a weakly held one with a better unit
+near is about as large as the one closed here (1.4 cities a match against 1.1).
+It is an upper bound: the better unit may fall too, and it is missed where it
+came from. Two garrisons in ten had at most half their HP left. _Proposal:_ at
+the end of the turn, for a center with an enemy in reach, ask the public
+preview whether the visible attackers can kill the garrison and whether they
+could kill the other unit; where the answer differs and the garrison can step
+off, swap them. Three in four of the garrisons killed were the best at hand,
+often a basic unit of 6 to 10 HP: there only more or better units help.
+
+**Dropped:** nothing was built for a besieger that cannot be killed. Blocking
+does not help (the enemy is on the center already), and hits that prepare the
+retaking already rank 1345.
+
+**Tests:** `tests/unit/ruleset-v7-relief-ai.test.ts` (the four positions of the
+hand games, the order of the hits, the plan without memory, a garrison that
+stays, two besieged centers, no plan when nothing kills, Easy).
+
 ## Faster, with every decision the same (`pulp_wars-kali.8`)
 
 The armies had grown and the think time with them. This pass changes no

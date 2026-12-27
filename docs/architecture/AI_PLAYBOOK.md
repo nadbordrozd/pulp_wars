@@ -38,7 +38,10 @@ The player judges the AI by the middle game: does it use what it has?
    where an enemy's ride can begin.
 9. **Clear your own centers first.** An enemy on an own center at the end of
    the turn is a lost city; if this turn's hits can kill it, nothing else
-   comes before them.
+   comes before them. The relief (`reliefPlanV7`, `pulp_wars-kali.6`) finds
+   the cheapest hits that do, ranks their steps first and lets them pass every
+   refusal. What it leaves is by design: a garrison stays in a city worth as
+   much with an enemy in reach.
 10. **At sea, hold the course.** A transport's goal is a fact of the map (the
     quickest sail, landing and walk to any hostile city), never of what is in
     sight this turn: transports that change their mind are sunk.
@@ -57,8 +60,8 @@ The player judges the AI by the middle game: does it use what it has?
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
   Stronger seats field more units, and each costs time.
-  `pulp_wars-kali.8` stands at -9% mean and +3% p95 on the twelve usual seeds
-  (-21% and -22% on 24), so there is headroom again: spend it knowingly.
+  `pulp_wars-kali.6` stands at -6% mean and +10% p95 on the twelve usual seeds
+  (-18% and -19% on 24), so there is headroom: spend it knowingly.
   Iteration 1 plays other matches, so compare with the last version too. The arms of the bench run one after the other, so any other load on
   the machine spoils the comparison; then run the policies side by side and
   count CPU time.
@@ -80,6 +83,13 @@ The player judges the AI by the middle game: does it use what it has?
 - **Import lists and reader lists are pinned.** A new module under `src/ai` or
   `src/engine`, and a new function that reads units or factions, fails unit
   tests until its row is added: put a helper in a module already imported.
+- **A plan must recognise itself.** It is searched again on every decision, so
+  a step made has to leave the rest of it the cheapest choice (a unit that has
+  moved costs less than one that has not), or the turn ends half done.
+- **A projected Move is not the Move.** `projectPublicUnitForPolicyV7` leaves
+  out the half power of a heat ray after a Move, and the splash of an earlier
+  hit; compare a plan's preview with what the engine then does
+  (`pulp_wars-kali.6`).
 - **Easy and missions stay as they are.** New army rules apply to a Normal
   army seat outside missions with the aggression rules on
   (`armyAggressionForV7(context).enabled`).

@@ -234,9 +234,11 @@ describe("ruleset-7 all-Human parity digests", () => {
       // `pulp_wars-3s1c` (armies measure steps on foot, allies march): 443
       // commands (372) and 30 rounds (28).
       // `pulp_wars-e7wu`: 310 (443 before).
-      acceptedCommands: 310,
+      // `pulp_wars-kali.6`: 265 (310 before).
+      acceptedCommands: 265,
       // `pulp_wars-e7wu`: 25 (30 before).
-      rounds: 25,
+      // `pulp_wars-kali.6`: 21 (25 before).
+      rounds: 21,
       termination: "OUTCOME",
       mapHash:
         "251ae814b9c22679f8ed6b288c0a9ae2a06574b84b5b719521970f6f24a3e51c",
@@ -251,7 +253,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 5a0457…6428).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // fc3b42…0a3b).
-        "8c1a2319d0c4c2ed9b5f1cff77eb2aab3a360ac0d6f1bfd4f266f9b71fb8f908",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was 8c1a23…f908).
+        "82786091a8f2bb1ad09b2687e6cc51ad2b680a7a68ac24e7de729855f278e903",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 21337f…0b84).
@@ -261,7 +265,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was d053e4…1c51).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // b14b01…e354).
-        "b9ec82f658b5db3c8e47b04e944f9b0def568494a28d9827a1e0ed9e3c6673b1",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was b9ec82…73b1).
+        "2a3fb6aeb2099399e198cd42d82da6950c067e5977687758a5d3e427048e1e82",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // d8241e…d3d1).
@@ -271,7 +277,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 744d36…0a76).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // bddb41…5fe2).
-        "0d418ca9b431174fa9ab60b92c81a77c187ef76a678f255c327fb348e7026396",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was 0d418c…6396).
+        "21c8c5c3b7af4a93ce92ffb3b1258d1f79493298388c1105268a3dea994e4b78",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 0c4cbb…f9c2).
@@ -281,7 +289,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 852529…9342).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // 95629f…aec5).
-        "c62b0d53bfc04e0b91d9814b4b13b81d570a45476da4e95a2de9fa3e87715e9b",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was c62b0d…5e9b).
+        "e8a5be510c7ebcd9540591984aafa5e084fa34ecadfae1aee1691230cf736b06",
       normalizedHumanCommandsHash:
         "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     },
@@ -314,7 +324,8 @@ describe("ruleset-7 all-Human parity digests", () => {
       // below were recomputed (the map and the post-generation PRNG are
       // unchanged).
       // `pulp_wars-e7wu`: 426 (388 before).
-      acceptedCommands: 426,
+      // `pulp_wars-kali.6`: 428 (426 before).
+      acceptedCommands: 428,
       rounds: 19,
       termination: "ROUND_CAP",
       mapHash:
@@ -332,7 +343,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was dac616…7a74).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // 466994…3f23).
-        "6d5ec854a10105959c7cf2d2773763fa53de630887a979ee1f55ce20de3dec41",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was 6d5ec8…ec41).
+        "1df3b8b3f7388600155f76adf819ae0179a89f24339e9a7ed32f06aa9bedf4c0",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6194fb…cc7c).
@@ -344,7 +357,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was c94213…3ede).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // 38d704…c065).
-        "c3a79562db6ee01ac2e52ef2588c3ee7ff5f67e956dc5013a6fb207f8b2e6530",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was c3a795…6530).
+        "7f1a301950561ee5c69305b198f116d110edb18f4f8d349adf32c4c29cfeb1bb",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 1f799a…0828).
@@ -356,7 +371,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 8a36e1…0864).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // d24b58…a8bb).
-        "b637a7530a091cf67a1d16f532b657f2d059bd3d0940175599120b5182761591",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was b637a7…1591).
+        "8274b6755d29eb4a6422495c790e9e39a30ff1097d28edfffde92e594b1022ca",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6111b8…5070).
@@ -368,7 +385,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 92c4d7…c25f).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // da4165…8a05).
-        "e9987dad4e926734d5324228a61b247ee1f63a9e2297dd755dcc0ab8e9dbf840",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was e9987d…f840).
+        "9d299c41d650129df534cb3570ee286ee90a9f9978cda2e163f2088387caaa16",
       normalizedHumanCommandsHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 75cd99…98bf).
@@ -380,7 +399,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was d6186d…1e5a).
         // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
         // ef76e9…bd4e).
-        "e8da88cbba9c87efd69d262cf728161264e7a0f49975469bc94c439b42eff566",
+        // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
+        // (was e8da88…f566).
+        "6a4838ff72664ae051ace146d36c2cb6972a4f4f957c6c8cb9ff3bd6fa990387",
     },
   ] as const;
 
