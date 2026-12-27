@@ -26,6 +26,7 @@ import {
   type UnitStateV7,
 } from "../../src/engine/index";
 import { checkedV7 } from "../fixtures/v7-builders";
+import { withAllMarkersV7 } from "../fixtures/v7-markers";
 import { createRevision13MapStateV7 } from "../fixtures/v7-revision13-map";
 import { setupWith, required } from "./ruleset-v7-undead-ai.shared";
 
@@ -438,7 +439,7 @@ describe("ruleset-7 revision-13 Normal AI facing Undead", () => {
     });
   });
 
-  it("prioritizes a Necromancer, more so beside Graves it could raise", () => {
+  it("prioritizes a Necromancer, more so beside Graves it knows of", () => {
     const pieces: Piece[] = [
       { seat: 0, role: "FIGHTER", at: { x: 2, y: 2 } },
       { seat: 1, role: "CAPTAIN", at: { x: 3, y: 2 } },
@@ -468,9 +469,16 @@ describe("ruleset-7 revision-13 Normal AI facing Undead", () => {
     expect(scoreCommandV7(viewFor(plain), command).strategicValue).toBe(
       share + 12,
     );
+    // A Human seat knows of no Grave (`pulp_wars-nvoz`): the same value.
     expect(scoreCommandV7(viewFor(graves), command).strategicValue).toBe(
-      share + 12 + 8,
+      share + 12,
     );
+    // A seat that knows them (Undead against Undead, headless only) adds 4 a
+    // Grave.
+    expect(
+      scoreCommandV7(withAllMarkersV7(graves, viewFor(graves)), command)
+        .strategicValue,
+    ).toBe(share + 12 + 8);
   });
 
   it("counts a hostile Banshee's Wail radius as threat only for living viewers", () => {

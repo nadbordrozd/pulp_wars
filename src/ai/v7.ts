@@ -19600,7 +19600,8 @@ function undeadDevourValueV7(
 }
 
 /**
- * Revision 13 movement: Grave denial for every seat; for an Undead viewer,
+ * Revision 13 movement: Grave denial by a seat that knows the Graves (only
+ * an Undead one, `pulp_wars-nvoz`); for an Undead viewer also
  * Necromancer Grave approach and protection, Ghoul Devour approach, Banshee
  * Wail positioning, and Restless retreat to own territory.
  */
@@ -19624,7 +19625,8 @@ function undeadMoveValueV7(
   const danger = (): number =>
     (dangerThere ??= visibleImmediateDamage(view, actor, to, context));
   // Standing on a Grave keeps it from a hostile Necromancer (occupied Graves
-  // never rise); this is cheap Grave denial for any faction.
+  // never rise). Only an Undead seat has Graves in its view
+  // (`pulp_wars-nvoz`), so this is live against another Undead seat only.
   if (
     actor.form === "LAND" &&
     isGraveAtV7(view, to) &&
@@ -28373,7 +28375,8 @@ function candyAttackAdjustmentV7(
  * Candy Move scoring (section 14). As the Candy: the Move of a Rushed
  * unit's kill plan; a Crashed unit steps out of reach; a Confectioner walks
  * next to Crumbs it can Re-bake. Against the Candy: a routine Move that is
- * no step back ends on hostile Crumbs when they are worth eating.
+ * no step back ends on hostile Crumbs when they are worth eating (only a
+ * Candy seat knows of Crumbs, `pulp_wars-nvoz`: a mirror match).
  */
 function candyMoveValueV7(
   context: PolicyContextV7,

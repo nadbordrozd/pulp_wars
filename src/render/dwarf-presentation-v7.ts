@@ -21,6 +21,7 @@ import {
   bloodDebtPriceV7,
   effectiveRoleRuleV7,
   knockbackDestinationV7,
+  factionMarkerKnowledgeV7,
   factionRulesV7,
   unitFactionV7,
   roleMechanicsV7,
@@ -510,7 +511,7 @@ export function dwarfHelpRulesV7(): readonly (readonly [string, string])[] {
     // The Ledger (`pulp_wars-v0uy`, 7r155) leads: it is what the Dwarves are.
     [
       LEDGER_LABEL_V7,
-      `kill a Dwarf unit and you owe a blood debt, the dead unit's price: every Dwarf unit attacks you with +${BLOOD_DEBT_ATTACK_V7} Attack, bombs and eruptions hurt you ${BLOOD_DEBT_ATTACK_V7} more, and whoever of them kills you collects the debt in Coins. Several kills add up, and a free unit counts ${BLOOD_DEBT_FREE_UNIT_COINS_V7}. The coin on the unit says what it owes. The debt is struck out if the debtor dies any other way.`,
+      `kill a Dwarf unit and you owe a blood debt, the dead unit's price: every Dwarf unit attacks you with +${BLOOD_DEBT_ATTACK_V7} Attack, bombs and eruptions hurt you ${BLOOD_DEBT_ATTACK_V7} more, and whoever of them kills you collects the debt in Coins. Several kills add up, and a free unit counts ${BLOOD_DEBT_FREE_UNIT_COINS_V7}. Only the Dwarves see who owes: the coin on the unit says how much. The debt is struck out if the debtor dies any other way.`,
     ],
     [
       technologyDisplayNameV7("COMMERCE", "DWARF"),
@@ -972,8 +973,9 @@ export function debtCollectedPreviewV7(coins: number): string {
 
 /**
  * The Ledger's lines of one attack preview: "Blood debt +1", "Collects 5
- * Coins" when it kills the debtor, and, for an attack on a Dwarf unit, the
- * debt it would open or the one its own death would pay.
+ * Coins" when it kills the debtor, and, for a Dwarf seat's attack on
+ * another Dwarf seat's unit (a mirror match), the debt it would open or the
+ * one its own death would pay. A viewer of any other faction is told nothing.
  */
 export function bloodDebtCombatNotesV7(
   view: PlayerViewV7,
@@ -986,6 +988,8 @@ export function bloodDebtCombatNotesV7(
     if (preview.defenderDies) notes.push(debtCollectedPreviewV7(debt.coins));
     return notes;
   }
+  // Only a seat that knows blood debts reads of them (`pulp_wars-nvoz`).
+  if (!factionMarkerKnowledgeV7(view.viewer.faction).bloodDebts) return notes;
   const defender = view.units.find((unit) => unit.id === preview.targetUnitId);
   const keeper = view.players.find((player) => player.id === defender?.ownerId);
   if (
@@ -1368,7 +1372,8 @@ export function dwarfBoundaryNoticeV7(
         `${owner(event.playerId)} ${GYROCOPTER()} bombed ${article(name)} ${name} for ${event.damage + event.shieldDamage}${event.killed ? ", killing it" : ""}`,
       );
     } else if (event.kind === "BLOOD_DEBT_OPENED") {
-      // The Ledger (`pulp_wars-v0uy`): the debtor is visible to this viewer.
+      // The Ledger (`pulp_wars-v0uy`): only a Dwarf seat gets this event,
+      // and only of a debtor it sees (`pulp_wars-nvoz`).
       const debtor = unitById(event.unitId);
       if (debtor === undefined) continue;
       const name = unitName(after, debtor);

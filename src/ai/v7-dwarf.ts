@@ -355,8 +355,8 @@ export function meleeUnitV7(view: PlayerViewV7, unit: PublicUnitV7): boolean {
  * The Ledger (`pulp_wars-v0uy`, 7r155): the bonus `ownerId`'s land units have
  * against `unitId` for a blood debt it owes that seat (1, or 2 with Compound
  * Interest; the damage of its bombs and eruptions grows by the same number).
- * 0 at once in a match without an open debt, and so in every match without a
- * Dwarf seat.
+ * 0 at once in a view without a debt, and so for every viewer but a Dwarf
+ * seat (`pulp_wars-nvoz`): the others are not told and do not count on it.
  */
 export function ledgerBonusForPolicyV7(
   view: PlayerViewV7,

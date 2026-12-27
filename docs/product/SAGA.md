@@ -857,7 +857,7 @@ extension the framework lacks is flagged **(E*n*)** and listed in
   the Necromancer raises Skeletons from free Graves near it; a quick, tidy
   fight that keeps Graves covered and reaches the Necromancer wins, a slow
   brawl feeds the barrow.
-- **Hint:** "Stand on Graves: the dead rise only from free ones."
+- **Hint:** "Hold ground where units fell: nothing rises under you."
 - **Map:** Dry Land 11, Woodland. Northwatch in the south among farms;
   Hollow Barrow in the north inside a ring of mounds, with pre-placed Graves
   on the fields between.

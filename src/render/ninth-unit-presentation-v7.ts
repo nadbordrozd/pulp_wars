@@ -85,7 +85,7 @@ export function ninthUnitMechanicsV7(
   if (mechanics.riseAgainHp !== null)
     result.push({
       name: RISE_AGAIN_LABEL_V7,
-      rule: `when it dies and leaves a Grave, it climbs out of that Grave at the start of your next turn with ${mechanics.riseAgainHp} HP, once, unless a unit stands on the Grave or the Grave is gone`,
+      rule: `when it dies and leaves a Grave, it climbs out of that Grave at the start of your next turn with ${mechanics.riseAgainHp} HP, once, unless a unit stands on the Grave or the Grave is gone; only the Undead see Graves`,
     });
   if (mechanics.shockFieldDamage > 0)
     result.push({

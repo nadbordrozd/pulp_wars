@@ -432,7 +432,7 @@ const ENTRIES = {
   CARRION: ["Carrion", "Hits a Bitten or Plagued unit harder."],
   DEVOUR: [
     "Devour",
-    "Eats the Grave under it to heal fully. That ends its turn.",
+    "Eats the Grave under it to heal fully, and ends its turn. Only the Undead see Graves.",
   ],
   WAIL: [
     "Wail",
@@ -450,7 +450,7 @@ const ENTRIES = {
   ],
   RAISE_DEAD: [
     "Raise Dead",
-    "Raises a Skeleton from every free Grave within 2 tiles, at full health once you have a technology.",
+    "Raises a Skeleton from every free Grave within 2 tiles, at full health once you have a technology. Only the Undead see Graves.",
   ],
   PLAGUE: [
     "Plague",
@@ -473,7 +473,7 @@ const ENTRIES = {
   ],
   RISE_AGAIN: [
     "Rise Again",
-    "Once, after it falls, it climbs back out of its Grave on your next turn, unless a unit stands on the Grave.",
+    "Once, after it falls, it climbs back out of its Grave on your next turn, unless a unit stands on the Grave. Only the Undead see Graves.",
   ],
 
   // ---------------------------------------------------------------- Goblins
@@ -672,7 +672,7 @@ const ENTRIES = {
   // The Ledger (`pulp_wars-v0uy`, 7r155).
   LEDGER: [
     "The Ledger",
-    "An enemy that kills a Dwarf owes a blood debt: the dead unit's price. Every Dwarf unit hits the debtor harder, and killing it collects the debt in Coins.",
+    "An enemy that kills a Dwarf owes a blood debt, the dead unit's price: Dwarves hit it harder, and killing it pays them the debt. Only the Dwarves see who owes.",
   ],
   RIDES_TUNNEL: [
     "Rides the tunnel",
@@ -771,7 +771,7 @@ const ENTRIES = {
   SPLAT: ["Splat", "A unit it hits cannot hit back for the rest of your turn."],
   CRUMBS: [
     "Crumbs",
-    "When it falls it leaves Crumbs. A Confectioner can bake it back from them.",
+    "When it falls it leaves Crumbs, from which a Confectioner can bake it back. Only the Candy People see Crumbs.",
   ],
   ROCK_HARD: [
     "Rock Hard",

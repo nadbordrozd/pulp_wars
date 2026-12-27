@@ -5,7 +5,7 @@ export const COMMAND_SCHEMA_VERSION_7 = 7 as const;
 export const EVENT_SCHEMA_VERSION_7 = 7 as const;
 export const SAVE_FORMAT_VERSION_7 = 7 as const;
 export const REPLAY_FORMAT_VERSION_7 = 7 as const;
-export const RULESET_7_ID = "pulp-wars-poc-7r155" as const;
+export const RULESET_7_ID = "pulp-wars-poc-7r156" as const;
 /**
  * Every earlier Ruleset 7 identity, oldest first. Readers report these as
  * incompatible (never invalid). An identity bump must append the outgoing
@@ -166,8 +166,9 @@ export const PRIOR_RULESET_7_IDS = Object.freeze([
   "pulp-wars-poc-7r152",
   "pulp-wars-poc-7r153",
   "pulp-wars-poc-7r154",
+  "pulp-wars-poc-7r155",
 ] as const);
-export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7r155.current" as const;
+export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7r156.current" as const;
 /**
  * The map generator a setup names (docs/product/RULESET_7_MAP_SCALE.md
  * section 8.8): `V4` is the many-seats generator of `pulp_wars-ykw.3`
@@ -1430,8 +1431,8 @@ export interface BloodDebtV7 {
  * the visible unit `unitId` is worth to the Dwarf seat `playerId` now.
  * `coins` is what that seat collects (Compound Interest included) and
  * `bonus` the whole Attack its attacks gain against the unit (also the
- * damage its bombs and eruptions gain). Both are public, like the bomb and
- * eruption damage of a Dwarf unit: they tell the debtor what to expect.
+ * damage its bombs and eruptions gain). Hidden markers (`pulp_wars-nvoz`,
+ * 7r156): only a Dwarf viewer sees them.
  */
 export interface PublicBloodDebtV7 extends BloodDebtV7 {
   readonly bonus: 1 | 2;

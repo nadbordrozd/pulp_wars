@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r155`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r156`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,18 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r156` (`pulp_wars-nvoz`, **hidden markers**; the user: the
+new markers "are too much visual clutter"). Graves (a Wight's marked Grave
+included), Crumbs, and blood debts are known only to the seats of the
+Undead, the Candy People, and the Dwarves. Every other seat, an ally
+included, finds none of them in its view, its events, its previews, or its
+offers, and is surprised now and then
+([section 22.17](#2217-hidden-markers)). Two small rules follow: a
+Barricade may be built on a Grave, and nothing rises under it; and a Ghoul
+under Mind Control of a seat that is not Undead has no Devour. The state
+keeps everything. A save, replay, or setup of `7r155` is rejected, and the
+browser autosave has a new key.
 
 `pulp-wars-poc-7r155` (`pulp_wars-v0uy`, **the Ledger**; the user: "the
 dwarfs are boring", every other faction has its thing). A hostile unit that
@@ -2917,10 +2929,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r155`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r156`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r155.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r156.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -10633,7 +10645,9 @@ Harbours from it.
 - Unexplored cells expose only their coordinates. Ore stays hidden without
   Drill and Fertile Ground stays hidden without Gathering; Fruit, Game, Fish,
   and Pearls are visible on every explored tile.
-- Graves are shown on every explored tile (the treasure-chest rule); Plague
+- Graves are shown to an Undead seat on every tile it has explored and to
+  nobody else, like Crumbs to a Candy seat and blood debts to a Dwarf seat
+  ([section 22.17](#2217-hidden-markers)); Plague
   (with remaining turns) and Bitten (with the biter player) are public on
   every visible unit, but a Plague's source Lich is named only when the viewer
   can see it. Faction and tree of every player are public.
@@ -10752,14 +10766,16 @@ Harbours from it.
   behind another player's unit (`UNKNOWN_BEHIND_FOG`,
   [section 22.9](#229-steam-cannon-knockback)); see
   [section 22.14](#2214-commands-events-errors-and-queries).
-- **Candy lists and Crumbs.** Crumbs are public on every explored tile,
-  like Graves, with their owner, role, turns left, and whether they bite;
+- **Candy lists and Crumbs.** Crumbs are shown to a Candy seat on every
+  tile it has explored, with their owner, role, turns left, and whether
+  they bite, and to nobody else ([section 22.17](#2217-hidden-markers));
   the `sugarRush`, `splattedThisTurn`, and `tossedThisTurn` entries of
   visible units are public, and so are a visible Candy unit's Home Sweet
   Home and Peppermint Surprise (they tell an opponent what the seat has
-  researched). A viewer that cannot see the eater (the Crumbs' owner, or
-  one that explored the tile) learns that Crumbs were eaten but not by
-  whom; a Re-bake and a Sugar Toss are owner-private
+  researched). A Candy viewer that cannot see the eater (the Crumbs' owner,
+  or one that explored the tile) learns that Crumbs were eaten but not by
+  whom, and any other viewer that sees the eater learns what bit it; a
+  Re-bake and a Sugar Toss are owner-private
   like training and tending. Every Candy preview is exact except a Bounce
   the estimate cannot decide (`UNKNOWN_BEHIND_FOG`,
   [section 23.6](#236-bounce)); see
@@ -10860,9 +10876,9 @@ Harbours from it.
   a front unit; an Ice Folk seat fields one Walrus for three other front
   units. An Ogre is worth more beside a target another Goblin can reach, a
   Shielded Shock Trooper between its line and the enemy, a Whirligig where
-  two or three weak units stand next to one tile; every seat's unit is
-  drawn onto a hostile Wight's marked Grave, and an Undead seat leaves its
-  own Wight's Grave alone while no enemy is near it.
+  two or three weak units stand next to one tile; an Undead seat's unit is
+  drawn onto a hostile Wight's marked Grave (no other seat knows of one,
+  `7r156`), and an Undead seat leaves its own Wight's Grave alone while no enemy is near it.
   [Normal AI, the ninth unit](../architecture/NORMAL_AI.md#the-ninth-unit-pulp_wars-w4917).
 - **The Industry reshuffle** (`pulp_wars-w49.21`, `7r56`), untested. No
   research order changed: a chain is read from the tree, so every seat
@@ -11960,10 +11976,9 @@ Harbours from it.
   own center is threatened, Administration at two cities, Sawmilling
   against a visible Walled city or at three cities, then Chivalry and
   Peppermint Surprise. Against the Candy, every seat counts a Crashed
-  hostile unit as no threat and prefers it on a tie, ends a routine Move
-  on hostile Crumbs when the tile is no worse (never for a bite that
-  kills, in visible lethal reach, for Crumbs of a role that costs less
-  than 4 when they bite, or for a bite of half its HP), marks a melee
+  hostile unit as no threat and prefers it on a tie (it knows of no
+  Crumbs since `7r156`; only a Candy seat, in a headless mirror match,
+  still ends a routine Move on hostile ones), marks a melee
   attack that will be bounced down by 1, and hunts Confectioners with the
   existing support hunt. Not implemented: the wave plan still counts
   Crashed units, and Marshmallows and the Golem use the generic Guard and
@@ -12107,8 +12122,10 @@ one `UNDEAD` seat) and stays enabled after the Undead seats are eliminated.
   duplicate-free coordinate list covered by saves, replays, and hashes; state
   parsing rejects a Grave off the board, on water, on a settlement site, or on
   a chest, and any Grave in a match without an Undead seat.
-  `PlayerViewV7.graves` is its explored subset, and `GRAVE_CREATED { at }`
-  follows the `UNIT_DIED` of the unit that left it.
+  `PlayerViewV7.graves` is its explored subset for an Undead viewer and
+  empty for every other, and `GRAVE_CREATED { at }`, which follows the
+  `UNIT_DIED` of the unit that left it, reaches Undead viewers only
+  ([section 22.17](#2217-hidden-markers)).
 
 ### 17.2 Raise Dead and Devour
 
@@ -12117,8 +12134,8 @@ one `UNDEAD` seat) and stays enabled after the Undead seats are eliminated.
   primary action (it may have moved) when at least one **eligible Grave**
   exists: a Grave within two tiles of it (`RAISE_DEAD_RADIUS_V7`; its eight
   neighbours until the correction of `7r51`), on a tile its owner has
-  explored, with no unit of any owner
-  and no Dwarf mound on it (no cap, no terrain or territory filter; the
+  explored, with no unit of any owner,
+  no Dwarf mound, and (`7r156`) no Barricade on it (no cap, no terrain or territory filter; the
   Necromancer's own tile is not one). In `(y, x)` order each
   eligible Grave is removed and replaced by a Skeleton rising at 5 of 10 HP,
   or at its whole 10 when the raiser owns **Grave Rites** (the Undead
@@ -12132,7 +12149,8 @@ one `UNDEAD` seat) and stays enabled after the Undead seats are eliminated.
   land-form Ghoul that has not used its primary action (it may have moved)
   and stands on a Grave, also at full HP (to deny the Grave). The Grave is
   removed, the Ghoul's HP becomes its maximum, and the Ghoul is handled.
-  Otherwise `DEVOUR_NOT_LEGAL` (`NO_GRAVE`). Event `GRAVE_DEVOURED` (its
+  Otherwise, and for a seat that is not Undead (a Ghoul under Mind Control,
+  `7r156`), `DEVOUR_NOT_LEGAL` (`NO_GRAVE`). Event `GRAVE_DEVOURED` (its
   `amount` may be 0); preview `previewDevourV7`.
 
 ### 17.3 Risings
@@ -12406,7 +12424,8 @@ numbers are first guesses.
   `END_TURN` that starts its owner's turn (a death by Plague at that Start
   Turn, or to the Monster in the neutral turn) is made when the command
   ends, so that Wight rises at the owner's following Start Turn.
-- **Visibility.** A mark is public where its tile is explored: the view's
+- **Visibility.** Only an Undead seat knows a mark, where it has explored
+  the tile ([section 22.17](#2217-hidden-markers)): its view's
   `ninthUnit.wightGraves` lists it, the board draws the Grave as a pale
   blue stone in a ring, and the tile's text names it "Wight's Grave".
 
@@ -16797,15 +16816,15 @@ one (`BUILD_BARRICADE` has no score), so the cheaper price changes no AI
 play; the cap of 4 standing still bounds a player. Legality, in this order
 (all rejections atomic):
 
-| #   | Requirement                                                                                                                                                                                 | Rejection                                    |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 1   | `unitId` is the actor's own unit on the board.                                                                                                                                              | the ordinary unit errors                     |
-| 2   | Its role has `BARRICADE`.                                                                                                                                                                   | `UNIT_ROLE_INVALID { role }`                 |
-| 3   | It has not used a primary action.                                                                                                                                                           | `UNIT_ALREADY_ACTED`                         |
-| 4   | It is in land form.                                                                                                                                                                         | `BARRICADE_NOT_LEGAL { reason: "EMBARKED" }` |
-| 5   | The actor has fewer than `BARRICADE_CAP_V7` (**4**) Barricades standing.                                                                                                                    | `BARRICADE_NOT_LEGAL { reason: "CAP" }`      |
-| 6   | The actor has at least 1 Coin.                                                                                                                                                              | `INSUFFICIENT_COINS { cost }`                |
-| 7   | `to` is one of the eight tiles around the Engineer, explored by the actor, land and not a Rift, not a settlement site, with no unit, mound, Barricade, treasure chest, curiosity, or Grave. | `INVALID_TILE { action: "BUILD_BARRICADE" }` |
+| #   | Requirement                                                                                                                                                                          | Rejection                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| 1   | `unitId` is the actor's own unit on the board.                                                                                                                                       | the ordinary unit errors                     |
+| 2   | Its role has `BARRICADE`.                                                                                                                                                            | `UNIT_ROLE_INVALID { role }`                 |
+| 3   | It has not used a primary action.                                                                                                                                                    | `UNIT_ALREADY_ACTED`                         |
+| 4   | It is in land form.                                                                                                                                                                  | `BARRICADE_NOT_LEGAL { reason: "EMBARKED" }` |
+| 5   | The actor has fewer than `BARRICADE_CAP_V7` (**4**) Barricades standing.                                                                                                             | `BARRICADE_NOT_LEGAL { reason: "CAP" }`      |
+| 6   | The actor has at least 1 Coin.                                                                                                                                                       | `INSUFFICIENT_COINS { cost }`                |
+| 7   | `to` is one of the eight tiles around the Engineer, explored by the actor, land and not a Rift, not a settlement site, with no unit, mound, Barricade, treasure chest, or curiosity. | `INVALID_TILE { action: "BUILD_BARRICADE" }` |
 
 - **Result.** The Coins are spent; a Barricade of the actor with
   `BARRICADE_HP_V7` **10** HP stands on `to`; the Engineer is handled.
@@ -17249,14 +17268,15 @@ collects gets the dead unit's price back.**
    and every debt collected pays **2 Coins more**. Land trade and Hire are
    unchanged. It is read when it matters, so a debt opened before the
    research has both at once.
-6. **Public.** Every player who sees the debtor sees its debt, with the
-   Coins its death pays now and the bonus against it (so whether the seat
-   has Compound Interest shows on its debtors). A debtor a player does not
+6. **The Dwarves' own business** (`7r156`; public before). Only a Dwarf
+   seat that sees the debtor sees its debt, with the Coins its death pays
+   now and the bonus against it. The debtor's owner is told of neither
+   ([section 22.17](#2217-hidden-markers)). A debtor a Dwarf seat does not
    see is absent from its view, and its `BLOOD_DEBT_OPENED` from its events.
 
 **One command, one page.** The Ledger is written once, after every other
 effect of a command (`settleLedgerV7`): each blow of one command reads it
-as it stood when the command began, and so does the public preview. A
+as it stood when the command began, and so does a Dwarf seat's preview. A
 Hammerer that dies attacking opens its debt for the next attack; the first
 of two eruptions in one Start Turn does not strengthen the second. The two
 events come after every other event of the command.
@@ -17268,8 +17288,8 @@ events come after every other event of the command.
   `UnitStateV7.assembled: true` marks an assembled Gunner. Both are hashed,
   saved, and replayed.
 - **View:** `bloodDebts: [{ playerId, unitId, bonus, coins }]` for the
-  debtors the viewer sees, where `coins` includes the interest; absent when
-  there is none.
+  debtors a Dwarf viewer sees, where `coins` includes the interest; absent
+  when there is none, and for every other viewer.
 - **Events:** `BLOOD_DEBT_COLLECTED { playerId, unitId, coins }` (the
   seat's own, like `PLUNDER_AWARDED`) and `BLOOD_DEBT_OPENED { playerId,
 unitId, victimUnitId, coins, owed }` (`unitId` the debtor, `coins` the
@@ -17278,16 +17298,64 @@ unitId, victimUnitId, coins, owed }` (`unitId` the debtor, `coins` the
 - **Previews:** `CombatPreviewV7.bloodDebt: { attack, coins }` and
   `BombRunPreviewV7.bloodDebt: { bonus, coins }`, only against a debtor of
   the attacker's owner; the eruption forecasts include the bonus.
-- **Shown:** a gold coin with a copper cog rim and the amount in the
-  debtor's status column on the board; "Owes 5" on its dock chip, whoever
-  owns it; gold studs on the corners of the Attack or Bomb mark of a unit
+- **Shown,** to a Dwarf seat only: a small old-gold coin with the amount in
+  the debtor's status column on the board (since `7r156` a little smaller
+  than the other status glyphs and without its cog rim); "Owes 5" on its
+  dock chip; gold studs on the corners of the Attack or Bomb mark of a unit
   that owes the viewer, with "Blood debt +1" and, when the blow kills,
-  "Collects 5 Coins" in the preview; an attack that kills a Dwarf unit
-  warns "Blood debt: you will owe 3". A notice says when a debt opens (to
-  the Dwarves and the debtor's owner) and when the viewer collects one, and
-  the Coins rise where the debtor fell.
+  "Collects 5 Coins" in the preview. A notice says when a debt opens and
+  when the viewer collects one, and the Coins rise where the debtor fell.
 - **Normal AI:** [the Ledger](../architecture/NORMAL_AI.md#the-ledger-pulp_wars-v0uy-7r155).
 - **Numbers:** [the Dwarf tuning document, section 11](RULESET_7_TUNING_DWARF.md#11-the-ledger-7r155).
+
+### 22.17 Hidden markers
+
+`pulp-wars-poc-7r156` (`pulp_wars-nvoz`; the user, 2026-12-27: the markers
+"are too much visual clutter", they should be "visible to the dvarves,
+candy and the undead respectively but not to the other factions. they will
+get a surprise from time to time but that's fine"). What a faction leaves
+on the board for its own use, only its own seats know of:
+
+| Marker                                          | Known to a seat of                    |
+| ----------------------------------------------- | ------------------------------------- |
+| Graves, and which of them a Wight climbs out of | the Undead (`UNDEAD`)                 |
+| Crumbs, their turns left, and their bite        | the Candy People (`CANDY`)            |
+| Blood debts, their Coins, and their bonus       | the Dwarves (`FactionRulesV7.ledger`) |
+
+- **Who.** The seat's own faction decides, nothing else
+  (`factionMarkerKnowledgeV7`, `seatMarkerKnowledgeV7` in
+  `src/engine/v7/markers.ts`): not an ally's, and not the kind of a unit
+  the seat controls. A Graveyard camp ([section 2.7](#27-map-curiosities))
+  and an Undead Farm named Graveyard are not Graves and stay public.
+- **View.** For every other seat `graves`, `ninthUnit.wightGraves`, and
+  `crumbs` are empty and `bloodDebts` is absent, so the board, the dock,
+  tile texts, previews, sounds, and the AI, which read only the view, have
+  nothing to tell.
+- **Events.** `GRAVE_CREATED` goes to Undead viewers, `CRUMBS_LEFT` and
+  `CRUMBS_STALE` to Candy viewers, `BLOOD_DEBT_OPENED` to Dwarf viewers
+  (each under its old fog rule), and `COMBAT_RESOLVED` carries `bloodDebt`
+  to Dwarf viewers only.
+- **What everybody still sees** is what happens to a unit in sight: a
+  Skeleton raised, a Wight that climbs out, a Ghoul that heals
+  (`GRAVE_DEVOURED` with an amount above 0), a harder Dwarf blow, and a
+  unit that lost HP or Shield to Crumbs. That last one is a
+  `CRUMBS_EATEN` with its damage, and the notice names the Peppermint
+  Surprise to the unit's owner. Crumbs eaten without harm are not
+  mentioned.
+- **Offered means accepted.** A Move or a landing onto hidden Crumbs, and a
+  Move onto a hidden Grave, is offered and accepted as on any tile, and its
+  preview says nothing (`previewCrumbsEatV7` is null). A unit that stands
+  on a Grave keeps the dead down whether it knows or not. So that an
+  Engineer is neither refused nor warned, a Barricade may be built on a
+  Grave: the Grave stays, and nothing rises under the Barricade.
+- **Mind Control.** A Martian seat knows no Graves: a Ghoul it controls has
+  no Devour (`NO_GRAVE` everywhere), and a Banshee's Wail preview tells it
+  of none. (A controlled Necromancer had no Raise Dead before.)
+- **State.** `GameStateV7` keeps every marker, and so do saves, replays,
+  hashes, and debug bundles.
+- **Normal AI.** Easy, Normal, and mission seats read the same view: no
+  seat but an Undead one stands on a Grave on purpose, none but a Candy one
+  goes for Crumbs, and none but a Dwarf one counts on a debt.
 
 ## 23. Candy faction rules
 
@@ -17839,9 +17907,10 @@ two events come after the idle-recovery events and before
   `TILE`), `SUGAR_TOSS_NOT_LEGAL` (`EMBARKED`, `OUT_OF_RANGE`,
   `ALREADY_TOSSED`), `TOP_UP_NOT_LEGAL` (`EMBARKED`, `OUT_OF_RANGE`,
   `NOTHING_TO_DO`), and the movement reasons `STUCK` and `HOP_ILLEGAL`.
-- **Fog.** Crumbs are public on every explored tile, with their owner's
-  `bite`; `CRUMBS_LEFT` and `CRUMBS_STALE` (its tiles filtered) are
-  projected like `GRAVE_CREATED`. The `sugarRush`, `splattedThisTurn`,
+- **Fog.** Crumbs are shown to a Candy seat on every tile it has explored,
+  with their owner's `bite`, and to nobody else
+  ([section 22.17](#2217-hidden-markers)); `CRUMBS_LEFT` and `CRUMBS_STALE`
+  (its tiles filtered) go to Candy viewers who explored the tile. The `sugarRush`, `splattedThisTurn`,
   `tossedThisTurn`, `stuck`, and `toothache` entries are public for
   visible units, and `glazedThisTurn` for explored tiles.
   `TILES_GLAZED` goes to the Racer's owner and to viewers who see the
@@ -17852,9 +17921,10 @@ two events come after the idle-recovery events and before
   (none when no hit is left). `UNIT_SUGAR_RUSHED` goes to viewers who see the unit,
   `UNITS_CRASHED` to viewers who own or see one of its units (filtered),
   and `UNIT_REBAKED` and `SUGAR_TOSSED` to the acting seat. `CRUMBS_EATEN`
-  goes to every viewer who sees the eater, and to the Crumbs' owner and
-  every viewer who explored the tile with `unitId`, `damage`,
-  `shieldDamage`, and `dies` null when they cannot see the eater.
+  goes to the Crumbs' owner and every Candy viewer who sees the eater or
+  explored the tile, with `unitId`, `damage`, `shieldDamage`, and `dies`
+  null when they cannot see the eater, and to any other viewer who sees the
+  eater when the bite took HP or Shield.
 - **Queries.** `unitIsRushedV7`, `unitIsCrashedV7`, `unitIsSplattedV7`,
   `crumbsAtV7`, `crumbsBiteV7`, `homeSweetHomeSparesV7`, `unitIsStuckV7`,
   and `unitHasToothacheV7` read canonical state or a view.
@@ -17877,7 +17947,8 @@ two events come after the idle-recovery events and before
   `{ unitId, targets: [{ unitId, amount, hpAfter }] }`, and
   `previewCrumbsEatV7(view, unitId, to)` →
   `{ at, ownerId, role, damage, shieldDamage, dies }`, each null unless the
-  command is offered. `queryCombatPreviewV7` and `estimateCombatV7` include
+  command is offered (`previewCrumbsEatV7` also for every viewer but a Candy
+  one). `queryCombatPreviewV7` and `estimateCombatV7` include
   the Rush bonus, Toothache, Splat, Stuck, Toothache given, Bounce,
   Ricochet, and Thump; every preview equals the resolution.
   `queryThreatenedTilesV7` gives a visible Candy unit that is neither

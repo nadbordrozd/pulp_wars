@@ -347,7 +347,8 @@ export function barricadeCapReachedV7(
  * carry every unit, mound, and Barricade on a tile the builder explored):
  * one of the eight tiles around the Engineer, explored by the builder, land
  * and not a Rift, not a settlement site, with no unit, mound, Barricade,
- * treasure chest, curiosity, or Grave.
+ * treasure chest, or curiosity. Hidden markers (`pulp_wars-nvoz`, 7r156): a
+ * Grave no longer bars it, since its builder does not know of Graves.
  */
 export interface BarricadeTileFactsV7 {
   readonly explored: boolean;
@@ -357,7 +358,6 @@ export interface BarricadeTileFactsV7 {
   readonly occupied: boolean;
   readonly chest: boolean;
   readonly curiosity: boolean;
-  readonly grave: boolean;
 }
 
 /** Whether a tile with these facts, `distance` from the Engineer, is legal. */
@@ -373,8 +373,7 @@ export function barricadeTileFactsLegalV7(
     !facts.site &&
     !facts.occupied &&
     !facts.chest &&
-    !facts.curiosity &&
-    !facts.grave
+    !facts.curiosity
   );
 }
 
@@ -399,7 +398,6 @@ export function barricadeTileLegalV7(
       occupied: tileOccupiedV7(state, to),
       chest: state.treasureChests.some((chest) => same(chest, to)),
       curiosity: state.curiosities.some((entry) => same(entry.at, to)),
-      grave: state.graves.some((grave) => same(grave, to)),
     },
     chebyshev(engineer.at, to),
   );

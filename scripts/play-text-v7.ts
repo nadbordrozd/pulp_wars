@@ -1397,7 +1397,7 @@ const REWARD_TEXT_V7: Readonly<Record<string, string>> = {
   TREASURY: `+${CITY_REWARD_COINS_V7.TREASURY} Coins`,
 };
 
-/** The marked Grave of a Wight on `at` (public on an explored tile). */
+/** The marked Grave of a Wight on `at` (an Undead seat knows it on an explored tile). */
 function wightGraveAtV7(
   view: PlayerViewV7,
   at: CoordV7,

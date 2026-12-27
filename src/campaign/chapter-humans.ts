@@ -27,7 +27,7 @@ export const CHAPTER_HUMANS_V7: CampaignChapterV7 = Object.freeze({
         "Marshal Steele's first spring of peace begins with an earthquake and a knock on the barrow doors. The dead of Hollow Barrow are walking again, and this time nobody gave the order: the Ashen Marquis swears they are none of his. Mr. Pettigrew, your clerk, has already filed the incident report. Clear the barrow before the farmers start burying each other.",
       objective: "Take the barrow and its camp by turn 20.",
       hints: Object.freeze([
-        "Stand on Graves: the dead rise only from free ones.",
+        "Hold ground where units fell: nothing rises under you.",
         "The Necromancer raises them. Ride him down first.",
         "The dead march on Northwatch from turn 3.",
       ]),

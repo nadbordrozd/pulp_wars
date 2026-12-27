@@ -19,6 +19,7 @@ import { publicUnitIsDugInV7 } from "./dwarf";
 import { arePlayersHostileV7 } from "./economy";
 import type { CombatSplashEntryV7 } from "./events";
 import { isSnowV7, unitOwnerIsIceFolkV7 } from "./ice-folk";
+import { factionMarkerKnowledgeV7 } from "./markers";
 import { absorbHitV7, shieldOfV7 } from "./martian";
 import { isUnitVisibleToPlayerV7 } from "./observation";
 import { tileAtV7 } from "./spatial-economy";
@@ -195,8 +196,26 @@ export function publicWailTargetsV7(
   return sortTargets(targets);
 }
 
-/** Whether a Wail death of `unit` would leave a Grave, from public facts. */
+/**
+ * Whether a Wail death of `unit` would leave a Grave, from public facts.
+ * Hidden markers (`pulp_wars-nvoz`, 7r156): false for a viewer that knows no
+ * Graves (a Martian controlling a Banshee).
+ */
 export function publicWailLeavesGraveV7(
+  view: PlayerViewV7,
+  unit: Pick<PublicUnitV7, "form" | "at">,
+): boolean {
+  return (
+    factionMarkerKnowledgeV7(view.viewer.faction).graves &&
+    knownDeathLeavesGraveV7(view, unit)
+  );
+}
+
+/**
+ * Whether a land death on `unit`'s tile leaves a Grave as far as the viewer
+ * knows: the rule itself, less the Graves it knows of.
+ */
+export function knownDeathLeavesGraveV7(
   view: PlayerViewV7,
   unit: Pick<PublicUnitV7, "form" | "at">,
 ): boolean {

@@ -103,7 +103,7 @@ function without(state: GameStateV7): GameStateV7 {
 }
 
 describe("rule 1: a killer is entered with the dead unit's price", () => {
-  it("opens a debt on the unit whose attack kills, public and exact", () => {
+  it("opens a debt on the unit whose attack kills, exact, and known to the Dwarves", () => {
     const state = dwarfFieldV7(
       [
         { seat: 0, role: "FIGHTER", at: at(5, 3), hp: 1 },
@@ -128,16 +128,19 @@ describe("rule 1: a killer is entered with the dead unit's price", () => {
         owed: 2,
       },
     ]);
-    // Both players see the debt, with what it is worth now.
-    for (const seat of [0, 1])
-      expect(viewForV7(run.state, seatIdV7(state, seat)).bloodDebts).toEqual([
-        {
-          playerId: seatIdV7(state, 0),
-          unitId: killer.id,
-          coins: 2,
-          bonus: 1,
-        },
-      ]);
+    // The Dwarves see the debt, with what it is worth now; the debtor's
+    // owner does not (`pulp_wars-nvoz`).
+    expect(viewForV7(run.state, seatIdV7(state, 0)).bloodDebts).toEqual([
+      {
+        playerId: seatIdV7(state, 0),
+        unitId: killer.id,
+        coins: 2,
+        bonus: 1,
+      },
+    ]);
+    expect("bloodDebts" in viewForV7(run.state, seatIdV7(state, 1))).toBe(
+      false,
+    );
   });
 
   it("enters a unit that kills by retaliation", () => {
@@ -634,7 +637,7 @@ describe("rule 5: Compound Interest", () => {
       [{ by: at(5, 2), coins: 5 }],
     );
     expect(
-      viewForV7(state, seatIdV7(state, 1)).bloodDebts?.map((debt) => [
+      viewForV7(state, seatIdV7(state, 0)).bloodDebts?.map((debt) => [
         debt.bonus,
         debt.coins,
       ]),
@@ -663,7 +666,7 @@ describe("rule 5: Compound Interest", () => {
   });
 });
 
-describe("rule 6: public, and never more than a player sees", () => {
+describe("rule 6: the Dwarves' own, and never more than they see", () => {
   it("leaves a hidden debtor's entry and its opening out of a view", () => {
     const base = dwarfFieldV7(
       [
@@ -692,7 +695,9 @@ describe("rule 6: public, and never more than a player sees", () => {
       view.units.some((unit) => unit.id === dark.bloodDebts?.[0]?.unitId),
     ).toBe(false);
     expect("bloodDebts" in view).toBe(false);
-    expect(viewForV7(dark, theirs).bloodDebts).toHaveLength(1);
+    // Nor does the debtor's own seat know of it (`pulp_wars-nvoz`).
+    expect("bloodDebts" in viewForV7(dark, theirs)).toBe(false);
+    expect(dark.bloodDebts).toHaveLength(1);
   });
 });
 
@@ -719,7 +724,9 @@ describe("rule 6: an unseen killer", () => {
         seatIdV7(state, seat),
         run.events,
       ).events.filter((event) => event.kind === "BLOOD_DEBT_OPENED").length;
-    expect([told(0), told(1)]).toEqual([0, 1]);
+    // Not the Dwarves, who cannot see the killer, nor its owner, who is no
+    // Dwarf (`pulp_wars-nvoz`).
+    expect([told(0), told(1)]).toEqual([0, 0]);
     expect("bloodDebts" in viewForV7(run.state, seatIdV7(state, 0))).toBe(
       false,
     );

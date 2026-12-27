@@ -352,7 +352,8 @@ function whirlCoinsTakenV7(
 }
 
 /**
- * Rise Again, for every seat: a Move that ends on the marked Grave of a
+ * Rise Again, for a seat that knows the marked Graves (an Undead one,
+ * `pulp_wars-nvoz`; 0 for every other): a Move that ends on the marked Grave of a
  * hostile Wight keeps it from climbing out (`NINTH_GRAVE_DENIAL_VALUE_V7`),
  * and one that ends on the marked Grave of an own Wight keeps the own Wight
  * down (`-NINTH_OWN_GRAVE_COST_V7`). A flyer or an afloat unit stands on

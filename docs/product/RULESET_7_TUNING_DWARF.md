@@ -421,6 +421,10 @@ What the table says:
   single debts are ships (6 to 18) and the Titan (10).
 - **No number of the design was changed.**
 
+Since `7r156` (`pulp_wars-nvoz`) the other seats are not told of a debt
+([current rules section 22.17](RULESET_7_CURRENT.md#2217-hidden-markers)):
+the numbers stand, but a debtor no longer sees the harder blow coming.
+
 To watch in play: a Dwarf seat that feeds Hammerers to one expensive unit
 to load it with debt; the Ice Folk and the Cult against Dwarves at +1; and
 Compound Interest as an automatic first tier-3 technology.

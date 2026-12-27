@@ -216,6 +216,7 @@ import {
 import { grownUnitV7 } from "./growth";
 import { recordInfectionV7 } from "./infect";
 import { ledgerValidV7, prunedLedgerV7, settleLedgerV7 } from "./ledger";
+import { factionMarkerKnowledgeV7, seatMarkerKnowledgeV7 } from "./markers";
 import {
   prunedNinthUnitV7,
   wightRisingRuleV7,
@@ -7930,11 +7931,16 @@ function applyRaiseDead(
   // two tiles, and only Graves on tiles the raiser's owner has explored
   // (the public view lists exactly those, and every unit on an explored
   // tile is visible, so the public preview and this agree exactly).
+  // Hidden markers (`pulp_wars-nvoz`, 7r156): a seat that is not Undead (a
+  // Martian controlling a Necromancer) knows of no Grave to raise.
   const raiser = requirePlayer(state, actor);
   const graves = raiseDeadGravesV7(
-    state.graves.filter((grave) => isExplored(raiser, grave)),
+    factionMarkerKnowledgeV7(raiser.faction).graves
+      ? state.graves.filter((grave) => isExplored(raiser, grave))
+      : [],
     allOwnedUnitsV7(state),
     necromancer.at,
+    barricadesOfV7(state),
   );
   if (graves.length === 0)
     return rejected(original, "RAISE_DEAD_NOT_LEGAL", { reason: "NO_GRAVE" });
@@ -8043,7 +8049,11 @@ function applyDevour(
   const result = graveActionActor(original, state, actor, unitId, "DEVOUR");
   if ("accepted" in result) return result;
   const ghoul = result.unit;
-  if (!state.graves.some((grave) => same(grave, ghoul.at)))
+  // Hidden markers (`pulp_wars-nvoz`, 7r156): as in Raise Dead.
+  if (
+    !seatMarkerKnowledgeV7(state, actor).graves ||
+    !state.graves.some((grave) => same(grave, ghoul.at))
+  )
     return rejected(original, "DEVOUR_NOT_LEGAL", { reason: "NO_GRAVE" });
   try {
     const events: DomainEventV7[] = [

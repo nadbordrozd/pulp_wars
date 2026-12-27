@@ -191,13 +191,13 @@ describe("the Undead pass: identity", () => {
   // , the Dinosaur pass 7r53, and the economy rejig 7r54, so 7r51 is a
   // prior identity.
   it("was 7r51 after 7r50, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
-    expect(PRIOR_RULESET_7_IDS.slice(-105, -103)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r156");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r156.current");
+    expect(PRIOR_RULESET_7_IDS.slice(-106, -104)).toEqual([
       "pulp-wars-poc-7r50",
       "pulp-wars-poc-7r51",
     ]);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-105, -103)).toEqual([
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-106, -104)).toEqual([
       "pulpWars.save.v7r50.current",
       "pulpWars.save.v7r51.current",
     ]);
@@ -1556,7 +1556,7 @@ describe("the correction: a risen unit fills no unit slot", () => {
     expect(
       recruitmentRolePresentationV7("CAPTAIN", "UNDEAD").abilities,
     ).toContain(
-      "Raise Dead: Raises a Skeleton from every free Grave within 2 tiles, at 5 HP or at full HP with Grave Rites. They fill no unit slot.",
+      "Raise Dead: Raises a Skeleton from every free Grave within 2 tiles, at 5 HP or at full HP with Grave Rites. They fill no unit slot. Only the Undead see Graves.",
     );
   });
 });

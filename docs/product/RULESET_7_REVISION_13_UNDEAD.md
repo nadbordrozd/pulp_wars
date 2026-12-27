@@ -13,6 +13,12 @@ centers). Boats, Eggs, embarked and burrowed units, and neutral
 curiosities still never capture. See
 [current rules section 4.7](RULESET_7_CURRENT.md#47-siege-and-capture).
 
+**Hidden markers** (`pulp_wars-nvoz`, `pulp-wars-poc-7r156`): only an
+Undead seat sees Graves. Wherever this document shows a Grave to every
+viewer who has explored its tile, read "to an Undead viewer"; a unit of any
+faction still keeps the dead down by standing on one. See
+[current rules section 22.17](RULESET_7_CURRENT.md#2217-hidden-markers).
+
 **Status:** implemented and folded into
 [Ruleset 7: current rules](RULESET_7_CURRENT.md) by `pulp_wars-vkq.16`; that
 document is the authoritative description of the running game

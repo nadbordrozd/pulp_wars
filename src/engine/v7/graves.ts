@@ -139,21 +139,25 @@ export function raisedSkeletonHpV7(
  * `RAISE_DEAD_RADIUS_V7` of `at` (the Undead pass, correction: 2 tiles; the
  * eight adjacent cells before) with no living unit of any owner on it, in
  * the (y, x) order of the Grave list. There is no cap and no terrain or
- * territory filter. The public query passes the viewer's Graves (those on
- * explored tiles) and units; the reducer passes the Graves on the tiles
- * the raiser's owner has explored, so both agree exactly.
+ * territory filter. The public query passes the viewer's Graves (an Undead
+ * viewer's, those on explored tiles) and units; the reducer passes the
+ * Graves the raiser's owner knows of, so both agree exactly. Hidden markers
+ * (`pulp_wars-nvoz`, 7r156): a Barricade may stand on a Grave; nothing rises
+ * under it.
  */
 export function raiseDeadGravesV7(
   graves: readonly CoordV7[],
   units: readonly Pick<UnitStateV7, "at" | "hp">[],
   at: CoordV7,
+  barricades: readonly { readonly at: CoordV7 }[] = [],
 ): readonly CoordV7[] {
   return graves.filter(
     (grave) =>
       Math.max(Math.abs(grave.x - at.x), Math.abs(grave.y - at.y)) <=
         RAISE_DEAD_RADIUS_V7 &&
       !sameCoordV7(grave, at) &&
-      !units.some((unit) => unit.hp > 0 && sameCoordV7(unit.at, grave)),
+      !units.some((unit) => unit.hp > 0 && sameCoordV7(unit.at, grave)) &&
+      !barricades.some((entry) => sameCoordV7(entry.at, grave)),
   );
 }
 

@@ -6,6 +6,7 @@ import type {
   PlayerEventV7,
 } from "./events";
 import { isResourceRevealedV7 } from "../rules/ruleset-v7";
+import { seatMarkerKnowledgeV7 } from "./markers";
 import { detectionCoversCoordV7, isUnitVisibleToPlayerV7 } from "./observation";
 import type { CoordV7, GameStateV7, UnitStateV7 } from "./types";
 import { viewForV7 } from "./view";
@@ -21,6 +22,10 @@ export function projectEventsV7(
   viewForV7(afterState, viewerId);
   const beforeVisible = visibility(beforeState, viewerId);
   const afterVisible = visibility(afterState, viewerId);
+  // Hidden markers (`pulp_wars-nvoz`, 7r156): a viewer of another faction
+  // gets no event about a Grave, Crumbs, or a blood debt, only what they did
+  // to a unit it sees.
+  const markers = seatMarkerKnowledgeV7(afterState, viewerId);
   const beforeUnitIds = new Set(beforeState.units.map((unit) => unit.id));
   const visiblyCreatedUnitIds = new Set<UnitId>();
   for (const event of events)
@@ -410,10 +415,13 @@ export function projectEventsV7(
       continue;
     }
     // The Candy revision (docs/product/RULESET_7_CANDY.md section 12.14):
-    // the Crash keeps the units the viewer owns or can see; stale Crumbs the
-    // tiles it has explored; eaten Crumbs go to their owner always and to
-    // every viewer that sees the eater or has explored the tile, with the
-    // eater and its bite hidden from a viewer that cannot see it.
+    // the Crash keeps the units the viewer owns or can see. To a Candy viewer
+    // stale Crumbs keep the tiles it has explored, and eaten Crumbs go to
+    // their owner always and to every Candy viewer that sees the eater or has
+    // explored the tile, with the eater and its bite hidden from a viewer
+    // that cannot see it. Hidden markers (`pulp_wars-nvoz`, 7r156): any other
+    // viewer gets eaten Crumbs only when it sees the eater and they bit it:
+    // the lost HP or Shield and its cause.
     if (event.kind === "UNITS_CRASHED") {
       const kept = (unitId: UnitId): boolean =>
         ownedBeforeOrAfter(unitId) ||
@@ -426,6 +434,7 @@ export function projectEventsV7(
       continue;
     }
     if (event.kind === "CRUMBS_STALE") {
+      if (!markers.crumbs) continue;
       const tiles = event.tiles.filter((at) =>
         coordVisible(beforeState, afterState, viewerId, at),
       );
@@ -437,6 +446,11 @@ export function projectEventsV7(
         ownedBeforeOrAfter(event.unitId) ||
         beforeVisible.has(event.unitId) ||
         afterVisible.has(event.unitId);
+      if (
+        !markers.crumbs &&
+        !(eaterSeen && event.damage + event.shieldDamage > 0)
+      )
+        continue;
       if (eaterSeen) {
         if (needsReveal(event.unitId)) {
           const unit = afterState.units.find(
@@ -818,10 +832,14 @@ function eventVisible(
     event.kind === "BLOOD_DEBT_COLLECTED"
   )
     return event.playerId === viewerId;
-  // The Ledger: a debt opened is public on a debtor the viewer sees after
-  // the command (or owns), exactly like the entry in its view: a hidden
+  // The Ledger: a debt opened is shown to a Dwarf viewer that sees the
+  // debtor after the command, exactly like the entry in its view: a hidden
   // killer stays hidden, from the Dwarf seat as well.
-  if (event.kind === "BLOOD_DEBT_OPENED") return afterVisible.has(event.unitId);
+  if (event.kind === "BLOOD_DEBT_OPENED")
+    return (
+      seatMarkerKnowledgeV7(after, viewerId).bloodDebts &&
+      afterVisible.has(event.unitId)
+    );
   // Dwarf crowd control (`pulp_wars-w49.33`): a Barricade is public on an
   // explored tile, so its building, repair, and the attacks on it reach
   // the actor and every viewer that explored its tile and sees the unit
@@ -993,9 +1011,24 @@ function eventVisible(
     // Revision 13: a Grave is projected exactly to viewers who explored its
     // tile before or after the command, so a hidden kill reveals nothing.
     // The Candy revision (section 12.14): Crumbs are projected like a Grave.
+    // Hidden markers (`pulp_wars-nvoz`, 7r156): each to its own faction.
     case "GRAVE_CREATED":
+      return (
+        seatMarkerKnowledgeV7(after, viewerId).graves &&
+        coordVisible(before, after, viewerId, event.at)
+      );
     case "CRUMBS_LEFT":
-      return coordVisible(before, after, viewerId, event.at);
+      return (
+        seatMarkerKnowledgeV7(after, viewerId).crumbs &&
+        coordVisible(before, after, viewerId, event.at)
+      );
+    // Hidden markers: a viewer that knows no Graves sees a Ghoul it can see
+    // heal, and why; a Devour at full HP changes nothing it can see.
+    case "GRAVE_DEVOURED":
+      return (
+        ids.every((id) => beforeVisible.has(id) || afterVisible.has(id)) &&
+        (event.amount > 0 || seatMarkerKnowledgeV7(after, viewerId).graves)
+      );
     case "PLAYER_ELIMINATED":
     case "MATCH_ENDED":
     case "CITY_CAPTURED":
@@ -1240,10 +1273,17 @@ function projectEventPayload(
       event.preview.targetUnitId,
       ...splash.map((entry) => entry.unitId),
     ]);
+    // Hidden markers (`pulp_wars-nvoz`, 7r156): a blood debt is the Dwarves'
+    // to know; any other viewer sees the damage alone.
+    const { bloodDebt, ...exchange } = event.preview;
     event = {
       ...event,
       preview: {
-        ...event.preview,
+        ...exchange,
+        ...(bloodDebt !== undefined &&
+        seatMarkerKnowledgeV7(after, viewerId).bloodDebts
+          ? { bloodDebt }
+          : {}),
         splash,
         plagued: event.preview.plagued.filter((unitId) => kept.has(unitId)),
       },

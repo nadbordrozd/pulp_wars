@@ -51,6 +51,7 @@ import {
 import { spatialContributionAtV7 } from "./spatial-economy";
 import { knownWinterV7 } from "./ice-folk";
 import { publicBloodDebtsV7 } from "./ledger";
+import { factionMarkerKnowledgeV7 } from "./markers";
 import { crumbsBiteV7 } from "./candy";
 import type {
   BoardSizeV7,
@@ -446,7 +447,10 @@ export interface PlayerViewV7 {
    * and its Grab are in `cult.tentacles`.
    */
   readonly monsters: readonly MonsterStateV7[];
-  /** Revision 13: the viewer-explored subset of the canonical Graves. */
+  /**
+   * Revision 13: the Graves on tiles the viewer has explored. Hidden markers
+   * (`pulp_wars-nvoz`, 7r156): an Undead viewer's only, empty for any other.
+   */
   readonly graves: readonly CoordV7[];
   /**
    * Revision 14: the Plague status of every unit in `units`, sorted by unit
@@ -505,6 +509,8 @@ export interface PlayerViewV7 {
    * viewer sees (on the board or as a mound), sorted by (`playerId`,
    * `unitId`), with their terms; absent when there is none, as in the state.
    * A hidden debtor's entry is left out, for the seat it owes as well.
+   * Hidden markers (`pulp_wars-nvoz`, 7r156): a Dwarf viewer's only (its own
+   * and those of another Dwarf seat), absent for any other.
    */
   readonly bloodDebts?: readonly PublicBloodDebtV7[];
   /**
@@ -514,8 +520,9 @@ export interface PlayerViewV7 {
   readonly sugarRush: readonly SugarRushStatusV7[];
   /**
    * The Candy revision (section 12.14): the Crumbs on tiles the viewer has
-   * explored (public like Graves), sorted by (y, x), each with its owner's
-   * public Peppermint Surprise damage (`bite`).
+   * explored, sorted by (y, x), each with its owner's Peppermint Surprise
+   * damage (`bite`). Hidden markers (`pulp_wars-nvoz`, 7r156): a Candy
+   * viewer's only, empty for any other.
    */
   readonly crumbs: readonly PublicCrumbsV7[];
   /** The Candy revision: `splattedThisTurn` of visible units. */
@@ -554,14 +561,14 @@ export interface PlayerViewV7 {
   readonly feastedThisTurn: readonly UnitId[];
   /**
    * The ninth unit (`pulp_wars-w49.17`, 7r55): the marked Graves on tiles
-   * the viewer has explored (public like Graves, with the seat the Wight
-   * returns for), and the risen Wights and Cracked units among the visible
+   * the viewer has explored (an Undead viewer's only, like the Graves, with
+   * the seat the Wight returns for), and the risen Wights and Cracked units among the visible
    * units.
    */
   readonly ninthUnit: NinthUnitStateV7;
   /**
    * Dwarf crowd control (`pulp_wars-w49.33`): every Barricade on a tile the
-   * viewer has explored (a structure, public like a Grave or a mound),
+   * viewer has explored (a structure, public like a mound),
    * sorted by (y, x), with its owner and HP.
    */
   readonly barricades: readonly BarricadeV7[];
@@ -750,6 +757,9 @@ export function viewForV7(
   if (viewer === undefined) throw new RangeError(`Unknown viewer: ${viewerId}`);
   const mission = missionStatusV7(state);
   const explored = new Set(viewer.explored.map(key));
+  // Hidden markers (`pulp_wars-nvoz`, 7r156): Graves, Crumbs, and blood
+  // debts are known to the seats of their own faction only.
+  const markers = factionMarkerKnowledgeV7(viewer.faction);
   // The Ice Folk revision section 6.5: the Snow and Blizzard the viewer knows.
   const winter = knownWinterV7(
     state,
@@ -1225,7 +1235,9 @@ export function viewForV7(
         // are public on a visible daemon.
         ...(entry.unbound === undefined ? {} : { unbound: entry.unbound }),
       })),
-    graves: state.graves.filter((grave) => explored.has(key(grave))),
+    graves: markers.graves
+      ? state.graves.filter((grave) => explored.has(key(grave)))
+      : [],
     // Revision 14 statuses are public on every visible unit.
     plagued: state.plagued
       .filter((entry) => visibleUnitIds.has(entry.unitId))
@@ -1299,17 +1311,21 @@ export function viewForV7(
     // `pulp_wars-eg3k` (7r146): the beams of visible Motherships.
     ...publicMothershipBeamsV7(state.mothershipBeams, visibleUnitIds),
     // The Ledger (`pulp_wars-v0uy`, 7r155): the debts of visible units.
-    ...publicBloodDebtsV7(
-      state,
-      (unitId) => visibleUnitIds.has(unitId) || visibleBurrowedIds.has(unitId),
-    ),
+    ...(markers.bloodDebts
+      ? publicBloodDebtsV7(
+          state,
+          (unitId) =>
+            visibleUnitIds.has(unitId) || visibleBurrowedIds.has(unitId),
+        )
+      : {}),
     // The Candy revision (section 12.14): Rush, Splat, and Toss are public
-    // on visible units; Crumbs are public on explored tiles, with the bite.
+    // on visible units; a Candy viewer knows the Crumbs on explored tiles,
+    // with the bite.
     sugarRush: state.sugarRush
       .filter((entry) => visibleUnitIds.has(entry.unitId))
       .map((entry) => ({ unitId: entry.unitId, phase: entry.phase })),
     crumbs: state.crumbs
-      .filter((entry) => explored.has(key(entry.at)))
+      .filter((entry) => markers.crumbs && explored.has(key(entry.at)))
       .map((entry) => ({
         at: entry.at,
         role: entry.role,
@@ -1349,7 +1365,7 @@ export function viewForV7(
     // The ninth unit (7r55): see `PlayerViewV7.ninthUnit`.
     ninthUnit: {
       wightGraves: state.ninthUnit.wightGraves
-        .filter((entry) => explored.has(key(entry.at)))
+        .filter((entry) => markers.graves && explored.has(key(entry.at)))
         .map((entry) => ({ at: entry.at, ownerId: entry.ownerId })),
       risenWights: state.ninthUnit.risenWights.filter((unitId) =>
         visibleUnitIds.has(unitId),

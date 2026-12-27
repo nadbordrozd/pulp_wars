@@ -1348,7 +1348,8 @@ an Undead seat looks and behaves exactly as in revision 12.
   corner), distinct from owner colour. In the default CHIBI look that
   stand-in is the Human direction sprite (crimson and gold). DOM unit art,
   training buttons,
-  recruit help and reward art follow the same rule. An explored Grave is a
+  recruit help and reward art follow the same rule. On an Undead seat's
+  board (since `7r156` nobody else is shown one) an explored Grave is a
   small code-drawn tombstone marker in its tile's bottom-right corner, drawn
   above units (see the
   [playtest round 3 overlay](#current-ruleset-7-playtest-round-3-interface-overlay));
@@ -2473,15 +2474,17 @@ faction option.
   ("Splatted: can't strike back this turn"). The markers are still;
   a Rush, the start and the end of a Crash, a Re-bake, a Sugar Toss, a
   Bounce, and eaten Crumbs each play a short cue, of which reduced motion
-  holds one frame. Crumbs are a token with the fallen unit's head, a pip
+  holds one frame. Crumbs, which only a Candy seat sees since `7r156`, are a
+  token with the fallen unit's head, a pip
   per turn left, and a peppermint dot when they bite; the tile info reads
   "Chocolate Bunny Crumbs: 3 turns left" and, for Crumbs that bite, "Peppermint
   Surprise: an enemy that eats them takes 3".
 - **Previews.** An attack preview adds "Sugar Rush +1", "Splat: no
   strike-back this turn", "No strike-back: Splatted", and "Bounces back",
   "Bounce blocked", or "May bounce back" (with an arrow to the tile on the
-  board); a Move onto hostile Crumbs says "Eats Crumbs" and the Peppermint
-  damage.
+  board); a Move onto hostile Crumbs the viewer knows of says "Eats Crumbs" and the
+  Peppermint damage (since `7r156` a Candy seat only: for anybody else the
+  bite is a surprise, and a notice names it afterwards).
 - **Reasons.** A disabled Sugar Rush says "Crashed", "Already moved",
   "Already acted", or "Already rushed"; a disabled Re-bake "Crashed", "No
   home city", "No Crumbs next to it", "The Crumbs are covered", that its
@@ -3260,7 +3263,8 @@ both art sets. Where an older section below disagrees, this overlay wins.
   receives focus when the popup opens. Focus trapping, focus return,
   `aria-modal` and the inert background are unchanged; the scrim itself is
   `aria-hidden` and holds nothing focusable.
-- **Graves.** An explored Grave is a small tombstone marker (pale headstone
+- **Graves.** On an Undead seat's board (since `7r156` nobody else is
+  shown one) an explored Grave is a small tombstone marker (pale headstone
   with a cross, dark outline) in the **bottom-right corner** of its tile, 18
   CSS px on an 80 CSS px tile and scaling with zoom, in both art sets. That
   corner is free of the seat badge and HP bar (left or below the sprite; in

@@ -175,7 +175,8 @@ describe("Candy persistence (section 13)", () => {
         canonicalHash(state),
       );
     }
-    // The public view carries the lists of visible units and explored tiles.
+    // The public view carries the lists of visible units and explored
+    // tiles; the Crumbs only a Candy seat's (`pulp_wars-nvoz`).
     const view = viewForV7(state, seatIdV7(state, 1));
     expect(view.sugarRush).toEqual(state.sugarRush);
     expect(view.splattedThisTurn).toEqual(state.splattedThisTurn);
@@ -183,14 +184,22 @@ describe("Candy persistence (section 13)", () => {
     expect(view.stuck).toEqual(state.stuck);
     expect(view.toothache).toEqual(state.toothache);
     expect(view.glazedThisTurn).toEqual(state.glazedThisTurn);
-    expect(view.crumbs.map((entry) => entry.at)).toEqual([at(4, 5), at(6, 5)]);
-    // A viewer that has not explored a Crumbs tile does not see it, nor the
-    // entries of units it does not see.
+    expect(view.crumbs).toEqual([]);
+    expect(
+      viewForV7(state, seatIdV7(state, 0)).crumbs.map((entry) => entry.at),
+    ).toEqual([at(4, 5), at(6, 5)]);
+    // A viewer that has not explored a tile sees no entry of a unit there.
     const fogged = viewForV7(
       unexploreV7(state, 1, [at(4, 5), at(5, 3)]),
       seatIdV7(state, 1),
     );
-    expect(fogged.crumbs.map((entry) => entry.at)).toEqual([at(6, 5)]);
+    expect(fogged.crumbs).toEqual([]);
+    expect(
+      viewForV7(
+        unexploreV7(state, 0, [at(4, 5)]),
+        seatIdV7(state, 0),
+      ).crumbs.map((entry) => entry.at),
+    ).toEqual([at(6, 5)]);
     expect(fogged.sugarRush).toEqual([
       { unitId: unitAtV7(state, at(6, 3)).id, phase: "CRASHED" },
     ]);
@@ -320,7 +329,7 @@ describe("Candy event projection (section 12.14)", () => {
     }
   });
 
-  it("projects Crumbs left and stale Crumbs by explored tiles, like Graves", () => {
+  it("projects Crumbs left and stale Crumbs to the Candy seat alone", () => {
     const state = candyFieldV7(
       [
         { seat: 1, role: "KNIGHT", at: at(5, 3) },
@@ -330,7 +339,11 @@ describe("Candy event projection (section 12.14)", () => {
       { activeSeat: 1 },
     );
     const run = attackV7(state, at(5, 3), at(5, 2));
-    for (const seat of [0, 1])
+    // `pulp_wars-nvoz`: the killer is not told what its victim left.
+    for (const [seat, told] of [
+      [0, 1],
+      [1, 0],
+    ] as const)
       expect(
         projected(
           state,
@@ -340,7 +353,7 @@ describe("Candy event projection (section 12.14)", () => {
           "CRUMBS_LEFT",
         ),
         String(seat),
-      ).toHaveLength(1);
+      ).toHaveLength(told);
     const stale = candyFieldV7(
       [
         { seat: 0, role: "FIGHTER", at: at(8, 8) },
@@ -353,18 +366,18 @@ describe("Candy event projection (section 12.14)", () => {
         ],
       },
     );
-    const enemy = seatIdV7(stale, 1);
-    const fogged = unexploreV7(stale, 1, [at(5, 2)]);
-    const ended = applyOkV7(fogged, activeIdV7(fogged), { kind: "END_TURN" });
+    const [candy, enemy] = [seatIdV7(stale, 0), seatIdV7(stale, 1)];
+    const ended = applyOkV7(stale, activeIdV7(stale), { kind: "END_TURN" });
     expect(
-      projected(fogged, ended.state, enemy, ended.events, "CRUMBS_STALE"),
+      projected(stale, ended.state, candy, ended.events, "CRUMBS_STALE"),
     ).toEqual([
-      expect.objectContaining({ kind: "CRUMBS_STALE", tiles: [at(5, 3)] }),
+      expect.objectContaining({
+        kind: "CRUMBS_STALE",
+        tiles: [at(5, 2), at(5, 3)],
+      }),
     ]);
-    const blind = unexploreV7(stale, 1, [at(5, 2), at(5, 3)]);
-    const unseen = applyOkV7(blind, activeIdV7(blind), { kind: "END_TURN" });
     expect(
-      projected(blind, unseen.state, enemy, unseen.events, "CRUMBS_STALE"),
+      projected(stale, ended.state, enemy, ended.events, "CRUMBS_STALE"),
     ).toEqual([]);
   });
 

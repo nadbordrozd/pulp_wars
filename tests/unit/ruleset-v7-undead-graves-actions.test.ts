@@ -947,7 +947,9 @@ describe("ruleset-7 revision-13 Grave actions: projection and fog", () => {
     const { state, result, viewer, projected, necromancer, west } = raiseSeenBy(
       [NECROMANCER_AT, WEST],
     );
-    expect(viewForV7(state, viewer).graves).toEqual([WEST]);
+    // The viewer is no Undead seat: it never knew of the Grave
+    // (`pulp_wars-nvoz`), and still sees the Skeleton rise.
+    expect(viewForV7(state, viewer).graves).toEqual([]);
     // The listed Skeleton counts as visibly created: no UNIT_REVEALED.
     expect(projected.events).toEqual([
       {
@@ -957,7 +959,7 @@ describe("ruleset-7 revision-13 Grave actions: projection and fog", () => {
         results: [{ unitId: west.id, at: WEST }],
       },
     ]);
-    // The raised Grave disappears from the viewer's next view.
+    // The next view shows the Skeleton and no Grave.
     expect(viewForV7(result.state, viewer).graves).toEqual([]);
     expect(
       viewForV7(result.state, viewer).units.map((unit) => unit.id),

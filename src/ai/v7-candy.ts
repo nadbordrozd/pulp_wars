@@ -76,7 +76,10 @@ export interface CandyPolicyOptionsV7 {
    * wins a tie of the attack score.
    */
   readonly readCrash: boolean;
-  /** Against the Candy: a routine Move ends on hostile Crumbs. */
+  /**
+   * Against the Candy: a routine Move ends on hostile Crumbs the seat knows
+   * of. Only a Candy seat does (`pulp_wars-nvoz`): a mirror match.
+   */
   readonly eatCrumbs: boolean;
   /** Against the Candy: a melee attack that will be bounced loses a step. */
   readonly respectBounce: boolean;
@@ -1720,7 +1723,8 @@ export function candyResearchV7(
 // --- Against the Candy ------------------------------------------------------
 
 /**
- * Section 14, "eat Crumbs": whether a routine Move of the own unit to `to`
+ * Section 14, "eat Crumbs" (a seat that knows of them: a Candy mirror match
+ * only, `pulp_wars-nvoz`): whether a routine Move of the own unit to `to`
  * eats hostile Crumbs worth eating: the bite does not kill, the tile is
  * outside visible lethal reach after it, and a bite is taken only for
  * Crumbs of a role that costs 4 or more and for less than half the eater's

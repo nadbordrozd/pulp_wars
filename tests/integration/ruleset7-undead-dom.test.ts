@@ -283,7 +283,7 @@ describe("Revision 13 Undead DOM", () => {
       ),
     ).toEqual([
       "RallyFriendly units next to it hit harder on their next attack this turn.",
-      "Raise DeadRaises a Skeleton from every free Grave within 2 tiles, at full health once you have a technology.",
+      "Raise DeadRaises a Skeleton from every free Grave within 2 tiles, at full health once you have a technology. Only the Undead see Graves.",
       "RestlessHeals only inside your own borders.",
     ]);
     expect(help.textContent).not.toContain("Frenzy");

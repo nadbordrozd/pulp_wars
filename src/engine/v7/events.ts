@@ -130,7 +130,8 @@ export interface CombatPreviewV7 {
    * The Ledger (`pulp_wars-v0uy`, 7r155): the target owes the attacker's
    * owner a blood debt. `attack` is the whole Attack the attack gains
    * (included in `attack2`; 0 for a ship, whose attacks gain nothing) and
-   * `coins` what the owner collects if the target dies. Absent otherwise.
+   * `coins` what the owner collects if the target dies. Absent otherwise,
+   * and in the projection to a viewer that is not a Dwarf (7r156).
    */
   readonly bloodDebt?: {
     readonly attack: 0 | 1 | 2;
@@ -2030,7 +2031,7 @@ export type DomainEventV7 =
        * The Ledger: `unitId` killed the unit `victimUnitId` of the Dwarf
        * seat `playerId` and owes it the dead unit's price, `coins`; `owed` is
        * what its own death now pays the seat (its older debts and Compound
-       * Interest included). Seen by every viewer that sees the debtor.
+       * Interest included). Seen by a Dwarf viewer that sees the debtor.
        */
       readonly kind: "BLOOD_DEBT_OPENED";
       readonly playerId: PlayerId;
@@ -2572,7 +2573,8 @@ export type ProjectedUnitSurfacedV7 = Omit<
 };
 
 /**
- * The Candy revision (section 12.14): `CRUMBS_EATEN` as seen by the Crumbs'
+ * The Candy revision (section 12.14): `CRUMBS_EATEN` as seen by a Candy
+ * viewer, the Crumbs'
  * owner when it cannot see the eater: the eater and the bite are hidden.
  */
 export type ProjectedCrumbsEatenV7 = Omit<

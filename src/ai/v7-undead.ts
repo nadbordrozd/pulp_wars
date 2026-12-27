@@ -16,6 +16,7 @@ import { PLAGUE_DURATION_TURNS_V7 } from "../engine/v7/afflictions";
 import type { CoordV7, TechnologyIdV7 } from "../engine/v7/types";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
 import {
+  knownDeathLeavesGraveV7,
   publicWailLeavesGraveV7,
   publicWailTargetsV7,
 } from "../engine/v7/wail";
@@ -286,7 +287,8 @@ export function isGraveAtV7(view: PlayerViewV7, at: CoordV7): boolean {
 
 /**
  * Graves a Necromancer standing on `at` could raise: every explored Grave on
- * the eight neighbours with no visible unit on it. `movingUnitId` is ignored
+ * the eight neighbours with no visible unit or Barricade on it (none for a
+ * viewer that is not Undead: it knows no Graves). `movingUnitId` is ignored
  * as an occupant (it is the Necromancer that moves to `at`).
  */
 export function raisableGravesAtV7(
@@ -299,7 +301,8 @@ export function raisableGravesAtV7(
       chebyshev(grave, at) === 1 &&
       !view.units.some(
         (unit) => unit.id !== movingUnitId && same(unit.at, grave),
-      ),
+      ) &&
+      !view.barricades.some((entry) => same(entry.at, grave)),
   );
 }
 
@@ -355,13 +358,14 @@ export function ownNecromancersNearV7(
 
 /**
  * Whether a land death on `unit`'s tile would leave a Grave (section 5.1),
- * judged from the public tile. Infect conversion is the caller's concern.
+ * judged from the public tile and the Graves the viewer knows of. Infect
+ * conversion is the caller's concern.
  */
 export function publicDeathLeavesGraveV7(
   view: PlayerViewV7,
   unit: Pick<PublicUnitV7, "form" | "at">,
 ): boolean {
-  return publicWailLeavesGraveV7(view, unit);
+  return knownDeathLeavesGraveV7(view, unit);
 }
 
 export interface WailSummaryV7 {

@@ -33,7 +33,7 @@ describe("ruleset-7 revision-4 AI headless runner", () => {
       errors: [],
       stalls: [],
       metrics: {
-        rulesetId: "pulp-wars-poc-7r155",
+        rulesetId: "pulp-wars-poc-7r156",
         commandCapHits: 1,
       },
     });

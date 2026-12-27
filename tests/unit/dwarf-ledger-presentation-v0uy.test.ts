@@ -72,9 +72,10 @@ const attack = (state: GameStateV7, from: CoordV7, to: CoordV7): CommandV7 => ({
 });
 
 describe("the board", () => {
-  it("puts the debt on every debtor and on nobody else, for both players", () => {
+  it("puts the debt on every debtor and on nobody else, for the Dwarves alone", () => {
     const state = dwarfLedgerFixtureV7();
     for (const seat of [0, 1]) {
+      // The debtors' owner sees no coin (`pulp_wars-nvoz`).
       const view = viewForV7(state, seatIdV7(state, seat));
       const badges = buildBoardRenderPlanV7(view, [], {
         selection: null,
@@ -83,7 +84,8 @@ describe("the board", () => {
       })
         .entries.filter((entry) => entry.bloodDebt !== undefined)
         .map((entry) => [entry.at, entry.bloodDebt]);
-      expect(badges).toHaveLength(3);
+      expect(badges).toHaveLength(seat === 0 ? 3 : 0);
+      if (seat === 1) continue;
       expect(badges).toEqual(
         expect.arrayContaining([
           [AT.debtor, 5],
@@ -163,7 +165,7 @@ describe("the board", () => {
 });
 
 describe("the dock chip, the notice and the coins", () => {
-  it("says Owes 5 to its owner and to the Dwarves", () => {
+  it("says Owes 5 to the Dwarves, and nothing to its owner", () => {
     const state = dwarfLedgerFixtureV7();
     const debtor = unitAtV7(state, AT.debtor).id;
     const mine = bloodDebtChipV7(viewForV7(state, seatIdV7(state, 0)), debtor);
@@ -175,8 +177,7 @@ describe("the dock chip, the notice and the coins", () => {
       label: "Owes 5",
       text: "Blood debt: it killed yours. Your units attack it with +1 Attack, and killing it collects 5 Coins",
     });
-    expect(theirs?.label).toBe("Owes 5");
-    expect(theirs?.text).toContain("Blood debt to the Dwarves");
+    expect(theirs).toBeNull();
     expect(
       bloodDebtChipV7(
         viewForV7(state, seatIdV7(state, 0)),
@@ -217,7 +218,7 @@ describe("the dock chip, the notice and the coins", () => {
     ).not.toContain("Debt collected");
   });
 
-  it("announces a debt opened to both players", () => {
+  it("announces a debt opened to the Dwarves alone", () => {
     const state = dwarfLedgerFixtureV7();
     const said = [0, 1].map((seat) => {
       const run = play(state, attack(state, AT.doomed, AT.killer), seat);
@@ -225,9 +226,9 @@ describe("the dock chip, the notice and the coins", () => {
     });
     expect(said.map((notice) => notice?.text)).toEqual([
       "Blood debt: that Fighter owes you 2",
-      "Blood debt: your Fighter owes the Dwarves 2",
+      undefined,
     ]);
-    expect(said.map((notice) => notice?.toast)).toEqual([true, true]);
+    expect(said[0]?.toast).toBe(true);
   });
 });
 

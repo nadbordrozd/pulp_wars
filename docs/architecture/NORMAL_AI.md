@@ -499,9 +499,17 @@ reach the policy through the view's `bloodDebts` alone
   counts the bonus of the eruption beside one.
 - **Damage.** The one projection every estimate goes through
   (`publicProjectedDamageWithLookupV7`) adds the bonus of a Dwarf land unit
-  against its debtor: an own combined kill counts it, and so does every
-  seat's threat estimate for its indebted units; the bomb and eruption
+  against its debtor: an own combined kill counts it, and so does a
+  threat estimate of a seat that knows the debt; the bomb and eruption
   threats add it too.
+- **Only the Dwarves know** (`pulp_wars-nvoz`, `7r156`). The view of any
+  other seat holds no debt, so its threat estimates leave the bonus out: it
+  is surprised like a player. The same holds for Graves (an Undead seat
+  alone) and Crumbs (a Candy seat alone):
+  [current rules section 22.17](../product/RULESET_7_CURRENT.md#2217-hidden-markers).
+  The Grave denial, the drift onto a hostile Wight's Grave, and the
+  Crumb-eating step of the sections below stay in the code and act only
+  between two seats of one faction, a headless mirror match.
 - **Cost.** Both helpers return at once while the view has no debt, which
   is every decision of a match without a Dwarf seat; with debts it is one
   search of a list of a few entries. Nothing is remembered between
@@ -5044,7 +5052,8 @@ a Move's score; public view only).**
   `whirlAttackScoreV7`, and friendly fire needs two kills worth twice the
   own loss in Coins: [current rules section 22.15](../product/RULESET_7_CURRENT.md#2215-the-whirligig-whirl).)
 - **A Wight's marked Grave** (`wightGraveMoveValueV7`): +12 for a Move
-  that ends on a hostile seat's marked Grave (the Wight then stays down),
+  that ends on a hostile seat's marked Grave it knows of (since `7r156`
+  only an Undead seat knows any; the Wight then stays down),
   and −12 for one that ends on the seat's own. An Undead seat does not
   Raise or Devour its own Wight's marked Grave while no visible hostile
   land unit is within two tiles of it (`ownWightGraveHeldV7`).
@@ -7525,7 +7534,9 @@ Against Undead (any seat in such a match):
   ranged fire at a Zombie gains 6;
 - a Necromancer's target value gains 12 plus 4 per Grave it could raise now
   (at most 3); a kill that leaves an unoccupied Grave beside a hostile
-  Necromancer costs 6, and standing on a Grave within 2 of one gains 4;
+  Necromancer costs 6 (the rule says where one falls), and for a seat that
+  knows the Graves, since `7r156` an Undead one, standing on a Grave within
+  2 of one gains 4;
 - threat evaluation includes a hostile Banshee's Wail radius 2 from every
   reachable tile (for a living viewer), Lich splash onto a unit next to a
   friendly unit the Lich can target, and a lethal Zombie hit counting the
@@ -9277,7 +9288,8 @@ Against the Candy (every seat):
 - **The Crash** (`readCrash`): a Crashed hostile unit adds nothing to the
   danger estimate, and wins a tie of the attack score (1).
 - **Crumbs** (`eatCrumbs`): a routine Move that is no step back gains 2 on
-  its objective value for ending on hostile Crumbs, unless the bite kills,
+  its objective value for ending on hostile Crumbs it knows of (since
+  `7r156` a Candy seat only, so a mirror match), unless the bite kills,
   the tile is in visible lethal reach after it, or the bite is taken for a
   role that costs less than 4 or takes half the eater's HP.
 - **Bounce** (`respectBounce`): a melee attack whose preview says

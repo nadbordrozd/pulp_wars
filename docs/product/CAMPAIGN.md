@@ -6674,6 +6674,15 @@ starting positions, clocks, and forbidden technologies.
 No mission reads as trivial or impossible. The three-star clocks were not
 touched.
 
+**Hidden markers** (`pulp_wars-nvoz`, `7r156`): only the Undead see Graves,
+only the Candy People Crumbs, and only the Dwarves blood debts
+([current rules section 22.17](RULESET_7_CURRENT.md#2217-hidden-markers)),
+in missions as in skirmishes. A Human or Dinosaur player no longer sees the
+Graves a barrow mission starts with, so the first hint of `HUMAN_1` now
+reads "Hold ground where units fell: nothing rises under you."
+No mission definition changed and none was replayed; `HUMAN_1`, where
+standing on the free Graves was the advice, is the one to play first.
+
 ## 21. The Candy campaign, "Sweet Dreams" (`pulp_wars-hmyk.11`)
 
 The first tier-3 faction campaign: six missions, `CANDY_1` to `CANDY_6`

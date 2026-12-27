@@ -650,7 +650,7 @@ export function candyHelpRulesV7(): readonly (readonly [string, string])[] {
     ],
     [
       "Crumbs",
-      `a fallen Candy unit leaves Crumbs for ${numberWord(CRUMBS_TURNS_V7)} turns; enemies that walk onto them eat them.`,
+      `a fallen Candy unit leaves Crumbs for ${numberWord(CRUMBS_TURNS_V7)} turns; enemies that walk onto them eat them. Only the Candy People see Crumbs.`,
     ],
     [
       REBAKE_LABEL_V7,
@@ -1029,9 +1029,16 @@ export function candyBoundaryNoticeV7(
       );
     } else if (event.kind === "CRUMBS_EATEN") {
       const eater = nameOf(event.unitId);
-      if (event.playerId === viewerId) toast = true;
+      const hit = (event.damage ?? 0) + (event.shieldDamage ?? 0);
+      // The eater's owner never saw the Crumbs (`pulp_wars-nvoz`): the
+      // notice says what hurt its unit.
+      if (
+        event.playerId === viewerId ||
+        (event.unitId !== null && unitById(event.unitId)?.ownerId === viewerId)
+      )
+        toast = true;
       parts.push(
-        `${capitalized(eater)} ate ${possessive(after, event.playerId)} Crumbs${event.damage !== null && event.damage > 0 ? `; Peppermint Surprise: ${eater} −${event.damage}` : ""}`,
+        `${capitalized(eater)} ate ${possessive(after, event.playerId)} Crumbs${hit > 0 ? `; Peppermint Surprise: ${eater} −${hit}` : ""}`,
       );
     } else if (event.kind === "CRUMBS_STALE") {
       parts.push(`${owner(event.playerId)} Crumbs went stale`);

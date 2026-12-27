@@ -35,7 +35,8 @@ import { allOwnedUnitsV7 } from "./units";
  * The Ledger is written once, at the end of a command
  * ({@link settleLedgerV7}), from the command's credited deaths: so every
  * blow of one command reads the Ledger as it stood when the command began,
- * and the public preview (which reads the same entries) is exact.
+ * and the preview of a Dwarf seat (which reads the same entries) is exact.
+ * Only Dwarf seats are told of debts (`pulp_wars-nvoz`, markers.ts).
  */
 
 type LedgerRosterV7 = Pick<GameStateV7, "players"> &

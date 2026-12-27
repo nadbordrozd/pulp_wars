@@ -701,8 +701,8 @@ presentation of the last item below.
   death site writes the list.
 - **State, view, events.** `GameStateV7.sugarRush`, `crumbs`,
   `splattedThisTurn`, and `tossedThisTurn` and their view copies (visible
-  units, explored tiles; a view's Crumbs carry their owner's public
-  `bite`). Three commands, seven events, the `UNIT_DIED` cause
+  units, explored tiles; a view's Crumbs, a Candy seat's only since
+  `7r156`, carry their owner's `bite`). Three commands, seven events, the `UNIT_DIED` cause
   `PEPPERMINT`, four combat-preview fields, and the no-retaliation reason
   `SPLATTED`; Bounce reuses `UNIT_PUSHED`.
 - **Registry.** The abilities `SUGAR_RUSH`, `BOUNCE`, `SPLAT`, `REBAKE`, and

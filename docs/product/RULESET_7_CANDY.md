@@ -13,6 +13,12 @@ centers). Boats, Eggs, embarked and burrowed units, and neutral
 curiosities still never capture. See
 [current rules section 4.7](RULESET_7_CURRENT.md#47-siege-and-capture).
 
+**Hidden markers** (`pulp_wars-nvoz`, `pulp-wars-poc-7r156`): only a Candy
+seat sees Crumbs. Wherever this document calls Crumbs, their bite, or the
+preview of eating them public, read that a Candy seat is told, and that any
+other seat learns of them when they bite its unit. See
+[current rules section 22.17](RULESET_7_CURRENT.md#2217-hidden-markers).
+
 **Name change (`pulp_wars-w49.3`, `pulp-wars-poc-7r46`):** the Candy
 `FIGHTER`-role unit is displayed as **Toffee Trooper** (it was the Gumdrop;
 its sprite has been a wrapped toffee since `pulp_wars-2o7.3`). Only the
@@ -1613,7 +1619,7 @@ Candy command is offered ([section 17](#17-unchanged-behaviour-of-the-other-fact
 
 ### 12.14 Fog and observation
 
-- **Crumbs** are public on every explored tile (`{ at, role, ownerId, turnsLeft, bite }`),
+- **Crumbs** are public (since `7r156` to Candy seats only) on every explored tile (`{ at, role, ownerId, turnsLeft, bite }`),
   as Graves are; `CRUMBS_LEFT` and `CRUMBS_STALE` (its tiles filtered) are
   projected like `GRAVE_CREATED`, to viewers who explored the tile before or
   after the command.

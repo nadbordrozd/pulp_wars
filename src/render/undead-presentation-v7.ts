@@ -182,9 +182,9 @@ export function undeadAbilityDescriptionV7(
       // unit slot.
       // Full-strength risings (`pulp_wars-1uof`, 7r139): whole with Grave
       // Rites.
-      return `Raises a Skeleton from every free Grave within 2 tiles, at ${RAISE_DEAD_SKELETON_HP_V7} HP or at full HP with ${technologyDisplayNameV7("PLANNING", "UNDEAD")}. They fill no unit slot.`;
+      return `Raises a Skeleton from every free Grave within 2 tiles, at ${RAISE_DEAD_SKELETON_HP_V7} HP or at full HP with ${technologyDisplayNameV7("PLANNING", "UNDEAD")}. They fill no unit slot. Only the Undead see Graves.`;
     case "DEVOUR":
-      return "Eats the Grave under it to heal fully. Ends its turn.";
+      return "Eats the Grave under it to heal fully. Ends its turn. Only the Undead see Graves.";
     case "WAIL":
       return "Damages every visible living enemy within 2 tiles. It can't attack.";
     case "INFECT":

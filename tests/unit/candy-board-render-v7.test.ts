@@ -501,19 +501,17 @@ describe("Bounce and Crumbs for the other side (section 15.1)", () => {
     );
   });
 
-  it('labels a Move onto enemy Crumbs "Eats Crumbs" with the Peppermint damage', () => {
+  it("offers a Move onto enemy Crumbs and says nothing of them", () => {
     const plan = planFor(view, at.eater);
     const move = plan.targets.find(
       (target) => target.family === "MOVE" && same(target.at, at.crumbs),
     );
-    expect(move?.previewLabel).toBe(`Eats Crumbs: −${PEPPERMINT_DAMAGE_V7}`);
-    // Every other Move tile stays unlabelled.
-    expect(
-      plan.targets.filter(
-        (target) =>
-          target.family === "MOVE" && target.previewLabel !== undefined,
-      ),
-    ).toHaveLength(1);
+    // `pulp_wars-nvoz`: only the Candy People see Crumbs; no label, no
+    // entry of the pile, and no word of it in the tile's text.
+    expect(move).toBeDefined();
+    expect(move?.previewLabel).toBeUndefined();
+    expect(plan.entries.some((entry) => entry.kind === "CRUMBS")).toBe(false);
+    expect(JSON.stringify(plan)).not.toContain("Crumbs");
   });
 });
 

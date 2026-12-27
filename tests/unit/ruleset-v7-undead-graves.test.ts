@@ -84,10 +84,11 @@ describe("ruleset-7 revision-13 Graves: creation", () => {
       state.humanPlayerId,
     );
     expect(parseGameStateV7(result.state)).toEqual(result.state);
+    // Only the Undead seat knows of it (`pulp_wars-nvoz`).
     for (const player of result.state.players)
-      expect(viewForV7(result.state, player.id).graves).toEqual([
-        { x: 3, y: 3 },
-      ]);
+      expect(viewForV7(result.state, player.id).graves).toEqual(
+        player.faction === "UNDEAD" ? [{ x: 3, y: 3 }] : [],
+      );
   });
 
   it("leaves a Grave for an attacker killed by retaliation, of either faction", () => {
@@ -206,8 +207,9 @@ describe("ruleset-7 revision-13 Graves: creation", () => {
     expect(result.state.graves).toEqual([{ x: 2, y: 2 }, hiddenVictimAt]);
     expect(unitAt(result.state, { x: 3, y: 1 }).hp).toBe(5);
 
-    // The attacker never explored the hidden victim's tile: it sees neither
-    // that death nor its Grave; the victim's owner sees both Graves.
+    // The attacker never explored the hidden victim's tile: it does not see
+    // that death, and it is told of no Grave (`pulp_wars-nvoz`: it is no
+    // Undead seat); the victims' owner sees both Graves.
     const human = state.humanPlayerId;
     const enemy = otherPlayer(state, human);
     const humanEvents = projectEventsV7(
@@ -218,11 +220,11 @@ describe("ruleset-7 revision-13 Graves: creation", () => {
     ).events;
     expect(
       humanEvents.filter((event) => event.kind === "GRAVE_CREATED"),
-    ).toEqual([{ kind: "GRAVE_CREATED", at: { x: 2, y: 2 } }]);
+    ).toEqual([]);
     expect(humanEvents).not.toContainEqual(
       expect.objectContaining({ kind: "UNIT_DIED", unitId: hidden.id }),
     );
-    expect(viewForV7(result.state, human).graves).toEqual([{ x: 2, y: 2 }]);
+    expect(viewForV7(result.state, human).graves).toEqual([]);
     expect(
       projectEventsV7(state, result.state, enemy, result.events).events.filter(
         (event) => event.kind === "GRAVE_CREATED",
@@ -665,7 +667,7 @@ describe("ruleset-7 revision-13 Graves: public view and projection", () => {
     expect(viewForV7(result.state, state.humanPlayerId).graves).toEqual([]);
   });
 
-  it("projects the Grave to a viewer who explored its tile, even with the killer hidden", () => {
+  it("never projects the Grave to a seat that is not Undead, whatever it explored", () => {
     const { state, result, victim } = thirdPartyKill([killAt]);
     const projected = projectEventsV7(
       state,
@@ -675,16 +677,13 @@ describe("ruleset-7 revision-13 Graves: public view and projection", () => {
     );
     expect(projected.events).toEqual([
       { kind: "UNIT_DIED", unitId: victim.id, cause: "ATTACK" },
-      { kind: "GRAVE_CREATED", at: killAt },
     ]);
     expect(parsePlayerEventEnvelopeV7(projected)).toEqual({
       ok: true,
       value: projected,
     });
-    expect(viewForV7(result.state, state.humanPlayerId).graves).toEqual([
-      killAt,
-    ]);
-    // Exploring the tile later shows the current Grave.
+    expect(viewForV7(result.state, state.humanPlayerId).graves).toEqual([]);
+    // Exploring the whole board later shows no Grave either.
     const later = checkedV7({
       ...result.state,
       players: result.state.players.map((player) =>
@@ -693,7 +692,16 @@ describe("ruleset-7 revision-13 Graves: public view and projection", () => {
           : player,
       ),
     });
-    expect(viewForV7(later, state.humanPlayerId).graves).toEqual([killAt]);
+    expect(viewForV7(later, state.humanPlayerId).graves).toEqual([]);
+    // The Undead seat is told, and sees it.
+    const undead = result.state.players.find(
+      (player) => player.faction === "UNDEAD",
+    )?.id;
+    if (undead === undefined) throw new Error("no Undead seat");
+    expect(
+      projectEventsV7(state, result.state, undead, result.events).events,
+    ).toContainEqual({ kind: "GRAVE_CREATED", at: killAt });
+    expect(viewForV7(result.state, undead).graves).toEqual([killAt]);
   });
 });
 

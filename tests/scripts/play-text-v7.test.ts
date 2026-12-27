@@ -54,7 +54,7 @@ function sessionState(session: string): GameStateV7 {
   return state;
 }
 
-function newSession(name: string): string {
+function newSession(name: string, factions = "original,undead"): string {
   const session = path.join(root, `${name}.json`);
   ok(
     "new",
@@ -67,7 +67,7 @@ function newSession(name: string): string {
     "--seed",
     SEED,
     "--factions",
-    "original,undead",
+    factions,
     "--seat",
     "0",
   );
@@ -1392,7 +1392,8 @@ describe("text-mode play harness", () => {
 
   // The Undead hand pass at 7r55 (`pulp_wars-w49.20`).
   it("marks a Wight's Grave in the view, on the map, and in the tile's description, and says what a Move revealed", () => {
-    const session = newSession("wight-grave");
+    // The Undead seat plays: only it knows of Graves (`pulp_wars-nvoz`).
+    const session = newSession("wight-grave", "undead,original");
     const start = sessionState(session);
     const me = start.turnOrder[start.activeSeatIndex];
     if (me === undefined) throw new Error("no active seat");
@@ -1424,7 +1425,7 @@ describe("text-mode play harness", () => {
     const view = ok("view", "--session", session, "--full");
     expect(view).toContain(`graves: ${xy} | Wight's Graves`);
     expect(view).toContain(
-      `Wight's Graves (a Wight returns with 7 HP at its owner's turn start unless a unit stands there): ${xy}(S1, free)`,
+      `Wight's Graves (a Wight returns with 7 HP at its owner's turn start unless a unit stands there): ${xy}(S0, free)`,
     );
     expect(view).toContain("x grave  w Wight's marked Grave");
     // The map cell carries the mark `w` where a plain Grave has `x`.
@@ -1437,11 +1438,11 @@ describe("text-mode play harness", () => {
     expect(
       ok("options", "--session", session, "--unit", `u${mine.id}`),
     ).toContain(
-      "WIGHT'S GRAVE of S1 (a Wight returns here with 7 HP at the start of S1's turn)",
+      "WIGHT'S GRAVE of S0 (a Wight returns here with 7 HP at the start of S0's turn)",
     );
     ok("do", "--session", session, move);
     expect(ok("view", "--session", session)).toContain(
-      `${xy}(S1, under u${mine.id}(S0 Fighter))`,
+      `${xy}(S0, under u${mine.id}(S0 Skeleton))`,
     );
     // A plain Grave is still a `grave`.
     patchState(session, (state) => ({
@@ -1451,6 +1452,24 @@ describe("text-mode play harness", () => {
     const plain = ok("view", "--session", session);
     expect(plain).toContain(`graves: ${xy}`);
     expect(plain).not.toContain("Wight's Graves");
+
+    // A Human seat beside the same marks is told of none of them.
+    const human = newSession("hidden-grave");
+    patchState(human, (state) => {
+      const dead = state.players.find((player) => player.faction === "UNDEAD");
+      if (dead === undefined) throw new Error("no Undead seat");
+      return {
+        ...state,
+        graves: [beside.at],
+        ninthUnit: {
+          ...state.ninthUnit,
+          wightGraves: [{ at: beside.at, ownerId: dead.id }],
+        },
+      };
+    });
+    const blind = `${ok("view", "--session", human, "--full")}\n${ok("options", "--session", human)}`;
+    expect(blind).not.toContain("graves:");
+    expect(blind).not.toMatch(/WIGHT'S GRAVE|Wight's Graves \(/);
 
     // A `REVEALED` line names a village, a chest, or a curiosity among its
     // tiles; one with none of them is as short as it was.

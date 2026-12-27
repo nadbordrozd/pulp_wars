@@ -68,6 +68,7 @@ import {
   candyUiFixtureV7,
   candyVictimFixtureV7,
 } from "../fixtures/v7-candy-ui";
+import { EVERY_MARKER_V7, everyMarkerFieldV7 } from "../fixtures/v7-markers";
 import { martianUiFixtureV7 } from "../fixtures/v7-martian-ui";
 import { HELP_SECTIONS_V7 } from "../../src/render/help-text-v7";
 
@@ -148,6 +149,25 @@ describe("Candy unit dock", () => {
     expect(rushed.textContent).toBe("Rushed");
     expect(rushed.querySelectorAll(".v7-candy-pip")).toHaveLength(0);
     app.destroy();
+  });
+
+  // Hidden markers (`pulp_wars-nvoz`): the dock of a Human seat beside every
+  // Grave, Crumbs, and blood debt at once.
+  it("shows a Human no Grave, Crumbs, or blood debt in the dock", () => {
+    const controller = new FixtureController(everyMarkerFieldV7());
+    const host = new RecordingBoardHost();
+    mount(controller, host);
+    for (const at of [
+      EVERY_MARKER_V7.grave,
+      EVERY_MARKER_V7.wightGrave,
+      EVERY_MARKER_V7.crumbs,
+    ]) {
+      host.callbacks?.onSelection({ kind: "TILE", at });
+      expect(document.querySelector("[data-grave], [data-crumbs]")).toBeNull();
+      expect(document.body.textContent).not.toMatch(/Grave|Crumbs/);
+    }
+    selectUnitAt(controller, host, EVERY_MARKER_V7.debtor);
+    expect(document.body.textContent).not.toMatch(/Owes|Blood debt/);
   });
 
   it("names the Crumbs of a tile without naming the tile", () => {

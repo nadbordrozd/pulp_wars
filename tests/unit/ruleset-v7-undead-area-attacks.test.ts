@@ -835,10 +835,9 @@ describe("ruleset-7 revision-13 Wail: events, projection, and persistence", () =
         results: [entry(humanTarget.id), entry(survivor.id)],
       },
       { kind: "UNIT_DIED", unitId: humanTarget.id, cause: "WAIL" },
-      { kind: "GRAVE_CREATED", at: humanTargetAt },
     ]);
     // Seat 2 cannot see the Banshee: only its own entries as splash damage,
-    // then its own death and Grave.
+    // then its own death. Neither is told of a Grave (`pulp_wars-nvoz`).
     const second = projectEventsV7(state, result.state, seat2, result.events);
     expect(second.events).toEqual([
       {
@@ -846,7 +845,6 @@ describe("ruleset-7 revision-13 Wail: events, projection, and persistence", () =
         splash: [entry(survivor.id), entry(victim.id)],
       },
       { kind: "UNIT_DIED", unitId: victim.id, cause: "WAIL" },
-      { kind: "GRAVE_CREATED", at: victimAt },
     ]);
     for (const projected of [actor, first, second])
       expect(parsePlayerEventEnvelopeV7(projected)).toEqual({
@@ -1049,7 +1047,6 @@ describe("ruleset-7 revision-13 Lich splash", () => {
     expect(owner.events).toEqual([
       { kind: "COMBAT_SPLASH_DAMAGE", splash: [hiddenEntry] },
       { kind: "UNIT_DIED", unitId: hidden.id, cause: "SPLASH" },
-      { kind: "GRAVE_CREATED", at: hiddenAt },
     ]);
     for (const projected of [actor, owner])
       expect(parsePlayerEventEnvelopeV7(projected)).toEqual({

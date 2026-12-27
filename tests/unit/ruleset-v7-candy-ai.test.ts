@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { chooseNormalTurnCommandV7 } from "../../src/ai/v7";
+import { chooseNormalTurnCommandV7, scoreCommandV7 } from "../../src/ai/v7";
 import {
   BOUNCE_COST_V7,
   CANDY_EARLY_RESEARCH_PRIORITY_V7,
@@ -51,6 +51,7 @@ import {
   unitIdAtV7,
   viewerViewV7,
 } from "../fixtures/v7-dinosaur-ai";
+import { withAllMarkersV7 } from "../fixtures/v7-markers";
 import { withCandyOnOlderPolicyV7 } from "../fixtures/v7-older-policy";
 import { fieldV7 } from "../fixtures/v7-revision20";
 
@@ -570,7 +571,7 @@ describe("Candy Normal AI: production and research", () => {
 });
 
 describe("Normal AI against the Candy", () => {
-  it("ends a routine Move on hostile Crumbs", () => {
+  it("knows of no hostile Crumbs, and ends a routine Move on those it knows of", () => {
     const pieces = [own("FIGHTER", 5, 3), foe("FIGHTER", 1, 1)];
     const techs = {
       0: TECHNOLOGY_IDS_V7,
@@ -598,22 +599,29 @@ describe("Normal AI against the Candy", () => {
       techs,
       crumbs: [{ at: side, role: "KNIGHT", seat: 1 }],
     });
+    // A Human seat's view holds no Crumbs (`pulp_wars-nvoz`): the Move is
+    // worth what it is without them.
+    const plainValue = moveCandidateV7(plain, at(5, 3), side)?.score
+      .objectiveValue;
     expect(moveCandidateV7(crumbs, at(5, 3), side)?.score.objectiveValue).toBe(
-      (moveCandidateV7(plain, at(5, 3), side)?.score.objectiveValue ?? 0) +
-        CRUMBS_EAT_OBJECTIVE_V7,
+      plainValue,
     );
+    // A seat that knows them (Candy against Candy, headless only).
+    const known = (state: GameStateV7): number | undefined => {
+      const move = moveCandidateV7(state, at(5, 3), side)?.command;
+      if (move === undefined) throw new Error("no Move to the tile");
+      return scoreCommandV7(withAllMarkersV7(state, viewerViewV7(state)), move)
+        .objectiveValue;
+    };
+    expect(known(crumbs)).toBe((plainValue ?? 0) + CRUMBS_EAT_OBJECTIVE_V7);
     // A Peppermint bite for a Toffee Trooper's Crumbs is not worth it.
     const bite = againstCandy(pieces, {
       crumbs: [{ at: side, role: "FIGHTER", seat: 1 }],
     });
-    expect(moveCandidateV7(bite, at(5, 3), side)?.score.objectiveValue).toBe(
-      moveCandidateV7(plain, at(5, 3), side)?.score.objectiveValue,
-    );
+    expect(known(bite)).toBe(plainValue);
     // Off with the switch.
     setCandyPolicyOptionsV7({ eatCrumbs: false });
-    expect(moveCandidateV7(crumbs, at(5, 3), side)?.score.objectiveValue).toBe(
-      moveCandidateV7(plain, at(5, 3), side)?.score.objectiveValue,
-    );
+    expect(known(crumbs)).toBe(plainValue);
   });
 
   it("kills the Confectioner first", () => {

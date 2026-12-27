@@ -27,7 +27,9 @@ landing; the target's tile never is). See
 D3, "No Grudge") is back in another form: a unit that kills a Dwarf unit
 owes its price, is hit harder by every Dwarf unit, and pays when it dies.
 Commerce is displayed as Compound Interest. See
-[current rules section 22.16](RULESET_7_CURRENT.md#2216-the-ledger).
+[current rules section 22.16](RULESET_7_CURRENT.md#2216-the-ledger). Only
+Dwarf seats know of blood debts since `7r156`
+([section 22.17](RULESET_7_CURRENT.md#2217-hidden-markers)).
 
 **Status:** **folded into [Ruleset 7: current rules](RULESET_7_CURRENT.md)
 (kept as history)** by `pulp_wars-78i.8` at `pulp-wars-poc-7r31`: the

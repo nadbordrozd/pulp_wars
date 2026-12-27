@@ -119,22 +119,27 @@ export function drawClockworkGearV7(
   context.restore();
 }
 
-/** The palette of the Ledger's coin (`pulp_wars-v0uy`). */
+/**
+ * The palette of the Ledger's coin (`pulp_wars-v0uy`): old gold in a plain
+ * dark rim since `pulp_wars-nvoz`, calmer than the first bright coin; the
+ * studs of an attack that collects keep the bright gold.
+ */
 export const BLOOD_DEBT_PALETTE_V7 = {
-  coin: "#ffd35a",
-  coinShade: "#b9791f",
-  number: "#3a0f0a",
+  coin: "#dcb765",
+  rim: "#5b3a1a",
+  stud: "#ffd35a",
+  number: "#2b0d08",
 } as const;
 
-/** The blood-debt coin of a unit's status column: a little over a glyph. */
-export const BLOOD_DEBT_BADGE_SIZE_V7 = 31;
+/** The blood-debt coin of a unit's status column: a little under a glyph. */
+export const BLOOD_DEBT_BADGE_SIZE_V7 = 24;
 
 /**
- * The Ledger's badge on a debtor (`pulp_wars-v0uy`, 7r155): a gold coin in a
- * copper cog rim, struck with the Coins the debtor's death pays. It stands
- * in the unit's status column (`slot`, after its other statuses), a little
- * larger than the other glyphs, because its number is what a fight is about.
- * In high contrast it is black on white.
+ * The Ledger's badge on a debtor (`pulp_wars-v0uy`, 7r155): a small gold
+ * coin struck with the Coins the debtor's death pays. It stands in the
+ * unit's status column (`slot`, after its other statuses), and only a Dwarf
+ * seat is ever shown one (`pulp_wars-nvoz`, which also made it smaller and
+ * took its copper cog rim). In high contrast it is black on white.
  */
 export function drawBloodDebtBadgeV7(
   context: CanvasRenderingContext2D,
@@ -158,27 +163,19 @@ export function drawBloodDebtBadgeV7(
   // Zoomed out it shrinks less than the board, so the number stays legible.
   const radius = Math.max(
     (BLOOD_DEBT_BADGE_SIZE_V7 / 2) * zoom,
-    Math.min(10, 24 * zoom),
+    Math.min(8, 20 * zoom),
   );
   context.save();
-  context.lineJoin = "round";
-  cogPath(context, cx, cy, radius * 1.12, 10);
-  context.fillStyle = highContrast ? "#000000" : DWARF_PALETTE_V7.copper;
-  context.fill();
-  context.strokeStyle = highContrast ? "#ffffff" : DWARF_PALETTE_V7.outline;
-  context.lineWidth = Math.max(1, 2 * zoom);
-  context.stroke();
   context.fillStyle = highContrast ? "#ffffff" : BLOOD_DEBT_PALETTE_V7.coin;
-  context.strokeStyle = highContrast
-    ? "#000000"
-    : BLOOD_DEBT_PALETTE_V7.coinShade;
-  context.lineWidth = Math.max(0.8, 1.6 * zoom);
+  context.strokeStyle = highContrast ? "#000000" : BLOOD_DEBT_PALETTE_V7.rim;
+  context.lineWidth = Math.max(1, 2 * zoom);
   context.beginPath();
-  context.arc(cx, cy, radius * 0.82, 0, Math.PI * 2);
+  context.arc(cx, cy, radius, 0, Math.PI * 2);
   context.fill();
   context.stroke();
   const text = String(options.coins);
-  const size = radius * (text.length > 2 ? 0.8 : text.length > 1 ? 1.05 : 1.35);
+  const size =
+    radius * (text.length > 2 ? 0.95 : text.length > 1 ? 1.25 : 1.55);
   context.fillStyle = highContrast ? "#000000" : BLOOD_DEBT_PALETTE_V7.number;
   context.font = `800 ${size}px ${BOARD_LABEL_FONT_FAMILY_V7}`;
   context.textAlign = "center";
@@ -203,7 +200,7 @@ export function drawBloodDebtStudsV7(
   const reach = tileSize / 2 - 12 * zoom;
   context.save();
   context.setLineDash([]);
-  context.fillStyle = highContrast ? "#ffffff" : BLOOD_DEBT_PALETTE_V7.coin;
+  context.fillStyle = highContrast ? "#ffffff" : BLOOD_DEBT_PALETTE_V7.stud;
   context.strokeStyle = highContrast ? "#000000" : DWARF_PALETTE_V7.outline;
   context.lineWidth = Math.max(1, 2 * zoom);
   for (const [dx, dy] of [

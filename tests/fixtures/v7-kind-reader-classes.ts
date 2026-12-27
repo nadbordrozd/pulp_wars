@@ -147,6 +147,10 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/engine/v7/reducer.ts::plunderAwardsV7": "SEAT",
   // The Ledger (`pulp_wars-v0uy`, 7r155) is the seat's, like Plunder.
   "src/engine/v7/ledger.ts::bloodDebtTermsV7": "SEAT",
+  // Hidden markers (`pulp_wars-nvoz`, 7r156): the seat's own faction says
+  // what it knows of, never the kind of a unit it controls.
+  "src/engine/v7/markers.ts::seatMarkerKnowledgeV7": "SEAT",
+  "src/engine/v7/wail.ts::publicWailLeavesGraveV7": "SEAT",
   "src/engine/v7/ledger.ts::standingDebtsV7": "SEAT",
   "src/engine/v7/ledger.ts::settleLedgerV7": "SEAT",
   "src/engine/v7/setup.ts::validateSetupWithoutModeV7": "SEAT",

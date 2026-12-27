@@ -146,8 +146,9 @@ and [Rock Hard](RULESET_7_CURRENT.md#2312-the-jawbreaker-rock-hard).
   and the mark are removed and that Wight never rises again. A Grave
   something stands on keeps its mark for a later Start Turn. A mark ends
   when its Grave is raised or devoured, or when its seat leaves the game.
-  The marked Grave is public on an explored tile and is drawn as a pale
-  blue stone in a ring.
+  The marked Grave is known to Undead seats only (since `7r156`,
+  [hidden markers](RULESET_7_CURRENT.md#2217-hidden-markers); public on an
+  explored tile before) and is drawn as a pale blue stone in a ring.
 - **Shock Field (Shock Trooper).** An attack on a land-form Shock Trooper
   from the next tile, while its Shield has at least 1 point before the hit,
   deals the attacker 3. It follows the retaliation, is reduced by Armoured

@@ -403,11 +403,11 @@ const productionOf = (
 
 describe("the ninth unit: identity", () => {
   it("was 7r55 after 7r54, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r155");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r155.current");
-    expect(PRIOR_RULESET_7_IDS.at(-101)).toBe("pulp-wars-poc-7r54");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r156");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r156.current");
+    expect(PRIOR_RULESET_7_IDS.at(-102)).toBe("pulp-wars-poc-7r54");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-101)).toBe(
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-102)).toBe(
       "pulpWars.save.v7r54.current",
     );
     const state = field([]);
@@ -1357,10 +1357,13 @@ describe("the Wight: Rise Again", () => {
     expect(killed.state.ninthUnit.wightGraves).toEqual([
       { at: WIGHT, ownerId: undead },
     ]);
-    // The marked Grave is public on an explored tile, with its seat.
-    expect(
-      viewForV7(killed.state, seatIdV7(killed.state, 1)).ninthUnit.wightGraves,
-    ).toEqual([{ at: WIGHT, ownerId: undead }]);
+    // Its own seat sees the marked Grave; the Humans do not know of it
+    // (`pulp_wars-nvoz`, 7r156).
+    expect(viewForV7(killed.state, undead).ninthUnit.wightGraves).toEqual([
+      { at: WIGHT, ownerId: undead },
+    ]);
+    const human = viewForV7(killed.state, seatIdV7(killed.state, 1));
+    expect([human.graves, human.ninthUnit.wightGraves]).toEqual([[], []]);
     const risen = endTurnUntilV7(killed.state, undead);
     const rise = eventsOf(risen.events, "WIGHT_RISEN");
     expect(rise).toHaveLength(1);
@@ -2502,7 +2505,7 @@ describe("the ninth unit: the Normal AI", () => {
     expect(whirlMoveValueV7(view, top, at(8, 4), hostile)).toBe(0);
   });
 
-  it("stands on a hostile Wight's Grave, keeps off its own, and does not raise it while it is safe", () => {
+  it("keeps off its own Wight's Grave and does not raise it while it is safe; an enemy does not know of it", () => {
     const base = field(
       [
         { seat: 0, role: "FIGHTER", at: at(6, 2) },
@@ -2530,13 +2533,23 @@ describe("the ninth unit: the Normal AI", () => {
       -NINTH_OWN_GRAVE_COST_V7,
     );
     expect(wightGraveMoveValueV7(own, skeleton, at(5, 3), ownHostile)).toBe(0);
-    // The enemy's unit is drawn onto it.
+    // A Human seat does not know of the Grave (`pulp_wars-nvoz`, 7r156), so
+    // nothing draws its unit there; another Undead seat (a mirror match)
+    // still denies it.
     const enemy = viewForV7(marked, human);
     const fighter = enemy.units.find((unit) => unit.ownerId === human);
     if (fighter === undefined) throw new Error("no Fighter");
     expect(
       wightGraveMoveValueV7(
         enemy,
+        fighter,
+        at(5, 2),
+        (owner) => owner !== human,
+      ),
+    ).toBe(0);
+    expect(
+      wightGraveMoveValueV7(
+        { ...enemy, ninthUnit: own.ninthUnit },
         fighter,
         at(5, 2),
         (owner) => owner !== human,

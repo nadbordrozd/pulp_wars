@@ -14,6 +14,7 @@ import {
   type GameStateV7,
 } from "../../src/engine/index";
 import { checkedV7 } from "../fixtures/v7-builders";
+import { withAllMarkersV7 } from "../fixtures/v7-markers";
 import { unitCandidatesV7, viewerViewV7 } from "../fixtures/v7-dinosaur-ai";
 import { dwarfFieldV7, withBurrowedV7 } from "../fixtures/v7-dwarf";
 import { seatIdV7, unitAtV7 } from "../fixtures/v7-goblin-arena";
@@ -86,10 +87,16 @@ describe("the Dwarf seat goes for its debtors", () => {
   });
 });
 
-describe("every seat's threat estimate counts the bonus against its debtors", () => {
-  const danger = (state: GameStateV7): number =>
+describe("a seat's threat estimate counts the bonus of the debts it knows of", () => {
+  // Seat 1 is no Dwarf: its view holds no debt (`pulp_wars-nvoz`), so it
+  // plays into the bonus. `knowing` puts the debts back, as between two
+  // Dwarf seats of a headless mirror match.
+  const danger = (
+    state: GameStateV7,
+    knowing: typeof withAllMarkersV7 = (_state, view) => view,
+  ): number =>
     publicDangerForPolicyV7(
-      viewForV7(state, seatIdV7(state, 1)),
+      knowing(state, viewForV7(state, seatIdV7(state, 1))),
       unitAtV7(state, at(5, 2)),
       at(5, 2),
     );
@@ -102,7 +109,9 @@ describe("every seat's threat estimate counts the bonus against its debtors", ()
       ],
       { ...PLAIN, activeSeat: 1 },
     );
-    expect(danger(owing(state, at(5, 2), 5)) - danger(state)).toBe(3);
+    const owes = owing(state, at(5, 2), 5);
+    expect(danger(owes)).toBe(danger(state));
+    expect(danger(owes, withAllMarkersV7) - danger(state)).toBe(3);
   });
 
   it("adds 1 to a bomb and to an eruption", () => {
@@ -117,9 +126,12 @@ describe("every seat's threat estimate counts the bonus against its debtors", ()
       ),
       [{ at: at(6, 3) }],
     );
-    const seen = (of: GameStateV7): readonly number[] => {
+    const seen = (
+      of: GameStateV7,
+      knowing: typeof withAllMarkersV7 = (_state, view) => view,
+    ): readonly number[] => {
       const mine = seatIdV7(of, 1);
-      const view = viewForV7(of, mine);
+      const view = knowing(of, viewForV7(of, mine));
       const facts = dwarfFactsV7(view, (owner) => owner !== mine);
       const target = unitAtV7(of, at(5, 2)).id;
       return [
@@ -128,7 +140,9 @@ describe("every seat's threat estimate counts the bonus against its debtors", ()
       ];
     };
     const [bomb, eruption] = seen(state);
-    expect(seen(owing(state, at(5, 2), 5))).toEqual([
+    const owes = owing(state, at(5, 2), 5);
+    expect(seen(owes)).toEqual([bomb, eruption]);
+    expect(seen(owes, withAllMarkersV7)).toEqual([
       (bomb ?? NaN) + 1,
       (eruption ?? NaN) + 1,
     ]);

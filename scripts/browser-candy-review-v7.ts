@@ -14,7 +14,7 @@ import {
  * it captures the board markers (Rushed with Home Sweet Home, Crashed,
  * Splatted, the Crumbs), the armed Sugar Rush with its sparkling reach,
  * the Re-bake ghosts, the Sugar Toss targets, the dock chips, the Bounce
- * arrow and "Eats Crumbs" for the other side, the Candy cues frozen
+ * arrow and the hidden Crumbs of the other side, the Candy cues frozen
  * mid-animation, Help and the technology tree, in the CHIBI art set (the
  * default look) at desktop and phone widths, and the board once in LEGACY
  * (the code-drawn markers). The Candy redesign (bead pulp_wars-jdb.14)
@@ -392,7 +392,10 @@ async function abilityTour(
   }
 }
 
-/** The other side: the Bounce arrow and "Eats Crumbs". */
+/**
+ * The other side: the Bounce arrow, and a Move onto Crumbs it cannot see
+ * (`pulp_wars-nvoz`), which says nothing.
+ */
 async function victimTour(
   connection: Connection,
   size: ScreenSize,
@@ -402,7 +405,7 @@ async function victimTour(
   for (const [name, cell, keysToTarget] of [
     ["bounce", victim.fighter, ["ArrowRight"]],
     ["bounce-blocked", victim.knight, ["ArrowRight"]],
-    ["eats-crumbs", victim.eater, ["ArrowLeft"]],
+    ["hidden-crumbs", victim.eater, ["ArrowLeft"]],
   ] as const) {
     await activate(connection, cell as Coord);
     await keys(connection, keysToTarget);

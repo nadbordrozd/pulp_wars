@@ -39,6 +39,7 @@ import {
   rejectedV7,
   shieldAtV7,
 } from "../fixtures/v7-martian";
+import { withAllMarkersV7 } from "../fixtures/v7-markers";
 import {
   activeIdV7,
   at,
@@ -71,6 +72,14 @@ function moveTo(state: GameStateV7, from: CoordV7, to: CoordV7) {
   return playV7(state, command);
 }
 
+/**
+ * The active seat's view with the Crumbs put back: the preview a Candy seat
+ * gets against another one. A seat of any other faction sees no Crumbs and
+ * gets none (`pulp_wars-nvoz`, tests/unit/ruleset-v7-hidden-markers-nvoz).
+ */
+const knowingViewV7 = (state: GameStateV7) =>
+  withAllMarkersV7(state, activeViewV7(state));
+
 const eaten = (events: readonly DomainEventV7[]) =>
   events.filter((event) => event.kind === "CRUMBS_EATEN");
 
@@ -100,8 +109,10 @@ describe("Crumbs are left by a fallen Candy unit (section 6.1)", () => {
     // eat them (an advance is not a Move).
     expect(unitAtV7(run.state, at(5, 2)).role).toBe("KNIGHT");
     expect(eaten(run.events)).toEqual([]);
-    // They are public on the explored tile, with the owner's bite.
-    const view = viewForV7(run.state, seatIdV7(run.state, 1));
+    // The Candy seat sees them on the explored tile, with their bite; the
+    // killer that stands on them is not told (`pulp_wars-nvoz`).
+    expect(viewForV7(run.state, seatIdV7(run.state, 1)).crumbs).toEqual([]);
+    const view = viewForV7(run.state, candy);
     expect(view.crumbs).toEqual([
       { at: at(5, 2), role: "KNIGHT", ownerId: candy, turnsLeft: 3, bite: 3 },
     ]);
@@ -460,7 +471,11 @@ describe("eating Crumbs and the Peppermint Surprise (section 6.3)", () => {
     ]);
     const candy = seatIdV7(state, 0);
     const eater = unitAtV7(state, at(5, 2));
-    const preview = previewCrumbsEatV7(activeViewV7(state), eater.id, at(5, 3));
+    const preview = previewCrumbsEatV7(
+      knowingViewV7(state),
+      eater.id,
+      at(5, 3),
+    );
     expect(preview).toEqual({
       at: at(5, 3),
       ownerId: candy,
@@ -491,11 +506,11 @@ describe("eating Crumbs and the Peppermint Surprise (section 6.3)", () => {
     );
     // No preview for a tile without Crumbs or a unit that would not eat.
     expect(
-      previewCrumbsEatV7(activeViewV7(state), eater.id, at(4, 3)),
+      previewCrumbsEatV7(knowingViewV7(state), eater.id, at(4, 3)),
     ).toBeNull();
   });
 
-  it("takes nothing without Peppermint Surprise, and the bite is public", () => {
+  it("takes nothing without Peppermint Surprise, and the Candy seat reads the bite", () => {
     const state = withCrumbs(
       [
         { seat: 1, role: "FIGHTER", at: at(5, 2) },
@@ -506,7 +521,7 @@ describe("eating Crumbs and the Peppermint Surprise (section 6.3)", () => {
     const candy = seatIdV7(state, 0);
     expect(crumbsBiteV7(state, candy)).toBe(0);
     expect(crumbsBiteV7(activeViewV7(state), candy)).toBe(0);
-    expect(activeViewV7(state).crumbs[0]).toMatchObject({ bite: 0 });
+    expect(viewForV7(state, candy).crumbs[0]).toMatchObject({ bite: 0 });
     const moved = moveTo(state, at(5, 2), at(5, 3));
     expect(eaten(moved.events)).toMatchObject([
       { damage: 0, shieldDamage: 0, dies: false },
@@ -529,7 +544,7 @@ describe("eating Crumbs and the Peppermint Surprise (section 6.3)", () => {
     expect(eaten(flown.events)).toEqual([]);
     expect(
       previewCrumbsEatV7(
-        activeViewV7(saucer),
+        knowingViewV7(saucer),
         unitAtV7(saucer, at(5, 2)).id,
         at(5, 3),
       ),
@@ -610,7 +625,7 @@ describe("eating Crumbs and the Peppermint Surprise (section 6.3)", () => {
     );
     const unit = unitAtV7(landing, at(5, 2));
     expect(
-      previewCrumbsEatV7(activeViewV7(landing), unit.id, at(5, 3)),
+      previewCrumbsEatV7(knowingViewV7(landing), unit.id, at(5, 3)),
     ).toMatchObject({ damage: 3 });
     const landed = playV7(landing, {
       kind: "DISEMBARK",
@@ -637,7 +652,7 @@ describe("eating Crumbs and the Peppermint Surprise (section 6.3)", () => {
       );
       const unit = unitAtV7(state, at(5, 2));
       const preview = previewCrumbsEatV7(
-        activeViewV7(state),
+        knowingViewV7(state),
         unit.id,
         at(5, 3),
       );
@@ -677,7 +692,7 @@ describe("eating Crumbs and the Peppermint Surprise (section 6.3)", () => {
     ]);
     const eater = unitAtV7(plain, at(5, 2));
     expect(
-      previewCrumbsEatV7(activeViewV7(plain), eater.id, at(5, 3)),
+      previewCrumbsEatV7(knowingViewV7(plain), eater.id, at(5, 3)),
     ).toMatchObject({ damage: 3, dies: true });
     const died = moveTo(plain, at(5, 2), at(5, 3));
     expect(died.events).toContainEqual({

@@ -19873,7 +19873,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r155",
+    rulesetId: "pulp-wars-poc-7r156",
     seed,
     width,
     height: width,

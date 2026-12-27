@@ -1609,13 +1609,18 @@ function appendPublicUnitCommandsV7(
   )
     candidates.push({ kind: "TEND_WOUNDED", unitId: unit.id });
   // Revision 13 Grave actions (sections 6.2 and 6.3), offered exactly when
-  // legal from the viewer's explored Graves and visible units.
+  // legal from the viewer's known Graves and visible units.
   if (
     !overrun &&
     primaryReady &&
     unit.form === "LAND" &&
     rule.abilities.includes("RAISE_DEAD") &&
-    raiseDeadGravesV7(view.graves, allOwnedUnitsV7(view), unit.at).length > 0
+    raiseDeadGravesV7(
+      view.graves,
+      allOwnedUnitsV7(view),
+      unit.at,
+      barricadesOfV7(view),
+    ).length > 0
   )
     candidates.push({ kind: "RAISE_DEAD", unitId: unit.id });
   if (
@@ -3510,7 +3515,6 @@ function publicBarricadeTilesV7(
           occupied: tileOccupiedV7(view, tile.at),
           chest: view.treasureChests.some((chest) => same(chest, tile.at)),
           curiosity: view.curiosities.some((entry) => same(entry.at, tile.at)),
-          grave: view.graves.some((grave) => same(grave, tile.at)),
         },
         chebyshev(engineer.at, tile.at),
       ),
@@ -7887,7 +7891,12 @@ export function previewRaiseDeadV7(
   return unit === null
     ? null
     : {
-        graves: raiseDeadGravesV7(view.graves, allOwnedUnitsV7(view), unit.at),
+        graves: raiseDeadGravesV7(
+          view.graves,
+          allOwnedUnitsV7(view),
+          unit.at,
+          barricadesOfV7(view),
+        ),
         // The raiser is the viewer: its own technologies decide.
         hp: viewerRaisedSkeletonHpV7(view),
       };
