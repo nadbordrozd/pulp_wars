@@ -3626,6 +3626,9 @@ still not been played.
 
 ### 23.7 The Cult buff (`pulp_wars-k1li`, `7r152`)
 
+> Since `7r157` the start is Leadership without Gathering:
+> [section 23.10](#2310-leadership-only-pulp_wars-vt9k-7r157).
+
 The user wants the Cult to get its strong tools early. Five changes, built
 in [section 26 of the current rules](RULESET_7_CURRENT.md#26-cultist-faction-rules):
 
@@ -3760,6 +3763,42 @@ Favour) was replayed with `scripts/play-text`: won on the first attempt in
 round 10 of 12, two stars (an Imp and an Initiate took the villages, Imps
 swarmed the patrol, and a Horror summoned at Incanton killed Hobb). Unit
 tests pin the start and the timeline on hand-built states (`tests/unit/ruleset-v7-cult-early-trim-ze7t.test.ts`).
+
+### 23.10 Leadership only (`pulp_wars-vt9k`, `7r157`)
+
+The user, 2026-12-27: "The cultists today start with 2 tech for free -
+leadership and gathering which is upstream from leadership. Let's have them
+start with just leadership without gathering."
+
+**The change.** `CULT_STARTING_TECH_IDS_V7` is `["ADMINISTRATION"]`.
+Gathering is researched like any technology, or taken as the free first
+tier-1 technology, which stays. A seat that wants both Fruit and Game now
+pays for one of them, like every other faction. Leadership's child (Land
+Grants) needs Leadership only; Gathering's other child (Harvest Rites)
+still needs Gathering.
+
+**The promise that went.** A faction's starting technologies were closed
+under prerequisites, and the player schema refused a list that was not. It
+now accepts a missing prerequisite for a starting technology of the
+player's own faction and for nothing else. Everything else already asked
+the owned set directly: research legality and offers, price, the Lost
+Expedition's notes, the AI's chains (they stop at an owned technology), and
+the research prompts. Mission lists stay closed under prerequisites. In the
+technology tree Leadership is owned behind a Gathering that is on offer;
+the line between them is drawn thin and plain (`technologyEdgeStateV7`,
+"unwalked") so that it does not read as a path already bought.
+
+**The Normal AI** needed no rule. In 24 starts (its own first four turns, no
+match) the free opener was Gathering 15 times, Hunting 8, and Shorecraft
+once, always the one that levels its capital in round 1; before, it was
+Hunting 12 times, Crafting 7, Shorecraft 4, and Familiars once, because the
+Fruit was already open. It trained a Summoner by round 4 in 9 of the 24 (5
+before), and in round 1 in none, before or after: a Summoner costs 5 Coins
+and the opener's harvests come first. Cult results measured before `7r157`
+are not comparable.
+
+Tests: `tests/unit/ruleset-v7-cult-leadership-start-vt9k.test.ts` and
+`tests/integration/ruleset7-cult-leadership-start-dom.test.ts`.
 
 ## Appendix A. The proposal's fifteen decisions, answered
 

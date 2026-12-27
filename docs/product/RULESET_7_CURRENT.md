@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r156`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r157`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,24 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r157` (`pulp_wars-vt9k`, **Leadership only**; the user:
+"Let's have them start with just leadership without gathering"). A Cult
+seat starts with Leadership alone (`CULT_STARTING_TECH_IDS_V7` is
+`["ADMINISTRATION"]`; Gathering too from `7r152`). Gathering is researched
+on the ordinary terms, and the seat's free first tier-1 technology, which
+stays, may be Gathering. Until it is known the seat harvests no Fruit, sees
+no Fertile Ground, and cannot research Harvest Rites; Land Grants needs
+Leadership only. So a faction's `startingTechIds` are **not closed under
+prerequisites**: state and save validation accept a starting technology of
+the player's own faction without its prerequisite, and every other
+technology only with it. The line in the technology tree from Gathering to
+a Leadership known without it is thin and plain. The Favour, the Summoner,
+every price, and every mission (each names its own technologies, still
+closed under prerequisites) are unchanged; a seat's Score starts one
+tier-1 technology lower. No state, command, event, or view shape changed.
+A save, replay, or setup of `7r156` is rejected, and the browser autosave
+has a new key.
 
 `pulp-wars-poc-7r156` (`pulp_wars-nvoz`, **hidden markers**; the user: the
 new markers "are too much visual clutter"). Graves (a Wight's marked Grave
@@ -2929,10 +2947,10 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r156`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r157`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Browser autosave                           | `pulpWars.save.v7r156.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Browser autosave                           | `pulpWars.save.v7r157.current`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Map revision                               | `REGIONAL_BIOMES_NAVAL_V4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Frozen `FactionId` order                   | `ORIGINAL`, `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Frozen `FactionTreeId` order               | `ORIGINAL_BASELINE_V5`, `UNDEAD_BASELINE_V1`, `GOBLIN_BASELINE_V1`, `DINOSAUR_BASELINE_V1`, `MARTIAN_BASELINE_V1`, `ICE_FOLK_BASELINE_V1`, `DWARF_BASELINE_V1`, `CANDY_BASELINE_V1`, `CULT_BASELINE_V1`                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -5596,7 +5614,8 @@ Online multiplayer (`pulp_wars-eqc6.1`, `pulp-wars-poc-7r120`;
 
 - Every seat starts with 3 Coins (`RULESET_7.startingCoins`; 5 before
   `pulp-wars-poc-7r41`, `pulp_wars-if6`; an AI seat also with the setup's
-  AI head start, [section 2.1](#21-match-setup)), no technology, a level-1 capital, one
+  AI head start, [section 2.1](#21-match-setup)), no technology (a Cult seat:
+  Leadership), a level-1 capital, one
   full-HP unit of its faction's `FIGHTER` role (Fighter for Human, Skeleton
   for Undead, Goblin for Goblin, Caveman for Dinosaur, Grunt at full Shield
   for Martian, Yeti for Ice Folk, Hammerer for Dwarf, Toffee Trooper for Candy,
@@ -6545,7 +6564,10 @@ made that 1 Coin (`5 / 7 / 9 + (N - 1)`); the economy rejig went back to
 the cities, with a steeper tier 3.
 Research is permanent,
 costs Coins only, and needs the one listed prerequisite. No technology starts
-known (a mission may start a seat with some, [section 2.6](#26-mission-setup)).
+known but the Cultists' Leadership, which they know without its prerequisite
+Gathering (a mission may start a seat with some, [section 2.6](#26-mission-setup)).
+What an owned technology opens needs that technology only: a Cult seat may
+research Land Grants without Gathering, and Harvest Rites not.
 On `DRY_LAND` the five Naval technologies are visible but cannot be
 researched, so Shorecraft is never offered there (nor Rime to an Ice Folk
 seat). **Forbidden technologies**
@@ -6563,8 +6585,8 @@ include it.
 
 **Free opening technology:** while a player has researched zero
 technologies beyond its faction's starting technologies (none for every
-faction but the Cultists, whose seat starts with Gathering and Leadership
-since `7r152`, [section 26.2](#262-favour)), researching any offered tier-1 technology (Gathering, Hunting,
+faction but the Cultists, whose seat starts with Leadership, since `7r152`,
+and without Gathering since `7r157`, [section 26.1](#261-roles-robed-cultists-and-labels)), researching any offered tier-1 technology (Gathering, Hunting,
 Scouting, Drill, or Shorecraft where offered) costs 0 Coins. It is not forced
 or modal and can be used on any turn; the `TECH_RESEARCHED` event records the
 actual cost (0), and the public technology tree and research offers show the
@@ -11067,9 +11089,9 @@ Harbours from it.
   seat plays the army rules, and so does every other seat of its match:
   every match of the nine factions plays them. **Summons are its army and
   its cultists the casters.** Its order of units is the Summoner, the Idol
-  Bearer, the Hexer, the Familiar, the Stargazer (from a Gathering opener:
-  Leadership, Crafting, Warding Circles, Hunting, Hexers, Familiars,
-  Harvest Rites, Engineering, Gibbering Masses, Forestry, Stargazers,
+  Bearer, the Hexer, the Familiar, the Stargazer (Leadership is known from
+  the start; from a Gathering opener:
+  Crafting, Warding Circles, Hunting, Hexers, Familiars, Harvest Rites, Engineering, Gibbering Masses, Forestry, Stargazers,
   Raiding, Tentacles); Hexers come first with a hostile fast or
   breakthrough unit in sight, Gibbering Masses right after Warding Circles
   with a hostile land unit within 6 of an own city, and The Stars Are Right
@@ -19262,7 +19284,12 @@ is a daemon or a Tentacle (the unit key
 [section 11](#11-unit-roster) and the technology in
 [section 6.2](#62-technology-tree).
 
-A Cult seat starts with one Initiate. Its Militia reward is **two
+A Cult seat starts with one Initiate and with **Leadership** researched
+(`CULT_STARTING_TECH_IDS_V7`; with Gathering too from `7r152` to `7r156`),
+so it may train a Summoner from its first turn. Its first tier-1 technology
+is still free ([section 6.1](#61-research-cost)) and may be Gathering, which
+it needs like everyone for Fruit, Fertile Ground, and Harvest Rites. A
+mission seat's own list replaces the start. Its Militia reward is **two
 Initiates** (`MILITIA_FIGHTERS_V7`), its Scouts reward a Familiar, its
 giant reward the Thing in the Cellar at every level from 5, and its
 treasure unit a Familiar ([section 4.8](#48-city-rewards)). No reward,

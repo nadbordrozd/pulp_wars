@@ -6844,9 +6844,9 @@ function armyUndeadGrowthFirstV7(context: PolicyContextV7): boolean {
   // while no enemy is in sight of its cities.
   if (!armyBodiesSeatV7(context) || navalOverseasV7(context)) return false;
   // The Cult seat (`pulp_wars-mch9.9`, RULESET_7_CULTISTS.md section 11):
-  // Leadership is a Cult seat's second technology (the Summoner is the
-  // faction's heart, and one technology behind the Gathering most seats
-  // open with); its growth technology follows it (`armyEconomyFirstV7`).
+  // a Cult seat knows Leadership (the Summoner, the first unit of its
+  // order) from the start (`pulp_wars-k1li`); its growth technology
+  // follows the opener (`armyEconomyFirstV7`).
   if (armyCultSeatV7(context)) return false;
   const view = context.view;
   const zombie = effectiveRoleRuleV7("GUARD", view.viewer.faction).technology;

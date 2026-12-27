@@ -408,6 +408,7 @@ import {
   TECHNOLOGY_WIDE_TREE_MEDIA_V7,
   technologyTreeGraphLayoutV7,
   technologyTreeLayoutV7,
+  technologyEdgeStateV7,
   type TechnologyTreeGraphLayoutV7,
   type TechnologyTreeGraphNodeV7,
   type TechnologyTreeShapeV7,
@@ -11874,7 +11875,7 @@ export class Ruleset7DomAppView {
             this.#document,
             "p",
             // The Cult buff (`pulp_wars-k1li`): a faction's starting
-            // technology (the Cult's Gathering and Leadership).
+            // technology (the Cult's Leadership).
             factionTreeV7(faction).startingTechIds.includes(node.id)
               ? "Known from the start"
               : "Researched",
@@ -19562,21 +19563,11 @@ function stableElementKey(element: Element): string {
   return `${element.tagName}:${element.className}`;
 }
 
-/** The state a connector or badge shows: owned, available, locked or off. */
-function technologyStateKeyV7(node: PublicTechnologyNodeV7): string {
-  return node.state === "OWNED"
-    ? "owned"
-    : node.state === "AVAILABLE"
-      ? "available"
-      : node.state === "DISABLED"
-        ? "disabled"
-        : "locked";
-}
-
 /**
  * The radial tree's drawing under the badges: a tinted wedge per branch,
  * the spokes from the centre emblem, and the curved prerequisite lines,
- * each styled by the state of the technology it leads to.
+ * each styled by the state of the technology it leads to
+ * (`technologyEdgeStateV7`).
  */
 function technologyBackdropV7(
   documentRoot: Document,
@@ -19587,11 +19578,8 @@ function technologyBackdropV7(
   svg.classList.add("v7-tech-edges");
   svg.setAttribute("viewBox", `0 0 ${graph.width} ${graph.height}`);
   svg.setAttribute("aria-hidden", "true");
-  const stateOf = new Map(
-    graph.nodes.map(
-      (node) =>
-        [node.layout.node.id, technologyStateKeyV7(node.layout.node)] as const,
-    ),
+  const nodeOf = new Map(
+    graph.nodes.map((node) => [node.layout.node.id, node.layout.node] as const),
   );
   for (const wedge of graph.wedges) {
     const path = documentRoot.createElementNS(namespace, "path");
@@ -19608,7 +19596,10 @@ function technologyBackdropV7(
     line.setAttribute("x2", String(spoke.x2));
     line.setAttribute("y2", String(spoke.y2));
     line.dataset.childTech = spoke.childId;
-    line.dataset.state = stateOf.get(spoke.childId) ?? "locked";
+    line.dataset.state = technologyEdgeStateV7(
+      null,
+      nodeOf.get(spoke.childId) ?? null,
+    );
     svg.append(line);
   }
   for (const edge of graph.edges) {
@@ -19617,7 +19608,10 @@ function technologyBackdropV7(
     path.setAttribute("d", edge.path);
     path.dataset.parentTech = edge.parentId;
     path.dataset.childTech = edge.childId;
-    path.dataset.state = stateOf.get(edge.childId) ?? "locked";
+    path.dataset.state = technologyEdgeStateV7(
+      nodeOf.get(edge.parentId) ?? null,
+      nodeOf.get(edge.childId) ?? null,
+    );
     svg.append(path);
   }
   return svg;
@@ -19873,7 +19867,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r156",
+    rulesetId: "pulp-wars-poc-7r157",
     seed,
     width,
     height: width,

@@ -419,14 +419,24 @@ describe("The Long Night", () => {
 
   it("gives every mission's Cult seat the Cult buff's Leadership, and the player its Favour", () => {
     // The Cult buff (`pulp_wars-k1li`, 7r152) starts a Cult seat with
-    // Gathering and Leadership; a mission seat's own list replaces that, so
-    // every Cult seat in every mission keeps both unless the seat or the
-    // mission forbids Leadership on purpose (`pulp_wars-55cx`).
+    // Leadership (and, until 7r157, `pulp_wars-vt9k`, Gathering); a mission
+    // seat's own list replaces that and is still closed under
+    // prerequisites, so every Cult seat in every mission keeps both unless
+    // the seat or the mission forbids Leadership on purpose
+    // (`pulp_wars-55cx`).
     const withheld: string[] = [];
     for (const definition of MISSION_REGISTRY_V7)
       definition.seats.forEach((candidate, index) => {
         if (candidate.faction !== "CULT") return;
         const label = `${definition.id} seat ${String(index)}`;
+        // Gathering now counts as researched beyond the start. No mission
+        // seat had a free opener to spend before, so none lost one.
+        expect(
+          candidate.technologies.some(
+            (tech) => tech !== "GATHERING" && tech !== "ADMINISTRATION",
+          ) || (candidate.forbiddenTechnologies ?? []).includes("GATHERING"),
+          label,
+        ).toBe(true);
         if (
           definition.forbiddenTechnologies.includes("ADMINISTRATION") ||
           (candidate.forbiddenTechnologies ?? []).includes("ADMINISTRATION")
@@ -434,7 +444,7 @@ describe("The Long Night", () => {
           withheld.push(label);
           return;
         }
-        for (const tech of CULT_STARTING_TECH_IDS_V7)
+        for (const tech of ["GATHERING", ...CULT_STARTING_TECH_IDS_V7])
           expect(candidate.technologies, label).toContain(tech);
       });
     // The enemy Lodges that hand play kept Summoner-free on purpose.

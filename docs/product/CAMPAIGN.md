@@ -8571,3 +8571,10 @@ round-8 star missed). An Imp took Robeford and an Initiate Incanton in
 rounds 4 and 5, Summoners were trained there, pairs of Imps swarmed the
 patrol's Fighters, Raider and Marksman without retaliation, and a Horror
 summoned at Incanton in round 7 walked down the east edge and killed Hobb.
+
+**After the Leadership-only start (`pulp_wars-vt9k`, `7r157`).** A Cult seat
+now starts a skirmish without Gathering. Every Cult seat of every mission
+names its own technologies, a list closed under prerequisites. Each holds
+one beyond Gathering and Leadership, so none had a free first technology
+before and none lost one (the Lodge of `MARTIAN_6` holds none and may
+research none). No mission changed and none was replayed.

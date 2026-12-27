@@ -295,8 +295,8 @@ The naval branch has no balance evidence yet: its water-map matrix is
 
 - `npm run validate:ruleset7-release`
   (`scripts/validate-ruleset7-current-release.ts`) is the current release
-  contract. It checks the current identity (ruleset ID `pulp-wars-poc-7r156`,
-  autosave key `pulpWars.save.v7r156.current`, the map revision
+  contract. It checks the current identity (ruleset ID `pulp-wars-poc-7r157`,
+  autosave key `pulpWars.save.v7r157.current`, the map revision
   `REGIONAL_BIOMES_NAVAL_V4`, the nine-entry
   `ORIGINAL`/`UNDEAD`/`GOBLIN`/`DINOSAUR`/`MARTIAN`/`ICE_FOLK`/`DWARF`/`CANDY`/`CULT`
   faction and tree orders of the engine, and a Human-against-Undead setup), confirms

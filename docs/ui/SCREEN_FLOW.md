@@ -3733,7 +3733,10 @@ Mobility violet, Industry red, Naval blue) on a dark board-like ground.
 Connectors curve outward from parent to child and are styled by the state of
 the technology they lead to: owned a thick bright mint line, available a
 yellow line, locked a faint line, unavailable (Dry Land, a mission) a dotted
-one. The hub's spokes follow the same rule.
+one. The hub's spokes follow the same rule. A line to a technology known
+without its prerequisite (a Cult seat's Leadership while Gathering is still on
+offer, `pulp_wars-vt9k`) is faint too (`data-state="unwalked"`): the player
+did not come that way. Leadership's detail says "Known from the start".
 
 A badge is a round plate whose fill and ring show the state: owned is mint
 with a bright mint ring and a check; available is yellow with a yellow halo;

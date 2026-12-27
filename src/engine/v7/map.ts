@@ -5200,7 +5200,8 @@ function createPlayers(setup: MatchSetupV7): readonly PlayerStateV7[] {
       // setup's extra Coins; a human seat never does.
       coins: RULESET_7.startingCoins + (human ? 0 : aiHeadStartCoinsV7(setup)),
       // The Cult buff (`pulp_wars-k1li`, 7r152): a Cult seat starts with
-      // Gathering and Leadership; every other faction with none.
+      // Leadership (without Gathering since 7r157, `pulp_wars-vt9k`);
+      // every other faction with none.
       researchedTechs: [...tree.startingTechIds],
       explored: [],
       spoilsClaimedCityIds: [],

@@ -40,6 +40,7 @@ import {
   growthStageForKillsV7,
   roleMechanicsV7,
   type RoleMechanicsV7,
+  factionTreeV7,
 } from "../rules/ruleset-v7";
 import { ACHIEVEMENT_REQUIRED_TECH_V7 } from "./achievements";
 import { isEggActivationV7 } from "./eggs";
@@ -797,6 +798,10 @@ function parsePlayer(input: unknown): PlayerStateV7 | null {
     input.researchedTechs,
     TECHNOLOGY_IDS_V7,
   );
+  // A faction's starting technologies need no prerequisite (the Cult's
+  // Leadership is known without Gathering, `pulp_wars-vt9k`, 7r157); every
+  // other technology was researched, so its prerequisite is owned.
+  const { startingTechIds } = factionTreeV7(input.faction as FactionIdV7);
   const explored = parseSortedCoords(input.explored);
   const spoils = parseStrictlyAscendingIdsV7(
     input.spoilsClaimedCityIds,
@@ -824,7 +829,11 @@ function parsePlayer(input: unknown): PlayerStateV7 | null {
     }) ||
     researched.some((tech) => {
       const required = PREREQUISITE[tech];
-      return required !== undefined && !researched.includes(required);
+      return (
+        required !== undefined &&
+        !researched.includes(required) &&
+        !startingTechIds.includes(tech)
+      );
     })
   )
     return null;

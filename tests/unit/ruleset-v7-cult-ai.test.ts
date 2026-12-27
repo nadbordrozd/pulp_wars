@@ -298,15 +298,13 @@ describe("the Cult seat: the research order", () => {
     // Warding Circles, Hunting, Hexers, Familiars, Harvest Rites,
     // Engineering, Gibbering Masses, Forestry, Stargazers, Raiding,
     // Tentacles. The Cult buff (`pulp_wars-k1li`): a Cult seat starts with
-    // Gathering and Leadership, and its first tier-1 research is still the
-    // free opener (the army plan names none while it is due).
-    expect(research(quiet(["GATHERING", "ADMINISTRATION"]))).toBeNull();
+    // Leadership, and its first tier-1 research is still the free opener
+    // (the army plan names none while it is due). Since 7r157
+    // (`pulp_wars-vt9k`) it starts without Gathering, which the order buys
+    // on the way to Harvest Rites.
+    expect(research(quiet(["ADMINISTRATION"]))).toBeNull();
     const order: string[] = [];
-    let techs: readonly TechnologyIdV7[] = [
-      "GATHERING",
-      "ADMINISTRATION",
-      "DRILL",
-    ];
+    let techs: readonly TechnologyIdV7[] = ["ADMINISTRATION", "DRILL"];
     for (let step = 0; step < 16; step += 1) {
       const next = research(quiet(techs));
       if (next === null) break;
@@ -320,6 +318,7 @@ describe("the Cult seat: the research order", () => {
       "HUNTING",
       "MARKSMANSHIP:MARKSMAN",
       "SCOUTING:RAIDER",
+      "GATHERING",
       "FARMING",
       "ENGINEERING",
       "METALLURGY",
@@ -569,9 +568,9 @@ describe("the Cult seat: bodies first", () => {
     const opening = (pieces: readonly GoblinPieceV7[]): GameStateV7 =>
       orphans(
         // The free opener spent (the Cult buff, `pulp_wars-k1li`: the
-        // seat starts with Gathering and Leadership).
+        // seat starts with Leadership).
         asCult([...pieces, foe("FIGHTER", 0, 0)], {
-          techs: { 0: techsOf("GATHERING", "ADMINISTRATION", "DRILL"), 1: [] },
+          techs: { 0: techsOf("ADMINISTRATION", "DRILL"), 1: [] },
           coins: 20,
         }),
       );

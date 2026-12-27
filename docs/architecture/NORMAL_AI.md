@@ -3890,7 +3890,8 @@ rules and Favour (A-R1, `pulp_wars-mch9.38`), the rituals and tricks
 every seat against the new Cult (A-R4, `pulp_wars-mch9.41`); this section
 describes the code after them (`pulp_wars-mch9.47`). None changed a rule or
 moved the identity. **The Cult buff** (`pulp_wars-k1li`, `7r152`) changed
-the rules under it (Leadership known from the start, 4 Favour (1 since
+the rules under it (Leadership known from the start, with Gathering until
+`7r157`, 4 Favour (1 since
 the early trim, `pulp_wars-ze7t`, `7r154`; the policy reads no starting
 Favour), a star that
 lands as the Cult ends its turn, an Imp of 8 HP with Control 0 that
@@ -3934,10 +3935,13 @@ seat back on the older policy. Every Cult rule is gated on a Cult viewer.
 **2. The order** (`CULT_RESEARCH_ROLES_V7`). The Summoner, the Idol
 Bearer, the Hexer, the Familiar, the Stargazer (A-R1: the warden before the
 Hexer; the Chosen and the Caller retired at `7r85`). Since the Cult buff a
-Cult seat starts with Gathering and Leadership (the Summoner) and its free
-opener still unspent, so the order's first pick is the free opener: with
-no enemy in sight and three Initiates for one city: Crafting, Warding Circles, Hunting, Hexers, Familiars, Harvest
-Rites, Engineering, Gibbering Masses, Forestry, Stargazers, Raiding, and
+Cult seat starts with Leadership (the Summoner; Gathering too until
+`7r157`, `pulp_wars-vt9k`) and its free opener still unspent, so the first
+research is the shared opening's: the free technology that levels the
+capital, now mostly Gathering, else Hunting or Shorecraft. Then, with no
+enemy in sight and three Initiates for one city: Crafting, Warding Circles,
+Hunting, Hexers, Familiars, Harvest Rites (through Gathering when the opener
+was another), Engineering, Gibbering Masses, Forestry, Stargazers, Raiding, and
 Tentacles. Harvest Rites and Gibbering Masses are bought before the
 Stargazer's technologies (`CULT_RESEARCH_BEFORE_STARGAZER_V7`), Tentacles
 after the last unit of the order (`CULT_RESEARCH_AFTER_ROLES_V7`). Five

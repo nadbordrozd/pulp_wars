@@ -1100,10 +1100,14 @@ export interface FactionTechnologyTreeV7 {
   readonly faction: FactionIdV7;
   /**
    * The technologies every seat of the faction starts a match with (none
-   * but the Cult's, `pulp_wars-k1li`, 7r152: Gathering and Leadership). A
-   * mission seat's own list replaces them. They are in `TECHNOLOGY_IDS_V7`
-   * order and closed under prerequisites, and they do not use up the free
-   * opener ({@link researchedBeyondStartV7}).
+   * but the Cult's: Leadership, `pulp_wars-k1li`, 7r152; without Gathering
+   * since `pulp_wars-vt9k`, 7r157). A mission seat's own list replaces
+   * them. They are in `TECHNOLOGY_IDS_V7` order and do not use up the free
+   * opener ({@link researchedBeyondStartV7}). They are **not** closed under
+   * prerequisites: a starting technology may be known while its
+   * prerequisite is not, so nobody may infer an owned technology's
+   * prerequisites from it. (Every other owned technology has them: it was
+   * researched, or a mission's checked list names it.)
    */
   readonly startingTechIds: readonly TechnologyIdV7[];
   readonly nodes: readonly TechnologyNodeV7[];
@@ -4882,12 +4886,14 @@ export const CULT_STARTING_FAVOUR_V7 = 1 as const;
 
 /**
  * The Cult buff (`pulp_wars-k1li`, 7r152): the technologies a Cult seat
- * starts with, Leadership (`ADMINISTRATION`: the Summoner) and its
- * prerequisite Gathering, in `TECHNOLOGY_IDS_V7` order. The seat still has
- * its free opener ({@link researchedBeyondStartV7}).
+ * starts with: Leadership (`ADMINISTRATION`: the Summoner) alone. Its
+ * prerequisite Gathering came with it until `pulp_wars-vt9k` (7r157; the
+ * user: "Let's have them start with just leadership without gathering");
+ * it is now researched like any technology. The seat still has its free
+ * opener ({@link researchedBeyondStartV7}), which may buy Gathering.
  */
 export const CULT_STARTING_TECH_IDS_V7: readonly TechnologyIdV7[] =
-  Object.freeze(["GATHERING", "ADMINISTRATION"]);
+  Object.freeze(["ADMINISTRATION"]);
 
 /**
  * The Favour a new seat of `faction` starts with: {@link
@@ -5085,7 +5091,8 @@ export const CULT_BASELINE_V1_TREE: FactionTechnologyTreeV7 = deepFreeze({
   faction: "CULT",
   // The Cult buff (`pulp_wars-k1li`, 7r152): a Cult seat starts with
   // Leadership (the Summoner: Sacrifice, Seize, Summon, the Tentacle's
-  // caster) and its prerequisite Gathering, and keeps the free opener.
+  // caster), without its prerequisite Gathering since 7r157
+  // (`pulp_wars-vt9k`), and keeps the free opener.
   startingTechIds: CULT_STARTING_TECH_IDS_V7,
   nodes: CULT_BASELINE_V1_NODES,
   roleRules: CULT_ROLE_RULES_V7,
@@ -6555,7 +6562,7 @@ export function playerTechnologyResearchCostV7(
  * The Cult buff (`pulp_wars-k1li`, 7r152): how many of `researchedTechs`
  * are not among the starting technologies of `faction`'s tree. The free
  * opener applies while this is 0, so a Cult seat that starts with
- * Gathering and Leadership still has its free tier-1 technology. (A
+ * Leadership still has its free tier-1 technology. (A
  * mission seat's own list counts the same way: a technology the faction
  * starts with never uses the opener up.)
  */

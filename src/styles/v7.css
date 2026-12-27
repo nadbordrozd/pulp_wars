@@ -5922,7 +5922,9 @@ html:has(.v7-match-shell) body {
   --tech-branch: var(--pw-blue);
 }
 
-/* Connectors by the state of the technology they lead to. */
+/* Connectors by the state of the technology they lead to. A locked one, and
+   one to a technology known without its prerequisite ("unwalked", the
+   Cult's Leadership), keep this plain look. */
 .v7-tech-edge,
 .v7-tech-spoke {
   fill: none;

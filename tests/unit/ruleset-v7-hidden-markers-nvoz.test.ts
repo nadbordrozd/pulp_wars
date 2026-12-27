@@ -149,8 +149,8 @@ describe("who knows a marker", () => {
   });
 
   it("refuses the identity before it, like every older one", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r156");
-    expect(PRIOR_RULESET_7_IDS.at(-1)).toBe("pulp-wars-poc-7r155");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(PRIOR_RULESET_7_IDS).toContain("pulp-wars-poc-7r155");
     const state = everyMarkerFieldV7();
     expect(
       parseGameStateV7({

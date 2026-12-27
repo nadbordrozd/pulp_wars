@@ -37,6 +37,34 @@ export interface TechnologyTreeGraphEdgeV7 {
   readonly path: string;
 }
 
+/** The state a connector is drawn in; the style sheet reads it. */
+export type TechnologyEdgeStateV7 =
+  "owned" | "available" | "locked" | "disabled" | "unwalked";
+
+/**
+ * How the line to `child` is drawn: by the state of the technology it leads
+ * to. A technology known without its prerequisite (the Cult's Leadership,
+ * known from the start while Gathering is still to buy, `pulp_wars-vt9k`)
+ * was not reached along the line, so that line is `unwalked`: thin and
+ * plain, like a locked one, and never the bold line of a path the player
+ * has bought. `parent` is null for the spoke to a branch's root.
+ */
+export function technologyEdgeStateV7(
+  parent: Pick<PublicTechnologyNodeV7, "state"> | null,
+  child: Pick<PublicTechnologyNodeV7, "state"> | null,
+): TechnologyEdgeStateV7 {
+  switch (child?.state) {
+    case "OWNED":
+      return parent === null || parent.state === "OWNED" ? "owned" : "unwalked";
+    case "AVAILABLE":
+      return "available";
+    case "DISABLED":
+      return "disabled";
+    default:
+      return "locked";
+  }
+}
+
 /** The short line from the centre emblem to a branch's first technology. */
 export interface TechnologyTreeGraphSpokeV7 {
   readonly childId: TechnologyIdV7;

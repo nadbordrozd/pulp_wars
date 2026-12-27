@@ -74,10 +74,10 @@ import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
 /**
  * The order in which a Cult seat researches toward its units (the Cult
  * redesign, section 12.1): the Summoner (Leadership: the faction's heart
- * and its summons, one technology behind the Gathering most seats open
- * with), the Idol Bearer (Crafting and Warding Circles: the warden whose
- * idol shields the casters), the Hexer (Hunting and Hexers: a shot that frogs), the
- * Familiar (one comes free with Scouts), and the Stargazer (Forestry and
+ * and its summons, known from the start, `pulp_wars-k1li`), the Idol
+ * Bearer (Crafting and Warding Circles: the warden whose idol shields the
+ * casters), the Hexer (Hunting and Hexers: a shot that frogs), the Familiar
+ * (one comes free with Scouts), and the Stargazer (Forestry and
  * Stargazers). The Caller's and the Chosen's slots are vacant
  * (`pulp_wars-mch9.31`).
  */

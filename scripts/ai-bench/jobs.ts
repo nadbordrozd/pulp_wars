@@ -74,7 +74,7 @@ function setupOf(
   aiMode: MatchSetupV7["aiMode"],
 ): MatchSetupV7 {
   return {
-    rulesetId: "pulp-wars-poc-7r156",
+    rulesetId: "pulp-wars-poc-7r157",
     mapGenerationRevision: "REGIONAL_BIOMES_NAVAL_V4",
     seed,
     width: size as MatchSetupV7["width"],
