@@ -1,5 +1,156 @@
 # Greedy Normal AI
 
+## A garrison that holds (`pulp_wars-kali.10`)
+
+A Normal army seat now asks, for every own center in reach of a visible enemy,
+whether the visible enemies could kill the unit on it next turn, or the one the
+city is about to train. If so, and the city can train a unit that is in clearly
+less danger, that unit gets the center. Code: `src/ai/v7-stand.ts` (the choice
+and its numbers), `standPlanV7` in `src/ai/v7.ts`.
+
+The task was another one: swap a weak garrison for a better unit nearby at the
+end of the turn. Counting showed that this is almost never possible, and where
+the leak is instead.
+
+**Counts on `main` (`a1cf415c`, `7r157`).** The user's setup (Pangea 16, four
+Harder AIs, the strong Human seat) to round 30. For every garrison killed
+between two turns of its seat the turn was played again with another garrison,
+and then on with the same policies: does the enemy still stand on the center,
+does the city still fall? 32 matches, seeds from 200000:
+
+| Garrisons killed, a match                               | Killed | Cities lost |
+| ------------------------------------------------------- | ------ | ----------- |
+| All                                                     | 13.4   | 5.8         |
+| Trained this turn (it cannot step off again)            | 6.6    | 3.3         |
+| On the center since the start of the turn               | 4.2    | 1.4         |
+| Stepped on this turn                                    | 2.7    | 1.1         |
+| A unit 1.5 times as tough near and idle at the end      | 1.1    | 0.5         |
+| ... and the garrison can still step off for it          | 0.06   |             |
+| Any idle unit that could still be swapped in at the end | 0.12   | 0.06        |
+
+So the swap at the end of the turn is worth 0.06 cities a match at the very
+most, and it saved none of them. The garrison has usually been trained this
+turn, or has moved or struck, and is stuck.
+
+The second count takes every center whose garrison the visible enemies could
+kill (`visibleImmediateDamage` at least its HP), whatever happened to it, so it
+is not chosen by the outcome. 45 matches, seeds from 200054, 28.9 such centers
+a match:
+
+| At the start of the turn the center gets ...        | Cases a match | Besieged next turn | City lost    | Units (Coins) a case |
+| --------------------------------------------------- | ------------- | ------------------ | ------------ | -------------------- |
+| the city's best garrison, in at most 3/4 the danger | 6.8           | 2.29 to 1.16       | 1.20 to 0.67 | +1.7 +-0.4           |
+| ... where another unit was trained                  | 3.9           | 0.93 to 0.56       | 0.58 to 0.36 | +1.1 +-0.6           |
+| ... where the old garrison stayed                   | 2.8           | 1.36 to 0.60       | 0.62 to 0.31 | +2.7 +-0.5           |
+| the best unit within a Move, likewise               | 4.5           | 1.13 to 0.60       | 0.33 to 0.29 | -0.2 +-0.5           |
+
+A better unit _trained_ saves half the cities; a better unit _walked in_ is
+missed where it came from, so there is no swap in the rule. The estimate is
+good enough to act on: of the centers in no visible danger none fell, of those
+with damage for half the garrison's HP or less 1%, up to all of it 8%, up to one
+and a half times 27%, up to two and a half times 38%, above that 55%.
+
+**The rules.**
+
+1. _When._ On every decision, for own centers in a visible enemy's reach whose
+   city has its action and a free slot, the dearest city first. _Danger_ is the
+   damage all visible enemies can do in one turn to a unit on the center, a
+   share of its HP. Below 1 the garrison there holds, and nothing changes.
+2. _An empty center:_ the danger of the unit the city would train by its own
+   rules (2 when they train nobody).
+3. _The choice:_ of the land units the seat can pay for, the one in the least
+   danger, then the cheapest, if that is at most 3/4 of the danger there is.
+   Not a unit that cannot strike a neighbour, a machine, or one from an Egg.
+4. _The step:_ the training, or first the garrison's step to the safest tile
+   beside the center. It ranks 1266: after the kills of the enemies in reach
+   (1280), before a Field Defense (1265, it would take the Coins), growth and
+   any other training, and it passes every refusal: also that of
+   tuning 6 to train under the fire of two ranged units while another city can
+   train, unless they would kill the new unit one and a half times over.
+5. Not for a garrison that has moved or acted, one a Cult ritual holds, a
+   Dinosaur city that lays an Egg with its center held, or a center a clearly
+   better unit is about to step onto (`armyGarrisonPlanV7`).
+
+No memory: once the garrison is off, the same unit is chosen for the empty
+center; the new garrison is spent and cannot be sent off again. Easy seats and
+missions have no stand.
+
+**Tuned** by playing single turns twice: from every turn of a tested seat on
+`main`'s trajectory, the same turn with each variant, and where it ended
+differently both were played on for two rounds by `main`'s policy. Sums a match
+over those turns, seeds 220000 to 222035 (103 matches, stopped early):
+
+| Variant                                    | Matches | Besieged     | Cities held two rounds on | Units and Coins next turn |
+| ------------------------------------------ | ------- | ------------ | ------------------------- | ------------------------- |
+| Nobody into a danger above 1.5             | 103     | -1.05 +-0.13 | +0.43 +-0.10              | +16.8 +-2.2               |
+| ... the same on the 58 matches of the next | 58      | -1.21 +-0.17 | +0.48 +-0.13              | +19.0 +-2.8               |
+| No such limit (or 3)                       | 58      | -1.43 +-0.19 | +0.67 +-0.14              | +22.0 +-2.9               |
+| Only units that hold (limit 1)             | 28      | -0.68 +-0.21 | +0.14 +-0.15              | +16.6 +-3.8               |
+| Act from a danger of 0.75; of 0.5          | 28      | -1.4; -1.5   | +0.57; +0.54              | +27.2; +32.6              |
+| Limit 3, before the Field Defense          | 30      | -1.37 +-0.23 | +0.60 +-0.18              | +18.0 +-3.1               |
+| Limit 3, after it                          | 30      | -1.30 +-0.22 | +0.53 +-0.16              | +17.2 +-3.2               |
+
+Kept: no limit, before the Field Defense. The cheapest unit that holds instead
+of the safest, or 0.9 of the danger instead of 3/4, made no difference.
+
+**Confirmed** (seeds, matches and gate written down first; one look). The
+user's setup, 450 matches to round 30, seeds 230000 to 230449, paired with
+`main`:
+
+| A match                                | `main` | The stand | Difference   |
+| -------------------------------------- | ------ | --------- | ------------ |
+| **Cities lost by the four tested AIs** | 6.60   | 6.05      | -0.55 +-0.11 |
+| ... to the strong seat                 | 2.71   | 2.46      | -0.25 +-0.08 |
+| Tested AIs alive at the end %          | 57.1   | 59.9      | +2.9 +-0.9   |
+| Cities a tested AI                     | 2.54   | 2.60      | +0.06 +-0.03 |
+| Tested AIs' score share %              | 68.4   | 69.1      | +0.8 +-0.6   |
+| Strong seat's cities                   | 4.42   | 4.20      | -0.22 +-0.11 |
+| Strong seat alive %                    | 74.4   | 78.4      | +4.0 +-1.8   |
+
+The last line is the other side of it: garrisons hold for everybody, also
+against the AIs that attack each other, and the strong seat is eliminated less
+often. Cities lost by faction: Martians -0.24 +-0.07, Undead -0.19 +-0.08,
+Dwarfs -0.16 +-0.07, Candy -0.16 +-0.08, Goblins -0.11 +-0.06, Cult -0.11
++-0.06; Ice Folk -0.08 +-0.06 and Dinosaurs -0.06 +-0.08 gain least. An earlier
+tuning run (limit 1.5, 90 matches from seed 210000) had -0.21 +-0.27.
+
+The other benches, against `main`: `ffa --all-factions` 160 matches from seed
+240000: score share +1.2 +-1.2, tested seats alive 41.9% to 46.0% (+4.2 +-1.6),
+cities taken from them unchanged (+0.02 +-0.07). `h2h` 96 from 241000: 49.6
++-2.6 (50 is even). `coop` 72 from 242000: score share
++0.4 +-1.2, cities taken from the allies -0.01 +-0.14.
+
+**Think time**, CPU a turn, side by side on the 24 `think` matches: 176 ms mean
+and 785 ms p95; `main` 181 and 828, iteration 1 (`1c318052`) 216 and 910: -18%
+and -14% against iteration 1. On the first twelve of them alone the mean is -6%
+but the p95 +21% (854 ms; `main` 933, +32%; iteration 1 706): the versions play
+different matches there, and the rule adds nothing to `main`'s. In `ffa`, where
+the arms run one after the other and more tested seats live, it was +14%
+against `main`.
+
+**Next, from the same counts.**
+
+1. Half of the endangered centers (14.4 of 28.9 a match) already have the best
+   unit the city can train. There only fewer attackers help: kill or block the
+   unit that comes, two bodies side by side, Walls.
+2. _Dinosaurs_ cannot train a garrison at all but Cavemen: their other units
+   hatch. One in seven of the garrisons killed as fresh units was a Caveman.
+3. 3.6 endangered centers a match have no training on offer at all (no free
+   slot, or the city has acted).
+4. `armyBestDefenderWorthV7` counts units that hatch from Eggs as trainable, so
+   a Dinosaur garrison may step aside for an Ankylosaurus that cannot come.
+
+5. A Dinosaur garrison may step off for a Caveman and the Coins then go to an
+   Egg elsewhere (the recorded position in `ruleset-v7-dinosaur-step2`): the
+   Dinosaurs should have a stand of their own.
+
+**Tests:** `tests/unit/ruleset-v7-stand-ai.test.ts` (a Goblin makes room for an
+Orc Brute, a wounded garrison for a whole one, a garrison that holds stays, an
+empty center, Easy, the choice alone). Three older unit tests changed with the
+rule (`tuning-6` the cover of two ranged units, `tuning-8` a technology a turn
+later, `dinosaur-step2` the order of a turn), and six simulations were pinned to
+other matches.
+
 ## Riders while the enemy still crowds: counts, no policy change (`pulp_wars-kali.9`)
 
 The strong Human seat gets its first Knight in round 24, the hand player had

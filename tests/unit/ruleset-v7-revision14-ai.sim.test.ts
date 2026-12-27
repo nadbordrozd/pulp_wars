@@ -89,10 +89,13 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // seed 9 plagues again (three Liches, 3 applications, over in round 36).
     // With the relief of besieged centers (`pulp_wars-kali.6`) no seed of
     // 0-20 plagues; of seeds 21-65 seeds 41 and 52 do (seed 52: four Liches,
-    // 7 applications, over in round 33).
+    // 7 applications, over in round 33). With the garrisons that hold
+    // (`pulp_wars-kali.10`) seed 52 trains one Lich, which never plagues;
+    // of seeds 0-79 seeds 9, 11, and 13 do (seed 11: four Liches, 5
+    // applications, over in round 30).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 52,
+      seed: 11,
       width: 11,
       height: 11,
       aiCount: 1,

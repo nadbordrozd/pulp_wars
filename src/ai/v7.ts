@@ -32,6 +32,7 @@ import {
   terrainStopsMoveV7,
   isIceAtV7,
   factionUnlocksRoleV7,
+  isEggLaidRoleV7,
   unitCapacitySlotsV7,
   unitIsMountainBornV7,
   unitMayActAfterMoveV7,
@@ -1011,6 +1012,13 @@ import {
   reliefSetsV7,
   type ReliefHitV7,
 } from "./v7-relief";
+import {
+  STAND_FALLS_V7,
+  STAND_NOBODY_V7,
+  STAND_PRIORITY_V7,
+  standChoiceV7,
+  type StandOfferV7,
+} from "./v7-stand";
 
 /**
  * Freezes ice docks (`pulp_wars-jjzz`, 7r141): an own dock the naval plans
@@ -14969,6 +14977,9 @@ function isPolicyCandidate(
   // The relief of an own center (`pulp_wars-kali.6`): its next step passes
   // every rule that holds a unit back; the plan has weighed what they guard.
   if (reliefPlanV7(context)?.step === command) return true;
+  // The stand (`pulp_wars-kali.10`): the unit that holds a threatened center,
+  // or the step that makes room for it.
+  if (standPlanV7(context)?.step === command) return true;
   // The ride (`pulp_wars-kali.4`): its next step passes every rule that
   // holds a unit back; the plan has weighed what they guard.
   if (
@@ -20239,9 +20250,21 @@ function freshUnitInLethalReachV7(
   city: PlayerViewV7["cities"][number],
   role: UnitRoleIdV7,
 ): boolean {
+  const fresh = freshUnitV7(context, city, role);
+  return (
+    visibleImmediateDamage(context.view, fresh, city.at, context) >= fresh.hp
+  );
+}
+
+/** A full-HP unit of `role` as it stands on `city`'s center once trained. */
+function freshUnitV7(
+  context: PolicyContextV7,
+  city: PlayerViewV7["cities"][number],
+  role: UnitRoleIdV7,
+): PublicUnitV7 {
   const view = context.view;
   const rule = effectiveRoleRuleV7(role, view.viewer.faction);
-  const fresh: PublicUnitV7 = {
+  return {
     id: -1 as UnitId,
     ownerId: view.viewer.id,
     homeCityId: city.id,
@@ -20268,7 +20291,6 @@ function freshUnitInLethalReachV7(
       specialActed: false,
     },
   };
-  return visibleImmediateDamage(view, fresh, city.at, context) >= fresh.hp;
 }
 
 /**
@@ -29568,6 +29590,12 @@ function* scoreCommandSteps(
   // The relief (`pulp_wars-kali.6`): its next step before everything else.
   if (reliefPlanV7(context)?.step === command)
     return { ...score, priority: Math.max(score.priority, RELIEF_PRIORITY_V7) };
+  // The stand (`pulp_wars-kali.10`): before any other training and growth.
+  if (standPlanV7(context)?.step === command)
+    return {
+      ...score,
+      priority: Math.max(score.priority, STAND_PRIORITY_V7),
+    };
   // The ride (`pulp_wars-kali.4`): its next step before every ordinary hit.
   if (command.kind !== "MOVE" && command.kind !== "ATTACK") return score;
   const ride = ridePlanV7(context);
@@ -30670,6 +30698,168 @@ function reliefBlowsV7(
     }
   }
   return blows;
+}
+
+/** The garrison a threatened own center is to get now (`v7-stand.ts`). */
+interface StandPlanV7 extends StandOfferV7<UnitRoleIdV7> {
+  readonly cityId: CityId;
+  /** The danger of the garrison there is, or would come without the plan. */
+  readonly now: number;
+  /** The training, or the step of the garrison that makes room for it. */
+  readonly step: CommandV7;
+}
+
+const STAND_PLAN_CACHE_V7 = new WeakMap<PolicyContextV7, StandPlanV7 | null>();
+
+/**
+ * The stand (`pulp_wars-kali.10`): the unit an own city trains onto its
+ * center because the visible enemies could kill the one that is there, or
+ * the one the city would train; null when no city has a clearly better one.
+ * It is searched again on every decision, from the view alone: a garrison
+ * that has stepped off leaves an empty center, for which the same unit is
+ * chosen, and the new garrison cannot step off again.
+ */
+function standPlanV7(context: PolicyContextV7): StandPlanV7 | null {
+  const cached = STAND_PLAN_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  // The plan asks whether the city would train by itself: it gets none then.
+  STAND_PLAN_CACHE_V7.set(context, null);
+  const plan = computeStandPlanV7(context);
+  STAND_PLAN_CACHE_V7.set(context, plan);
+  return plan;
+}
+
+function computeStandPlanV7(context: PolicyContextV7): StandPlanV7 | null {
+  const view = context.view;
+  if (
+    context.threats.length === 0 ||
+    view.pendingChoices.length > 0 ||
+    view.setup.mapType === "MISSION" ||
+    !armyAggressionForV7(context).enabled
+  )
+    return null;
+  const cities = view.cities
+    .filter(
+      (city) =>
+        city.ownerId === view.viewer.id &&
+        city.cityActionAvailable !== false &&
+        threatenedCity(context, city.id) &&
+        freeCapacity(view, city.id) > 0,
+    )
+    .sort((a, b) => reliefCityWorthV7(b) - reliefCityWorthV7(a) || a.id - b.id);
+  for (const city of cities) {
+    const danger = (unit: PublicUnitV7): number =>
+      visibleImmediateDamage(view, unit, city.at, context) / unit.hp;
+    const occupant = (
+      context.threatLookup.occupantsByKey.get(coordKey(city.at)) ?? []
+    ).find((unit) => unit.hp > 0 && same(unit.at, city.at));
+    let now: number;
+    if (occupant === undefined) {
+      // A clearly better unit nearby steps on (`armyGarrisonPlanV7`).
+      if (armyGarrisonPlanV7(context).fill.has(coordKey(city.at))) continue;
+      const own = preferredSharedCityActionV7(context, city.id);
+      now =
+        own?.kind === "TRAIN" && isPolicyCandidate(context, own)
+          ? danger(freshUnitV7(context, city, own.role))
+          : STAND_NOBODY_V7;
+    } else {
+      if (
+        occupant.ownerId !== view.viewer.id ||
+        occupant.form !== "LAND" ||
+        occupant.activation.moved ||
+        occupant.activation.attacked ||
+        occupant.activation.specialActed
+      )
+        continue;
+      now = danger(occupant);
+    }
+    if (now < STAND_FALLS_V7) continue;
+    if (
+      occupant !== undefined &&
+      (cultPlanForV7(context)?.held.has(occupant.id) === true ||
+        // An Egg is laid with the center held.
+        (view.viewer.faction === "DINOSAUR" &&
+          preferredSharedCityActionV7(context, city.id)?.kind === "LAY_EGG"))
+    )
+      continue;
+    const choice = standChoiceV7(
+      now,
+      standRolesV7(context).map(({ role, cost }) => ({
+        role,
+        cost,
+        danger: danger(freshUnitV7(context, city, role)),
+      })),
+    );
+    if (choice === null) continue;
+    const step =
+      occupant === undefined
+        ? context.commands.find(
+            (command) =>
+              command.kind === "TRAIN" &&
+              command.cityId === city.id &&
+              command.role === choice.role,
+          )
+        : standStepV7(context, city.at, occupant);
+    if (step !== undefined) return { ...choice, cityId: city.id, now, step };
+  }
+  return null;
+}
+
+/** The units the seat can train now that may hold a center, and their price. */
+function standRolesV7(
+  context: PolicyContextV7,
+): readonly { readonly role: UnitRoleIdV7; readonly cost: number }[] {
+  const { faction, coins, researchedTechs } = context.view.viewer;
+  return UNIT_ROLE_IDS_V7.flatMap((role) => {
+    const rule = effectiveRoleRuleV7(role, faction);
+    return rule.cost === null ||
+      rule.cost > coins ||
+      // It could not strike back at what walks up to the center.
+      rule.minimumRange >= 2 ||
+      armyClassV7(rule) === null ||
+      isEggLaidRoleV7(role, faction) ||
+      !factionUnlocksRoleV7(faction, role) ||
+      // A machine has no Walls on a center.
+      roleMechanicsV7(role, faction).movementMode !== "GROUND" ||
+      (rule.technology !== null && !researchedTechs.includes(rule.technology))
+      ? []
+      : [{ role, cost: rule.cost }];
+  });
+}
+
+/** The garrison's step off its center: to the tile beside it that is safest. */
+function standStepV7(
+  context: PolicyContextV7,
+  center: CoordV7,
+  garrison: PublicUnitV7,
+): MoveCommandV7 | undefined {
+  let best: MoveCommandV7 | undefined;
+  let least = Number.POSITIVE_INFINITY;
+  for (const command of context.commands) {
+    if (command.kind !== "MOVE" || command.unitId !== garrison.id) continue;
+    const to = command.path.at(-1);
+    if (
+      to === undefined ||
+      distance(to, center) !== 1 ||
+      context.lookup.citiesByKey.has(coordKey(to))
+    )
+      continue;
+    const danger = visibleImmediateDamage(context.view, garrison, to, context);
+    if (danger >= least) continue;
+    best = command;
+    least = danger;
+  }
+  return best;
+}
+
+/** The stand of the turn, for tests and tools. */
+export function inspectNormalStandV7(view: PlayerViewV7): StandPlanV7 | null {
+  return standPlanV7(
+    makeContext(
+      view,
+      queryAiReadyCommandsV7(view).map((item) => item.command),
+    ),
+  );
 }
 
 /** The relief of the turn, for tests and tools. */

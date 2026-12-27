@@ -45,7 +45,11 @@ describe("ruleset-7 revision-13 Graves: state, events, and persistence", () => {
           ? event.results.length
           : event.kind === "GRAVE_DEVOURED"
             ? 1
-            : 0),
+            : // A Wight rises out of its Grave (`pulp_wars-kali.10`: the
+              // seed-9 match has one now).
+              event.kind === "WIGHT_RISEN"
+              ? 1
+              : 0),
       0,
     );
     expect(removed).toBeGreaterThan(0);

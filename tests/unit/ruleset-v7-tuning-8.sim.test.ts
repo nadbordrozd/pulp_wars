@@ -126,7 +126,9 @@ describe("2. research while at war", () => {
     // pass) and buys nothing in rounds 9, 11, 15, 17, and 18.
     expect(researched).toContain("HUNTING");
     expect(researched).toContain("ENGINEERING");
-    expect(researched.length).toBeGreaterThanOrEqual(6);
+    // Five since the garrisons that hold (`pulp_wars-kali.10`): the seat
+    // trains 31 units in the twenty-five rounds.
+    expect(researched.length).toBeGreaterThanOrEqual(5);
     expect(trained).toBeGreaterThanOrEqual(11);
     // It bought a unit or a technology in all but a few of its turns (five
     // of sixteen since step two of the Human pass: rounds 4 and 5, and

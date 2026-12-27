@@ -858,7 +858,9 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     // assault landing goes in beside counts land and embarked fighters.
     // `pulp_wars-3s1c`: Mountains hold up land-form fighters.
     // `pulp_wars-kali.4`: only a land-form unit rides (Overrun, Feast).
-    "src/ai/v7.ts": 66,
+    // `pulp_wars-kali.10`: only a land-form garrison makes room for a new one
+    // (an embarked one lies in a Port; a mound cannot step).
+    "src/ai/v7.ts": 67,
     // The giants' signatures (`pulp_wars-w49.31`): a giant has its
     // signature in land form only (section 6.0, G2), and so has a Troll
     // that throws; the unit a crush is added to, the unit lined up behind

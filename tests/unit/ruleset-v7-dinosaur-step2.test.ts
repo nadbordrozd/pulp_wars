@@ -560,12 +560,11 @@ describe("step two of the Dinosaur pass: the order of blows", () => {
     const fighter = unitAtV7(start, at(6, 3));
     expect([caveman.role, fighter.role]).toEqual(["FIGHTER", "FIGHTER"]);
     const turn = policyTurn(start);
-    // (After the city levels of `pulp_wars-e7wu`, which are bought first.)
-    expect(
-      turn.commands.find(
-        (command) => command.kind === "ATTACK" || command.kind === "MOVE",
-      ),
-    ).toEqual({
+    // (After the city levels of `pulp_wars-e7wu`, which are bought first, and
+    // since `pulp_wars-kali.10` after the Raptor's step off the threatened
+    // center (5, 2), which an Ankylosaurus then takes: a second Caveman
+    // finishes the Fighter in the Raptor's place.)
+    expect(turn.commands.find((command) => command.kind === "ATTACK")).toEqual({
       kind: "ATTACK",
       unitId: caveman.id,
       targetUnitId: fighter.id,

@@ -177,6 +177,8 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       "./v7-scale",
       "./v7-ride",
       "./v7-relief",
+      // `pulp_wars-kali.10`: the garrison a threatened center gets (pure).
+      "./v7-stand",
     ]);
     expect(source).not.toMatch(
       /\bGameStateV7\b|applyCommandV7|createPlayableGameV7|estimateCombatV7/,

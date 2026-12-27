@@ -154,7 +154,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 9044f6…f26f).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // 8ce80d…9f1e).
-          "ea0d5f53d90d13c4e7c89408a6e4e609cc0e74723f918ec615d316c59c706e1b",
+          // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
+          // ea0d5f…6e1b).
+          "14dace414d04e260cebb86d991e8b970b7dfc79edd912c3ee4e088fc2f2cb2b4",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // bd5818…355f).
@@ -168,7 +170,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was cc4d02…3be2).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // 157cb9…4278).
-          "a42d7ef4b3d03497918cdb5f1c35517196226ee6a10e537cab1ff7fe40993c14",
+          // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
+          // a42d7e…3c14).
+          "4a100899c7ceede739430c7119c571dcce61afacd85c5ff58393970599893b96",
         mapHash:
           "1f6ad08d476884229d6cb8a7319ea209b8667cf4e28e24cd07352ebafc3055de",
         finalPrngHash:
@@ -391,7 +395,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 14193b…d10c).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // cb54c9…04fa).
-          "dc213be72069fe53681d91881d4c3a014c8cbddafd545752a03c40b52777f79b",
+          // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
+          // dc213b…f79b).
+          "b475b11a25af32c22a7da1345d3e7f296f8c655ac3a968b739c5939d1ed3421b",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 263a85…a9e5).
@@ -405,7 +411,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 05a65b…eed8).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // 87af23…8729).
-          "9287f7b427058403b961baaa3815f6c6f12296b750ccf2fc0ad011ab1cb5b080",
+          // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
+          // 9287f7…b080).
+          "ce801f7a4a94b7c20f7baa450ab5768082b97daf8b0002502a3bd9790664221b",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 70ff33…d5ab).

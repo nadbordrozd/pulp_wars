@@ -380,7 +380,10 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/ai/v7.ts::sharedTrainingCostV7": "SEAT",
   "src/ai/v7.ts::scoreCommandWithContext": "SEAT",
   "src/ai/v7.ts::raisedSkeletonDoomedV7": "SEAT",
-  "src/ai/v7.ts::freshUnitInLethalReachV7": "SEAT",
+  "src/ai/v7.ts::freshUnitV7": "SEAT",
+  // `pulp_wars-kali.10`: what the seat's own city trains onto its center.
+  "src/ai/v7.ts::computeStandPlanV7": "SEAT",
+  "src/ai/v7.ts::standRolesV7": "SEAT",
   "src/ai/v7.ts::goblinAttackValueV7": "SEAT",
   "src/ai/v7.ts::signatureResearchV7": "SEAT",
   "src/ai/v7.ts::laidEggHpForPolicyV7": "SEAT",

@@ -45,7 +45,12 @@ The player judges the AI by the middle game: does it use what it has?
    the cheapest hits that do, ranks their steps first and lets them pass every
    refusal. What it leaves is by design: a garrison stays in a city worth as
    much with an enemy in reach.
-10. **At sea, hold the course.** A transport's goal is a fact of the map (the
+10. **Put the unit that holds on the center.** Half of the garrisons that die
+    were trained that very turn, as whatever the army was short of. When the
+    visible enemies could kill the garrison, the city trains the unit they can
+    hurt the least, and a weak one steps off for it (`standPlanV7`,
+    `pulp_wars-kali.10`).
+11. **At sea, hold the course.** A transport's goal is a fact of the map (the
     quickest sail, landing and walk to any hostile city), never of what is in
     sight this turn: transports that change their mind are sunk.
 
@@ -63,8 +68,9 @@ The player judges the AI by the middle game: does it use what it has?
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
   Stronger seats field more units, and each costs time.
-  `pulp_wars-kali.6` stands at -6% mean and +10% p95 on the twelve usual seeds
-  (-18% and -19% on 24), so there is headroom: spend it knowingly.
+  `pulp_wars-kali.10` stands at -18% mean and -14% p95 on 24 matches, but at
+  -6% and +21% on the first twelve: take all 24, and spend what is left
+  knowingly.
   Iteration 1 plays other matches, so compare with the last version too. The arms of the bench run one after the other, so any other load on
   the machine spoils the comparison; then run the policies side by side and
   count CPU time.
@@ -129,7 +135,17 @@ The player judges the AI by the middle game: does it use what it has?
 5. **Search for the best line on the true state** (which besiegers could be
    killed, how many kills a Knight had ready) and compare it with what the
    seat did. That finds faults which no refused Move shows.
-6. **Then a small hand-built test**, then the bench.
+6. **Play the turn again before you write the rule.** Take a position where it
+   went wrong, change the one thing the rule would change, and play on for a
+   round or two. It is an upper bound for hours less work: it showed that a
+   swap of garrisons at the end of the turn was worth nothing, and that a
+   better unit trained was worth half the cities (`pulp_wars-kali.10`). Count
+   every position the rule would act on, not only those that ended badly:
+   chosen by the outcome, every change looks good.
+7. **Check an estimate against what then happens** before a rule leans on it:
+   of the centers where the visible enemies can deal the garrison its HP in
+   one turn, a quarter to a half fell, of the others 1 to 8%.
+8. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -167,6 +183,12 @@ The engine is the working tree's for both; so it compares policies, not rules.
 - **Give the strong seat enough** (`--head-start round:Coins:Coins-a-turn`)
   that the baseline wins a third to a half of its matches; the defaults do.
   A saved game with no head start (`1:0:0`) is won every time.
+- **Compare variants on single turns** (`pulp_wars-kali.10`): from each turn of
+  one trajectory play the same turn with every variant, then two rounds on
+  with the old policy, and add up cities, sieges and unit value. Thirty matches
+  showed the stand at 4 standard errors where 90 whole matches showed nothing,
+  since whole matches drift apart after the first difference. It sees two rounds only, so
+  the decision still belongs to whole matches on fresh seeds.
 - **Do not play on until it passes.** A look at the numbers and a longer run
   is a second chance for luck: write the extension and a stricter bar (2.2)
   down first, analyse all pairs together, and stop there.
@@ -229,3 +251,5 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | A ride from three kills, or from a single one, instead of two                   | no difference beyond noise                                      | `kali.4`  |
 | The rider's technology next while a crowd stands at the front (5 turns' income) | -1.4 +-1.5 score share (24); rich seat +5.2 +-2.5               | `kali.9`  |
 | ... only when Coins and two turns' income pay the whole way                     | -0.1 +-0.4 score share (240), growth down; rich seat +6.1 +-2.7 | `kali.9`  |
+| At the end of the turn, swap a weak garrison for a tougher unit nearby          | possible 0.12 times a match, saved no city                      | `kali.10` |
+| The same swap at the start of the turn                                          | the center held, the unit was missed where it came from         | `kali.10` |

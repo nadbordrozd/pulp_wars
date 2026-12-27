@@ -1589,17 +1589,22 @@ describe("discipline", () => {
     ).toHaveLength(2);
   });
 
-  it("does not train onto a center two enemy ranged units cover while another city can train", () => {
-    // Two Marksmen three tiles north of the second city (8, 5).
-    const state = bare(
-      twoCities(
-        [
-          { seat: 1, role: "MARKSMAN", at: at(8, 2) },
-          { seat: 1, role: "MARKSMAN", at: at(9, 2) },
-        ],
-        4,
-      ),
-    );
+  it("does not train onto a center enemy ranged units cover while another city can train", () => {
+    // Four Marksmen three tiles north of the second city (8, 5): they deal
+    // a Fighter there 20 damage. (Two of them, 10 of its 12 HP, are no
+    // reason to leave the center empty since `pulp_wars-kali.10`.)
+    const covered = (columns: readonly number[]): GameStateV7 =>
+      bare(
+        twoCities(
+          columns.map((x) => ({
+            seat: 1,
+            role: "MARKSMAN" as const,
+            at: at(x, 2),
+          })),
+          4,
+        ),
+      );
+    const state = covered([7, 8, 9, 10]);
     const own = seatIdV7(state, 0);
     const capital = state.cities.find(
       (city) => city.ownerId === own && city.at.y === 8,
@@ -1623,6 +1628,18 @@ describe("discipline", () => {
       (command) => command.kind === "TRAIN",
     );
     expect(first).toMatchObject({ kind: "TRAIN", cityId: capital.id });
+    // Two Marksmen: the Fighter holds the second city, and the capital
+    // trains as well.
+    const thin = covered([8, 9]);
+    expect(
+      policyTurn(thin).commands.flatMap((command) =>
+        command.kind === "TRAIN"
+          ? thin.cities
+              .filter((city) => city.id === command.cityId)
+              .map((city) => city.at.y)
+          : [],
+      ),
+    ).toEqual([5, 8]);
   });
 
   it("prefers a tile that is not next to its own units under a splash attacker", () => {

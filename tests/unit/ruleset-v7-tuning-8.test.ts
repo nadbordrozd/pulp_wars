@@ -1335,7 +1335,7 @@ describe("2. research while at war", () => {
   // Zombie's); with it they defer the next like an outmatched seat.
   const EVEN = PLAYER.filter((piece) => piece.role !== "SWORDSMAN");
 
-  it("r8e round 10: a Goblin seat with the enemy two tiles from a center buys its first unit technology within three turns, and still trains (not outmatched); outmatched, it trains and defers it", () => {
+  it("r8e round 10: a Goblin seat with the enemy two tiles from a center buys its first unit technology within four turns, and still trains (not outmatched); outmatched, it trains and defers it", () => {
     const owned = techs("GATHERING", "FARMING", "HUNTING");
     const even = stalled(GOBLINS, owned, 12, 3, EVEN);
     expect(armyOf(even).threatDistance).toBeLessThanOrEqual(3);
@@ -1345,7 +1345,10 @@ describe("2. research while at war", () => {
       tech: "MARKSMANSHIP",
       unlocks: "MARKSMAN",
     });
-    const calm = played(even, 3);
+    // Four turns, three before `pulp_wars-kali.10`: in the second one the
+    // weak Goblin on a threatened center gives way to a new one, and the
+    // technology is a Coin short in the third.
+    const calm = played(even, 4);
     expect(calm.research).toContain("MARKSMANSHIP");
     expect(calm.trained).toBeGreaterThan(0);
 
