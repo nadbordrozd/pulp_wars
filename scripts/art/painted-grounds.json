@@ -14,16 +14,16 @@
       "path": "public/assets/chibi/terrain/painted-grounds/frosting-swatch.png",
       "width": 80,
       "height": 80,
-      "sha256": "c5ea2b9c78ae25f4025d100c8e1d874c4fc1704953dd735acac2b9282e317647",
-      "pixelSha256": "b78b286bd3e6e5f105f2945d04fd98560a62994847b8b314b5fdf75f01677c8c"
+      "sha256": "7b973980a9714b0596596e7d762fa02b01d6b8cdce87dafeb6120b7f0f51c7b0",
+      "pixelSha256": "93ced342b42f30f6a1cc512f1177ab6d98f2aff0f639a66473ca6a49bd571a07"
     },
     {
       "ground": "frosting",
       "path": "public/assets/chibi/terrain/painted-grounds/frosting.png",
       "width": 960,
       "height": 960,
-      "sha256": "89fb6cb90200d27669ecd2ddd0c8724ec948c74c103b9edd3f73191a61ce0d9b",
-      "pixelSha256": "600ef1546f5d7a270b527acdd74380db83d37ac3e7eb866ef9d90b9c7b097841"
+      "sha256": "09c7180a4c434366459133dec3511c2bbc274f1d8b9fb05a117dccac9e9732f2",
+      "pixelSha256": "92ffbd0eebcae742b1d92ddf82d6921b57314b5f9708b5a2240b9acca71470a3"
     },
     {
       "ground": "moss",

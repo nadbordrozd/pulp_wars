@@ -250,7 +250,8 @@ wired only where the texture was clearly the better ground.
 - **Candy: the published frosting stays.** The one field asked for,
   `candy-frosting-t`, was a plaque of frosting with a piped border, an
   object and not a ground; rejected. Frosting is smooth by nature: flat
-  mint with sprinkles is what it should be.
+  mint with sprinkles is what it should be. (Superseded: the user found it
+  flat, twice. [Mint icing](#the-candy-icing-bead-pulp_wars-w88r) now.)
 - **Ice Folk: none.** Their land is Snow by rule, drawn by the Snow
   overlay, not by a ground of this module. `ice-folk-snow-a` was a blank
   white field; rejected. (Bead `pulp_wars-0ply` later gave the overlay a
@@ -466,17 +467,9 @@ bakes again and compares.
   replaced by rounded rocks; a few more rocks are laid on it. Each rock is
   a low dome with a ragged rim and at most two shallow facets, lit from the
   bottom left, with its shadow up and to the right.
-- **Frosting** ([`frosting.ts`](../../scripts/art/painted-grounds/frosting.ts)).
-  Buttercream spread with a palette knife: a height field of about 30
-  long, broad strokes over a gentle swell (arcs opening into swirls, each a
-  low rounded swell of icing that fades in and out at its ends and blends
-  into the icing under it), softened over 7 px so a ridge is a gradient,
-  never a line. Lit from the south-west in six mint tones close together,
-  mixed continuously (a trough a slightly deeper mint, never grey; a lit
-  slope a cream-mint), with a faint gloss only where a broad slope faces
-  the sun squarely; then sprinkles two pixels thick (they still read where
-  the board draws a cell smaller than 80 px) with a lit end toward the sun
-  and a soft shadow, and a few sugar crystals.
+- **Frosting**: buttercream spread with a palette knife, about 30 broad
+  strokes softened over 7 px and mixed continuously, with confetti. Replaced
+  by the mint icing of bead `pulp_wars-w88r`, [below](#the-candy-icing-bead-pulp_wars-w88r).
 
 **Rejected on the way.** Border Marches' frosting ground (chocolate brown,
 cracked: another material) and its rock and moss pieces (black outlines,
@@ -495,3 +488,71 @@ tiles: about 8 MB more decoded on the board. The files are 1.0 MB together.
 sheets into `art/reviews/terrain-looks-2/`; `tests/unit/painted-grounds-assets.test.ts`
 holds the record, the manifest, the means and the moss's smooth
 autocorrelation (no dot lattice) together.
+
+## The Candy icing (bead `pulp_wars-w88r`)
+
+The user, 2026-12-27: "candy terrain is flat and ugly. make it better. I
+would consider making it chocolate instead of frosting but that might not
+look good with the candy units which are chocolatey. but make it less flat."
+
+**Why the frosting was flat.** Its ridges were blurred over 7 px and mixed
+continuously: an airbrushed sheet under crisp pixel art. Nothing on it had
+an edge, a thickness or a cast shadow. Measured, 0.9% of its pixels stepped
+away from their neighbour (the Snow 13.7%), and 37 of its 144 cells were all
+but one tone.
+
+**How it is made** ([`frosting.ts`](../../scripts/art/painted-grounds/frosting.ts),
+with [`relief.ts`](../../scripts/art/painted-grounds/relief.ts) on the kit
+above; no PixelLab call):
+
+- One coat of mint icing with long soft folds about as broad as a unit's
+  foot: noise averaged along a flow that bends slowly over the texture, so a
+  fold runs on into the next. Each leans to the north-east, so its lit side
+  is broad and its far side a crisp line. The folds lie in groups with wide
+  quiet reaches between them. The flow is drawn along the level lines of a
+  slow noise and pulled one way hard enough that it never closes in a whirl.
+- A second coat a shade lighter over 48% of it. Its edge is thick, crisp and
+  throws a short shadow only where it faces away from the sun (the top
+  right). Along the flow, at the ends of a smear and toward the sun it thins
+  out over 20 px and melts into the lower coat in three flat steps, so no
+  patch is ever outlined all round.
+- The light is cut into five flat tones a coat, close together. A face that
+  is dark already gets no cast shadow on top.
+- A few sprinkles in loose spills, two pixels thick with a lit end, none
+  within 22 px of a cell's unit spot.
+
+| Ground               | Contrast | Squinted | Crisp steps |
+| -------------------- | -------- | -------- | ----------- |
+| The old frosting     | 7.5      | 6.9      | 0.9%        |
+| **Mint icing**       | 11.8     | 8.9      | 9.1%        |
+| Snow (the benchmark) | 13.7     | 7.4      | 13.7%       |
+
+Contrast is the spread of the lightness, squinted the same after shrinking
+eight times, crisp steps the share of pixels at least 6 levels from the next
+one. The numbers only keep it off the two ends (flat, loud); the eye chose
+among three finished variants beside the Snow, at 80 px and over 20 x 20
+cells. This one repeats no figure there.
+
+The mean stays `#a5dabd`, so the rank, the spill, the mountain feet, the
+forest floor and the building fade keep their colours.
+
+**Rejected.** All of them were painted and seen on the board:
+
+- _Chocolate_: the road and the chocolate units sink into it, and it reads
+  as mud.
+- _Biscuit with icing on it_: patchy.
+- _Strawberry icing_: the same relief in pink and cream. The runner-up.
+- _Piped kisses on the mint_: loud, and the eye counts them over a map.
+- _Outlined islands_: the second coat with the same crisp dark edge all
+  round, and folds turned every way so that a map would not look combed. It
+  read as crumpled foil, leaves or a map of continents, not as something
+  spread. Folds need to run on, and an edge needs a lost side.
+- _Stronger folds_ (squinted 10.0): draped satin or marble when zoomed out.
+- _Weaker folds_ (squinted 6.5 to 7.0): too soft, nearly flat again.
+
+**Review.** `npm run art:painted-grounds-review -- <out-dir> <name>=<texture.png> ...`
+draws the real board in headless Chrome over hand-built states
+([`board-review-scene.ts`](../../scripts/art/painted-grounds/board-review-scene.ts)):
+at the usual zoom, zoomed out, and 20 x 20 cells of Candy land, once for each
+texture given. `tests/unit/painted-grounds-assets.test.ts` fails when the
+Candy ground goes flat or grows louder than about the Snow.

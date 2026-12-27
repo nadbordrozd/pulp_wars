@@ -156,6 +156,59 @@ describe("the painted grounds", () => {
     }
   });
 
+  it("keep the Candy icing from being a flat sheet (bead pulp_wars-w88r)", async () => {
+    // The frosting before it was airbrushed: 0.9% of its pixels stepped
+    // away from the next one, and 37 of its 144 cells were all but one
+    // tone. The icing has 9.1% and none; the Snow 13.7% and none.
+    const { data, width, height } = await read(
+      fileOf(PAINTED_GROUNDS_V7.CANDY.url),
+    );
+    const luma = Float64Array.from({ length: width * height }, (_, i) =>
+      lumaAt(data, i),
+    );
+    const spread = (values: readonly number[]): number => {
+      const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+      return Math.sqrt(
+        values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length,
+      );
+    };
+    // Blocks of the picture, `side` px wide.
+    const blocks = (side: number): number[][] => {
+      const out: number[][] = [];
+      for (let y = 0; y < height; y += side)
+        for (let x = 0; x < width; x += side) {
+          const block: number[] = [];
+          for (let j = 0; j < side; j += 1)
+            for (let i = 0; i < side; i += 1)
+              block.push(luma[(y + j) * width + x + i] ?? 0);
+          out.push(block);
+        }
+      return out;
+    };
+
+    // Crisp edges between flat tones.
+    let steps = 0;
+    for (let y = 0; y < height; y += 1)
+      for (let x = 0; x < width; x += 1)
+        if (
+          Math.abs(
+            (luma[y * width + x] ?? 0) -
+              (luma[y * width + ((x + 1) % width)] ?? 0),
+          ) >= 6
+        )
+          steps += 1;
+    expect(steps / luma.length).toBeGreaterThan(0.07);
+    // Some relief in every cell a player looks at.
+    expect(Math.min(...blocks(80).map(spread))).toBeGreaterThan(4);
+    // Squinted (8 x 8 px to one) it still has relief, but stays about as
+    // quiet as the Snow (7.7).
+    const squint = spread(
+      blocks(8).map((block) => block.reduce((sum, v) => sum + v, 0) / 64),
+    );
+    expect(squint).toBeGreaterThan(7);
+    expect(squint).toBeLessThan(9.5);
+  });
+
   it("stand in for the old Dwarf, Martian and Candy grounds, and turn off", () => {
     for (const faction of ["DWARF", "MARTIAN", "CANDY"] as const) {
       const tiles = FACTION_GRASS_TILES_V7.filter((t) => t.id === faction);

@@ -1,33 +1,36 @@
 /**
- * The Candy ground, frosting (bead pulp_wars-hqck): mint buttercream spread
- * with a palette knife, painted from a height field lit from the south-west
- * (paint.ts). Calm, like the Snow of bead pulp_wars-0ply.
+ * The Candy ground, mint icing with a thickness (bead pulp_wars-w88r,
+ * docs/art/TEXTURED_GROUNDS.md), painted from one height field lit from the
+ * south-west (paint.ts, relief.ts). It took the place of the airbrushed
+ * frosting of bead pulp_wars-hqck, which the user found flat.
  *
- * 1. **Swirls.** About thirty long, broad knife strokes (arcs that open into
- *    swirls), each a low rounded swell of icing fading in and out at its
- *    ends, laid one over another and blended into what lies under them;
- *    the field is then softened, so a ridge is a gradient across many
- *    pixels, never a hard line. Lit from the south-west in mint tones close
- *    together, mixed continuously: a trough is a slightly deeper mint, a
- *    lit slope a cream-mint.
- * 2. **Gloss.** Where a broad slope faces the sun squarely the icing shines
- *    a little, fading in and out.
- * 3. **Sprinkles.** A few short sprinkles two pixels thick in pink, yellow,
- *    white, lilac and blue, each lit at its lower-left end with a soft
- *    shadow up and to the right, and a few sugar crystals.
+ * 1. **Spread icing.** A layer of mint icing with long soft folds about as
+ *    broad as a unit's foot, drawn out along a flow that bends slowly over
+ *    the texture and runs on from one to the next; in groups, with wide
+ *    quiet reaches between them. Each fold leans to the north-east, so its
+ *    lit side is broad and its far side a crisp line.
+ * 2. **A second coat.** Smears of a slightly lighter mint lie on it. Their
+ *    edge is thick, crisp and casts a short shadow only where it faces away
+ *    from the sun (the top right); along the flow, at the ends and toward
+ *    the sun it thins out and melts into the coat under it, so no smear is
+ *    outlined all round.
+ * 3. **Flat tones.** The light is cut into five tones a coat, close
+ *    together, the edges between them crisp and a little ragged.
+ * 4. **Sprinkles.** A few, in loose spills, two pixels thick with a lit end;
+ *    none where a unit stands.
  */
 import {
   canvas,
+  castShadow,
   clamp01,
   field,
   generator,
   get,
   hex,
-  lambert,
   mix,
-  modulo,
   noiseField,
   put,
+  quantile,
   read,
   scatter,
   settleMean,
@@ -37,169 +40,271 @@ import {
   type Raster,
   type Rgb,
 } from "./paint";
+import {
+  blur,
+  distanceInside,
+  fallsFromSun,
+  foldsAlong,
+  leanOver,
+  parsed,
+  relativeLight,
+  smooth,
+  stirredFlow,
+  toneOf,
+  type Flow,
+  type Tones,
+} from "./relief";
+
+/** The folds of a coat of icing. */
+export interface FoldRecipe {
+  /** Noise cells across the texture: size / grain is a fold's breadth. */
+  readonly grain: number;
+  /** How far a fold is drawn out each way along the flow, px. */
+  readonly length: number;
+  /** Height, px. */
+  readonly lift: number;
+  /** How far a fold leans to the north-east, px per px of height. */
+  readonly lean: number;
+  /** The share of the ground with hardly a fold, and with full ones. */
+  readonly quiet: number;
+  readonly full: number;
+  /** What is left of the folds in the quiet reaches, 0 to 1. */
+  readonly rest: number;
+}
 
 export interface FrostingRecipe {
   readonly size: number;
   readonly seed: number;
+  /** The texture's mean colour on the board. */
   readonly target: string;
-  /** Frosting tones, deep to light, mixed continuously. */
-  readonly tones: readonly string[];
-  /** The gloss. */
-  readonly sheen: string;
-  /** Knife strokes over the whole texture. */
-  readonly strokes: number;
-  /** Ridge height, px. */
-  readonly ridgeHeight: number;
-  /** How far the light moves the tone (a share of the ramp per unit). */
-  readonly contrast: number;
+  readonly flow: {
+    readonly period: number;
+    readonly twist: number;
+    readonly drift: number;
+    readonly heading: number;
+  };
+  readonly under: Tones & { readonly folds: FoldRecipe };
+  readonly coat: Tones & {
+    readonly folds: FoldRecipe;
+    /** The share of the ground it covers. */
+    readonly share: number;
+    readonly grain: number;
+    readonly length: number;
+    /** Its height over the coat under it, px. */
+    readonly thickness: number;
+    /** The breadth of its edge where that faces away from the sun, px. */
+    readonly edge: number;
+    /** Everywhere else it thins out over this far, px. */
+    readonly melt: number;
+    /** How squarely an edge must face away from the sun (0 to 1) to begin
+     * to be crisp, and to be so entirely. */
+    readonly crisp: readonly [number, number];
+  };
+  /** How far a slow field moves the light over a few cells. */
+  readonly drift: number;
+  /** The shadow colour multiplier. */
+  readonly shadow: Rgb;
   readonly sprinkles: {
     readonly perCell: number;
     readonly colours: readonly string[];
+    /** Least distance from the spot where a unit stands, px. */
+    readonly clear: number;
   };
-  readonly crystals: number;
 }
+
+/** Light above which each next tone starts. */
+const CUTS = [-0.3, -0.1, 0.09, 0.2] as const;
 
 export const FROSTING_RECIPE: FrostingRecipe = {
   size: 960,
-  seed: 0xca4d,
+  seed: 45,
   target: "#a5dabd",
-  tones: ["#8fcaac", "#99d2b4", "#a3d9bc", "#addfc3", "#b9e6cb", "#c8edd5"],
-  sheen: "#d6f2dc",
-  strokes: 32,
-  ridgeHeight: 5,
-  contrast: 2.6,
-  sprinkles: {
-    perCell: 5,
-    colours: ["#f57fa8", "#f7d34f", "#fffaf2", "#b98ef0", "#79c2f2"],
+  flow: { period: 5, twist: 0.3, drift: 1.15, heading: 0.35 },
+  under: {
+    tones: ["#79bb9b", "#8dcaab", "#9cd5b7", "#abdfc3", "#c1edd4"],
+    cuts: CUTS,
+    folds: {
+      grain: 72,
+      length: 56,
+      lift: 2,
+      lean: 0.8,
+      quiet: 0.42,
+      full: 0.88,
+      rest: 0.2,
+    },
   },
-  crystals: 2,
+  coat: {
+    tones: ["#82c2a2", "#9ad4b6", "#aee1c6", "#c0ecd4", "#e0faea"],
+    cuts: CUTS,
+    share: 0.48,
+    grain: 17,
+    length: 60,
+    thickness: 3.8,
+    edge: 4.5,
+    melt: 20,
+    crisp: [0.3, 0.85],
+    folds: {
+      grain: 64,
+      length: 52,
+      lift: 1.8,
+      lean: 0.8,
+      quiet: 0.42,
+      full: 0.88,
+      rest: 0.2,
+    },
+  },
+  drift: 0.08,
+  shadow: [0.8, 0.86, 0.87],
+  sprinkles: {
+    perCell: 1.2,
+    colours: ["#f57fa8", "#f7d34f", "#fffaf2", "#b98ef0", "#79c2f2"],
+    clear: 22,
+  },
 };
 
-const smooth = (edge0: number, edge1: number, v: number): number => {
-  const t = clamp01((v - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-};
-
-/** A box blur of radius r on the torus, rows then columns. */
-function blur(source: Field, r: number): Field {
-  const S = source.size;
-  const across = field(S);
-  for (let y = 0; y < S; y += 1) {
-    let sum = 0;
-    for (let i = -r; i <= r; i += 1) sum += read(source, i, y);
-    for (let x = 0; x < S; x += 1) {
-      across.data[y * S + x] = sum / (2 * r + 1);
-      sum += read(source, x + r + 1, y) - read(source, x - r, y);
-    }
-  }
-  const out = field(S);
-  for (let x = 0; x < S; x += 1) {
-    let sum = 0;
-    for (let j = -r; j <= r; j += 1) sum += read(across, x, j);
-    for (let y = 0; y < S; y += 1) {
-      out.data[y * S + x] = sum / (2 * r + 1);
-      sum += read(across, x, y + r + 1) - read(across, x, y - r);
-    }
-  }
-  return out;
-}
-
-/** The tones mixed continuously at 0..1. */
-function blend(tones: readonly Rgb[], t: number): Rgb {
-  const at = clamp01(t) * (tones.length - 1);
-  const i = Math.min(tones.length - 2, Math.floor(at));
-  return mix(tones[i] ?? [0, 0, 0], tones[i + 1] ?? [0, 0, 0], at - i);
+function foldHeight(
+  size: number,
+  seed: number,
+  folds: FoldRecipe,
+  flow: Flow,
+): Field {
+  const long = foldsAlong(
+    noiseField(size, { seed, period: folds.grain, octaves: 2, gain: 0.3 }),
+    flow,
+    folds.length,
+  );
+  const reach = noiseField(size, { seed: seed + 5, period: 7, octaves: 2 });
+  const low = quantile(reach, folds.quiet);
+  const high = quantile(reach, folds.full);
+  const height = field(size);
+  for (let i = 0; i < height.data.length; i += 1)
+    height.data[i] =
+      Math.tanh((long.data[i] ?? 0) * 0.8) *
+      folds.lift *
+      (folds.rest + (1 - folds.rest) * smooth(low, high, reach.data[i] ?? 0));
+  return leanOver(height, folds.lean, 0.7, -0.7);
 }
 
 export function paintFrosting(recipe: FrostingRecipe): Raster {
   const S = recipe.size;
-  const random = generator(recipe.seed);
-  const sun = sunVector((48 * Math.PI) / 180);
-  const swell = noiseField(S, { seed: recipe.seed + 3, period: 6, octaves: 2 });
-  const tone = noiseField(S, { seed: recipe.seed + 4, period: 3, octaves: 2 });
+  const flow = stirredFlow(S, { seed: recipe.seed, ...recipe.flow });
+  const { under, coat } = recipe;
 
-  // ---- knife strokes: long, broad arcs of icing, each a low rounded
-  // swell, laid one over another.
-  const height = field(S);
-  for (let i = 0; i < height.data.length; i += 1)
-    height.data[i] = (swell.data[i] ?? 0) * 4;
-  for (let n = 0; n < recipe.strokes; n += 1) {
-    const cx = random() * S;
-    const cy = random() * S;
-    const R = 130 + random() * 130;
-    const width = Math.min(R * 0.55, 60 + random() * 50);
-    const start = random() * Math.PI * 2;
-    const span = (1.3 + random() * 1.1) * (random() < 0.5 ? 1 : -1);
-    // A swirl, not a circle: the radius grows along the stroke.
-    const spiral = (random() - 0.2) * 0.9;
-    const lift = recipe.ridgeHeight * (0.6 + random() * 0.6);
-    const box = Math.ceil(R * (1 + Math.abs(spiral)) + width * 0.4);
-    for (let j = -box; j <= box; j += 1)
-      for (let i = -box; i <= box; i += 1) {
-        let angle = Math.atan2(j, i) - start;
-        if (span < 0) angle = -angle;
-        angle = modulo(angle, Math.PI * 2);
-        const along = angle / Math.abs(span);
-        if (along > 1) continue;
-        const radius = R * (1 + spiral * (along - 0.5));
-        const u = (Math.hypot(i, j) - (radius - width)) / width;
-        if (u < 0 || u > 1.3) continue;
-        // Across: one rounded swell of icing, highest a little outside
-        // the middle; along: it fades in and out at its ends.
-        const profile = Math.exp(-(((u - 0.6) / 0.38) ** 2));
-        const ends = smooth(0, 0.18, along) * smooth(1, 0.75, along);
-        const o =
-          modulo(Math.floor(cy + j), S) * S + modulo(Math.floor(cx + i), S);
-        const level = (swell.data[o] ?? 0) * 4;
-        const h = level + lift * profile;
-        // Each stroke blends into the icing under it, never cuts it.
-        const cover = 0.75 * smooth(0, 0.35, u) * smooth(1.3, 0.9, u) * ends;
-        const was = height.data[o] ?? 0;
-        height.data[o] = was + (h - was) * cover;
-      }
+  // ---- the coat underneath
+  const height = foldHeight(S, recipe.seed + 20, under.folds, flow);
+
+  // ---- the second coat, level over the folds under it
+  const lie = foldsAlong(
+    noiseField(S, {
+      seed: recipe.seed + 50,
+      period: coat.grain,
+      octaves: 3,
+      gain: 0.4,
+      warp: 8,
+      warpPeriod: coat.grain * 2,
+    }),
+    flow,
+    coat.length,
+  );
+  const cut = quantile(lie, 1 - coat.share);
+  const covered = (o: number): boolean => (lie.data[o] ?? 0) > cut;
+  const reach = Math.ceil(Math.max(coat.edge, coat.melt)) + 1;
+  const depth = distanceInside(S, covered, reach);
+  // Crisp only where the edge faces away from the sun; it fades out along
+  // the flow and at the ends of a smear, so none is outlined all round.
+  const facing = fallsFromSun(lie, 3);
+  for (let i = 0; i < facing.data.length; i += 1)
+    facing.data[i] = smooth(...coat.crisp, facing.data[i] ?? 0);
+  const crisp = blur(facing, 4);
+  const top = foldHeight(S, recipe.seed + 60, coat.folds, flow);
+  const level = blur(height, 4);
+  // How much of the second coat's colour a pixel has, in flat steps.
+  const share = field(S);
+  for (let i = 0; i < height.data.length; i += 1) {
+    if (!covered(i)) continue;
+    const d = depth.data[i] ?? 0;
+    const c = crisp.data[i] ?? 0;
+    const t = clamp01(d / coat.edge);
+    const steep = Math.sqrt(1 - (1 - t) ** 2);
+    const wedge = smooth(0, coat.melt, d);
+    const cover = c * steep + (1 - c) * wedge;
+    height.data[i] =
+      (height.data[i] ?? 0) * (1 - cover) +
+      (level.data[i] ?? 0) * cover +
+      coat.thickness * cover +
+      (top.data[i] ?? 0) * (c * t + (1 - c) * wedge);
+    share.data[i] = c > 0.5 ? 1 : wedge;
   }
-  // Softened: a ridge is a gradient, never a hard line.
-  const soft = blur(blur(height, 3), 3);
-  const light = lambert(soft, sun);
-  let flat = 0;
-  for (let i = 0; i < light.data.length; i += 1) flat += light.data[i] ?? 0;
-  flat /= light.data.length;
-  // The direction halfway between the sun and the eye, for the gloss.
-  const hx = sun[0];
-  const hy = sun[1];
-  const hz = sun[2] + 1;
-  const hl = Math.hypot(hx, hy, hz);
 
-  const tones = recipe.tones.map(hex);
-  const sheen = hex(recipe.sheen);
+  // ---- light. The lip of an edge steps with the pixels: eased over one
+  // pixel each way, so it is a line and not a row of beads.
+  const eased = blur(height, 1);
+  const light = relativeLight(eased, sunVector((48 * Math.PI) / 180));
+  const shade = castShadow(eased, 0.95, 16);
+  const slow = noiseField(S, { seed: recipe.seed + 11, period: 4, octaves: 2 });
+  // The coats' tones, and the flat steps between them where one melts.
+  const ends = [parsed(under).tones, parsed(coat).tones] as const;
+  const ramps = [0, 1, 2, 3].map((step) => ({
+    cuts: under.cuts,
+    tones: ends[0].map((tone, k) => mix(tone, ends[1][k] ?? tone, step / 3)),
+  }));
+  const rampOf = (coated: number): Parameters<typeof toneOf>[0] =>
+    ramps[Math.round(coated * 3)] ?? parsed(under);
   const out = canvas(S);
   for (let y = 0; y < S; y += 1)
     for (let x = 0; x < S; x += 1) {
-      const o = y * S + x;
-      const l = (light.data[o] ?? 0) - flat;
-      const t =
-        0.5 + l * recipe.contrast * 2 + ((tone.data[o] ?? 0) - 0.5) * 0.2;
-      let colour = blend(tones, t);
-      const dx = (read(soft, x + 1, y) - read(soft, x - 1, y)) / 2;
-      const dy = (read(soft, x, y + 1) - read(soft, x, y - 1)) / 2;
-      const spec = (-dx * hx - dy * hy + hz) / (Math.hypot(dx, dy, 1) * hl);
-      colour = mix(colour, sheen, 0.4 * smooth(0.985, 0.996, spec));
-      put(out, x, y, colour);
+      const i = y * S + x;
+      const l =
+        (light.data[i] ?? 0) + ((slow.data[i] ?? 0) - 0.5) * recipe.drift;
+      const tone = toneOf(
+        rampOf(share.data[i] ?? 0),
+        l,
+        0.016,
+        recipe.seed,
+        x,
+        y,
+      );
+      // A face turned from the sun is dark already: no shadow twice.
+      put(
+        out,
+        x,
+        y,
+        (shade.data[i] ?? 0) > 0 && l > -0.24
+          ? shaded(tone, recipe.shadow)
+          : tone,
+      );
     }
+  layDownSprinkles(out, recipe);
+  settleMean(out, hex(recipe.target));
+  return out;
+}
 
-  // ---- sprinkles
-  const cells = (S / 80) * (S / 80);
-  const colours = recipe.sprinkles.colours.map(hex);
+const shaded = (c: Rgb, shadow: Rgb): Rgb => [
+  c[0] * shadow[0],
+  c[1] * shadow[1],
+  c[2] * shadow[2],
+];
+
+function layDownSprinkles(out: Raster, recipe: FrostingRecipe): void {
+  const S = recipe.size;
+  const { perCell, colours, clear } = recipe.sprinkles;
+  const random = generator(recipe.seed);
+  const paints = colours.map(hex);
+  // In loose spills, not an even confetti.
+  const spill = noiseField(S, {
+    seed: recipe.seed + 70,
+    period: 8,
+    octaves: 2,
+  });
   const spots = scatter(
     S,
     random,
-    Math.round(recipe.sprinkles.perCell * cells),
+    Math.round(perCell * (S / 80) ** 2),
     () => 3,
-    5,
-    (x, y) => unitSpotDistance(x, y) > 10 || random() < 0.3,
+    2,
+    (x, y) => read(spill, x, y) > 0.55 && unitSpotDistance(x, y) > clear,
   );
-  // Each sprinkle is two pixels thick, so it still reads where the board
-  // draws a cell smaller than 80 px.
+  // Along (dx, dy), two pixels thick toward (tx, ty).
   const directions = [
     [1, 0, 0, 1],
     [1, 1, 1, 0],
@@ -207,58 +312,38 @@ export function paintFrosting(recipe: FrostingRecipe): Raster {
     [1, -1, 1, 0],
   ] as const;
   for (const spot of spots) {
-    const base = colours[Math.floor(random() * colours.length)] ?? [
+    const base = paints[Math.floor(random() * paints.length)] ?? [
       255, 255, 255,
     ];
     const [dx, dy, tx, ty] = directions[
       Math.floor(random() * directions.length)
     ] ?? [1, 0, 0, 1];
-    const length = 3 + Math.floor(random() * 2);
-    const x0 = Math.round(spot.x);
-    const y0 = Math.round(spot.y);
     const body: [number, number, number][] = [];
-    for (let k = 0; k < length; k += 1)
+    for (let k = 0; k < 4; k += 1)
       for (let w = 0; w < 2; w += 1)
-        body.push([x0 + dx * k + tx * w, y0 + dy * k + ty * w, k]);
-    // The shadow first, one pixel up and to the right of the sprinkle.
-    for (const [x, y] of body) {
-      const under = get(out, x + 1, y - 1);
-      put(out, x + 1, y - 1, [
-        under[0] * 0.9,
-        under[1] * 0.92,
-        under[2] * 0.92,
-      ]);
-    }
+        body.push([
+          Math.round(spot.x) + dx * k + tx * w,
+          Math.round(spot.y) + dy * k + ty * w,
+          k,
+        ]);
+    for (const [x, y] of body)
+      put(out, x + 1, y - 1, shaded(get(out, x + 1, y - 1), recipe.shadow));
     // The end nearer the sun (down and to the left) is lit, the far one
     // shaded; a sprinkle lying across the light is plain.
-    const toward = dy - dx;
+    const toward = Math.sign(dy - dx);
     for (const [x, y, k] of body) {
-      const end = k === 0 ? -1 : k === length - 1 ? 1 : 0;
-      const lit = toward === 0 ? 0 : end * Math.sign(toward);
-      const c: Rgb =
+      const end = k === 0 ? -1 : k === 3 ? 1 : 0;
+      const lit = end * toward;
+      put(
+        out,
+        x,
+        y,
         lit > 0
           ? mix(base, [255, 255, 255], 0.45)
           : lit < 0
-            ? [base[0] * 0.9, base[1] * 0.88, base[2] * 0.9]
-            : base;
-      put(out, x, y, c);
+            ? mix(base, [90, 40, 70], 0.18)
+            : base,
+      );
     }
   }
-  // ---- sugar crystals: single bright pixels with a dimmer one beside
-  for (const spot of scatter(
-    S,
-    random,
-    Math.round(recipe.crystals * cells),
-    () => 1,
-    3,
-    () => true,
-  )) {
-    const x = Math.round(spot.x);
-    const y = Math.round(spot.y);
-    put(out, x, y, [250, 255, 252]);
-    const under = get(out, x + 1, y - 1);
-    put(out, x + 1, y - 1, [under[0] * 0.9, under[1] * 0.92, under[2] * 0.92]);
-  }
-  settleMean(out, hex(recipe.target));
-  return out;
 }

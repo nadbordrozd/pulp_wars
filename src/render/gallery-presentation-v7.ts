@@ -724,7 +724,7 @@ export interface GalleryBuildingGroundV7 {
  * user: "show all the buildings on their respective faction terrain
  * type"): a cell of the faction's own ground exactly as the board draws it
  * inside that faction's territory (the textured grounds, the Cult bog and
- * Candy frosting tiles, the Ice Folk Snow over the default Grass; the
+ * Candy icing among them, the Ice Folk Snow over the default Grass; the
  * default Grass for the Humans and the shared cell), and Shallow Water
  * under a Port or a Shipyard. A Lumber Camp stands on that ground too: the
  * board draws the Forest under a Lumber Camp as its ground

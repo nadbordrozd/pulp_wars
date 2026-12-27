@@ -52,7 +52,7 @@ the tiles) and `package.json` (two script names). Each is marked
 | Dinosaurs | Jungle floor: Border Marches' jungle ground since bead `pulp_wars-i5xw` ([the jungle look](factions/DINOSAUR.md#the-jungle-look-bead-pulp_wars-i5xw)), a darker, bluer green of moss, leaf litter and low plants, with a sparse undergrowth on open Grass. Before it, a [textured](TEXTURED_GROUNDS.md) floor of the same mean colour. | `#63a35b` | one texture, 12 x 12 cells |
 | Martians  | Regolith (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): rust dust. Since bead `pulp_wars-hqck` painted: Border Marches' regolith recoloured, with dust ripples, craters and rocks lit from the south-west (see the end of this document).                                                                                 | `#b36a45` | one texture, 12 x 12 cells |
 | Dwarves   | Moss-covered stones (bead `pulp_wars-2yc.48`, [textured](TEXTURED_GROUNDS.md)): grey-green moss with grey stones. Since bead `pulp_wars-hqck` painted in code: velvet moss in soft patches, ragged stones half sunk in it, lit from the south-west.                                                                                    | `#849270` | one texture, 12 x 12 cells |
-| Candy     | Frosting (bead `pulp_wars-2yc.48`): pastel mint frosting with sprinkles. Since bead `pulp_wars-hqck` painted in code: buttercream spread in soft, broad swirls with a faint gloss, sprinkles in pink, yellow, white, lilac and blue.                                                                                                   | `#a5dabd` | one texture, 12 x 12 cells |
+| Candy     | Frosting (bead `pulp_wars-2yc.48`): pastel mint frosting with sprinkles. Since bead `pulp_wars-hqck` painted in code; since bead `pulp_wars-w88r` mint icing in two coats, with long soft folds, edges that cast a short shadow on the side away from the sun, and a few sprinkles in pink, yellow, white, lilac and blue.             | `#a5dabd` | one texture, 12 x 12 cells |
 | Ice Folk  | Snow. Every land tile of Ice Folk territory is Snow by rule, so they need no grass of their own.                                                                                                                                                                                                                                       | n/a       | n/a                        |
 | Cultists  | Peat bog (bead `pulp_wars-2yc.48`): olive peat, small teal puddles, reed tufts, pale glow specks. Since bead `pulp_wars-0ply` a texture adapted from Border Marches' swamp (see the end of this document).                                                                                                                             | `#76805a` | 6                          |
 
@@ -479,7 +479,9 @@ How they are painted, and why the old Dwarf ground had lines:
   close mint tones (deeper mint troughs, cream-mint slopes), a faint gloss
   on a few broad slopes, sprinkles two pixels thick (they still read at
   board zoom) with a lit end and a soft shadow, a few sugar crystals. It
-  was six flat tiles.
+  was six flat tiles. (Replaced by bead `pulp_wars-w88r`: the user found it
+  still flat. It is mint icing with a thickness now, of the same mean:
+  [textured grounds](TEXTURED_GROUNDS.md#the-candy-icing-bead-pulp_wars-w88r).)
 - **Values.** Each texture keeps its old ground's mean colour within 3 per
   channel (Dwarf `#849270`, Martian `#b36a45`, Candy `#a5dabd`), so the
   rank, the spill, the forest bake, the foothills and the territories'

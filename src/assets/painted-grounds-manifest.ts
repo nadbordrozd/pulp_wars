@@ -19,8 +19,9 @@ import { chibiArtUrl } from "./chibi-art-manifest";
  * - **regolith**: the Martians' dust, Border Marches' regolith recoloured,
  *   its craters relit and rounded rocks laid on it, in place of the regolith
  *   whose rocks were lit from the top;
- * - **frosting**: the Candy ground, mint buttercream in soft swirls with sprinkles,
- *   in place of its six flat tiles.
+ * - **frosting**: the Candy ground, mint icing spread in two coats with
+ *   long soft folds and a few sprinkles (bead pulp_wars-w88r, in place
+ *   of a softly airbrushed buttercream), in place of its six flat tiles.
  *
  * To turn them off: set PAINTED_GROUNDS_ENABLED_V7 to false, or open the
  * game with `?painted-grounds=0`: the board then draws those three grounds

@@ -839,3 +839,10 @@ cookie-dough ground the chocolate units were lost, and the vanilla icing
 was close to Snow
 ([faction grass](../FACTION_GRASS.md#samples-and-the-users-picks)). The
 candy grove was coloured against the mint and keeps its shade.
+
+Since bead `pulp_wars-w88r` the ground is **mint icing with a thickness**
+of the same mean colour: two coats melting into each other, long soft
+folds, a short shadow on the side away from the sun, a few sprinkles
+([textured grounds](../TEXTURED_GROUNDS.md#the-candy-icing-bead-pulp_wars-w88r)).
+The user had thought of chocolate; it was painted and rejected, because the
+chocolate units and the road sink into it.
