@@ -151,7 +151,7 @@ import {
   unitIsStuckV7,
   unitThumpDamageV7,
 } from "./candy-abilities";
-import { compareCommandsV7, type CommandV7 } from "./commands";
+import { commandTextV7, compareCommandsV7, type CommandV7 } from "./commands";
 import {
   alliedTerritoryClosedV7,
   arePlayersAlliedV7,
@@ -441,10 +441,12 @@ import {
   unitOverstridesV7,
 } from "./movement";
 import {
+  adjacentTilesV7,
   economyCityByIdV7,
   spatialContributionAtV7,
   spatialPlacementCountV7,
   tileAtV7,
+  tileKeyV7,
   type EconomyGraphV7,
   type EconomicFamilyV7,
   type OppositePairAxisV7,
@@ -857,9 +859,10 @@ function appendPublicTileCommandsV7(
   candidates: CommandV7[],
 ): void {
   if (!tile.explored) return;
-  const monumentCity = view.cities.find(
-    (city) => city.id === tile.territoryCityId,
-  );
+  const monumentCity =
+    tile.territoryCityId === null
+      ? undefined
+      : economyCityByIdV7(view.cities).get(tile.territoryCityId);
   // Outside the viewer's cities only a Road and a blast can be legal.
   const kinds =
     monumentCity?.ownerId === view.viewer.id
@@ -868,7 +871,7 @@ function appendPublicTileCommandsV7(
   for (const kind of kinds)
     if (
       unlocked.has(kind) &&
-      publicTileCommandLegal(view, tile, kind, unlocked)
+      publicTileCommandLegal(view, tile, kind, unlocked, monumentCity)
     )
       candidates.push({ kind, at: tile.at } as CommandV7);
   if (
@@ -933,7 +936,7 @@ function appendPublicHireCommandsV7(
       tile.explored &&
       tile.improvement === "MARKET" &&
       tile.territoryCityId === city.id &&
-      !tileOccupiedV7(view, tile.at),
+      !publicTileOccupiedV7(view, tile.at),
   );
   if (markets.length === 0) return;
   const capacity =
@@ -1091,6 +1094,25 @@ function appendPublicCityCommandsV7(
   // The Ice Folk sea beasts (`pulp_wars-lf1r`, 7r142): an Ice Folk seat
   // trains them at its active Fishing Holes and Ice Fortresses too.
   const holes = publicActiveFishingHoleKeysV7(view);
+  // The city's free docks and holes, found once and only for a role the
+  // city may train at all.
+  let docks: readonly Extract<PlayerTileViewV7, { explored: true }>[] | null =
+    null;
+  const freeDocks = (): Extract<PlayerTileViewV7, { explored: true }>[] => {
+    const free: Extract<PlayerTileViewV7, { explored: true }>[] = [];
+    for (const port of view.board.tiles)
+      if (
+        port.explored &&
+        port.territoryCityId === city.id &&
+        ((publicActiveOwnedPort(view, port, player.id) &&
+          // The frozen sea redesign (section 2.6): never at a dock on ice.
+          !isIceAtV7(view, port.at)) ||
+          holes.has(coordKeyV7(port.at))) &&
+        !view.units.some((unit) => same(unit.at, port.at))
+      )
+        free.push(port);
+    return free;
+  };
   for (const role of NAVAL_ROLE_IDS_V7) {
     const rule = effectiveRoleRuleV7(role, player.faction);
     if (
@@ -1102,15 +1124,8 @@ function appendPublicCityCommandsV7(
       (rule.technology === null ||
         player.researchedTechs.includes(rule.technology))
     )
-      for (const port of view.board.tiles)
+      for (const port of (docks ??= freeDocks()))
         if (
-          ((publicActiveOwnedPort(view, port, player.id) &&
-            // The frozen sea redesign (section 2.6): never at a dock on ice.
-            !isIceAtV7(view, port.at)) ||
-            holes.has(coordKeyV7(port.at))) &&
-          port.explored &&
-          port.territoryCityId === city.id &&
-          !view.units.some((unit) => same(unit.at, port.at)) &&
           // A Shipyard, and an Ice Fortress (`pulp_wars-lf1r`), take 2 off.
           Math.max(
             1,
@@ -1181,7 +1196,7 @@ function publicLandingTilesV7(
       // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
       !publicAlliedTileClosed(view, player.id, tile) &&
       // The Dwarf revision section 5.3: the occupancy predicate.
-      !tileOccupiedV7(view, tile.at, unit.id),
+      !publicTileOccupiedV7(view, tile.at, unit.id),
   );
 }
 
@@ -2114,7 +2129,7 @@ function publicGiantTileFactsV7(view: PlayerViewV7): GiantTileFactsV7 {
           }
         : undefined;
     },
-    occupied: (at) => tileOccupiedV7(view, at),
+    occupied: (at) => publicTileOccupiedV7(view, at),
     chest: (at) => view.treasureChests.some((chest) => same(chest, at)),
     curiosity: (at) => view.curiosities.some((item) => same(item.at, at)),
     ice: (at) => isIceAtV7(view, at),
@@ -2534,7 +2549,7 @@ function publicTunnelTileV7(
       ice: false,
       iceFolk: false,
     }) &&
-    !tileOccupiedV7(view, at) &&
+    !publicTileOccupiedV7(view, at) &&
     !view.treasureChests.some((chest) => same(chest, at)) &&
     // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
     !publicAlliedTileClosed(view, view.viewer.id, tile)
@@ -3512,7 +3527,7 @@ function publicBarricadeTilesV7(
           land: tile.explored && tile.biome !== null,
           rift: tile.explored && tile.terrain === "RIFT",
           site: tile.explored && tile.site !== null,
-          occupied: tileOccupiedV7(view, tile.at),
+          occupied: publicTileOccupiedV7(view, tile.at),
           chest: view.treasureChests.some((chest) => same(chest, tile.at)),
           curiosity: view.curiosities.some((entry) => same(entry.at, tile.at)),
         },
@@ -3729,7 +3744,7 @@ function publicRebakeFactsV7(
       const tile = tileAtView(view, at);
       if (
         tile?.explored !== true ||
-        tileOccupiedV7(view, at) ||
+        publicTileOccupiedV7(view, at) ||
         view.treasureChests.some((chest) => same(chest, at)) ||
         view.curiosities.some((curiosity) => same(curiosity.at, at)) ||
         !canEnterTerrainV7({
@@ -4184,6 +4199,31 @@ function publicBeamDownPassengersV7(
     .sort((left, right) => left.id - right.id);
 }
 
+const PUBLIC_UNIT_TILES = new WeakMap<
+  PlayerViewV7["units"],
+  ReadonlySet<string>
+>();
+
+/**
+ * `tileOccupiedV7` for a view, whose unit list never changes: most tiles
+ * asked about hold no unit, and one set of the units' tiles answers that.
+ */
+function publicTileOccupiedV7(
+  view: PlayerViewV7,
+  at: CoordV7,
+  exceptUnitId?: UnitId,
+): boolean {
+  let tiles = PUBLIC_UNIT_TILES.get(view.units);
+  if (tiles === undefined) {
+    tiles = new Set(view.units.map((unit) => coordKeyV7(unit.at)));
+    PUBLIC_UNIT_TILES.set(view.units, tiles);
+  }
+  return tiles.has(coordKeyV7(at))
+    ? tileOccupiedV7(view, at, exceptUnitId)
+    : moundAtV7(view, at) !== undefined ||
+        barricadeAtV7(view, at) !== undefined;
+}
+
 /**
  * The placement facts of a public tile for a Beam Down or a pull, or
  * undefined off the board. `alliedTo` is the player whose alliance with the
@@ -4215,7 +4255,7 @@ function publicPlacementFactsV7(
     terrain: tile.terrain,
     ice: isIceAtV7(view, at),
     // The Dwarf revision section 5.3: the occupancy predicate.
-    occupied: tileOccupiedV7(view, at, exceptUnitId),
+    occupied: publicTileOccupiedV7(view, at, exceptUnitId),
     chest: view.treasureChests.some((chest) => same(chest, at)),
     // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
     alliedTerritory: publicAlliedTileClosed(view, alliedTo, tile),
@@ -5488,7 +5528,7 @@ function publicRampageBoardV7(
       return rampageTerrainV7(tile.terrain) &&
         !isIceAtV7(view, at) &&
         tile.site === null &&
-        !tileOccupiedV7(view, at, daemonId) &&
+        !publicTileOccupiedV7(view, at, daemonId) &&
         !view.treasureChests.some((chest) => same(chest, at)) &&
         !view.curiosities.some((curiosity) => same(curiosity.at, at))
         ? "FREE"
@@ -6270,7 +6310,7 @@ function publicBooJumpV7(
   if (
     tile.site !== null ||
     (tile.biome === null && !ice) ||
-    tileOccupiedV7(view, to, victim.id) ||
+    publicTileOccupiedV7(view, to, victim.id) ||
     publicAlliedTileClosed(view, victim.ownerId, tile)
   )
     return "STAYS";
@@ -7027,7 +7067,7 @@ export function previewMonsterV7(
     if (standable === null) return true;
     return (
       standable &&
-      !tileOccupiedV7(view, at) &&
+      !publicTileOccupiedV7(view, at) &&
       !view.treasureChests.some((chest) => same(chest, at))
     );
   });
@@ -7069,7 +7109,7 @@ export function previewMonsterV7(
   for (const origin of origins)
     for (const at of within(origin, rule.range))
       if (!same(at, monster.at) && inRange(origin, at))
-        reach.set(`${at.y},${at.x}`, at);
+        reach.set(tileKeyV7(at), at);
   const reachTiles = [...reach.values()].sort(
     (left, right) => left.y - right.y || left.x - right.x,
   );
@@ -7201,11 +7241,11 @@ function previewSeaSerpentV7(
     if (standable === null) return true;
     return (
       standable &&
-      !tileOccupiedV7(view, at, monster.id) &&
+      !publicTileOccupiedV7(view, at, monster.id) &&
       !view.treasureChests.some((chest) => same(chest, at))
     );
   };
-  const keyOf = (at: CoordV7): string => `${at.y},${at.x}`;
+  const keyOf = tileKeyV7;
   const reached = new Map<string, CoordV7>([[keyOf(monster.at), monster.at]]);
   let frontier: CoordV7[] = [monster.at];
   for (let step = 0; step < SEA_SERPENT_MOVE_V7; step += 1) {
@@ -7443,7 +7483,7 @@ export function previewRewardArrivalV7(
       return false;
     // Cooperative sharing (`pulp_wars-vfb0`, 7r150): the Move's rule.
     if (publicAlliedTileClosed(view, viewer.id, tile)) return false;
-    return !tileOccupiedV7(view, at);
+    return !publicTileOccupiedV7(view, at);
   };
   const occupant = view.units.find(
     (unit) => unit.hp > 0 && same(unit.at, city.at),
@@ -7479,7 +7519,7 @@ export function previewRewardArrivalV7(
       )
         return false;
       if (publicAlliedTileClosed(view, occupant.ownerId, tile)) return false;
-      return !tileOccupiedV7(view, at, occupant.id);
+      return !publicTileOccupiedV7(view, at, occupant.id);
     };
   const arrivalFor = (engineering: boolean) =>
     rewardArrivalV7({
@@ -8394,7 +8434,7 @@ export function queryThreatenedTilesV7(
               candidate.ownerId !== unit.ownerId &&
               unitIsSubmergedV7(view, candidate),
           )
-          .map((candidate) => `${candidate.at.y},${candidate.at.x}`),
+          .map((candidate) => tileKeyV7(candidate.at)),
       );
   const direct = view.board.tiles
     .filter(
@@ -8406,7 +8446,7 @@ export function queryThreatenedTilesV7(
     )
     .map((tile) => tile.at)
     .filter((at) => {
-      const cap = submergedKeys.has(`${at.y},${at.x}`) ? 1 : Infinity;
+      const cap = submergedKeys.has(tileKeyV7(at)) ? 1 : Infinity;
       return origins.some((origin) => {
         const distance = Math.max(
           Math.abs(origin.x - at.x),
@@ -8418,9 +8458,9 @@ export function queryThreatenedTilesV7(
         );
       });
     });
-  return [
-    ...new Map(direct.map((at) => [`${at.y},${at.x}`, at])).values(),
-  ].sort((a, b) => a.y - b.y || a.x - b.x);
+  return [...new Map(direct.map((at) => [tileKeyV7(at), at])).values()].sort(
+    (a, b) => a.y - b.y || a.x - b.x,
+  );
 }
 
 /** The board tiles at Chebyshev distance `minimum` to `maximum`, in (y, x). */
@@ -8519,17 +8559,17 @@ export function previewEconomicV7(
       ? (input as PlayerViewV7)
       : asView(input, viewerOrCommand as PlayerId);
   const command = maybeCommand ?? (viewerOrCommand as CommandV7);
+  if (!("at" in command) || !TILE_KINDS.includes(command.kind as never))
+    return NO_ECONOMIC_PREVIEW_V7;
   let cachedForView = PUBLIC_ECONOMIC_PREVIEWS.get(view);
   if (cachedForView === undefined) {
     cachedForView = new Map();
     PUBLIC_ECONOMIC_PREVIEWS.set(view, cachedForView);
   }
-  const cacheKey = JSON.stringify(command);
+  const cacheKey = commandTextV7(command);
   const cached = cachedForView.get(cacheKey);
   if (cached !== undefined) return cached;
   if (
-    "at" in command &&
-    TILE_KINDS.includes(command.kind as never) &&
     queryPlayerCommandsV7(view).some(
       (candidate) =>
         candidate.kind === command.kind &&
@@ -8566,6 +8606,11 @@ export function previewEconomicV7(
   }
   return result;
 }
+
+const NO_ECONOMIC_PREVIEW_V7: EconomicPreviewResultV7 = Object.freeze({
+  ok: false,
+  error: "NOT_OFFERED",
+});
 
 function cloneEconomicPreviewResultV7(
   value: EconomicPreviewResultV7,
@@ -8756,6 +8801,7 @@ function calculatePublicEconomicPreviewV7(
           view,
           beforeGraph,
           afterGraph,
+          command.at,
         ),
         resourceRestored:
           command.kind === "REDEVELOP"
@@ -8915,6 +8961,9 @@ type PublicEconomyGraphV7 = {
   readonly remainingMonumentEntitlements: number;
   /** Exact predecessor when this graph mutation cannot alter trade connectivity. */
   readonly connectivitySource?: PublicEconomyGraphV7 | undefined;
+  /** See `EconomyGraphV7`: the graph and the one tile that was replaced. */
+  readonly changedFrom?:
+    { readonly graph: PublicEconomyGraphV7; readonly at: CoordV7 } | undefined;
 };
 
 const PUBLIC_ECONOMY_GRAPHS = new WeakMap<PlayerViewV7, PublicEconomyGraphV7>();
@@ -8962,13 +9011,6 @@ const PUBLIC_CITY_DEVELOPMENT_FOOTPRINT_KNOWN = new WeakMap<
   PlayerViewV7,
   Map<CityId, boolean>
 >();
-const PUBLIC_GRAPH_TOTALS = new WeakMap<
-  PublicEconomyGraphV7,
-  Map<
-    PlayerId,
-    { readonly population: number; readonly recurringCoins: number }
-  >
->();
 const PUBLIC_GRAPH_NAVAL_CONNECTIVITY = new WeakMap<
   PublicEconomyGraphV7,
   {
@@ -9000,24 +9042,14 @@ function publicPlanningFactKeyV7(view: PlayerViewV7): string {
 function* createPublicPlanningFactKeyWorkV7(
   view: PlayerViewV7,
 ): Generator<void, string> {
-  const tiles: unknown[] = [];
+  // One line a tile instead of an object: this text is made every decision.
+  // None of these values contains a "|".
+  let tiles = "";
   for (const tile of view.board.tiles) {
     // Concealed tile fields are deliberately discarded at the public boundary.
-    tiles.push(
-      tile.explored
-        ? {
-            at: tile.at,
-            explored: true,
-            terrain: tile.terrain,
-            resource: tile.resource,
-            improvement: tile.improvement,
-            road: tile.road,
-            site: tile.site,
-            territoryCityId: tile.territoryCityId,
-            territoryOwnerId: tile.territoryOwnerId,
-          }
-        : { at: tile.at, explored: false },
-    );
+    tiles += tile.explored
+      ? `${tile.at.x},${tile.at.y}|${tile.terrain}|${tile.resource}|${tile.improvement}|${tile.road}|${tile.site}|${tile.territoryCityId}|${tile.territoryOwnerId}\n`
+      : `${tile.at.x},${tile.at.y}\n`;
     yield;
   }
   const cities: unknown[] = [];
@@ -9054,13 +9086,12 @@ function* createPublicPlanningFactKeyWorkV7(
       hostileNavalUnits.push([unit.ownerId, unit.form, unit.at.x, unit.at.y]);
     yield;
   }
-  const key = JSON.stringify({
+  const key = `${tiles}${JSON.stringify({
     setupAiMode: view.setup.aiMode,
     humanPlayerId: view.humanPlayerId,
     board: {
       width: view.board.width,
       height: view.board.height,
-      tiles,
     },
     cities,
     viewer: {
@@ -9081,7 +9112,7 @@ function* createPublicPlanningFactKeyWorkV7(
     ownIce: [...publicOwnIceKeysV7(view)],
     besiegingUnits,
     hostileNavalUnits,
-  });
+  })}`;
   PUBLIC_PLANNING_FACT_KEYS.set(view, key);
   return key;
 }
@@ -9089,13 +9120,12 @@ function* createPublicPlanningFactKeyWorkV7(
 function publicEconomicPreviewFactKeyV7(view: PlayerViewV7): string {
   const cached = PUBLIC_ECONOMIC_PREVIEW_FACT_KEYS.get(view);
   if (cached !== undefined) return cached;
-  const key = JSON.stringify({
-    planning: publicPlanningFactKeyV7(view),
+  const key = `${publicPlanningFactKeyV7(view)}${JSON.stringify({
     coins: view.viewer.coins,
     cities: view.cities,
     improvementValues: view.improvementValues,
     landTradeCityIds: view.naval.landTradeCityIds,
-  });
+  })}`;
   PUBLIC_ECONOMIC_PREVIEW_FACT_KEYS.set(view, key);
   return key;
 }
@@ -9276,6 +9306,7 @@ function replacePublicGraphTileV7(
       tiles,
     },
     connectivitySource: graph,
+    changedFrom: { graph, at: current.at },
   };
 }
 
@@ -10017,6 +10048,8 @@ function economicOutputTransitionsV7(
   view: PlayerViewV7,
   before: PublicEconomyGraphV7,
   after: PublicEconomyGraphV7,
+  /** The one tile that differs: an output reads only the tiles around it. */
+  changedAt: CoordV7,
 ): readonly EconomicOutputTransitionV7[] {
   const outputAt = (graph: PublicEconomyGraphV7, at: CoordV7) => {
     const tile = tileAtV7(graph.board, at);
@@ -10043,7 +10076,9 @@ function economicOutputTransitionsV7(
           : evaluation.population,
     };
   };
-  return before.board.tiles
+  const changed = tileAtV7(before.board, changedAt);
+  if (changed === undefined) return [];
+  return [changed, ...adjacentTilesV7(before.board, changedAt)]
     .map((tile) => {
       const prior = outputAt(before, tile.at);
       const next = outputAt(after, tile.at);
@@ -10206,7 +10241,7 @@ export function scorePublicSpatialPlanV7(
     cachedForView = new Map();
     PUBLIC_SPATIAL_SCORES.set(view, cachedForView);
   }
-  const cacheKey = JSON.stringify(candidate);
+  const cacheKey = commandTextV7(candidate);
   const cached = cachedForView.get(cacheKey);
   if (cached !== undefined) return cached;
   if (!publicPlanningGraphExact(view)) {
@@ -10229,7 +10264,7 @@ export function queryPublicRedevelopmentChangesImprovementV7(
   view: PlayerViewV7,
   candidate: { readonly kind: "REDEVELOP"; readonly at: CoordV7 },
 ): boolean {
-  const key = JSON.stringify(candidate);
+  const key = commandTextV7(candidate);
   const cached = PUBLIC_REDEVELOPMENT_CHANGES.get(view)?.get(key);
   if (cached !== undefined) return cached;
   if (!publicPlanningGraphExact(view)) return false;
@@ -10855,6 +10890,24 @@ function createPublicPlacementEnumerationV7(
   /** The enumeration of the same view's base graph (`pulp_wars-3s1c`). */
   base?: PublicPlacementEnumerationV7,
 ): PublicPlacementEnumerationV7 {
+  const changedAt = graph.changedFrom?.at;
+  // A candidate that leaves its tile's building as it was (a Road, a
+  // harvest) leaves the buildings of every city as they were.
+  const sameBuildings =
+    base !== undefined &&
+    (graph.board.tiles === base.graph.board.tiles ||
+      (changedAt !== undefined &&
+        graph.changedFrom?.graph === base.graph &&
+        tileAtV7(graph.board, changedAt)?.improvement ===
+          tileAtV7(base.graph.board, changedAt)?.improvement));
+  let cityImprovementKeys = base?.cityImprovementKeys;
+  if (cityImprovementKeys === undefined || !sameBuildings) {
+    const keys = new Set<string>();
+    for (const tile of graph.board.tiles)
+      if (tile.territoryCityId !== null && tile.improvement !== null)
+        keys.add(`${tile.territoryCityId}:${tile.improvement}`);
+    cityImprovementKeys = keys;
+  }
   return {
     view,
     graph,
@@ -10863,13 +10916,7 @@ function createPublicPlacementEnumerationV7(
     entitlementsAvailable: graph.remainingMonumentEntitlements > 0,
     treasureKeys:
       base?.treasureKeys ?? new Set(view.treasureChests.map(coordKeyV7)),
-    cityImprovementKeys: new Set(
-      graph.board.tiles.flatMap((tile) =>
-        tile.territoryCityId === null || tile.improvement === null
-          ? []
-          : [`${tile.territoryCityId}:${tile.improvement}`],
-      ),
-    ),
+    cityImprovementKeys,
     cityById: economyCityByIdV7(graph.cities),
   };
 }
@@ -11255,7 +11302,7 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
         this.finishReuse();
         return false;
       }
-      const cacheKey = JSON.stringify(candidate);
+      const cacheKey = commandTextV7(candidate);
       const reusedScore = this.reuseEntry?.scores.get(cacheKey);
       if (
         reusedScore === undefined &&
@@ -11390,7 +11437,7 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
             coordKeyV7(candidate.at),
           );
           cached.set(
-            JSON.stringify(candidate),
+            commandTextV7(candidate),
             redevelopmentChangesImprovementV7(
               this.view,
               this.graph,
@@ -11473,7 +11520,7 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
       cached = new Map();
       PUBLIC_SPATIAL_SCORES.set(this.view, cached);
     }
-    cached.set(JSON.stringify(command), score);
+    cached.set(commandTextV7(command), score);
   }
 
   private finish(): void {
@@ -11494,7 +11541,7 @@ class IncrementalPublicPlanningWorkV7 implements PublicPlanningWorkV7 {
       potentials: potentials.map((potential) => ({ ...potential })),
       scores: new Map(
         this.scores.map(({ command, score }) => [
-          JSON.stringify(command),
+          commandTextV7(command),
           score,
         ]),
       ),
@@ -11566,8 +11613,7 @@ function scorePublicPlacementV7(
           tile,
         );
   if (after === null) return 0;
-  const beforeTotals = publicGraphTotalsV7(graph, view.viewer.id);
-  const afterTotals = publicGraphTotalsAfterSingleTileChangeV7(
+  const change = publicGraphChangeAfterSingleTileV7(
     graph,
     after,
     view.viewer.id,
@@ -11575,10 +11621,8 @@ function scorePublicPlacementV7(
   );
   const permanentPopulation =
     basic?.populationCategory === "PERMANENT" ? basic.population : 0;
-  const populationDelta =
-    permanentPopulation + afterTotals.population - beforeTotals.population;
-  const recurringCoinDelta =
-    afterTotals.recurringCoins - beforeTotals.recurringCoins;
+  const populationDelta = permanentPopulation + change.population;
+  const recurringCoinDelta = change.recurringCoins;
   const improvement =
     placement.kind === "BUILD_MONUMENT"
       ? "MONUMENT"
@@ -11616,52 +11660,6 @@ function placementConsumedPopulationV7(
   );
 }
 
-function publicGraphTotalsV7(
-  graph: PublicEconomyGraphV7,
-  ownerId: PlayerId,
-): { readonly population: number; readonly recurringCoins: number } {
-  let byOwner = PUBLIC_GRAPH_TOTALS.get(graph);
-  if (byOwner === undefined) {
-    byOwner = new Map();
-    PUBLIC_GRAPH_TOTALS.set(graph, byOwner);
-  }
-  const cached = byOwner.get(ownerId);
-  if (cached !== undefined) return cached;
-  const ownedCityIds = new Set(
-    graph.cities
-      .filter((city) => city.ownerId === ownerId)
-      .map((city) => city.id),
-  );
-  let population = 0;
-  for (const tile of graph.board.tiles)
-    if (
-      tile.improvement !== null &&
-      tile.territoryCityId !== null &&
-      ownedCityIds.has(tile.territoryCityId)
-    ) {
-      population +=
-        tile.improvement === "PORT" || tile.improvement === "SHIPYARD"
-          ? Number(graph.activePortKeys.has(coordKeyV7(tile.at))) *
-            publicDockPopulationV7(graph, tile.improvement)
-          : spatialContributionAtV7(graph, tile.at, tile.improvement)
-              .population;
-      if (!Number.isSafeInteger(population))
-        throw new RangeError("INTEGER_OVERFLOW");
-    }
-  if (!Number.isSafeInteger(population))
-    throw new RangeError("INTEGER_OVERFLOW");
-  let recurringCoins = 0;
-  for (const city of graph.cities)
-    if (city.ownerId === ownerId) {
-      recurringCoins += marketForCityV7(graph, city.id);
-      if (!Number.isSafeInteger(recurringCoins))
-        throw new RangeError("INTEGER_OVERFLOW");
-    }
-  const totals = { population, recurringCoins };
-  byOwner.set(ownerId, totals);
-  return totals;
-}
-
 const GRAPH_DEPENDENT_IMPROVEMENTS_V7: ReadonlySet<ImprovementIdV7> = new Set([
   "WINDMILL",
   "SAWMILL",
@@ -11670,7 +11668,6 @@ const GRAPH_DEPENDENT_IMPROVEMENTS_V7: ReadonlySet<ImprovementIdV7> = new Set([
   "MARKET",
 ]);
 
-/** Exact total update for the one-coordinate mutations used by placement scoring. */
 const graphDependentTileV7 = (
   tile: PublicEconomyGraphTileV7 | undefined,
   x: number,
@@ -11682,19 +11679,23 @@ const graphDependentTileV7 = (
   tile.improvement !== null &&
   GRAPH_DEPENDENT_IMPROVEMENTS_V7.has(tile.improvement);
 
-function publicGraphTotalsAfterSingleTileChangeV7(
+/**
+ * What a one-tile change adds to the owner's improvement population and
+ * Market income. A placement's score is this difference, so the totals
+ * themselves are never needed.
+ */
+function publicGraphChangeAfterSingleTileV7(
   before: PublicEconomyGraphV7,
   after: PublicEconomyGraphV7,
   ownerId: PlayerId,
   changedAt: CoordV7,
 ): { readonly population: number; readonly recurringCoins: number } {
-  const totals = publicGraphTotalsV7(before, ownerId);
-  // These totals contain only improvement population and Market income, not
+  // The change contains only improvement population and Market income, not
   // road population or trade sets. Every graph-dependent improvement reads
   // only its eight neighbors, so a one-tile mutation has no distant outputs.
   const width = before.board.width;
-  let population = totals.population;
-  let recurringCoins = totals.recurringCoins;
+  let population = 0;
+  let recurringCoins = 0;
   for (let y = changedAt.y - 1; y <= changedAt.y + 1; y += 1)
     for (let x = changedAt.x - 1; x <= changedAt.x + 1; x += 1) {
       const beforeTile = before.board.tiles[y * width + x];
@@ -11770,7 +11771,7 @@ function potentialKindOrdinalV7(kind: PublicEconomicPotentialKindV7): number {
 }
 
 function coordKeyV7(at: CoordV7): string {
-  return `${at.y},${at.x}`;
+  return tileKeyV7(at);
 }
 
 export function previewCityCapacityV7(
@@ -12209,6 +12210,8 @@ function publicTileCommandLegal(
   tile: Extract<PlayerTileViewV7, { explored: true }>,
   kind: (typeof TILE_KINDS)[number],
   unlocked: ReadonlySet<string>,
+  /** The city of the tile's territory, found once for all kinds. */
+  city: PlayerViewV7["cities"][number] | undefined,
 ): boolean {
   if (!unlocked.has(kind)) return false;
   // The Rift (RULESET_7_RIFT.md section 3): no tile command targets a Rift.
@@ -12248,9 +12251,6 @@ function publicTileCommandLegal(
     !ownIce
   )
     return false;
-  const city = view.cities.find(
-    (candidate) => candidate.id === tile.territoryCityId,
-  );
   const neutralRoad =
     kind === "BUILD_ROAD" &&
     tile.territoryCityId === null &&
@@ -12259,6 +12259,7 @@ function publicTileCommandLegal(
   // (and outside an ally's) may be blasted next to one of its land units.
   if (kind === "BLAST_MOUNTAIN" && tile.territoryOwnerId !== view.viewer.id)
     return (
+      publicBlastTileLegalV7(view, tile) &&
       (tile.territoryOwnerId === null ||
         !publicAllied(view, view.viewer.id, tile.territoryOwnerId)) &&
       view.units.some(
@@ -12266,8 +12267,7 @@ function publicTileCommandLegal(
           unit.ownerId === view.viewer.id &&
           unit.form === "LAND" &&
           chebyshev(unit.at, tile.at) === 1,
-      ) &&
-      publicBlastTileLegalV7(view, tile)
+      )
     );
   if (
     (!neutralRoad && city?.ownerId !== view.viewer.id) ||
@@ -13483,7 +13483,7 @@ function publicRamShoveState(
     ramShoveTileOpenV7(
       tile,
       targetTile?.explored === true ? targetTile.terrain : undefined,
-      tileOccupiedV7(view, behind, defender.id),
+      publicTileOccupiedV7(view, behind, defender.id),
       isIceAtV7(view, behind),
     )
     ? "WILL_PUSH"
@@ -13547,7 +13547,7 @@ function publicBounceStateV7(
       ice: isIceAtV7(view, destination),
       iceFolk: unitKindWalksIceV7(view, attacker),
     }) &&
-    !tileOccupiedV7(view, destination, attacker.id) &&
+    !publicTileOccupiedV7(view, destination, attacker.id) &&
     !publicAlliedTileClosed(view, attacker.ownerId, tile) &&
     !view.treasureChests.some((chest) => same(chest, destination));
   return legal
@@ -14131,7 +14131,7 @@ function publicPushState(
   if (
     tile.site !== null ||
     // The Dwarf revision section 5.3: the occupancy predicate.
-    tileOccupiedV7(view, behind, defender.id) ||
+    publicTileOccupiedV7(view, behind, defender.id) ||
     publicAlliedTileClosed(view, defender.ownerId, tile)
   )
     return "BLOCKED";
@@ -14215,7 +14215,7 @@ function publicKnockbackState(
   if (
     isAfloatFormV7(defender.form) !== water ||
     tile.site !== null ||
-    tileOccupiedV7(view, behind, defender.id) ||
+    publicTileOccupiedV7(view, behind, defender.id) ||
     view.treasureChests.some((chest) => same(chest, behind)) ||
     publicAlliedTileClosed(view, defender.ownerId, tile)
   )
@@ -14374,7 +14374,7 @@ function publicCommandTarget(view: PlayerViewV7, command: CommandV7): CoordV7 {
 
 const same = (left: CoordV7, right: CoordV7) =>
   left.x === right.x && left.y === right.y;
-const curiosityKeyV7 = (at: CoordV7): string => `${at.y},${at.x}`;
+const curiosityKeyV7 = tileKeyV7;
 const chebyshev = (left: CoordV7, right: CoordV7) =>
   Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
 

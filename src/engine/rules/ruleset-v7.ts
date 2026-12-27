@@ -5808,10 +5808,12 @@ export function technologyDisplayNameV7(
   );
 }
 
+/** The own entries of `FACTION_TREES_V7`: every unit rule is read through it. */
+const FACTION_TREE_BY_ID_V7: ReadonlyMap<string, FactionTechnologyTreeV7> =
+  new Map(Object.entries(FACTION_TREES_V7));
+
 export function factionTreeV7(faction: FactionIdV7): FactionTechnologyTreeV7 {
-  const tree = Object.hasOwn(FACTION_TREES_V7, faction)
-    ? FACTION_TREES_V7[faction]
-    : undefined;
+  const tree = FACTION_TREE_BY_ID_V7.get(faction);
   if (tree === undefined)
     throw new RangeError(`Unknown v7 faction: ${String(faction)}`);
   return tree;
@@ -6738,12 +6740,12 @@ export function unitFactionV7(
   // Map curiosities (section 8.1): a neutral unit's kind is the neutral
   // registration (it is never mind-controlled).
   if (unit.ownerId === NEUTRAL_OWNER_ID_V7) return NEUTRAL_KIND_V7;
-  if (roster.mindControlled.length > 0) {
-    const entry = roster.mindControlled.find(
-      (candidate) => candidate.unitId === unit.id,
-    );
-    if (entry !== undefined)
-      return playerFactionV7(roster, entry.originalOwnerId);
+  const controlled = roster.mindControlled;
+  if (controlled.length > 0) {
+    // A plain loop: this runs for every unit rule the AI and queries read.
+    for (const entry of controlled)
+      if (entry.unitId === unit.id)
+        return playerFactionV7(roster, entry.originalOwnerId);
   }
   return playerFactionV7(roster, unit.ownerId);
 }
@@ -6756,10 +6758,10 @@ export function isMindControlledV7(
   roster: Pick<FactionRosterV7, "mindControlled">,
   unitId: number,
 ): boolean {
-  return (
-    roster.mindControlled.length > 0 &&
-    roster.mindControlled.some((entry) => entry.unitId === unitId)
-  );
+  const controlled = roster.mindControlled;
+  if (controlled.length > 0)
+    for (const entry of controlled) if (entry.unitId === unitId) return true;
+  return false;
 }
 
 /**

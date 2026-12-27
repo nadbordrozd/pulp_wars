@@ -1,5 +1,68 @@
 # Greedy Normal AI
 
+## Faster, with every decision the same (`pulp_wars-kali.8`)
+
+The armies had grown and the think time with them. This pass changes no
+choice: it makes the same questions cheaper.
+
+**What was asked.** Over 7,073 decisions from round 10 on, the dear questions
+(danger of a tile, combat preview, movement search, projected view) already
+came once per decision and argument: 0 to 6% of the computed ones were
+repeats. So there was little left to cache. What repeated were the small facts
+under them: a unit's rule 8,400 times a decision, its combat facts 2,070, the
+neighbours of a tile 770.
+
+**What changed.** The profile of eight matches went from 269 to 207 seconds:
+
+- _Movement._ A search extends a path by one step (`extendPlayerWalkV7`)
+  instead of checking the whole path again.
+- _Building places._ A graph with one changed tile takes every contribution
+  farther than one tile from the graph it was made from
+  (`EconomyGraphV7.changedFrom`); a placement is scored by that change and not
+  by two totals of the whole board.
+- _Replacement of a garrison._ One search without the defender answers for
+  every Move that does not end where the replacement has to stop: 3.8 searches
+  a decision became 1.0.
+- _Keys._ Tile keys come from a table (`tileKeyV7`), a command's text is made
+  once per command (`commandTextV7`), and the planner's key is compact.
+- _Order._ Rare and cheap conditions first: is there a village beside the
+  tile, does the unit stand on an own center, can the enemy reach the tile.
+- _Loops._ Neighbours from a table per board size, the least item taken
+  without sorting the queue, one index instead of a scan per unit.
+
+**Same decisions.** The chosen command and every candidate's score were
+compared with `d6e7c50f` on 126,210 decisions of 76 matches: 0 different. All
+nine factions; Pangea, Dry Land, Continents and Lakes; Rivals, Cooperative,
+six seats, Easy, ten missions, and rich seats of more than 40 units; 32,096 of
+the decisions from round 30 on.
+
+**Think time**, CPU time per AI turn, 24 `think` matches on the same seeds, the
+three policies side by side with nothing else of ours running. This version
+and `d6e7c50f` play the same turns; iteration 1 plays its own matches.
+
+| Per AI turn          | Iteration 1 (`1c318052`) | `d6e7c50f`  | Now         |
+| -------------------- | ------------------------ | ----------- | ----------- |
+| Mean                 | 204 ms                   | 220 ms      | 162 ms      |
+| p95                  | 876 ms                   | 919 ms      | 683 ms      |
+| Slowest              | 12.8 s                   | 8.4 s       | 5.6 s       |
+| Turns over 2 seconds | 52 of 3,618              | 54 of 3,296 | 22 of 3,296 |
+| Units on average     | 10.1                     | 13.1        | 13.1        |
+
+Against `d6e7c50f` that is **-27% mean and -26% p95**; against iteration 1
+**-21% and -22%**. The comparison with iteration 1 hangs on the seeds, because
+the matches differ: on the first twelve (those of `pulp_wars-kali.4`) it is
+-9% and +3%, on the other twelve -30% and -33%. Take the first as the headroom.
+The slowest turns are those of seats with 80 to 114 units, or of a Martian seat
+with 40.
+
+**What is left** is flat: no function has more than 4% of the time itself.
+Scoring takes 27%, `isPolicyCandidate` 22%, the tactical plan 10%, the building
+planner 9%, the list of commands 11%. Another large gain needs fewer
+candidates or fewer decisions a turn, and that changes the play.
+
+**Tests:** `tests/unit/ai-shared-work-kali8.test.ts` (the shared graph and the
+step-by-step search against the plain ones).
+
 ## The AI's Knights ride (`pulp_wars-kali.4`)
 
 A unit with Overrun attacks again after every kill it advances from, without a

@@ -111,16 +111,17 @@ export function tileOccupiedV7<
     readonly hp: number;
   },
 >(input: UnitListsV7<U>, at: CoordV7, exceptUnitId?: UnitId): boolean {
+  const { x, y } = at;
+  for (const unit of input.units)
+    if (
+      unit.at.x === x &&
+      unit.at.y === y &&
+      unit.hp > 0 &&
+      unit.id !== exceptUnitId
+    )
+      return true;
   return (
-    input.units.some(
-      (unit) =>
-        unit.id !== exceptUnitId &&
-        unit.hp > 0 &&
-        unit.at.x === at.x &&
-        unit.at.y === at.y,
-    ) ||
-    moundAtV7(input, at) !== undefined ||
-    barricadeAtV7(input, at) !== undefined
+    moundAtV7(input, at) !== undefined || barricadeAtV7(input, at) !== undefined
   );
 }
 

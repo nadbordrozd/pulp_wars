@@ -48,6 +48,7 @@ import {
   type CultMovedUnitV7,
   type CultRitualReasonV7,
 } from "./v7-cult-rituals";
+import { tileKeyV7 } from "../engine/v7/spatial-economy";
 
 /**
  * The Cult seat's own commands (`pulp_wars-mch9.10`, bead A2 of
@@ -368,7 +369,7 @@ const gap = (left: CoordV7, right: CoordV7): number =>
   Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
 const sameTile = (left: CoordV7, right: CoordV7): boolean =>
   left.x === right.x && left.y === right.y;
-export const cultTileKeyV7 = (at: CoordV7): string => `${at.y},${at.x}`;
+export const cultTileKeyV7 = tileKeyV7;
 
 /** Lexicographic comparison, higher first. */
 function better(left: readonly number[], right: readonly number[]): boolean {

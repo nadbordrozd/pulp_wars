@@ -986,6 +986,22 @@ export function parseCommandV7(input: unknown): CommandParseResultV7 {
   return invalid("command.kind");
 }
 
+const COMMAND_TEXTS_V7 = new WeakMap<CommandV7, string>();
+
+/**
+ * `JSON.stringify(command)`, the key of every table by command, written once
+ * per command object (a decision asks for it several times; a command is
+ * never changed after it is made).
+ */
+export function commandTextV7(command: CommandV7): string {
+  let text = COMMAND_TEXTS_V7.get(command);
+  if (text === undefined) {
+    text = JSON.stringify(command);
+    COMMAND_TEXTS_V7.set(command, text);
+  }
+  return text;
+}
+
 export function compareCommandsV7(left: CommandV7, right: CommandV7): number {
   const byKind = commandKindRankV7(left.kind) - commandKindRankV7(right.kind);
   if (byKind !== 0) return byKind;
@@ -1162,6 +1178,13 @@ function referencedOrdinal(command: CommandV7): number {
   return 0;
 }
 
+const COMMAND_KIND_RANKS_V7: ReadonlyMap<string, number> = new Map(
+  COMMAND_KIND_ORDER_V7.map((kind, index) => [
+    kind,
+    kind === "END_TURN" ? COMMAND_KIND_ORDER_V7.length : index,
+  ]),
+);
+
 /**
  * A kind's place in an ordered command list: its `COMMAND_KIND_ORDER_V7`
  * position, except that End Turn is always last (the Mothership redesign,
@@ -1169,9 +1192,7 @@ function referencedOrdinal(command: CommandV7): number {
  * that no earlier kind's position moved; later kinds are appended alike).
  */
 function commandKindRankV7(kind: CommandV7["kind"]): number {
-  return kind === "END_TURN"
-    ? COMMAND_KIND_ORDER_V7.length
-    : COMMAND_KIND_ORDER_V7.indexOf(kind);
+  return COMMAND_KIND_RANKS_V7.get(kind) ?? -1;
 }
 
 function comparePaths(

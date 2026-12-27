@@ -16,6 +16,7 @@ import {
 } from "../engine/v7/query";
 import type { CoordV7 } from "../engine/v7/types";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
+import { tileKeyV7 } from "../engine/v7/spatial-economy";
 
 /**
  * The Normal AI scale mode (`pulp_wars-z6za`, docs/architecture/
@@ -90,7 +91,7 @@ const hostileV7 = (view: PlayerViewV7, ownerId: PlayerId | null): boolean =>
 const chebyshevV7 = (left: CoordV7, right: CoordV7): number =>
   Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
 
-const keyV7 = (at: CoordV7): string => `${at.y},${at.x}`;
+const keyV7 = tileKeyV7;
 
 /**
  * The centers of the own cities with a free unit slot: a unit standing on

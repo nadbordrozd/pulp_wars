@@ -6,6 +6,7 @@ import {
   landRouteStepsV7,
   type BarricadeRouteMarksV7,
 } from "./v7-barricades";
+import { tileKeyV7 } from "../engine/v7/spatial-economy";
 
 /**
  * Normal AI endgame siege helpers (`pulp_wars-1mc`).
@@ -50,7 +51,7 @@ export interface EndgamePlanV7 {
   readonly passRouteDistanceByKey: ReadonlyMap<string, number>;
 }
 
-const key = (at: CoordV7) => `${at.y},${at.x}`;
+const key = tileKeyV7;
 
 /** Public endgame targets, or null outside the endgame. */
 export function endgamePlanForPolicyV7(

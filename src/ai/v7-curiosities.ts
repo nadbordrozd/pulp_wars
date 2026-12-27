@@ -14,6 +14,7 @@ import {
   type MonsterPreviewV7,
 } from "../engine/v7/query";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
+import { tileKeyV7 } from "../engine/v7/spatial-economy";
 
 /**
  * Normal AI awareness of the map curiosities (`pulp_wars-737.4`,
@@ -345,7 +346,7 @@ export interface CuriosityFactsV7 {
   readonly expeditions: readonly CoordV7[];
 }
 
-const key = (at: CoordV7): string => `${at.y},${at.x}`;
+const key = tileKeyV7;
 const same = (left: CoordV7, right: CoordV7): boolean =>
   left.x === right.x && left.y === right.y;
 const chebyshev = (left: CoordV7, right: CoordV7): number =>

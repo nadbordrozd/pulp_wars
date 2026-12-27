@@ -351,10 +351,10 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // `pulp_wars-5ti.26`: the allied units standing on ice whose way the
     // policy keeps from a Crack.
     "src/ai/v7.ts::frozenSeaToolsV7": "BOARD",
-    "src/ai/v7.ts::freeCapacity": "BOARD",
+    "src/ai/v7.ts::computeFreeCapacityV7": "BOARD",
     // `pulp_wars-z6za`: the scale mode reads the view's units: the seat's
     // size, its units by nearness to the enemy, and the slots its cities
-    // have free (as `freeCapacity` reads them).
+    // have free (as `computeFreeCapacityV7` reads them).
     "src/ai/v7-scale.ts::scaleModeV7": "BOARD",
     "src/ai/v7-scale.ts::scaleUnitOrderV7": "BOARD",
     "src/ai/v7-scale.ts::trainingCenterKeysV7": "BOARD",
@@ -505,20 +505,21 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/engine/v7/economy.ts::isTileEnemyOccupiedV7": "BOARD",
     "src/engine/v7/query.ts::previewRewardArrivalV7": "BOARD",
     "src/engine/v7/query.ts::publicTileEnemyOccupiedV7": "BOARD",
+    // `pulp_wars-kali.8`: asks for mounds and Barricades beside the units.
+    "src/engine/v7/query.ts::publicTileOccupiedV7": "BOARD",
     // `pulp_wars-zypi`: a seat short of units takes a level-2 Militia; it
     // counts the units the view shows (burrowed units are not in it).
     "src/ai/v7.ts::rewardSeatShortOfUnitsV7": "BOARD",
     "src/ai/v7.ts::projectKnightOverrunAttack": "BOARD",
     "src/ai/v7.ts::projectPublicUnitForPolicyV7": "BOARD",
     "src/ai/v7.ts::publicKnightOverrunAttacksSteps": "BOARD",
-    "src/ai/v7.ts::publicSplashDangerV7": "BOARD",
     "src/ai/v7.ts::publicThreatLookupWorkV7": "BOARD",
     "src/ai/v7.ts::researchValue": "BOARD",
     "src/ai/v7.ts::scoreCommandWithContext": "BOARD",
     "src/ai/v7.ts::screenValue": "BOARD",
     "src/ai/v7.ts::sharedCityContextWorkV7": "BOARD",
     "src/ai/v7.ts::tacticalPlanWorkV7": "BOARD",
-    "src/ai/v7.ts::targetStrategicValue": "BOARD",
+    "src/ai/v7.ts::computeTargetStrategicValue": "BOARD",
     "src/ai/v7.ts::undeadFrenzyValueV7": "BOARD",
     "src/ai/v7.ts::undeadMoveValueV7": "BOARD",
     "src/ai/v7.ts::undeadTrainingAdjustmentsV7": "BOARD",
@@ -1142,7 +1143,7 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     // tile, the own Whirligigs next to a unit's destination, and the units
     // a Whirl hits stand on the board (no Whirligig burrows).
     "src/ai/v7-ninth-unit.ts::whirlMoveValueV7": "BOARD",
-    "src/ai/v7-ninth-unit.ts::whirlNeighbourMoveValueV7": "BOARD",
+    "src/ai/v7-ninth-unit.ts::ownWhirligigsV7": "BOARD",
     "src/ai/v7-ninth-unit.ts::whirlCoinsTakenV7": "BOARD",
     "src/engine/v7/ninth-unit.ts::withWightGravesV7": "BOARD",
     "src/engine/v7/ninth-unit.ts::prunedNinthUnitV7": "BOARD",

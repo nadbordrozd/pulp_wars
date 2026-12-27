@@ -58,7 +58,7 @@ import {
   withUnitAtForObservationV7,
 } from "./observation";
 import { iceIndexSetV7, unitIsIceFolkGroundV7 } from "./ice";
-import { tileAtV7 } from "./spatial-economy";
+import { tileAtV7, tileKeyV7 } from "./spatial-economy";
 import type {
   CoordV7,
   GameStateV7,
@@ -987,39 +987,42 @@ export function reachablePlayerMovementPathsV7(
   const hops = unitHopsV7(view, unit);
   // The Vampire and Banshee rework (`pulp_wars-ty6i`): a Bat Escape.
   const batEscape = batEscapeTilesV7(view, unit) > 0;
-  const queue: CoordV7[][] = [[]];
+  // Each path is extended from where it stands: its earlier steps are not
+  // validated again.
+  const queue: {
+    readonly path: readonly CoordV7[];
+    readonly walk: PublicWalkV7 | null;
+  }[] = [{ path: [], walk: null }];
   const best = new Map<string, number>([[key(unit.at), 0]]);
   const results = new Map<string, ReachablePathV7>();
-  while (queue.length > 0) {
-    const path = queue.shift();
-    if (path === undefined) break;
-    const current = path.at(-1) ?? unit.at;
-    const hopped = hops && pathHasHopV7(unit.at, path);
-    const nextSteps = [
-      ...adjacentPublic(view, current),
-      ...(hops && !hopped
-        ? hopLandingsV7(current).filter((at) => publicCoordOnBoard(view, at))
-        : []),
-    ];
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const entry = queue[cursor];
+    if (entry === undefined) break;
+    const { path, walk } = entry;
+    const current = walk?.at ?? unit.at;
+    const steps = adjacentPublic(view, current);
+    const nextSteps =
+      hops && walk?.hopUsed !== true
+        ? [
+            ...steps,
+            ...hopLandingsV7(current).filter((at) =>
+              publicCoordOnBoard(view, at),
+            ),
+          ]
+        : steps;
     for (const destination of nextSteps) {
-      const candidate = [...path, destination];
-      const validation = validatePlayerMovementPathWithContextV7(
+      const validation = extendPublicWalkV7(
         view,
         unit,
-        candidate,
         context,
-        true,
+        walk,
+        destination,
       );
-      if (
-        !validation.legal ||
-        validation.traversedPath.length !== candidate.length
-      )
-        continue;
-      const destinationKey = key(validation.destination);
+      if (validation === null) continue;
+      const destinationKey = key(destination);
       // The Candy redesign: a path that has hopped is a search state of its
       // own.
-      const stateKey =
-        destinationKey + (hops && pathHasHopV7(unit.at, candidate) ? "^" : "");
+      const stateKey = destinationKey + (validation.hopUsed ? "^" : "");
       const prior = best.get(stateKey);
       if (prior !== undefined && prior <= validation.spentPoints2) continue;
       // An own-occupied tile is never a destination; it is only passed, and
@@ -1047,17 +1050,19 @@ export function reachablePlayerMovementPathsV7(
       // it, and a later, longer one never replaces a cheaper one. The start
       // tile is never a destination.
       const known = results.get(destinationKey);
+      const candidate = [...path, destination];
       if (
         !ownOccupied &&
-        !same(validation.destination, unit.at) &&
+        !same(destination, unit.at) &&
         (known === undefined || known.spentPoints2 > validation.spentPoints2)
       )
         results.set(destinationKey, {
-          destination: validation.destination,
+          destination,
           path: candidate,
           spentPoints2: validation.spentPoints2,
         });
-      if (!validation.stopped) queue.push(candidate);
+      if (!validation.stopped)
+        queue.push({ path: candidate, walk: validation });
     }
   }
   // Ice Folk movement (`pulp_wars-s55m.2`): the Fishing Hole dives, to the
@@ -1400,6 +1405,134 @@ function validatePlayerMovementPathCoreV7(
   passThroughProbe: boolean,
   facts: PublicMoverFactsV7,
 ): MovementPathResultV7 {
+  let walk = publicWalkStartV7(unit, facts);
+  for (let index = 0; index < path.length; index += 1) {
+    const step = path[index];
+    if (step === undefined) return { legal: false, reason: "OUT_OF_BOUNDS" };
+    const next = publicWalkStepV7(
+      view,
+      unit,
+      context,
+      facts,
+      walk,
+      step,
+      index === path.length - 1,
+      passThroughProbe,
+    );
+    if (typeof next === "string") return { legal: false, reason: next };
+    walk = next;
+  }
+  return {
+    legal: true,
+    destination: walk.at,
+    traversedPath: [...path],
+    spentPoints2: walk.spentPoints2,
+    stopped: walk.stopped,
+    explored: view.viewer.explored,
+    revealed: [],
+    interruption: null,
+  };
+}
+
+/** How far a path validated step by step has come. */
+export interface PublicWalkV7 {
+  readonly at: CoordV7;
+  readonly spentPoints2: number;
+  /** The Move ends here: the path cannot be extended. */
+  readonly stopped: boolean;
+  readonly steps: number;
+  readonly hopUsed: boolean;
+  readonly roadNode: boolean;
+  readonly frozen: boolean;
+  /** Legal as the last step only (boarding at a Port). */
+  readonly lastOnly: boolean;
+}
+
+function publicWalkStartV7(
+  unit: PublicUnitV7,
+  facts: PublicMoverFactsV7,
+): PublicWalkV7 {
+  return {
+    at: unit.at,
+    spentPoints2: 0,
+    stopped: false,
+    steps: 0,
+    hopUsed: false,
+    roadNode: facts.startsOnRoad,
+    frozen: facts.startsFrozen,
+    lastOnly: false,
+  };
+}
+
+/**
+ * One step of a route search: `walk` (null at the start) extended by `step`,
+ * an own unit on `step` passed, or null when that path is illegal. The same
+ * answer as `validatePlayerMovementPassagePathV7` for the whole path, whose
+ * earlier steps `walk` stands for.
+ */
+export function extendPlayerWalkV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  walk: PublicWalkV7 | null,
+  step: CoordV7,
+): PublicWalkV7 | null {
+  return extendPublicWalkV7(
+    view,
+    unit,
+    publicMovementContextV7(view),
+    walk,
+    step,
+  );
+}
+
+function extendPublicWalkV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  context: PublicMovementContextV7,
+  walk: PublicWalkV7 | null,
+  step: CoordV7,
+): PublicWalkV7 | null {
+  const facts = publicMoverFactsV7(view, unit, context);
+  const from = walk ?? publicWalkStartV7(unit, facts);
+  if (walk === null) {
+    const dive = publicDiveV7(view, unit, [step], context, facts.budget2);
+    if (dive !== null)
+      return dive.legal
+        ? {
+            ...from,
+            at: step,
+            spentPoints2: dive.spentPoints2,
+            stopped: true,
+            steps: 1,
+            hopUsed: facts.hops && chebyshev(unit.at, step) === 2,
+          }
+        : null;
+  }
+  if (from.stopped || from.lastOnly) return null;
+  const next = publicWalkStepV7(
+    view,
+    unit,
+    context,
+    facts,
+    from,
+    step,
+    true,
+    true,
+  );
+  return typeof next === "string" ? null : next;
+}
+
+function publicWalkStepV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  context: PublicMovementContextV7,
+  facts: PublicMoverFactsV7,
+  walk: PublicWalkV7,
+  step: CoordV7,
+  /** Whether the path ends with this step. */
+  last: boolean,
+  passThroughProbe: boolean,
+): PublicWalkV7 | MovementFailureReasonV7 {
   const {
     capabilities,
     budget2,
@@ -1423,261 +1556,225 @@ function validatePlayerMovementPathCoreV7(
     grabbedBy,
     dragged,
   } = facts;
-  let current = unit.at;
-  let currentRoadNode = facts.startsOnRoad;
-  let currentFrozen = facts.startsFrozen;
-  let spentPoints2 = 0;
-  const traversedPath: CoordV7[] = [];
-  let hopUsed = false;
-  let steps = 0;
-  for (let index = 0; index < path.length; index += 1) {
-    const step = path[index];
-    if (step === undefined) return { legal: false, reason: "OUT_OF_BOUNDS" };
-    const jumped =
-      chebyshev(current, step) === 2 && hops && !hopUsed
-        ? hopJumpedTileV7(current, step)
-        : null;
-    if (chebyshev(current, step) !== 1 && jumped === null)
-      return { legal: false, reason: "NOT_ADJACENT" };
-    if (grabbedBy !== null && chebyshev(step, grabbedBy) !== 1)
-      return { legal: false, reason: "GRABBED" };
-    if (dragged && jumped !== null) return { legal: false, reason: "DRAGGED" };
-    if (jumped !== null) {
-      const jumpedTile = publicTileAt(view, jumped);
-      if (jumpedTile === undefined)
-        return { legal: false, reason: "OUT_OF_BOUNDS" };
-      if (!jumpedTile.explored)
-        return { legal: false, reason: "UNEXPLORED_INTERMEDIATE" };
-      if (jumpedTile.biome === null)
-        return { legal: false, reason: "HOP_ILLEGAL" };
-      hopUsed = true;
-    }
-    steps += 1;
-    if (steps > stepLimit) return { legal: false, reason: "STUCK" };
-    if (dragged && steps > MASS_DRAG_TILES_V7)
-      return { legal: false, reason: "DRAGGED" };
-    const tile = publicTileAt(view, step);
-    if (tile === undefined) return { legal: false, reason: "OUT_OF_BOUNDS" };
-    const stepIce = tile.explored && publicIceAtV7(view, context, step);
-    // Themed naval branches, Hover Pods (`pulp_wars-5ti.19`): the same rule
-    // as the canonical validation, on the tiles the viewer has explored.
-    const hoverLaunch =
-      tile.explored &&
-      hoverLaunchAllowedV7({
-        hoverPods,
-        movementMode: mode,
-        form: unit.form,
-        terrain: tile.terrain,
-        ice: stepIce,
-        improvement: tile.improvement,
-        lastStep: index === path.length - 1,
-        hop: jumped !== null,
-        known: true,
-        embarks: !iceFolkKind && !summoned && !batEscape,
-      });
-    if (tile.explored) {
-      // The Ice Folk sea beasts (`pulp_wars-lf1r`, 7r142): an ice tile is
-      // water to an Ice Folk unit afloat (`unitSailsIceV7`).
-      const water =
-        (tile.terrain === "SHALLOW_WATER" || tile.terrain === "DEEP_WATER") &&
-        (!stepIce || unitSailsIceV7(view, unit));
-      // Flyers over water (`pulp_wars-7pi5`): a flyer never embarks.
-      const autoEmbark =
-        unit.form === "LAND" &&
-        !flies &&
-        !iceFolkKind &&
-        !summoned &&
-        !batEscape &&
-        index === path.length - 1 &&
-        tile.explored &&
-        (tile.improvement === "PORT" || tile.improvement === "SHIPYARD") &&
-        tile.territoryOwnerId === view.viewer.id &&
-        view.viewer.researchedTechs.includes("SHORECRAFT") &&
-        view.naval.ownedPorts.some(
-          (port) => same(port.at, tile.at) && port.status === "ACTIVE",
-        );
-      if (
-        (unit.form === "LAND" &&
-          water &&
-          !autoEmbark &&
-          !hoverLaunch &&
-          !(swims && swimEntryV7(tile)) &&
-          (summoned ||
-            !canCrossWaterV7({
-              terrain: tile.terrain,
-              movementMode: mode,
-              navigation,
-            }))) ||
-        (unit.form !== "LAND" && !water) ||
-        (water && tile.terrain === "DEEP_WATER" && !navigation)
-      )
-        return { legal: false, reason: "ENGINEERING_REQUIRED" };
-      // Only the Ice Folk walk on ice (`pulp_wars-y242`, 7r132), as the
-      // canonical validation: ice on an explored tile is public.
-      if (stepIce && unit.form === "LAND" && mode === "GROUND" && !iceFolkKind)
-        return { legal: false, reason: "ICE_FORBIDDEN" };
-    }
-    // Glide (`pulp_wars-1wy.3`; Snow and ice alike since `pulp_wars-ecnj`,
-    // 7r135): a step from a frozen tile onto a frozen tile, both ends from
-    // the public Snow flags and the ice on explored tiles. Hidden Snow can
-    // only make the canonical step cheaper, so every offered Move stays
-    // within the canonical budget.
-    const stepSnow = tile.explored && tile.snow === true;
-    const stepFrozen = stepSnow || stepIce;
-    // The Candy redesign (section 7.2): the Glaze (public on explored
-    // tiles); a hop costs one ordinary step.
-    spentPoints2 +=
-      jumped !== null || batEscape || hoverLaunch
-        ? 2
-        : currentRoadNode ||
-            (glides && currentFrozen && stepFrozen) ||
-            glazeStepAppliesV7(view, unit, step)
-          ? 1
-          : 2;
-    if (spentPoints2 > budget2)
-      return { legal: false, reason: "BUDGET_EXCEEDED" };
-    if (tile.explored === false && tile.diplomaticBlock === "ALLIED_TERRITORY")
-      return { legal: false, reason: "ALLY_TERRITORY_FORBIDDEN" };
-    // Only the mover's own visible units can be passed, and never ended on.
-    // The Martian revision: a flyer passes every visible unit.
-    const passesOwnUnits = passThroughProbe || index < path.length - 1;
-    if (
-      context.unitsByPosition
-        .get(key(step))
-        ?.some(
-          (candidate) =>
-            candidate.id !== unit.id &&
-            !(
-              passesOwnUnits &&
-              (flies || overstrides || candidate.ownerId === unit.ownerId)
-            ),
-        )
-    )
-      return { legal: false, reason: "OCCUPIED" };
-    if (
-      tile.explored &&
-      tile.territoryOwnerId !== null &&
-      alliedTerritoryClosedV7(
-        view.setup,
-        view.humanPlayerId,
-        unit.ownerId,
-        tile.territoryOwnerId,
-        tile.site !== null,
-      )
-    )
-      return { legal: false, reason: "ALLY_TERRITORY_FORBIDDEN" };
-    // Dwarf crowd control (`pulp_wars-w49.33`): no Move enters a Barricade
-    // (every Barricade on an explored tile is in the view).
-    if (barricadeAtV7(view, step) !== undefined)
-      return { legal: false, reason: "BARRICADE" };
-    // The Dwarf revision section 5.3: no Move ends on a mound tile.
-    if (!passesOwnUnits && moundAtV7(view, step) !== undefined)
-      return { legal: false, reason: "MOUND" };
-    if (
-      tile.explored &&
-      tile.biome !== null &&
-      !canEnterTerrainV7({
-        terrain: tile.terrain,
-        movementMode: mode,
-        afloat: false,
-        engineering: capabilities.mountainMovement,
-        navigation,
-        mountainBorn,
-        // A land tile (its biome is not null); ice is handled above.
-        ice: false,
-        iceFolk: false,
-      })
-    )
-      return { legal: false, reason: "ENGINEERING_REQUIRED" };
-    if (
-      ownSitesOnly &&
-      !passThroughProbe &&
-      index === path.length - 1 &&
-      !publicFlyerMayStandV7(view, unit, tile)
-    )
-      return { legal: false, reason: "SETTLEMENT_FORBIDDEN" };
-    // The Vampire and Banshee rework (`pulp_wars-ty6i`): the Bat Escape
-    // landing, as the canonical validation reads it.
-    if (
-      batEscape &&
-      !passThroughProbe &&
-      index === path.length - 1 &&
-      !publicBatLandingV7(view, unit, step, capabilities)
-    )
-      return { legal: false, reason: "BAT_ESCAPE_LANDING" };
-    const ignoresForest =
-      capabilities.forestMarch ||
-      capabilities.forestMovementFreedomRoles.includes(unit.role);
-    const entersZoc =
-      !flies &&
-      !prowls &&
-      !overstrides &&
-      publicHostileZoc(view, unit, step, context);
-    const stepRoadNode = roads && isUsablePublicRoadNodeV7(view, tile, context);
-    const roadEdge = currentRoadNode && stepRoadNode && jumped === null;
-    const snowStops = snowStopped && stepSnow && !roadEdge;
-    const terrainStops =
-      tile.explored &&
-      (terrainStopsMoveV7({
-        terrain: tile.terrain,
-        movementMode: mode,
-        mountainBorn,
-        ignoresForest,
-        roadEdge,
-      }) ||
-        snowStops);
-    // Map curiosities round 2 (section 28.2): an explored gate stops every
-    // Move that enters it.
-    const gateStops =
-      tile.explored &&
-      view.curiosities.length > 0 &&
-      gateAtV7(view.curiosities, step) !== null;
-    // Hover Pods: the launch ends the Move.
-    const otherStops =
-      !tile.explored || terrainStops || gateStops || hoverLaunch;
-    // Entering a hostile zone of control stops the Move, on ice as anywhere
-    // (the same rule as the canonical validation).
-    const stops = otherStops || entersZoc;
-    traversedPath.push(step);
-    current = step;
-    currentRoadNode = stepRoadNode;
-    currentFrozen = stepFrozen;
-    if (stops && index < path.length - 1)
-      return {
-        legal: false,
-        reason: !tile.explored
-          ? "UNEXPLORED_INTERMEDIATE"
-          : gateStops
-            ? "GATE_STOPS_MOVE"
-            : mode === "GROUND" && tile.terrain === "MOUNTAIN" && !mountainBorn
-              ? "MOUNTAIN_STOPS_MOVE"
-              : mode === "GROUND" && tile.terrain === "FOREST" && !ignoresForest
-                ? "FOREST_STOPS_MOVE"
-                : snowStops
-                  ? "SNOW_STOPS_MOVE"
-                  : "ZOC_STOPS_MOVE",
-      };
-    if (stops)
-      return {
-        legal: true,
-        destination: current,
-        traversedPath,
-        spentPoints2,
-        stopped: true,
-        explored: view.viewer.explored,
-        revealed: [],
-        interruption: null,
-      };
+  const distance = chebyshev(walk.at, step);
+  const jumped =
+    distance === 2 && hops && !walk.hopUsed
+      ? hopJumpedTileV7(walk.at, step)
+      : null;
+  if (distance !== 1 && jumped === null) return "NOT_ADJACENT";
+  if (grabbedBy !== null && chebyshev(step, grabbedBy) !== 1) return "GRABBED";
+  if (dragged && jumped !== null) return "DRAGGED";
+  if (jumped !== null) {
+    const jumpedTile = publicTileAt(view, jumped);
+    if (jumpedTile === undefined) return "OUT_OF_BOUNDS";
+    if (!jumpedTile.explored) return "UNEXPLORED_INTERMEDIATE";
+    if (jumpedTile.biome === null) return "HOP_ILLEGAL";
   }
+  const steps = walk.steps + 1;
+  if (steps > stepLimit) return "STUCK";
+  if (dragged && steps > MASS_DRAG_TILES_V7) return "DRAGGED";
+  const tile = publicTileAt(view, step);
+  if (tile === undefined) return "OUT_OF_BOUNDS";
+  const stepIce = tile.explored && publicIceAtV7(view, context, step);
+  // Themed naval branches, Hover Pods (`pulp_wars-5ti.19`): the same rule
+  // as the canonical validation, on the tiles the viewer has explored.
+  const hoverLaunch =
+    tile.explored &&
+    hoverLaunchAllowedV7({
+      hoverPods,
+      movementMode: mode,
+      form: unit.form,
+      terrain: tile.terrain,
+      ice: stepIce,
+      improvement: tile.improvement,
+      lastStep: last,
+      hop: jumped !== null,
+      known: true,
+      embarks: !iceFolkKind && !summoned && !batEscape,
+    });
+  let lastOnly = false;
+  if (tile.explored) {
+    // The Ice Folk sea beasts (`pulp_wars-lf1r`, 7r142): an ice tile is
+    // water to an Ice Folk unit afloat (`unitSailsIceV7`).
+    const water =
+      (tile.terrain === "SHALLOW_WATER" || tile.terrain === "DEEP_WATER") &&
+      (!stepIce || unitSailsIceV7(view, unit));
+    // Flyers over water (`pulp_wars-7pi5`): a flyer never embarks.
+    const autoEmbark =
+      unit.form === "LAND" &&
+      !flies &&
+      !iceFolkKind &&
+      !summoned &&
+      !batEscape &&
+      last &&
+      tile.explored &&
+      (tile.improvement === "PORT" || tile.improvement === "SHIPYARD") &&
+      tile.territoryOwnerId === view.viewer.id &&
+      view.viewer.researchedTechs.includes("SHORECRAFT") &&
+      view.naval.ownedPorts.some(
+        (port) => same(port.at, tile.at) && port.status === "ACTIVE",
+      );
+    const cannotCross =
+      unit.form === "LAND" &&
+      water &&
+      !(swims && swimEntryV7(tile)) &&
+      (summoned ||
+        !canCrossWaterV7({
+          terrain: tile.terrain,
+          movementMode: mode,
+          navigation,
+        }));
+    lastOnly = cannotCross && autoEmbark;
+    if (
+      (cannotCross && !autoEmbark && !hoverLaunch) ||
+      (unit.form !== "LAND" && !water) ||
+      (water && tile.terrain === "DEEP_WATER" && !navigation)
+    )
+      return "ENGINEERING_REQUIRED";
+    // Only the Ice Folk walk on ice (`pulp_wars-y242`, 7r132), as the
+    // canonical validation: ice on an explored tile is public.
+    if (stepIce && unit.form === "LAND" && mode === "GROUND" && !iceFolkKind)
+      return "ICE_FORBIDDEN";
+  }
+  // Glide (`pulp_wars-1wy.3`; Snow and ice alike since `pulp_wars-ecnj`,
+  // 7r135): a step from a frozen tile onto a frozen tile, both ends from
+  // the public Snow flags and the ice on explored tiles. Hidden Snow can
+  // only make the canonical step cheaper, so every offered Move stays
+  // within the canonical budget.
+  const stepSnow = tile.explored && tile.snow === true;
+  const stepFrozen = stepSnow || stepIce;
+  // The Candy redesign (section 7.2): the Glaze (public on explored
+  // tiles); a hop costs one ordinary step.
+  const spentPoints2 =
+    walk.spentPoints2 +
+    (jumped !== null || batEscape || hoverLaunch
+      ? 2
+      : walk.roadNode ||
+          (glides && walk.frozen && stepFrozen) ||
+          glazeStepAppliesV7(view, unit, step)
+        ? 1
+        : 2);
+  if (spentPoints2 > budget2) return "BUDGET_EXCEEDED";
+  if (tile.explored === false && tile.diplomaticBlock === "ALLIED_TERRITORY")
+    return "ALLY_TERRITORY_FORBIDDEN";
+  // Only the mover's own visible units can be passed, and never ended on.
+  // The Martian revision: a flyer passes every visible unit.
+  const passesOwnUnits = passThroughProbe || !last;
+  if (
+    context.unitsByPosition
+      .get(key(step))
+      ?.some(
+        (candidate) =>
+          candidate.id !== unit.id &&
+          !(
+            passesOwnUnits &&
+            (flies || overstrides || candidate.ownerId === unit.ownerId)
+          ),
+      )
+  )
+    return "OCCUPIED";
+  if (
+    tile.explored &&
+    tile.territoryOwnerId !== null &&
+    alliedTerritoryClosedV7(
+      view.setup,
+      view.humanPlayerId,
+      unit.ownerId,
+      tile.territoryOwnerId,
+      tile.site !== null,
+    )
+  )
+    return "ALLY_TERRITORY_FORBIDDEN";
+  // Dwarf crowd control (`pulp_wars-w49.33`): no Move enters a Barricade
+  // (every Barricade on an explored tile is in the view).
+  if (barricadeAtV7(view, step) !== undefined) return "BARRICADE";
+  // The Dwarf revision section 5.3: no Move ends on a mound tile.
+  if (!passesOwnUnits && moundAtV7(view, step) !== undefined) return "MOUND";
+  if (
+    tile.explored &&
+    tile.biome !== null &&
+    !canEnterTerrainV7({
+      terrain: tile.terrain,
+      movementMode: mode,
+      afloat: false,
+      engineering: capabilities.mountainMovement,
+      navigation,
+      mountainBorn,
+      // A land tile (its biome is not null); ice is handled above.
+      ice: false,
+      iceFolk: false,
+    })
+  )
+    return "ENGINEERING_REQUIRED";
+  if (
+    ownSitesOnly &&
+    !passThroughProbe &&
+    last &&
+    !publicFlyerMayStandV7(view, unit, tile)
+  )
+    return "SETTLEMENT_FORBIDDEN";
+  // The Vampire and Banshee rework (`pulp_wars-ty6i`): the Bat Escape
+  // landing, as the canonical validation reads it.
+  if (
+    batEscape &&
+    !passThroughProbe &&
+    last &&
+    !publicBatLandingV7(view, unit, step, capabilities)
+  )
+    return "BAT_ESCAPE_LANDING";
+  const ignoresForest =
+    capabilities.forestMarch ||
+    capabilities.forestMovementFreedomRoles.includes(unit.role);
+  const entersZoc =
+    !flies &&
+    !prowls &&
+    !overstrides &&
+    publicHostileZoc(view, unit, step, context);
+  const stepRoadNode = roads && isUsablePublicRoadNodeV7(view, tile, context);
+  const roadEdge = walk.roadNode && stepRoadNode && jumped === null;
+  const snowStops = snowStopped && stepSnow && !roadEdge;
+  const terrainStops =
+    tile.explored &&
+    (terrainStopsMoveV7({
+      terrain: tile.terrain,
+      movementMode: mode,
+      mountainBorn,
+      ignoresForest,
+      roadEdge,
+    }) ||
+      snowStops);
+  // Map curiosities round 2 (section 28.2): an explored gate stops every
+  // Move that enters it.
+  const gateStops =
+    tile.explored &&
+    view.curiosities.length > 0 &&
+    gateAtV7(view.curiosities, step) !== null;
+  // Hover Pods: the launch ends the Move.
+  const otherStops = !tile.explored || terrainStops || gateStops || hoverLaunch;
+  // Entering a hostile zone of control stops the Move, on ice as anywhere
+  // (the same rule as the canonical validation).
+  const stops = otherStops || entersZoc;
+  if (stops && !last)
+    return !tile.explored
+      ? "UNEXPLORED_INTERMEDIATE"
+      : gateStops
+        ? "GATE_STOPS_MOVE"
+        : mode === "GROUND" && tile.terrain === "MOUNTAIN" && !mountainBorn
+          ? "MOUNTAIN_STOPS_MOVE"
+          : mode === "GROUND" && tile.terrain === "FOREST" && !ignoresForest
+            ? "FOREST_STOPS_MOVE"
+            : snowStops
+              ? "SNOW_STOPS_MOVE"
+              : "ZOC_STOPS_MOVE";
   return {
-    legal: true,
-    destination: current,
-    traversedPath,
+    at: step,
     spentPoints2,
-    stopped: false,
-    explored: view.viewer.explored,
-    revealed: [],
-    interruption: null,
+    stopped: stops,
+    steps,
+    hopUsed: walk.hopUsed || jumped !== null,
+    roadNode: stepRoadNode,
+    frozen: stepFrozen,
+    lastOnly,
   };
 }
 
@@ -1872,7 +1969,8 @@ function adjacentPublic(view: PlayerViewV7, at: CoordV7): CoordV7[] {
       if (!same(at, candidate) && publicTileAt(view, candidate) !== undefined)
         result.push(candidate);
     }
-  return result.sort(compare);
+  // Row by row, so already in the order of `compare`.
+  return result;
 }
 function publicAllied(
   view: PlayerViewV7,
@@ -1911,7 +2009,7 @@ function publicHostileZoc(
             (x !== unit.at.x || y !== unit.at.y) &&
             publicProjectsZocV7(view, unit, target.form, { x, y })
           )
-            generated.add(`${y},${x}`);
+            generated.add(key({ x, y }));
     }
     keys = generated;
     context.hostileZocKeys.set(cacheKey, keys);
@@ -2083,7 +2181,7 @@ function contains(values: readonly CoordV7[], at: CoordV7) {
 function unique(values: readonly CoordV7[]): readonly CoordV7[] {
   return [...new Map(values.map((at) => [key(at), at])).values()].sort(compare);
 }
-const key = (at: CoordV7) => `${at.y},${at.x}`;
+const key = tileKeyV7;
 const same = (a: CoordV7, b: CoordV7) => a.x === b.x && a.y === b.y;
 const compare = (a: CoordV7, b: CoordV7) => a.y - b.y || a.x - b.x;
 const chebyshev = (a: CoordV7, b: CoordV7) =>

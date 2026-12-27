@@ -22,7 +22,7 @@ import {
 import type { DomainEventV7 } from "./events";
 import { missionDefinitionV7 } from "./missions/index";
 import { WINDMILL_HEAL_V7, windmillHealsUnitV7 } from "./recovery";
-import { spatialContributionAtV7 } from "./spatial-economy";
+import { spatialContributionAtV7, tileKeyV7 } from "./spatial-economy";
 import { allOwnedUnitsV7, type UnitListsV7 } from "./units";
 import {
   cityOfferedPopulationV7,
@@ -1689,7 +1689,7 @@ function seaRouteGeometryV7(
 }
 
 function coordKey(at: { readonly x: number; readonly y: number }): string {
-  return `${at.y},${at.x}`;
+  return tileKeyV7(at);
 }
 
 function neighbors8(

@@ -397,8 +397,8 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/ai/v7.ts::researchChain": "SEAT",
   "src/ai/v7.ts::trainingStrategicValue": "SEAT",
   "src/ai/v7.ts::publicRevealGain": "SEAT",
-  "src/ai/v7.ts::targetStrategicValue": "SEAT",
-  "src/ai/v7.ts::freeCapacity": "SEAT",
+  "src/ai/v7.ts::computeTargetStrategicValue": "SEAT",
+  "src/ai/v7.ts::computeFreeCapacityV7": "SEAT",
   // pulp_wars-z6za: the scale mode's free unit slots of the seat's cities.
   "src/ai/v7-scale.ts::trainingCenterKeysV7": "SEAT",
   "src/ai/v7.ts::trainingCostV7": "SEAT",

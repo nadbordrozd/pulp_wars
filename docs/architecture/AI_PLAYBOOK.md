@@ -57,9 +57,9 @@ The player judges the AI by the middle game: does it use what it has?
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
   Stronger seats field more units, and each costs time.
-  **There is no headroom**: `pulp_wars-kali.4`
-  stands at +21% mean and +29% p95 (12 matches), so the next change has to pay
-  first. The arms of the bench run one after the other, so any other load on
+  `pulp_wars-kali.8` stands at -9% mean and +3% p95 on the twelve usual seeds
+  (-21% and -22% on 24), so there is headroom again: spend it knowingly.
+  Iteration 1 plays other matches, so compare with the last version too. The arms of the bench run one after the other, so any other load on
   the machine spoils the comparison; then run the policies side by side and
   count CPU time.
 - **Pay for a new search with an old one.** Profile a `think` match
@@ -67,6 +67,19 @@ The player judges the AI by the middle game: does it use what it has?
   policy's time by asking a dear question before a cheap one
   (`pulp_wars-kali.4`). Prove such a change by comparing every candidate's
   score of both versions on the same views.
+- **Count before caching.** The dear questions are already asked once per
+  decision; what repeats are the small facts under them. So make each question
+  cheaper: ask the rare, cheap condition first, extend a path instead of
+  checking it again, work out the difference a changed tile makes instead of
+  two totals, share what no unit changes across the units, and build no text
+  keys, closures or lists in inner loops (`pulp_wars-kali.8`). A cache keyed on
+  the view, the context or a list of the view cannot go stale, since a changed
+  view is a new object; every other key needs a test.
+- **The slowest turns are their own case.** They belong to seats of 40 to 120
+  units, and the mean and the p95 hardly show them. Profile such a turn alone.
+- **Import lists and reader lists are pinned.** A new module under `src/ai` or
+  `src/engine`, and a new function that reads units or factions, fails unit
+  tests until its row is added: put a helper in a module already imported.
 - **Easy and missions stay as they are.** New army rules apply to a Normal
   army seat outside missions with the aggression rules on
   (`armyAggressionForV7(context).enabled`).

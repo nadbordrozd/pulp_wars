@@ -23,6 +23,7 @@ import type {
   UnitRoleIdV7,
   UnitStateV7,
 } from "./types";
+import { tileKeyV7 } from "./spatial-economy";
 
 /**
  * Revision 17 explosions (docs/product/RULESET_7_REVISION_17_GOBLINS.md
@@ -582,6 +583,6 @@ function compareUnitsByTile(
 ): number {
   return left.at.y - right.at.y || left.at.x - right.at.x || left.id - right.id;
 }
-const key = (at: CoordV7): string => `${at.y},${at.x}`;
+const key = tileKeyV7;
 const chebyshev = (a: CoordV7, b: CoordV7): number =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));

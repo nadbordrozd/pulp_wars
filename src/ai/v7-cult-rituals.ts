@@ -25,6 +25,7 @@ import {
 import { isNeutralOwnerV7, type CoordV7 } from "../engine/v7/types";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
 import { CULT_SUMMONING_FAVOUR_V7, cultCasterV7, cultRobedV7 } from "./v7-cult";
+import { tileKeyV7 } from "../engine/v7/spatial-economy";
 
 /**
  * The Cult seat's rituals and tricks (`pulp_wars-mch9.11`, bead A3 of
@@ -255,7 +256,7 @@ const gap = (left: CoordV7, right: CoordV7): number =>
   Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
 const sameTile = (left: CoordV7, right: CoordV7): boolean =>
   left.x === right.x && left.y === right.y;
-const tileKey = (at: CoordV7): string => `${at.y},${at.x}`;
+const tileKey = tileKeyV7;
 
 /** Lexicographic comparison, higher first. */
 function better(left: readonly number[], right: readonly number[]): boolean {

@@ -18,6 +18,7 @@ import type {
   PublicRitualV7,
   PublicUnitV7,
 } from "../engine/v7/view";
+import { tileKeyV7 } from "../engine/v7/spatial-economy";
 
 /**
  * Every seat against the Cult (`pulp_wars-mch9.12`, bead A4 of
@@ -295,7 +296,7 @@ export interface CultAgainstFactsV7 {
   readonly breakers: Map<UnitId, boolean>;
 }
 
-const key = (at: CoordV7): string => `${at.y},${at.x}`;
+const key = tileKeyV7;
 const same = (left: CoordV7, right: CoordV7): boolean =>
   left.x === right.x && left.y === right.y;
 const gap = (left: CoordV7, right: CoordV7): number =>

@@ -62,7 +62,7 @@ import {
   unitIsStuckV7,
   unitSticksV7,
 } from "../engine/v7/candy-abilities";
-import type { CommandV7 } from "../engine/v7/commands";
+import { commandTextV7, type CommandV7 } from "../engine/v7/commands";
 import { knockbackDestinationV7 } from "../engine/v7/dwarf";
 import { crackedDefense2V7, unitIsCrackedV7 } from "../engine/v7/ninth-unit";
 import { WINDMILL_HEAL_V7, windmillHealsUnitV7 } from "../engine/v7/recovery";
@@ -88,7 +88,8 @@ import {
 import {
   publicDiveDestinationsForUnitV7,
   unitOverstridesV7,
-  validatePlayerMovementPassagePathV7,
+  extendPlayerWalkV7,
+  type PublicWalkV7,
 } from "../engine/v7/movement";
 import {
   attackSiegeHammerV7,
@@ -156,6 +157,7 @@ import {
 import {
   spatialContributionAtV7,
   type EconomyGraphV7,
+  tileKeyV7,
 } from "../engine/v7/spatial-economy";
 import type {
   PlayerViewV7,
@@ -1572,7 +1574,7 @@ const GENERAL_ROLE_ORDER = [
 
 export function chooseNormalCommandV7(view: PlayerViewV7): NormalAiDecisionV7 {
   const work = new NormalPolicyWorkV7(view, () => 0);
-  const result = work.runSlice(Number.MAX_SAFE_INTEGER);
+  const result = work.advanceWork(Number.MAX_SAFE_INTEGER);
   if (result === null)
     throw new NormalPolicyErrorV7(
       "NO_PUBLIC_COMMAND",
@@ -1781,21 +1783,39 @@ export class NormalPolicyWorkV7 {
   advanceWork(maxWorkUnits: number): NormalAiDecisionV7 | null {
     if (!Number.isSafeInteger(maxWorkUnits) || maxWorkUnits <= 0)
       throw new RangeError("maxWorkUnits must be a positive safe integer");
+    let phase = this.phase;
+    let phaseUnits = 0;
+    // Counted a phase at a time: this loop runs once per work unit.
+    const countPhase = (): void => {
+      if (phaseUnits === 0) return;
+      this.workUnitsByPhase[phase] =
+        (this.workUnitsByPhase[phase] ?? 0) + phaseUnits;
+    };
     for (let index = 0; index < maxWorkUnits; index += 1) {
-      if (this.nextWindow !== null)
+      if (this.nextWindow !== null) {
+        countPhase();
         return this.nextWindow.advanceWork(maxWorkUnits - index);
-      const phase = this.phase;
+      }
+      if (phase !== this.phase) {
+        countPhase();
+        phase = this.phase;
+        phaseUnits = 0;
+      }
       const result = this.advanceOneWorkUnit();
       this.workUnits += 1;
-      this.workUnitsByPhase[phase] = (this.workUnitsByPhase[phase] ?? 0) + 1;
+      phaseUnits += 1;
       if (this.workUnits > this.bounds.declaredMaximumWorkUnits)
         throw new NormalPolicyErrorV7(
           "NO_PUBLIC_COMMAND",
           `Policy exceeded declared work ceiling ${this.bounds.declaredMaximumWorkUnits}`,
         );
       this.assertPathWorkBounds();
-      if (result !== null) return result;
+      if (result !== null) {
+        countPhase();
+        return result;
+      }
     }
+    countPhase();
     return null;
   }
 
@@ -2567,29 +2587,41 @@ function* tacticalPlanWorkV7(
   );
   const objectiveByUnitId = new Map<UnitId, CoordV7>();
   const reservations = new Map<string, number>();
-  for (const unit of view.units.filter(
-    (item) => item.ownerId === view.viewer.id,
-  )) {
+  // What no unit changes is read once per objective, not once per pair.
+  const objectiveFacts = objectives.map((objective) => ({
+    objective,
+    key: coordKey(objective),
+    hostileCity: view.cities.some(
+      (city) => isHostile(view, city.ownerId) && same(city.at, objective),
+    ),
+    ownedThreatened: view.cities.some(
+      (city) =>
+        city.ownerId === view.viewer.id &&
+        threatenedCity(context, city.id) &&
+        same(city.at, objective),
+    ),
+    around: neighbors8V7(view, objective).map(coordKey),
+  }));
+  for (const unit of view.units) {
+    if (unit.ownerId !== view.viewer.id) continue;
     let best: { at: CoordV7; score: number; key: string } | null = null;
-    for (const objective of objectives) {
-      const key = coordKey(objective);
-      const hostileCity = view.cities.some(
-        (city) => isHostile(view, city.ownerId) && same(city.at, objective),
-      );
-      const ownedThreatened = view.cities.some(
-        (city) =>
-          city.ownerId === view.viewer.id &&
-          threatenedCity(context, city.id) &&
-          same(city.at, objective),
-      );
-      // The policy's reading of the label (the Triceratops, the Mammoth, and
-      // the Snow Golem are line units; every other rule keeps its label).
-      const role = policyTacticalRoleV7(unitRoleRuleV7(view, unit));
-      const moveDestinationKeys =
-        context.lookup.moveDestinationKeysByUnit.get(unit.id) ?? new Set();
-      const approachCells = neighbors8V7(view, objective).filter((at) =>
-        moveDestinationKeys.has(coordKey(at)),
-      ).length;
+    // The policy's reading of the label (the Triceratops, the Mammoth, and
+    // the Snow Golem are line units; every other rule keeps its label).
+    const role = policyTacticalRoleV7(unitRoleRuleV7(view, unit));
+    const moveDestinationKeys = context.lookup.moveDestinationKeysByUnit.get(
+      unit.id,
+    );
+    for (const {
+      objective,
+      key,
+      hostileCity,
+      ownedThreatened,
+      around,
+    } of objectiveFacts) {
+      let approachCells = 0;
+      if (moveDestinationKeys !== undefined)
+        for (const cell of around)
+          if (moveDestinationKeys.has(cell)) approachCells += 1;
       const score =
         Number(hostileCity) * 30 +
         Number(ownedThreatened && role === "DEFENDER") * 28 +
@@ -2612,6 +2644,10 @@ function* tacticalPlanWorkV7(
     }
   }
   const defenderReplacementActionKeys = new Set<string>();
+  const withoutDefender = new Map<
+    UnitId,
+    { readonly replaced: boolean; readonly stops: ReadonlySet<string> }
+  >();
   for (const command of commands) {
     if (command.kind !== "MOVE" && command.kind !== "ATTACK") continue;
     const actor = context.lookup.unitsById.get(command.unitId);
@@ -2637,6 +2673,33 @@ function* tacticalPlanWorkV7(
     if (command.kind === "MOVE") {
       const destination = command.path.at(-1);
       if (destination === undefined) continue;
+      // The search without the defender answers for every Move that does not
+      // end where a replacement would have had to stop.
+      let without = withoutDefender.get(actor.id);
+      if (without === undefined) {
+        const stops = new Set<string>();
+        without = {
+          stops,
+          replaced: yield* hasReplacementPathWorkV7(
+            {
+              ...view,
+              units: view.units.filter((unit) => unit.id !== actor.id),
+            },
+            city.at,
+            actor.id,
+            pathWork,
+            stops,
+          ),
+        };
+        withoutDefender.set(actor.id, without);
+      }
+      if (!without.stops.has(coordKey(destination))) {
+        scaleReplacements?.set(actor.id, without.replaced);
+        if (without.replaced)
+          defenderReplacementActionKeys.add(policyCommandKeyV7(command));
+        yield;
+        continue;
+      }
       projectedUnits = view.units.map((unit) =>
         unit.id === actor.id ? { ...unit, at: destination } : unit,
       );
@@ -2841,11 +2904,17 @@ function* tacticalPlanWorkV7(
   };
 }
 
+/**
+ * `stops` receives the free tiles a path reached and had to stop on. An own
+ * unit on any other tile is walked through, so it changes nothing in the
+ * search (nothing else here reads where the own units stand).
+ */
 function* hasReplacementPathWorkV7(
   view: PlayerViewV7,
   target: CoordV7,
   excluded: UnitId,
   pathWork?: MutablePolicyPathDiagnosticsV7,
+  stops?: Set<string>,
 ): Generator<void, boolean> {
   for (const unit of view.units) {
     if (
@@ -2870,16 +2939,13 @@ function* hasReplacementPathWorkV7(
           : [],
       ),
     );
-    const queue: { readonly path: CoordV7[]; readonly spent: number }[] = [
-      { path: [], spent: 0 },
-    ];
+    const queue: (PublicWalkV7 | null)[] = [null];
     const best = new Map([[coordKey(unit.at), 0]]);
     for (let cursor = 0; cursor < queue.length; cursor += 1) {
-      const entry = queue[cursor];
-      if (entry === undefined) break;
-      const { path, spent } = entry;
-      const current = path.at(-1) ?? unit.at;
-      for (const next of neighbors8V7(view, current)) {
+      const walk = queue[cursor];
+      if (walk === undefined) break;
+      const spent = walk?.spentPoints2 ?? 0;
+      for (const next of neighbors8V7(view, walk?.at ?? unit.at)) {
         // A longer path never costs less than the path it extends, so one
         // that already costs what `next` was reached for cannot better it.
         if ((best.get(coordKey(next)) ?? Number.POSITIVE_INFINITY) <= spent) {
@@ -2887,30 +2953,23 @@ function* hasReplacementPathWorkV7(
           yield;
           continue;
         }
-        const candidate = [...path, next];
-        const validation = validatePlayerMovementPassagePathV7(
-          view,
-          unit,
-          candidate,
-        );
+        const validation = extendPlayerWalkV7(view, unit, walk, next);
         if (pathWork !== undefined) pathWork.replacementPathValidations += 1;
         yield;
-        if (
-          !validation.legal ||
-          validation.traversedPath.length !== candidate.length
-        )
-          continue;
+        if (validation === null) continue;
         const key = coordKey(next);
         if (
           (best.get(key) ?? Number.POSITIVE_INFINITY) <= validation.spentPoints2
         )
           continue;
-        const passedOnly = ownOccupied.has(coordKey(next));
-        if (passedOnly && validation.stopped) continue;
+        const passedOnly = ownOccupied.has(key);
+        if (validation.stopped) {
+          if (passedOnly) continue;
+          stops?.add(key);
+        }
         if (!passedOnly && same(next, target)) return true;
         best.set(key, validation.spentPoints2);
-        if (!validation.stopped)
-          queue.push({ path: candidate, spent: validation.spentPoints2 });
+        if (!validation.stopped) queue.push(validation);
       }
     }
   }
@@ -3026,14 +3085,14 @@ function* roadCorridorWorkV7(
     const best = new Map<string, number>([[coordKey(capital.at), 0]]);
     let found: Node | null = null;
     while (queue.length > 0) {
-      queue.sort(
+      const current = takeLeastV7(
+        queue,
         (left, right) =>
           left.missing.length - right.missing.length ||
           left.steps - right.steps ||
           left.at.y - right.at.y ||
           left.at.x - right.at.x,
       );
-      const current = queue.shift();
       if (current === undefined) break;
       if (pathWork !== undefined) pathWork.roadPathExpansions += 1;
       const currentCost = current.missing.length * 1_000 + current.steps;
@@ -4700,7 +4759,53 @@ function* publicLandRouteDistanceV7(
   return null;
 }
 
+/**
+ * Takes the least item out of `queue` (the order of the rest is free), for
+ * the small searches that settle tiles in order; `compare` must be total.
+ */
+function takeLeastV7<T>(
+  queue: T[],
+  compare: (left: T, right: T) => number,
+): T | undefined {
+  let least = queue[0];
+  if (least === undefined) return undefined;
+  let at = 0;
+  for (let index = 1; index < queue.length; index += 1) {
+    const item = queue[index];
+    if (item !== undefined && compare(item, least) < 0) {
+      least = item;
+      at = index;
+    }
+  }
+  const last = queue.pop();
+  if (last !== undefined && at < queue.length) queue[at] = last;
+  return least;
+}
+
+/** The neighbours of each tile of a board, by board size and tile index. */
+const NEIGHBORS_BY_BOARD_V7 = new Map<number, (readonly CoordV7[])[]>();
+
 function neighbors8V7(view: PlayerViewV7, at: CoordV7): readonly CoordV7[] {
+  const { width, height } = view.board;
+  if (!(at.x >= 0 && at.x < width && at.y >= 0 && at.y < height))
+    return computeNeighbors8V7(width, height, at);
+  const size = width * 1024 + height;
+  let known = NEIGHBORS_BY_BOARD_V7.get(size);
+  if (known === undefined) {
+    known = [];
+    NEIGHBORS_BY_BOARD_V7.set(size, known);
+  }
+  const index = at.y * width + at.x;
+  return (known[index] ??= Object.freeze(
+    computeNeighbors8V7(width, height, at).map((next) => Object.freeze(next)),
+  ));
+}
+
+function computeNeighbors8V7(
+  width: number,
+  height: number,
+  at: CoordV7,
+): readonly CoordV7[] {
   const result: CoordV7[] = [];
   for (let y = at.y - 1; y <= at.y + 1; y += 1)
     for (let x = at.x - 1; x <= at.x + 1; x += 1)
@@ -4708,8 +4813,8 @@ function neighbors8V7(view: PlayerViewV7, at: CoordV7): readonly CoordV7[] {
         (x !== at.x || y !== at.y) &&
         x >= 0 &&
         y >= 0 &&
-        x < view.board.width &&
-        y < view.board.height
+        x < width &&
+        y < height
       )
         result.push({ x, y });
   return result;
@@ -7323,6 +7428,18 @@ function armyBlockerResearchV7(
   );
 }
 
+const TRAINING_OFFERED_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/** Whether any city can train now, read once per decision. */
+function trainingOfferedV7(context: PolicyContextV7): boolean {
+  let offered = TRAINING_OFFERED_V7.get(context);
+  if (offered === undefined) {
+    offered = context.commands.some((command) => command.kind === "TRAIN");
+    TRAINING_OFFERED_V7.set(context, offered);
+  }
+  return offered;
+}
+
 /**
  * A step off an own center so that its city can train: the city has a free
  * slot and its action, the seat has the Coins for its basic unit, and the
@@ -7337,20 +7454,23 @@ function armyVacatesCenterV7(
   to: CoordV7,
 ): boolean {
   if (actor.form !== "LAND") return false;
+  const view = context.view;
+  // Few Moves start on an own center: that is asked first.
+  const city = context.lookup.citiesByKey.get(coordKey(actor.at));
+  if (
+    city === undefined ||
+    city.ownerId !== view.viewer.id ||
+    distance(to, city.at) !== 1
+  )
+    return false;
   // Tuning 7 (`pulp_wars-w49.10`): also a seat with a naval plan, when no
   // city of it can train: two Undead seats of an Archipelago sat on their
   // centers with two land units each for a hundred rounds, at 700 Coins.
   if (
     !armyTrainsFirstV7(context) &&
-    !(
-      context.army &&
-      navalOverseasV7(context) &&
-      !context.commands.some((command) => command.kind === "TRAIN")
-    )
+    !(context.army && navalOverseasV7(context) && !trainingOfferedV7(context))
   )
     return false;
-  const view = context.view;
-  const city = context.lookup.citiesByKey.get(coordKey(actor.at));
   // The Dinosaur pass (`pulp_wars-w49.15`): a city that lays an Egg this
   // turn produces with its center held, so its garrison stays. (A city
   // whose Eggs the policy refuses, because the visible enemies would smash
@@ -7358,16 +7478,11 @@ function armyVacatesCenterV7(
   // city trains a Caveman. In the first diagnostic lab match a front city
   // with four free slots produced nothing for ten rounds.)
   if (
-    city !== undefined &&
-    city.ownerId === view.viewer.id &&
     view.viewer.faction === "DINOSAUR" &&
     preferredSharedCityActionV7(context, city.id)?.kind === "LAY_EGG"
   )
     return false;
   return (
-    city !== undefined &&
-    city.ownerId === view.viewer.id &&
-    distance(to, city.at) === 1 &&
     city.cityActionAvailable !== false &&
     freeCapacity(view, city.id) > 0 &&
     view.viewer.coins >=
@@ -14072,13 +14187,13 @@ function* publicThreatenedTilesWorkV7(
     tile: PlayerViewV7["board"]["tiles"][number] | undefined,
   ): boolean =>
     tile?.explored === true && (tile.snow === true || isIceAtV7(view, tile.at));
-  const zocAt = (target: PlayerViewV7["board"]["tiles"][number]): boolean =>
-    mode !== "FLY" &&
-    !prowls &&
-    !overstrides &&
-    neighbors8V7(view, target.at).some((adjacent) =>
-      (lookup.occupantsByKey.get(coordKey(adjacent)) ?? []).some(
-        (occupant) =>
+  const zocAt = (target: PlayerViewV7["board"]["tiles"][number]): boolean => {
+    if (mode === "FLY" || prowls || overstrides) return false;
+    for (const adjacent of neighbors8V7(view, target.at)) {
+      const occupants = lookup.occupantsByKey.get(coordKey(adjacent));
+      if (occupants === undefined) continue;
+      for (const occupant of occupants)
+        if (
           occupant.id !== unit.id &&
           occupant.hp > 0 &&
           occupant.form !== "EMBARKED" &&
@@ -14086,9 +14201,12 @@ function* publicThreatenedTilesWorkV7(
           occupant.form !== "EGG" &&
           occupant.ownerId !== unit.ownerId &&
           !publicPlayersAllied(view, unit.ownerId, occupant.ownerId) &&
-          publicProjectsZocForThreatV7(view, occupant, unit, target),
-      ),
-    );
+          publicProjectsZocForThreatV7(view, occupant, unit, target)
+        )
+          return true;
+    }
+    return false;
+  };
   const ignoresRoads = unitRoleMechanicsV7(view, unit).ignoresRoads;
   const origins = new Map([[coordKey(unit.at), unit.at]]);
   // Section 6.3: a Goblin beside its seat's Troll (or one step from it) may
@@ -14116,13 +14234,13 @@ function* publicThreatenedTilesWorkV7(
     const best = new Map([[coordKey(unit.at), 0]]);
     const settled = new Set<string>();
     while (queue.length > 0) {
-      queue.sort(
+      const current = takeLeastV7(
+        queue,
         (left, right) =>
           left.spent2 - right.spent2 ||
           left.at.y - right.at.y ||
           left.at.x - right.at.x,
       );
-      const current = queue.shift();
       if (current === undefined) break;
       const currentKey = coordKey(current.at);
       if (settled.has(currentKey) || best.get(currentKey) !== current.spent2)
@@ -14138,19 +14256,17 @@ function* publicThreatenedTilesWorkV7(
         if (!publicMovementTilePossible(view, unit, tile, lookup)) continue;
         // Revision 18: a unit passes through the visible units of its own
         // owner, never another seat's, and cannot end on any unit.
-        const occupants = (
-          lookup.occupantsByKey.get(coordKey(tile.at)) ?? []
-        ).filter(
-          (occupant) => occupant.id !== unit.id && same(occupant.at, tile.at),
-        );
-        if (
-          mode !== "FLY" &&
-          !overstrides &&
-          occupants.some((occupant) => occupant.ownerId !== unit.ownerId)
-        )
-          continue;
+        let occupied = false;
+        let foreign = false;
+        for (const occupant of lookup.occupantsByKey.get(coordKey(tile.at)) ??
+          [])
+          if (occupant.id !== unit.id && same(occupant.at, tile.at)) {
+            occupied = true;
+            if (occupant.ownerId !== unit.ownerId) foreign = true;
+          }
+        if (mode !== "FLY" && !overstrides && foreign) continue;
         const passedOnly =
-          occupants.length > 0 ||
+          occupied ||
           (mode !== "GROUND" &&
             !machineMayEndForThreatV7(tile, mode, isIceAtV7(view, tile.at))) ||
           (avoidsSites &&
@@ -14206,9 +14322,10 @@ function* publicThreatenedTilesWorkV7(
     standTilesOut.push(...origins.values());
     return [];
   }
-  const direct: CoordV7[] = [];
+  const direct = new Map<string, CoordV7>();
+  const actsAfterMove = unitMayActAfterMoveV7(view, unit);
   for (const origin of origins.values()) {
-    const attacks = unitMayActAfterMoveV7(view, unit) || same(origin, unit.at);
+    const attacks = actsAfterMove || same(origin, unit.at);
     for (let y = origin.y - maximumRange; y <= origin.y + maximumRange; y += 1)
       for (
         let x = origin.x - maximumRange;
@@ -14217,21 +14334,20 @@ function* publicThreatenedTilesWorkV7(
       ) {
         if (x < 0 || y < 0 || x >= view.board.width || y >= view.board.height)
           continue;
-        const at = { x, y };
-        const range = distance(origin, at);
+        const range = Math.max(Math.abs(x - origin.x), Math.abs(y - origin.y));
         if (
           (attacks && range >= minimumRange && range <= maximumRange) ||
           (kaboom && range <= 1)
-        )
-          direct.push(at);
+        ) {
+          const at = { x, y };
+          direct.set(coordKey(at), at);
+        }
       }
     yield;
   }
   // The naval branch (`pulp_wars-5ti.4`): a Submarine's torpedo reaches
   // water tiles only (the identity for every other unit).
-  return navalTorpedoReachV7(view, unit, [
-    ...new Map(direct.map((at) => [coordKey(at), at])).values(),
-  ]);
+  return navalTorpedoReachV7(view, unit, [...direct.values()]);
 }
 
 const WAIL_THREAT_RADIUS_V7 = 2;
@@ -17190,7 +17306,7 @@ function leavesSoleThreatenedDefender(
 }
 
 function policyCommandKeyV7(command: CommandV7): string {
-  return JSON.stringify(command);
+  return commandTextV7(command);
 }
 
 function defenderActionException(
@@ -26229,6 +26345,17 @@ function armyVillageFerryV7(
 ): boolean {
   const view = context.view;
   if (!primaryReadyForPolicyV7(carrier) || same(carrier.at, to)) return false;
+  // Few tiles are next to a neutral village: look for one first.
+  const villages = neighbors8V7(view, to)
+    .map((at) => tileAtPublicV7(view, at))
+    .filter(
+      (tile) =>
+        tile.explored &&
+        tile.site === "VILLAGE" &&
+        tile.territoryOwnerId === null &&
+        distance(tile.at, carrier.at) > 1,
+    );
+  if (villages.length === 0) return false;
   const centers = view.cities
     .filter((city) => city.ownerId === view.viewer.id)
     .map((city) => city.at);
@@ -26239,13 +26366,8 @@ function armyVillageFerryV7(
       !fliesForPolicyV7(view, unit) &&
       policyCapturerV7(view, unit),
   );
-  return view.board.tiles.some(
+  return villages.some(
     (tile) =>
-      tile.explored &&
-      tile.site === "VILLAGE" &&
-      tile.territoryOwnerId === null &&
-      distance(tile.at, to) === 1 &&
-      distance(tile.at, carrier.at) > 1 &&
       !view.units.some(
         (unit) =>
           same(unit.at, tile.at) ||
@@ -26281,6 +26403,16 @@ function armyVillageDeliveryV7(
 ): number | null {
   if (!context.army) return null;
   const view = context.view;
+  // Few tiles are next to a neutral village: look for one first.
+  const villages = neighbors8V7(view, to)
+    .map((at) => tileAtPublicV7(view, at))
+    .filter(
+      (tile) =>
+        tile.explored &&
+        tile.site === "VILLAGE" &&
+        tile.territoryOwnerId === null,
+    );
+  if (villages.length === 0) return null;
   if (
     passenger.ownerId !== view.viewer.id ||
     !policyCapturerV7(view, passenger) ||
@@ -26301,14 +26433,7 @@ function armyVillageDeliveryV7(
   )
     return null;
   let best: number | null = null;
-  for (const tile of view.board.tiles) {
-    if (
-      !tile.explored ||
-      tile.site !== "VILLAGE" ||
-      tile.territoryOwnerId !== null ||
-      distance(tile.at, to) !== 1
-    )
-      continue;
+  for (const tile of villages) {
     const gain = distance(passenger.at, tile.at) - 1;
     if (gain < ARMY_VILLAGE_DELIVERY_GAIN_V7) continue;
     if (
@@ -31412,9 +31537,25 @@ function computeVisibleImmediateDamage(
         {},
         effectiveLookup,
       );
+  const atKey = coordKey(at);
+  // The actor's friends beside the tile, any of which a splash may be aimed
+  // at: the same for every hostile unit.
+  let beside: readonly PublicUnitV7[] | null = null;
   for (const hostile of hostiles) {
     if (curiosities?.monsterById.has(hostile.id) === true) continue;
     const facts = publicCombatFacts(view, hostile, effectiveLookup);
+    const d = distance(hostile.at, at);
+    const plainReach =
+      context?.threatenedTiles.get(hostile.id)?.has(atKey) ?? false;
+    // Most hostile units are out of reach: only a Wail or a splash (Undead
+    // and Goblin matches) can still add danger then.
+    if (
+      !plainReach &&
+      !undead &&
+      !goblin &&
+      (d < facts.minimumRange || d > facts.maximumRange)
+    )
+      continue;
     const wail =
       undead &&
       hostile.form === "LAND" &&
@@ -31426,7 +31567,6 @@ function computeVisibleImmediateDamage(
     // a Crashed unit does not attack on its next turn (the list is empty
     // in a match without a Candy seat).
     if (readCrash && crashedForPolicyV7(view, hostile.id)) continue;
-    const d = distance(hostile.at, at);
     const minimumRange = wail ? 1 : facts.minimumRange;
     const maximumRange = wail ? WAIL_THREAT_RADIUS_V7 : facts.maximumRange;
     // The naval branch (`pulp_wars-5ti.4`, section 13.1 "Estimates"): a
@@ -31436,8 +31576,6 @@ function computeVisibleImmediateDamage(
     // hostile unit or the actor is a ship.
     const naval = navalThreatFactsV7(view, hostile, actor, at);
     if (naval.spared) continue;
-    const plainReach =
-      context?.threatenedTiles.get(hostile.id)?.has(coordKey(at)) ?? false;
     const submergedReach =
       naval.submerged && !wail
         ? navalSubmergedReachV7(
@@ -31454,11 +31592,6 @@ function computeVisibleImmediateDamage(
         : submergedReach.direct;
     const reachableThreat =
       submergedReach === null ? plainReach : submergedReach.reachable;
-    // Revision 20: a hostile Triceratops that reaches `at` by a Move charges
-    // with its run-up (`min(2, path length)`, at least the tiles between).
-    const runUp2 = directlyThreatened
-      ? 0
-      : chargeRunUpForPolicyV7(view, hostile, d - 1);
     if (!directlyThreatened && !reachableThreat) {
       // pulp_wars-vkq.21: Battleship splash counts like Lich splash (Liches
       // died one after another to it on naval maps); revision 17 adds the
@@ -31469,11 +31602,22 @@ function computeVisibleImmediateDamage(
           hostile,
           actor,
           at,
+          (beside ??= view.units.filter(
+            (unit) =>
+              distance(unit.at, at) === 1 &&
+              unit.id !== actor.id &&
+              unit.ownerId === actor.ownerId,
+          )),
           facts,
           effectiveLookup,
         );
       continue;
     }
+    // Revision 20: a hostile Triceratops that reaches `at` by a Move charges
+    // with its run-up (`min(2, path length)`, at least the tiles between).
+    const runUp2 = directlyThreatened
+      ? 0
+      : chargeRunUpForPolicyV7(view, hostile, d - 1);
     const attackDamage = publicProjectedDamageWithLookupV7(
       view,
       hostile,
@@ -31641,14 +31785,12 @@ function publicSplashDangerV7(
   hostile: PublicUnitV7,
   actor: PublicUnitV7,
   at: CoordV7,
+  beside: readonly PublicUnitV7[],
   facts: PublicCombatFactsV7,
   lookup?: PolicyLookupV7,
 ): number {
-  const primary = view.units.some(
+  const primary = beside.some(
     (unit) =>
-      unit.id !== actor.id &&
-      unit.ownerId === actor.ownerId &&
-      distance(unit.at, at) === 1 &&
       distance(unit.at, hostile.at) >= facts.minimumRange &&
       distance(unit.at, hostile.at) <= facts.maximumRange,
   );
@@ -32104,6 +32246,39 @@ function iceFolkRockfallTileV7(
   return tile?.explored === true && tile.terrain === "MOUNTAIN";
 }
 
+type PublishedStatsV7 = PlayerViewV7["unitStats"][number];
+
+const PUBLISHED_STATS_BY_UNIT_V7 = new WeakMap<
+  PlayerViewV7["unitStats"],
+  ReadonlyMap<UnitId, PublishedStatsV7>
+>();
+
+/** The published stats of a unit, by an index made once per stats list. */
+function publishedStatsV7(
+  view: PlayerViewV7,
+  unitId: UnitId,
+): PublishedStatsV7 | undefined {
+  let byUnit = PUBLISHED_STATS_BY_UNIT_V7.get(view.unitStats);
+  if (byUnit === undefined) {
+    const index = new Map<UnitId, PublishedStatsV7>();
+    for (const stats of view.unitStats)
+      if (!index.has(stats.unitId)) index.set(stats.unitId, stats);
+    byUnit = index;
+    PUBLISHED_STATS_BY_UNIT_V7.set(view.unitStats, byUnit);
+  }
+  return byUnit.get(unitId);
+}
+
+/**
+ * The combat facts read from published stats that hold every one of them:
+ * they depend on nothing else but the unit's form, and a projected view
+ * keeps the stats of the units it does not change.
+ */
+const FACTS_BY_PUBLISHED_STATS_V7 = new WeakMap<
+  PublishedStatsV7,
+  { readonly form: PublicUnitV7["form"]; readonly facts: PublicCombatFactsV7 }
+>();
+
 function publicCombatFacts(
   view: PlayerViewV7,
   unit: PublicUnitV7,
@@ -32114,7 +32289,11 @@ function publicCombatFacts(
   const actual = lookup?.unitsById.get(unit.id) === unit;
   const published = actual
     ? lookup?.unitStatsById.get(unit.id)
-    : view.unitStats.find((item) => item.unitId === unit.id);
+    : publishedStatsV7(view, unit.id);
+  if (published !== undefined) {
+    const known = FACTS_BY_PUBLISHED_STATS_V7.get(published);
+    if (known?.form === unit.form) return known.facts;
+  }
   const role = unitRoleRuleV7(view, unit);
   // The Candy polish (`pulp_wars-jdb.9`): the public Move stat now carries
   // the Rush's +1. The policy read a Rushed unit's Move without it before
@@ -32151,6 +32330,12 @@ function publicCombatFacts(
       unit.form === "EMBARKED" ? [] : (published?.abilities ?? role.abilities),
   };
   if (actual) lookup?.combatFactsByUnitId.set(unit.id, { unit, facts });
+  if (
+    published !== undefined &&
+    published.stats.some((item) => item.id === "ATTACK") &&
+    published.stats.some((item) => item.id === "MOVE")
+  )
+    FACTS_BY_PUBLISHED_STATS_V7.set(published, { form: unit.form, facts });
   return facts;
 }
 
@@ -32270,17 +32455,12 @@ function computeAttributableCityIncome(
   city: PlayerViewV7["cities"][number],
 ): number {
   const market =
-    view.improvementValues.find(
-      (item) =>
-        item.improvement === "MARKET" &&
-        item.measure === "COIN_INCOME" &&
-        view.board.tiles.some(
-          (tile) =>
-            tile.explored &&
-            tile.territoryCityId === city.id &&
-            same(tile.at, item.at),
-        ),
-    )?.level ?? 0;
+    view.improvementValues.find((item) => {
+      if (item.improvement !== "MARKET" || item.measure !== "COIN_INCOME")
+        return false;
+      const tile = findPublicTileV7(view, item.at);
+      return tile?.explored === true && tile.territoryCityId === city.id;
+    })?.level ?? 0;
   // Revision 16: the level term of city income is capped at 4.
   return Math.max(
     1,
@@ -32377,7 +32557,37 @@ function retainedUnitValue(view: PlayerViewV7, unit: PublicUnitV7): number {
     : base;
 }
 
+const TARGET_VALUES_V7 = new WeakMap<
+  PolicyLookupV7,
+  { readonly view: PlayerViewV7; readonly values: Map<UnitId, number> }
+>();
+
 function targetStrategicValue(
+  view: PlayerViewV7,
+  unitId: UnitId,
+  lookup?: PolicyLookupV7,
+): number {
+  // Every rule that weighs a target asks its value: once per decision (the
+  // lookup is made for one), and only for the view it was first asked in.
+  if (lookup !== undefined) {
+    let known = TARGET_VALUES_V7.get(lookup);
+    if (known === undefined) {
+      known = { view, values: new Map() };
+      TARGET_VALUES_V7.set(lookup, known);
+    }
+    if (known.view === view) {
+      let value = known.values.get(unitId);
+      if (value === undefined) {
+        value = computeTargetStrategicValue(view, unitId, lookup);
+        known.values.set(unitId, value);
+      }
+      return value;
+    }
+  }
+  return computeTargetStrategicValue(view, unitId, lookup);
+}
+
+function computeTargetStrategicValue(
   view: PlayerViewV7,
   unitId: UnitId,
   lookup?: PolicyLookupV7,
@@ -32477,8 +32687,24 @@ function cityFootprintFullyExplored(
   );
 }
 
+const FREE_CAPACITY_CACHE_V7 = new WeakMap<PlayerViewV7, Map<CityId, number>>();
+
 function freeCapacity(view: PlayerViewV7, cityId: CityId | null): number {
   if (cityId === null) return 0;
+  let known = FREE_CAPACITY_CACHE_V7.get(view);
+  if (known === undefined) {
+    known = new Map();
+    FREE_CAPACITY_CACHE_V7.set(view, known);
+  }
+  let free = known.get(cityId);
+  if (free === undefined) {
+    free = computeFreeCapacityV7(view, cityId);
+    known.set(cityId, free);
+  }
+  return free;
+}
+
+function computeFreeCapacityV7(view: PlayerViewV7, cityId: CityId): number {
   const city = view.cities.find(
     (item) => item.id === cityId && item.ownerId === view.viewer.id,
   );
@@ -32504,9 +32730,7 @@ function trainingCostV7(
 ): number {
   const base = effectiveRoleRuleV7(command.role, view.viewer.faction).cost ?? 0;
   if (command.kind === "TRAIN_NAVAL") {
-    const tile = view.board.tiles.find(
-      (candidate) => candidate.explored && same(candidate.at, command.at),
-    );
+    const tile = findPublicTileV7(view, command.at);
     return Math.max(
       1,
       base -
@@ -32520,9 +32744,7 @@ function trainingCostV7(
   }
   const forge = view.improvementValues.some((value) => {
     if (value.improvement !== "FORGE" || value.level <= 0) return false;
-    const tile = view.board.tiles.find(
-      (candidate) => candidate.explored && same(candidate.at, value.at),
-    );
+    const tile = findPublicTileV7(view, value.at);
     return tile?.explored === true && tile.territoryCityId === command.cityId;
   });
   return Math.max(1, base - (forge ? 1 : 0));
@@ -32559,9 +32781,7 @@ function projectPublicUnits(
       if (!changed.has(unit.id)) return [stats];
       const role = unitRoleRuleV7(view, unit);
       const embarked = unit.form === "EMBARKED";
-      const tile = view.board.tiles.find(
-        (candidate) => candidate.explored && same(candidate.at, unit.at),
-      );
+      const tile = findPublicTileV7(view, unit.at);
       const fortificationLevel =
         !embarked &&
         unit.form === "LAND" &&
@@ -32876,7 +33096,7 @@ const distance = (left: CoordV7, right: CoordV7) =>
   Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
 const same = (left: CoordV7, right: CoordV7 | null) =>
   right !== null && left.x === right.x && left.y === right.y;
-const coordKey = (at: CoordV7) => `${at.y},${at.x}`;
+const coordKey = tileKeyV7;
 const coordOfKeyV7 = (key: string): CoordV7 => {
   const [y = 0, x = 0] = key.split(",").map(Number);
   return { x, y };

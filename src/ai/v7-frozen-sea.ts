@@ -284,10 +284,15 @@ export interface IcePlanV7 {
 
 const ICE_PLAN_CACHE_V7 = new WeakMap<PlayerViewV7, IcePlanV7 | null>();
 
+/** Frozen, so its capabilities are found by the list, without a text key. */
+const SHORECRAFT_ALONE_V7: readonly TechnologyIdV7[] = Object.freeze([
+  "SHORECRAFT",
+] as const);
+
 /** Whether the viewer's tree is the ice tree (Shorecraft there is Rime). */
 export function iceSeaSeatV7(view: PlayerViewV7): boolean {
   return (
-    technologyCapabilitiesV7(["SHORECRAFT"], view.viewer.faction)
+    technologyCapabilitiesV7(SHORECRAFT_ALONE_V7, view.viewer.faction)
       .freezeWater !== "NONE"
   );
 }

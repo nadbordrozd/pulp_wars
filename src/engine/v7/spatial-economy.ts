@@ -54,6 +54,13 @@ export interface EconomyGraphV7 {
     readonly tiles: readonly EconomyGraphTileV7[];
   };
   readonly cities: readonly EconomyGraphCityV7[];
+  /**
+   * The graph this one was made from by replacing the tile `at` alone (the
+   * same cities): farther than one tile from it every contribution is that
+   * graph's own, already worked out.
+   */
+  readonly changedFrom?:
+    { readonly graph: EconomyGraphV7; readonly at: CoordV7 } | undefined;
 }
 
 interface EconomyGraphIndexV7 {
@@ -128,6 +135,12 @@ export function spatialContributionAtV7(
   at: CoordV7,
   improvement: ImprovementIdV7,
 ): SpatialContributionV7 {
+  const source = graph.changedFrom;
+  if (
+    source !== undefined &&
+    (Math.abs(source.at.x - at.x) > 1 || Math.abs(source.at.y - at.y) > 1)
+  )
+    return spatialContributionAtV7(source.graph, at, improvement);
   const index = economyGraphIndexV7(graph);
   if (tileAtV7(graph.board, at) === undefined)
     return calculateSpatialContributionAtV7(graph, at, improvement);
@@ -441,6 +454,30 @@ export function adjacentTilesV7<T extends EconomyGraphTileV7>(
   }
   return values;
 }
+/**
+ * The text key of a tile, `y,x`. The AI and the public queries look tiles up
+ * by it hundreds of thousands of times a decision, so the keys of every board
+ * size are made once: a `Map` or `Set` then compares one known string object
+ * and need not join, hash, and compare a new one each time.
+ */
+const TILE_KEY_SIDE_V7 = 64;
+const TILE_KEYS_V7: readonly string[] = Array.from(
+  { length: TILE_KEY_SIDE_V7 * TILE_KEY_SIDE_V7 },
+  (_, index) =>
+    `${Math.floor(index / TILE_KEY_SIDE_V7)},${index % TILE_KEY_SIDE_V7}`,
+);
+
+export function tileKeyV7(at: {
+  readonly x: number;
+  readonly y: number;
+}): string {
+  const { x, y } = at;
+  return (
+    (x >= 0 && x < TILE_KEY_SIDE_V7 && y >= 0 && y < TILE_KEY_SIDE_V7
+      ? TILE_KEYS_V7[y * TILE_KEY_SIDE_V7 + x]
+      : undefined) ?? `${y},${x}`
+  );
+}
 export function tileAtV7<T extends EconomyGraphTileV7>(
   board: EconomyBoardV7<T>,
   at: CoordV7,
@@ -481,7 +518,7 @@ const CARDINAL = [
   [0, 1],
   [-1, 0],
 ] as const;
-const key = (at: CoordV7): string => `${at.y},${at.x}`;
+const key = tileKeyV7;
 const compareCoords = (left: CoordV7, right: CoordV7): number =>
   left.y - right.y || left.x - right.x;
 

@@ -210,6 +210,23 @@ export function whirlMoveValueV7(
   );
 }
 
+const OWN_WHIRLIGIGS_V7 = new WeakMap<PlayerViewV7, readonly PublicUnitV7[]>();
+
+/** The viewer's living units whose attack is a Whirl, once per view. */
+function ownWhirligigsV7(view: PlayerViewV7): readonly PublicUnitV7[] {
+  let units = OWN_WHIRLIGIGS_V7.get(view);
+  if (units === undefined) {
+    units = view.units.filter(
+      (unit) =>
+        unit.hp > 0 &&
+        unit.ownerId === view.viewer.id &&
+        attackIsWhirlV7(view, unit),
+    );
+    OWN_WHIRLIGIGS_V7.set(view, units);
+  }
+  return units;
+}
+
 /**
  * `pulp_wars-befg`: another own land unit does not park next to an own
  * Whirligig that is about to whirl (a hostile land unit within
@@ -222,13 +239,8 @@ function whirlNeighbourMoveValueV7(
   to: CoordV7,
   isHostile: NinthUnitHostileV7,
 ): number {
-  const whirligigs = view.units.filter(
-    (unit) =>
-      unit.hp > 0 &&
-      unit.id !== actor.id &&
-      unit.ownerId === view.viewer.id &&
-      chebyshev(unit.at, to) === 1 &&
-      attackIsWhirlV7(view, unit),
+  const whirligigs = ownWhirligigsV7(view).filter(
+    (unit) => unit.id !== actor.id && chebyshev(unit.at, to) === 1,
   );
   if (whirligigs.length === 0) return 0;
   const hostiles = hostileLandUnitsV7(view, isHostile);
