@@ -149,7 +149,7 @@ export function mountLoadingScreenV7(
     if (width <= 0 || height <= 0) return;
     main.style.setProperty(
       "--v7-loading-horizon",
-      `${titleSceneHorizonCssV7(width, height)}px`,
+      `${titleSceneHorizonCssV7(width, height, browser?.devicePixelRatio)}px`,
     );
   };
   placeHorizon();

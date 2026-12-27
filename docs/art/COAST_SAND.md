@@ -72,10 +72,11 @@ and Candy, each with a Port on the coast.
 
 ## Known limits
 
-- **The title scene** (`pulp_wars-eu3r.6`) draws this shoreline round its
-  bay, from the same layers. Its rows overlap (each shows only its top
-  strip), so a cell's far band is drawn at the foot of the strip that
-  shows and the layer's empty middle is left out.
+- **The title scene** (`pulp_wars-3bfe`) has this shoreline round its bay.
+  The bay is round and not made of cells, so it does not draw the layers:
+  it asks `coastPixelV7`, the function that paints them, for each pixel by
+  its distance from the water. `?coast-sand=0` takes the sand away there
+  too.
 - **The Gallery's terrain tab and the tile dock** show tiles one at a time
   and have no coast.
 - **Sand has one colour** on every ground. On Snow it is drawn over the

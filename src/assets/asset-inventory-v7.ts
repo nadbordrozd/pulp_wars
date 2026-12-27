@@ -23,6 +23,7 @@ import {
 } from "./faction-grass-manifest";
 import { JUNGLE_LOOK_URLS_V7 } from "./jungle-look-manifest";
 import { SNOW_GROUND_V7 } from "./border-grounds-manifest";
+import { TITLE_LAND_PIECES_V7 } from "./title-land-manifest";
 
 /**
  * The raster inventory of the Ruleset 7 client (bead pulp_wars-2yc.6): every
@@ -239,6 +240,11 @@ function classicEntries(live = false): AssetInventoryEntryV7[] {
     // The campaign pictures (pulp_wars-hmyk.13): the campaign map is a
     // screen before a match, so they load with the shared art.
     ...CAMPAIGN_PICTURE_ASSETS_V7.map(({ url }) => ({
+      url,
+      group: "SHARED" as const,
+    })),
+    // The title scene's pieces of ground (pulp_wars-3bfe).
+    ...Object.values(TITLE_LAND_PIECES_V7).map(({ url }) => ({
       url,
       group: "SHARED" as const,
     })),

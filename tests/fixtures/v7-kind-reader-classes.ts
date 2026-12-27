@@ -573,10 +573,13 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/render/dom/gallery-sounds-v7.ts::gallerySoundsPanelV7": "SEAT",
   // Bead pulp_wars-2yc.4 (classified by pulp_wars-2yp): the title scene
   // draws authored figures, each the registry faction its layout names
-  // (title-scene-v7.ts builds the art subject from that faction; `#draw`
+  // (title-scene-v7.ts names the art subject and its faction; `#resolve`
   // reads it for the owner colour of a masked raster). There is no match
   // and no live unit behind the scene, hence no controller and no kind.
-  "src/render/dom/title-scene-view-v7.ts::TitleSceneViewV7.#draw": "SEAT",
+  // `groundUnder` and `jungleRound` lay a faction's land under its figures.
+  "src/render/dom/title-scene-view-v7.ts::TitleSceneViewV7.#gather": "SEAT",
+  "src/render/title-scene-v7.ts::groundUnder": "SEAT",
+  "src/render/title-scene-v7.ts::jungleRound": "SEAT",
   // Bead pulp_wars-2yc.41: the tile dock's Forest and Mountain picture
   // reads the faction that owns the selected cell's territory (its ground
   // and its trees): a seat's faction, never a unit's kind.

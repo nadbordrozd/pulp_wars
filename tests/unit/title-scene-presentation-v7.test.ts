@@ -1,411 +1,418 @@
+import { statSync } from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { assetInventoryV7 } from "../../src/assets/asset-inventory-v7";
 import { CHIBI_ART_ASSETS_V7 } from "../../src/assets/chibi-art-manifest";
 import { chibiDirectionArtAssetsV7 } from "../../src/assets/chibi-direction-art-manifest";
-import { CHIBI_FOREST_ART_SET_V7 } from "../../src/assets/chibi-forest-pieces-manifest";
-import { CHIBI_MOUNTAIN_ART_SET_V7 } from "../../src/assets/chibi-mountain-ranges-manifest";
 import { OFFERED_FACTION_IDS_V7 } from "../../src/engine/index";
-import {
-  COAST_E,
-  COAST_N,
-  COAST_S,
-  COAST_W,
-  coastLayerPixelsV7,
-} from "../../src/render/canvas/coast-sand-v7";
 import { resolveChibiWithFallbackV7 } from "../../src/render/canvas/chibi-art-resolver-v7";
 import { factionColourV7 } from "../../src/render/canvas/faction-colours-v7";
 import { createGalleryArtV7 } from "../../src/render/canvas/gallery-sprite-v7";
-import {
-  titleSceneHorizonCssV7,
-  titleSceneScaleV7,
-} from "../../src/render/dom/title-scene-view-v7";
 import {
   SETTLEMENT_SHADOW_TABLE_V7,
   settlementShadowEllipsesV7,
 } from "../../src/render/canvas/settlement-shadow-v7";
 import {
-  CITY_CLEARING_V7,
+  titleIdleLiftV7,
+  titleSceneHorizonCssV7,
+  titleSceneScaleV7,
+  titleSceneStageV7,
+} from "../../src/render/dom/title-scene-view-v7";
+import {
+  TITLE_SURF_FRAMES_V7,
+  titleLandAtV7,
+  titleLandPixelsV7,
+  titleSurfBoxV7,
+  titleSurfPixelsV7,
+} from "../../src/render/title-land-v7";
+import {
+  TITLE_CAST_V7,
   titleSceneAssetUrlsV7,
-  titleSceneHorizonV7,
   titleSceneRasterUrlsV7,
-  titleSceneSettlementV7,
   titleSceneSubjectsV7,
   titleSceneV7,
+  type TitleRectV7,
+  type TitleSceneV7,
 } from "../../src/render/title-scene-v7";
+import {
+  CLOUD_SIZES_V7,
+  cloudPixelsV7,
+  skyPixelsV7,
+} from "../../src/render/title-sky-v7";
 
-/** The title scene's layout (bead pulp_wars-2yc.4). */
+const ROOT = process.cwd();
+function must<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error("missing");
+  return value;
+}
+const fileOf = (url: string): string =>
+  path.join(
+    ROOT,
+    "public",
+    must(url.slice(url.indexOf("assets/")).split("?")[0]),
+  );
+
+/** The menu's buttons at the common sizes, as Chrome lays them out. */
+const SCREENS: readonly {
+  readonly width: number;
+  readonly height: number;
+  readonly density: number;
+  readonly menu: TitleRectV7;
+}[] = (
+  [
+    [375, 812, 1, 35, 136, 340, 608],
+    [375, 812, 3, 35, 136, 340, 608],
+    [390, 844, 3, 37, 141, 353, 625],
+    [768, 1024, 1, 199, 180, 569, 750],
+    [980, 1120, 1, 290, 182, 690, 796],
+    [844, 390, 2, 34, 62, 392, 420],
+    [1280, 800, 1, 51, 285, 411, 746],
+    [1440, 900, 1, 57, 332, 452, 844],
+    [1920, 1080, 1, 57, 424, 517, 1019],
+    [2560, 1440, 1, 57, 700, 597, 1379],
+  ] as const
+).map(([width, height, density, left, top, right, bottom]) => ({
+  width,
+  height,
+  density,
+  menu: { left, top, right, bottom },
+}));
+
+const shown = (index: number): TitleSceneV7 => {
+  const { width, height, density, menu } = must(SCREENS[index]);
+  return titleSceneV7(titleSceneStageV7(width, height, density, menu).stage);
+};
+const factionsOf = (scene: TitleSceneV7): string[] =>
+  [...new Set(scene.pieces.map(({ faction }) => faction))].sort();
+
+/** The front line (beads pulp_wars-2yc.4, pulp_wars-3bfe). */
 describe("title scene", () => {
-  const units = (scene: ReturnType<typeof titleSceneV7>) =>
-    scene.items.filter(
-      (item) => item.kind === "SUBJECT" && item.unit?.afloat === false,
-    );
-
-  it("shows every faction's flagship and Fighter on a wide canvas", () => {
-    // Nine factions since the Cultists (pulp_wars-mch9.20): the back rank
-    // needs 84 px a flagship.
-    const scene = titleSceneV7({ width: 1000, height: 420 });
-    expect(scene.flagships).toHaveLength(9);
-    expect([...scene.flagships].sort()).toEqual(
-      [...OFFERED_FACTION_IDS_V7].sort(),
-    );
-    expect([...scene.fighters].sort()).toEqual(
-      [...OFFERED_FACTION_IDS_V7].sort(),
-    );
-    const subjects = scene.items.flatMap((item) =>
-      item.kind === "SUBJECT" ? [item.subject] : [],
-    );
-    expect(subjects).toContain("UNIT:JUGGERNAUT");
-    expect(subjects).toContain("UNIT:UNDEAD:JUGGERNAUT");
-    expect(subjects).toContain("UNIT:CANDY:FIGHTER");
-    expect(subjects).toContain("CITY:3");
-    expect(subjects).toContain("TERRAIN:DEEP_WATER");
-    expect(subjects.some((subject) => subject.includes("BATTLESHIP"))).toBe(
-      true,
-    );
-    expect(units(scene)).toHaveLength(18);
-  });
-
-  it("re-flows for a phone: fewer units and one column of sea, nothing off the canvas", () => {
-    const wide = titleSceneV7({ width: 900, height: 420 });
-    const phone = titleSceneV7({ width: 390, height: 300 });
-    expect(phone.flagships.length).toBeLessThan(wide.flagships.length);
-    expect(phone.flagships.length).toBeGreaterThanOrEqual(2);
-    expect(phone.fighters.length).toBeGreaterThanOrEqual(3);
-    // Several factions even at the smallest size.
-    expect(
-      new Set([...phone.flagships, ...phone.fighters]).size,
-    ).toBeGreaterThanOrEqual(5);
-    const subjects = (scene: typeof phone) =>
-      scene.items.flatMap((item) =>
-        item.kind === "SUBJECT" ? [item.subject] : [],
-      );
-    expect(subjects(phone)).not.toContain("TERRAIN:DEEP_WATER");
-    expect(subjects(phone)).toContain("TERRAIN:SHALLOW_WATER");
-    for (const scene of [
-      wide,
-      phone,
-      titleSceneV7({ width: 640, height: 425 }),
-      titleSceneV7({ width: 392, height: 450 }),
-      titleSceneV7({ width: 200, height: 130 }),
-    ]) {
-      for (const item of units(scene))
-        if (item.kind === "SUBJECT") {
-          expect(item.cx).toBeGreaterThanOrEqual(20);
-          expect(item.cx).toBeLessThanOrEqual(scene.width - 20);
-          expect(item.cy).toBeLessThan(scene.height);
-        }
-      // Ground (and its shoreline) comes first, so everything stands on it.
-      const firstPiece = scene.items.findIndex(
-        (item) => item.kind === "RASTER",
-      );
-      expect(
-        scene.items
-          .slice(0, firstPiece)
-          .every(
-            (item) =>
-              item.kind === "COAST" ||
-              (item.kind === "SUBJECT" && item.subject.startsWith("TERRAIN:")),
-          ),
-      ).toBe(true);
-      expect(
-        scene.items.slice(firstPiece).every((item) => item.kind !== "COAST"),
-      ).toBe(true);
-      expect(scene.clouds.length).toBeGreaterThanOrEqual(2);
+  it("shows all nine factions from a tablet up, and four whole units on a phone", () => {
+    for (const [index, screen] of SCREENS.entries()) {
+      const scene = shown(index);
+      if (screen.width >= 700)
+        expect(factionsOf(scene), `${screen.width}`).toEqual(
+          [...OFFERED_FACTION_IDS_V7].sort(),
+        );
+      else expect(scene.pieces.length, `${screen.width}`).toBe(4);
+      // No piece twice.
+      const subjects = scene.pieces.map(({ subject }) => subject);
+      expect(new Set(subjects).size).toBe(subjects.length);
     }
   });
 
-  /** Sizes the scene is drawn at: desktop, tablet and phone, with a menu. */
-  const sizes = [
-    { width: 480, height: 333, clearLeft: 163 },
-    { width: 640, height: 400, clearLeft: 205 },
-    { width: 640, height: 360 },
-    { width: 640, height: 360, clearLeft: 220 },
-    { width: 900, height: 420 },
-    { width: 256, height: 341 },
-    { width: 390, height: 844 },
-    { width: 320, height: 720 },
-    { width: 844, height: 390, clearLeft: 360 },
-    { width: 512, height: 300, clearLeft: 310 },
-  ];
-
-  it("stands the city on open ground, the woods right up to it on both sides", () => {
-    for (const size of sizes) {
-      const scene = titleSceneV7(size);
-      const city = scene.items.find(
-        (item) => item.kind === "SUBJECT" && item.subject === "CITY:3",
-      );
-      if (city?.kind !== "SUBJECT") throw new Error("no city");
-      const woods = scene.items.flatMap((item) =>
-        item.kind === "RASTER" && item.url.includes("forest") ? [item] : [],
-      );
-      // No forest piece overlaps the city's cell and walls.
-      for (const piece of woods)
+  it("keeps every piece whole: on the picture and clear of the menu", () => {
+    for (const { width, height, density, menu } of SCREENS) {
+      const { stage } = titleSceneStageV7(width, height, density, menu);
+      const scene = titleSceneV7(stage);
+      const covered = must(stage.menu);
+      for (const { subject, box } of scene.pieces) {
+        const name = `${width}: ${subject}`;
+        expect(box.left, name).toBeGreaterThanOrEqual(0);
+        expect(box.right, name).toBeLessThanOrEqual(stage.width);
+        expect(box.top, name).toBeGreaterThanOrEqual(0);
+        expect(box.bottom, name).toBeLessThanOrEqual(stage.height);
         expect(
-          piece.x + piece.width <= city.cx - CITY_CLEARING_V7 ||
-            piece.x >= city.cx + CITY_CLEARING_V7,
-          `${JSON.stringify(size)} ${piece.x}`,
-        ).toBe(true);
-      expect(CITY_CLEARING_V7).toBeGreaterThanOrEqual(52);
-      // The woods come right up to the clearing on the west, and on the
-      // east wherever a piece fits before the shore.
-      expect(
-        woods.some(
-          (piece) => piece.x + piece.width === city.cx - CITY_CLEARING_V7,
-        ),
-        JSON.stringify(size),
-      ).toBe(true);
-      const shore = Math.min(
-        ...scene.items.flatMap((item) =>
-          item.kind === "SUBJECT" && item.subject.endsWith("_WATER")
-            ? [item.cx - 40]
-            : [],
-        ),
-      );
-      if (shore - (city.cx + CITY_CLEARING_V7) >= 59)
-        expect(
-          woods.some((piece) => piece.x === city.cx + CITY_CLEARING_V7),
-          JSON.stringify(size),
-        ).toBe(true);
-      // ...and fill the land up to the shore, but for a strip too narrow
-      // for even a clump of trees.
-      const eastEnd = Math.max(
-        city.cx + CITY_CLEARING_V7,
-        ...woods
-          .filter((piece) => piece.x > city.cx)
-          .map((piece) => piece.x + piece.width - 6),
-      );
-      const narrowest = Math.min(
-        ...CHIBI_FOREST_ART_SET_V7.clumps.map((clump) => clump.width),
-      );
-      expect(shore - eastEnd, JSON.stringify(size)).toBeLessThan(narrowest + 6);
-      // Grass round the city: no Farm or other building beside it.
-      expect(
-        scene.items.some(
-          (item) =>
-            item.kind === "SUBJECT" && item.subject.startsWith("IMPROVEMENT:"),
-        ),
-      ).toBe(false);
-      // The city is drawn before the ranks stand in front.
-      const firstUnit = scene.items.findIndex(
-        (item) => item.kind === "SUBJECT" && item.unit !== undefined,
-      );
-      expect(scene.items.indexOf(city)).toBeLessThan(firstUnit);
-    }
-    // The woods band still spans the land of a wide scene.
-    const wide = titleSceneV7({ width: 900, height: 420 });
-    const covered = wide.items
-      .flatMap((item) =>
-        item.kind === "RASTER" && item.url.includes("forest")
-          ? [item.width - 6]
-          : [],
-      )
-      .reduce((sum, width) => sum + width, 0);
-    expect(covered).toBeGreaterThanOrEqual(900 - 160 - 120 - 80);
-  });
-
-  it("draws the board's shoreline round the bay: sand on the land, surf on the water", () => {
-    for (const size of sizes) {
-      const scene = titleSceneV7(size);
-      const ground = scene.items.flatMap((item) =>
-        item.kind === "SUBJECT" && item.subject.startsWith("TERRAIN:")
-          ? [item]
-          : [],
-      );
-      const shore = Math.min(
-        ...ground.flatMap((item) =>
-          item.subject === "TERRAIN:GRASS" ? [] : [item.cx - 40],
-        ),
-      );
-      const top = Math.min(
-        ...ground.flatMap((item) =>
-          item.subject === "TERRAIN:GRASS" ? [] : [item.cy - 40],
-        ),
-      );
-      // The sea's columns are whole: the shore is a whole column (or two)
-      // from the east edge, so the ship rides clear of it.
-      expect([80, 160]).toContain(scene.width - shore);
-      const ship = scene.items.find(
-        (item) => item.kind === "SUBJECT" && item.unit?.afloat === true,
-      );
-      if (ship?.kind !== "SUBJECT") throw new Error("no ship");
-      expect(ship.cx - 30).toBeGreaterThanOrEqual(shore + 6);
-      expect(ship.cx + 40).toBeLessThanOrEqual(scene.width);
-      const coast = scene.items.flatMap((item) =>
-        item.kind === "COAST" ? [item] : [],
-      );
-      // Land west of the shore has sand on its east side; the first sea
-      // column has the waterline on its west side; land over the bay has
-      // sand at its foot and the bay's top row its waterline above.
-      const at = (x: number, y: number) =>
-        coast.find((item) => item.x === x && item.y === y);
-      const below = (item: (typeof coast)[number]) => item.y + 80 > top;
-      expect(
-        coast.some(
-          (item) =>
-            item.layer === "SAND" &&
-            item.x === shore - 80 &&
-            (item.neighbours & COAST_E) !== 0 &&
-            below(item),
-        ),
-      ).toBe(true);
-      expect(
-        coast.some(
-          (item) =>
-            item.layer === "SURF" &&
-            item.x === shore &&
-            (item.neighbours & COAST_W) !== 0,
-        ),
-      ).toBe(true);
-      const surfTop = at(shore, top);
-      expect(surfTop?.layer).toBe("SURF");
-      expect((surfTop?.neighbours ?? 0) & COAST_N).toBe(COAST_N);
-      expect(
-        coast.some(
-          (item) =>
-            item.layer === "SAND" &&
-            item.x === shore &&
-            item.y < top &&
-            (item.neighbours & COAST_S) !== 0,
-        ),
-      ).toBe(true);
-      // Only cells at the coast carry a layer, and each is a real one.
-      for (const item of coast) {
-        expect(item.x).toBeGreaterThanOrEqual(shore - 80);
-        expect(item.y).toBeGreaterThanOrEqual(top - 80);
-        expect(item.rows).toBeGreaterThanOrEqual(24);
-        expect(item.rows).toBeLessThanOrEqual(80);
-        expect(
-          coastLayerPixelsV7(item.layer, item.neighbours, item.phase).some(
-            (value) => value > 0,
-          ),
+          box.right <= covered.left ||
+            box.left >= covered.right ||
+            box.bottom <= covered.top ||
+            box.top >= covered.bottom,
+          name,
         ).toBe(true);
       }
-      // No tree stands in the water: the woods end at the shore.
-      for (const item of scene.items)
-        if (item.kind === "RASTER" && item.url.includes("forest"))
-          expect(item.x + item.width).toBeLessThanOrEqual(shore);
+    }
+  });
+
+  it("leaves out whoever a taller menu would half hide", () => {
+    // A saved game and developer mode add two buttons.
+    for (const { width, height, density, menu } of SCREENS) {
+      const taller = { ...menu, bottom: Math.min(height, menu.bottom + 170) };
+      const { stage } = titleSceneStageV7(width, height, density, taller);
+      const covered = must(stage.menu);
+      for (const { box, subject } of titleSceneV7(stage).pieces)
+        expect(
+          box.right > covered.left &&
+            box.left < covered.right &&
+            box.bottom > covered.top &&
+            box.top < covered.bottom,
+          `${width}: ${subject}`,
+        ).toBe(false);
+    }
+  });
+
+  it("covers nobody's face or legs: a piece in front hides a sliver at most", () => {
+    for (const [index, { width }] of SCREENS.entries()) {
+      const { pieces } = shown(index);
+      pieces.forEach((back, at) => {
+        for (const near of pieces.slice(at + 1)) {
+          const across =
+            Math.min(back.box.right, near.box.right) -
+            Math.max(back.box.left, near.box.left);
+          const down =
+            Math.min(back.box.bottom, near.box.bottom) -
+            Math.max(back.box.top, near.box.top);
+          if (across <= 0 || down <= 0) continue;
+          expect(
+            Math.min(across, down),
+            `${width}: ${near.subject} over ${back.subject}`,
+          ).toBeLessThanOrEqual(back.kind === "CITY" ? 24 : 12);
+        }
+      });
+    }
+  });
+
+  it("leaves the front line open between the camps", () => {
+    const west = new Set(["ORIGINAL", "CANDY", "DINOSAUR", "DWARF"]);
+    for (const [index, { width }] of SCREENS.entries()) {
+      if (width < 700) continue;
+      const { pieces, front } = shown(index);
+      for (const { kind, faction, box, subject } of pieces) {
+        if (kind !== "UNIT" || faction === "ICE_FOLK") continue;
+        if (west.has(faction))
+          expect(box.right, `${width}: ${subject}`).toBeLessThanOrEqual(
+            front - 16,
+          );
+        else
+          expect(box.left, `${width}: ${subject}`).toBeGreaterThanOrEqual(
+            front + 16,
+          );
+      }
+    }
+  });
+
+  it("stands everyone on fitting ground", () => {
+    const home: Readonly<Record<string, readonly string[]>> = {
+      "UNIT:JUGGERNAUT": ["GRASS"],
+      "UNIT:KNIGHT": ["GRASS"],
+      "UNIT:CANDY:JUGGERNAUT": ["ICING"],
+      "UNIT:DINOSAUR:KNIGHT": ["JUNGLE"],
+      "UNIT:DINOSAUR:JUGGERNAUT": ["JUNGLE"],
+      "UNIT:ICE_FOLK:JUGGERNAUT": ["SNOW"],
+      "UNIT:UNDEAD:FIGHTER": ["GRAVE"],
+      "UNIT:UNDEAD:JUGGERNAUT": ["GRAVE"],
+      "UNIT:CULT:FIGHTER": ["GRAVE"],
+      "UNIT:CULT:HERALD": ["GRAVE"],
+      "UNIT:MARTIAN:CAPTAIN": ["REGOLITH"],
+      "UNIT:MARTIAN:GUARD": ["REGOLITH"],
+      "CITY:3": ["GRASS"],
+      "CITY:UNDEAD:3": ["GRAVE"],
+    };
+    for (const [index, { width }] of SCREENS.entries()) {
+      const scene = shown(index);
+      for (const { subject, box } of scene.pieces) {
+        const lands = home[subject];
+        if (lands === undefined) continue;
+        expect(lands, `${width}: ${subject}`).toContain(
+          titleLandAtV7(scene, (box.left + box.right) / 2, box.bottom - 5),
+        );
+      }
+    }
+  });
+
+  it("has the bay and its galleon from a tablet up, the ship afloat", () => {
+    for (const [index, { width }] of SCREENS.entries()) {
+      const { bay, pieces } = shown(index);
+      const ship = pieces.find(({ kind }) => kind === "SHIP");
+      if (width < 700) {
+        expect(bay).toBeNull();
+        expect(ship).toBeUndefined();
+        continue;
+      }
+      const { cx, cy, rx, ry } = must(bay);
+      const { box } = must(ship);
+      const x = (box.left + box.right) / 2;
+      const y = box.bottom - 6;
+      expect(Math.hypot((x - cx) / rx, (y - cy) / ry), `${width}`).toBeLessThan(
+        1,
+      );
+    }
+  });
+
+  it("uses the whole width, with the sky's middle free, on the loading screen", () => {
+    for (const [width, height, density] of [
+      [375, 812, 3],
+      [412, 915, 3],
+      [768, 1024, 1],
+      [980, 1120, 1],
+      [1440, 900, 1],
+      [1920, 1080, 1],
+    ] as const) {
+      const { stage, scale } = titleSceneStageV7(width, height, density, null);
+      const scene = titleSceneV7(stage);
+      const units = scene.pieces.filter(({ kind }) => kind === "UNIT");
+      expect(units.length, `${width}`).toBeGreaterThanOrEqual(7);
+      expect(Math.min(...units.map(({ box }) => box.left))).toBeLessThan(
+        stage.width * 0.2,
+      );
+      // The plate: 17% down, at most 22 em wide, about 6 em high.
+      const em = Math.min(24, Math.max(16, height * 0.016 + 3.2));
+      const half = Math.min(22 * em, width - 32) / 2;
+      const top = height * 0.17;
+      for (const { box, subject } of scene.pieces)
+        expect(
+          box.right * scale <= width / 2 - half ||
+            box.left * scale >= width / 2 + half ||
+            box.bottom * scale <= top ||
+            box.top * scale >= top + em * 5.2,
+          `${width}: ${subject}`,
+        ).toBe(true);
     }
   });
 
   it("is the same picture every time (no randomness)", () => {
-    expect(titleSceneV7({ width: 512, height: 300 })).toEqual(
-      titleSceneV7({ width: 512, height: 300 }),
-    );
+    expect(shown(7)).toEqual(shown(7));
   });
 
-  it("draws at a whole number of screen pixels per art pixel", () => {
-    // The scene fills the screen behind the main menu (pulp_wars-2yc.18).
-    expect(titleSceneScaleV7(390, 844)).toBe(1);
+  it("stays drawable at any size", () => {
+    for (const [width, height] of [
+      [200, 130],
+      [320, 480],
+      [699, 500],
+      [700, 499],
+      [1080, 1920],
+      [3840, 2160],
+      [5120, 1440],
+    ] as const) {
+      const { stage, scale } = titleSceneStageV7(width, height, 1, null);
+      const scene = titleSceneV7(stage);
+      expect(scale).toBeGreaterThanOrEqual(1);
+      for (const { x, y } of [...scene.pieces, ...scene.scenery]) {
+        expect(Number.isInteger(x), `${width}`).toBe(true);
+        expect(Number.isInteger(y), `${width}`).toBe(true);
+      }
+    }
+  });
+
+  it("scales by a whole number of device pixels", () => {
+    expect(titleSceneScaleV7(1280, 800)).toBe(2);
+    expect(titleSceneScaleV7(1440, 900)).toBe(2);
+    expect(titleSceneScaleV7(1920, 1080)).toBe(2);
+    expect(titleSceneScaleV7(2560, 1440)).toBe(3);
+    expect(titleSceneScaleV7(768, 1024)).toBe(2);
     expect(titleSceneScaleV7(844, 390)).toBe(1);
-    expect(titleSceneScaleV7(768, 1024)).toBe(3);
-    expect(titleSceneScaleV7(1024, 768)).toBe(2);
-    expect(titleSceneScaleV7(1280, 720)).toBe(2);
-    expect(titleSceneScaleV7(1920, 1080)).toBe(3);
-    expect(titleSceneScaleV7(2560, 1440)).toBe(4);
-    expect(titleSceneScaleV7(3840, 2160)).toBe(4);
+    for (const [width, height, menu] of [
+      [375, 812, 608],
+      [390, 844, 625],
+      [412, 915, 675],
+      [360, 640, 600],
+      [1440, 900, 844],
+    ] as const)
+      for (const density of [1, 1.5, 2, 3]) {
+        const scale = titleSceneScaleV7(width, height, density, menu);
+        const device = scale * density;
+        expect(Math.abs(device - Math.round(device))).toBeLessThan(1e-9);
+        expect(scale).toBeGreaterThanOrEqual(1);
+        expect(scale).toBeLessThanOrEqual(2);
+      }
   });
 
-  it("keeps the ranks and the city clear of the menu at the west edge", () => {
-    const plain = titleSceneV7({ width: 640, height: 360 });
-    const cleared = titleSceneV7({ width: 640, height: 360, clearLeft: 220 });
-    const west = (scene: typeof plain): number =>
-      Math.min(
-        ...scene.items.flatMap((item) =>
-          item.kind === "SUBJECT" &&
-          (item.unit !== undefined || item.subject === "CITY:3")
-            ? [item.cx]
-            : [],
-        ),
-      );
-    expect(west(plain)).toBeLessThan(60);
-    // A unit is drawn about its centre: half a sprite stays east of the menu.
-    expect(west(cleared)).toBeGreaterThanOrEqual(220 + 30);
-    // Fewer stand on the land that is left, and all of them on land: the
-    // sea gives up its second column to the ranks.
-    expect(cleared.fighters.length).toBeLessThan(plain.fighters.length);
-    expect(cleared.flagships.length).toBeGreaterThanOrEqual(2);
-    const coast = (scene: typeof plain): number =>
-      Math.min(
-        ...scene.items.flatMap((item) =>
-          item.kind === "SUBJECT" && item.subject === "TERRAIN:SHALLOW_WATER"
-            ? [item.cx - 40]
-            : [],
-        ),
-      );
-    expect(coast(plain)).toBe(640 - 160);
-    expect(coast(cleared)).toBe(640 - 80);
-    for (const item of cleared.items)
-      if (item.kind === "SUBJECT" && item.unit?.afloat === false)
-        expect(item.cx).toBeLessThanOrEqual(coast(cleared) - 20);
-    // A tight strip still holds a flagship, two Fighters and the city.
-    const tight = titleSceneV7({ width: 512, height: 300, clearLeft: 310 });
-    expect(tight.flagships.length).toBe(1);
-    expect(tight.fighters.length).toBe(2);
-    expect(west(tight)).toBeGreaterThanOrEqual(310 + 30);
-    for (const item of tight.items)
-      if (item.kind === "SUBJECT") expect(Number.isFinite(item.cx)).toBe(true);
-    // The ground and the horizon still span the whole picture.
-    const ground = (scene: typeof plain): number =>
-      scene.items.filter(
-        (item) =>
-          item.kind === "SUBJECT" && item.subject.startsWith("TERRAIN:"),
-      ).length;
-    expect(ground(cleared)).toBe(ground(plain));
-    // A menu that would leave the ranks no room is ignored (a phone).
-    expect(titleSceneV7({ width: 390, height: 844, clearLeft: 300 })).toEqual(
-      titleSceneV7({ width: 390, height: 844 }),
+  it("puts the loading backdrop's horizon where the scene's land starts", () => {
+    const { stage, scale } = titleSceneStageV7(1440, 900, 1, null);
+    expect(titleSceneHorizonCssV7(1440, 900)).toBe(
+      titleSceneV7(stage).horizon * scale,
     );
   });
 
-  it("uses only art the preloader loads, read from the manifests", () => {
-    const preloaded = new Set(
-      assetInventoryV7("LIVE").map((entry) => entry.url),
-    );
-    for (const url of titleSceneRasterUrlsV7())
-      expect(preloaded.has(url), url).toBe(true);
-    const registered = new Set(
-      [...CHIBI_ART_ASSETS_V7, ...chibiDirectionArtAssetsV7()].map(
-        (asset) => asset.subject,
+  it("moves by whole pixels, and a city not at all", () => {
+    for (const kind of ["CITY", "UNIT", "FLYER", "SHIP"] as const) {
+      const lifts = new Set(
+        Array.from({ length: 80 }, (_, tick) =>
+          titleIdleLiftV7(kind, 0.3, tick / 10),
+        ),
+      );
+      for (const lift of lifts) expect(Number.isInteger(lift)).toBe(true);
+      expect(lifts.size).toBe(kind === "CITY" ? 1 : kind === "FLYER" ? 5 : 2);
+    }
+  });
+});
+
+describe("the title scene's land", () => {
+  const scene = shown(7);
+  const flat = {
+    textures: {},
+    shallow: null,
+    deep: null,
+    coastSand: true,
+    waterBlend: "SHELF",
+  } as const;
+  const colours = (pixels: Uint8ClampedArray): Set<string> => {
+    const seen = new Set<string>();
+    for (let at = 0; at < pixels.length; at += 4)
+      if ((pixels[at + 3] ?? 0) > 0)
+        seen.add(`${pixels[at]},${pixels[at + 1]},${pixels[at + 2]}`);
+    return seen;
+  };
+
+  it("has no straight border: no edge between two lands runs over 24 px", () => {
+    const block = 2;
+    const columns = scene.width / block;
+    const rows = Math.floor(scene.height / block);
+    const land = (x: number, y: number): string =>
+      titleLandAtV7(scene, x * block + 1, y * block + 1);
+    let longest = 0;
+    const run = (length: number, edge: boolean): number => {
+      const next = edge ? length + block : 0;
+      longest = Math.max(longest, next);
+      return next;
+    };
+    for (let y = Math.ceil(scene.horizon / block); y < rows - 1; y += 1) {
+      let length = 0;
+      for (let x = 0; x < columns; x += 1)
+        length = run(length, land(x, y) !== land(x, y + 1));
+    }
+    for (let x = 0; x < columns - 1; x += 1) {
+      let length = 0;
+      for (let y = Math.ceil(scene.horizon / block); y < rows; y += 1)
+        length = run(length, land(x, y) !== land(x + 1, y));
+    }
+    expect(longest).toBeLessThanOrEqual(24);
+  });
+
+  it("covers everything under the skyline and nothing above it", () => {
+    const pixels = titleLandPixelsV7(scene, flat);
+    for (let x = 0; x < scene.width; x += 7) {
+      expect(pixels[x * 4 + 3]).toBe(0);
+      for (let y = scene.horizon; y < scene.height; y += 9)
+        expect(pixels[(y * scene.width + x) * 4 + 3]).toBe(255);
+    }
+  });
+
+  it("has the board's sand and surf, off with the board's (?coast-sand=0)", () => {
+    const sand = "228,210,156";
+    expect(colours(titleLandPixelsV7(scene, flat)).has(sand)).toBe(true);
+    expect(
+      colours(titleLandPixelsV7(scene, { ...flat, coastSand: false })).has(
+        sand,
       ),
+    ).toBe(false);
+    // Without the water's blend the bay is still painted.
+    expect(
+      titleLandPixelsV7(scene, { ...flat, waterBlend: "OFF" }).length,
+    ).toBe(scene.width * scene.height * 4);
+    const box = must(titleSurfBoxV7(scene));
+    const frames = Array.from({ length: TITLE_SURF_FRAMES_V7 }, (_, frame) =>
+      titleSurfPixelsV7(scene, box, frame),
     );
-    for (const subject of titleSceneSubjectsV7())
-      expect(registered.has(subject), subject).toBe(true);
-    // Every piece a scene draws comes from the forest and massif sets.
-    const pieces = new Set(
-      [
-        ...CHIBI_MOUNTAIN_ART_SET_V7.pieces,
-        ...CHIBI_FOREST_ART_SET_V7.pieces,
-        ...CHIBI_FOREST_ART_SET_V7.clumps,
-      ].map((piece) => piece.url),
-    );
-    const scene = titleSceneV7({ width: 900, height: 420 });
-    const drawn = scene.items.flatMap((item) =>
-      item.kind === "RASTER" ? [item.url] : [],
-    );
-    expect(drawn.length).toBeGreaterThan(6);
-    for (const url of drawn) expect(pieces.has(url), url).toBe(true);
-    for (const item of scene.items)
-      if (item.kind === "SUBJECT")
-        expect(titleSceneSubjectsV7()).toContain(item.subject);
+    for (const frame of frames)
+      expect(frame.some((value) => value > 0)).toBe(true);
+    expect(frames[1]).not.toEqual(frames[0]);
+    expect(titleSurfBoxV7(shown(0))).toBeNull();
   });
 
-  /**
-   * The loading screen (bead pulp_wars-502h) shows the scene once the start
-   * has preloaded `titleSceneAssetUrlsV7()`: every file the scene's art
-   * chain asks for must be in that list, or the scene would be drawn with a
-   * piece missing and fetched a second time.
-   */
-  it("lists every file its art chain asks for, a small part of the look", () => {
-    const listed = new Set(titleSceneAssetUrlsV7());
-    const inventory = new Set(assetInventoryV7("LIVE").map(({ url }) => url));
-    for (const url of listed) expect(inventory.has(url), url).toBe(true);
-    expect(listed.size).toBeGreaterThan(40);
-    expect(listed.size).toBeLessThan(inventory.size / 5);
-    for (const url of titleSceneRasterUrlsV7())
-      expect(listed.has(url), url).toBe(true);
+  it("draws the sky and its clouds in a few flat tones", () => {
+    expect(colours(skyPixelsV7(120, 140)).size).toBe(6);
+    CLOUD_SIZES_V7.forEach(({ width, height }, kind) => {
+      const cloud = cloudPixelsV7(kind);
+      expect(cloud).toHaveLength(width * height * 4);
+      expect(colours(cloud).size).toBe(3);
+    });
+  });
+});
 
-    const asked = new Set<string>();
-    const art = createGalleryArtV7(
+describe("the title scene's art", () => {
+  const art = (asked: Set<string>) =>
+    createGalleryArtV7(
       {
         loadImage(url, settle) {
           asked.add(url);
@@ -419,112 +426,130 @@ describe("title scene", () => {
       },
       () => undefined,
     );
-    for (const [width, height] of [
-      [1440, 1000],
-      [390, 844],
-      [844, 390],
-      [1920, 1080],
-    ] as const) {
-      const scale = titleSceneScaleV7(width, height);
-      for (const dpr of [1, 2, 3]) {
-        const scene = titleSceneV7({
-          width: width / scale,
-          height: height / scale,
-        });
-        // Twice: a raster that settles may lead to a further file.
-        for (let pass = 0; pass < 2; pass += 1)
-          for (const item of scene.items) {
-            if (item.kind === "RASTER") asked.add(item.url);
-            if (item.kind !== "SUBJECT") continue;
-            const { resolution } = resolveChibiWithFallbackV7(art, {
-              subject: item.subject,
-              at: item.at,
-              ownerColor:
-                item.faction === undefined
-                  ? undefined
-                  : factionColourV7(item.faction),
-              deviceScale: scale * dpr,
-            });
-            expect(resolution.kind, item.subject).toBe("READY");
+
+  it("measures the cast as its rasters are", async () => {
+    const chain = art(new Set());
+    for (const [name, cast] of Object.entries(TITLE_CAST_V7)) {
+      const { resolution } = resolveChibiWithFallbackV7(chain, {
+        subject: cast.subject,
+        at: { x: 0, y: 0 },
+        deviceScale: 1,
+      });
+      if (resolution.kind !== "READY") throw new Error(name);
+      const { asset } = resolution;
+      expect([asset.width, asset.height], name).toEqual(cast.size);
+      const { data, info } = await sharp(fileOf(asset.url))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const box = [info.width, info.height, 0, 0] as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      for (let y = 0; y < info.height; y += 1)
+        for (let x = 0; x < info.width; x += 1)
+          if ((data[(y * info.width + x) * 4 + 3] ?? 0) > 40) {
+            box[0] = Math.min(box[0], x);
+            box[1] = Math.min(box[1], y);
+            box[2] = Math.max(box[2], x + 1);
+            box[3] = Math.max(box[3], y + 1);
           }
-      }
+      expect(box, name).toEqual(cast.box);
+    }
+  });
+
+  it("uses only art the preloader loads, read from the manifests", () => {
+    const preloaded = new Set(
+      assetInventoryV7("LIVE").map((entry) => entry.url),
+    );
+    for (const url of titleSceneAssetUrlsV7())
+      expect(preloaded.has(url), url).toBe(true);
+    const registered = new Set(
+      [...CHIBI_ART_ASSETS_V7, ...chibiDirectionArtAssetsV7()].map(
+        (asset) => asset.subject,
+      ),
+    );
+    for (const subject of titleSceneSubjectsV7())
+      expect(registered.has(subject), subject).toBe(true);
+    const rasters = new Set(titleSceneRasterUrlsV7());
+    for (const [index] of SCREENS.entries())
+      for (const { url } of shown(index).scenery)
+        expect(rasters.has(url), url).toBe(true);
+  });
+
+  /**
+   * The loading screen (bead pulp_wars-502h) shows the scene once the start
+   * has preloaded `titleSceneAssetUrlsV7()`: every file the scene's art
+   * chain asks for must be in that list, or the scene would be drawn with a
+   * piece missing and fetched a second time.
+   */
+  it("lists every file its art chain asks for, and no more than 600 KB", () => {
+    const listed = titleSceneAssetUrlsV7();
+    expect(new Set(listed).size).toBe(listed.length);
+    const asked = new Set<string>();
+    const chain = art(asked);
+    // Twice: a raster that settles may lead to a further file.
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (const { subject, faction } of Object.values(TITLE_CAST_V7))
+        expect(
+          resolveChibiWithFallbackV7(chain, {
+            subject,
+            at: { x: 0, y: 0 },
+            ownerColor: factionColourV7(faction),
+            deviceScale: 1,
+          }).resolution.kind,
+          subject,
+        ).toBe("READY");
+      for (const subject of [
+        "TERRAIN:SHALLOW_WATER",
+        "TERRAIN:DEEP_WATER",
+      ] as const)
+        resolveChibiWithFallbackV7(chain, {
+          subject,
+          at: { x: 0, y: 0 },
+          deviceScale: 1,
+        });
     }
     expect(asked.size).toBeGreaterThan(20);
-    for (const url of asked) expect(listed.has(url), url).toBe(true);
+    for (const url of asked) expect(listed, url).toContain(url);
+    const bytes = listed.reduce(
+      (sum, url) => sum + statSync(fileOf(url)).size,
+      0,
+    );
+    expect(bytes).toBeLessThanOrEqual(600_000);
   });
 
-  it("stands the city, and nothing else, on the board's fitted settlement shadow", () => {
+  it("stands both cities on the board's fitted settlement shadow", () => {
     // Bead pulp_wars-2yc.41: the units had a ground shadow, the city none.
-    const scene = titleSceneV7({ width: 900, height: 420 });
-    const settlements = scene.items.filter(titleSceneSettlementV7);
-    expect(settlements).toHaveLength(1);
-    const city = settlements[0];
-    if (city?.kind !== "SUBJECT") throw new Error("no city");
-    expect(city.subject).toBe("CITY:3");
-    // The raster the live look draws for it was measured: the shadow is
-    // fitted to this city, not the one generic shape.
-    const art = createGalleryArtV7(
-      {
-        loadImage(url, settle) {
-          settle(true);
-          return { url } as unknown as CanvasImageSource;
-        },
-        readPixels: (_image, width, height) =>
-          new Uint8ClampedArray(width * height * 4).fill(255),
-        createSurface: (pixels, width, height) =>
-          ({ pixels, width, height }) as unknown as CanvasImageSource,
-      },
-      () => undefined,
-    );
-    const { resolution } = resolveChibiWithFallbackV7(art, {
-      subject: city.subject,
-      at: city.at,
-      deviceScale: 1,
-    });
-    if (resolution.kind !== "READY") throw new Error("no city raster");
-    const anchor = SETTLEMENT_SHADOW_TABLE_V7[resolution.asset.id];
-    expect(anchor, resolution.asset.id).toBeDefined();
-    const sprite = {
-      x: 100,
-      y: 50,
-      width: resolution.asset.width,
-      height: resolution.asset.height,
-    };
-    const [cast, contact] = settlementShadowEllipsesV7(
-      sprite,
-      resolution.asset.id,
-    );
-    if (cast === undefined || contact === undefined)
-      throw new Error("no shadow");
-    // Under the sprite's lower part, and cast up and to the right: the
-    // sun is at the bottom left, as on the board.
-    expect(contact.centreY).toBeGreaterThan(sprite.y + sprite.height / 2);
-    expect(contact.centreX).toBeGreaterThan(sprite.x);
-    expect(contact.centreX).toBeLessThan(sprite.x + sprite.width);
-    expect(cast.centreX).toBeGreaterThan(contact.centreX);
-    expect(cast.centreY).toBeLessThan(contact.centreY);
-    expect(settlementShadowEllipsesV7(sprite)).not.toEqual([cast, contact]);
-  });
-
-  it("puts the horizon at the top of its farthest row of ground", () => {
-    for (const height of [130, 300, 333, 422, 844]) {
-      const scene = titleSceneV7({ width: 600, height });
-      const ground = scene.items.find(
-        (item) => item.kind === "SUBJECT" && item.subject === "TERRAIN:GRASS",
-      );
-      if (ground?.kind !== "SUBJECT") throw new Error("no ground");
-      expect(titleSceneHorizonV7(height)).toBe(ground.cy - 40);
-      // Nothing of the ground is drawn above it.
-      for (const item of scene.items)
-        if (item.kind === "SUBJECT" && item.subject.startsWith("TERRAIN:"))
-          expect(item.cy - 40).toBeGreaterThanOrEqual(
-            titleSceneHorizonV7(height),
-          );
+    const chain = art(new Set());
+    const cities = shown(7).pieces.filter(({ kind }) => kind === "CITY");
+    expect(cities.map(({ subject }) => subject).sort()).toEqual([
+      "CITY:3",
+      "CITY:UNDEAD:3",
+    ]);
+    for (const { subject } of cities) {
+      const { resolution } = resolveChibiWithFallbackV7(chain, {
+        subject,
+        at: { x: 0, y: 0 },
+        deviceScale: 1,
+      });
+      if (resolution.kind !== "READY") throw new Error("no city raster");
+      const { asset } = resolution;
+      expect(SETTLEMENT_SHADOW_TABLE_V7[asset.id], asset.id).toBeDefined();
+      const sprite = {
+        x: 100,
+        y: 50,
+        width: asset.width,
+        height: asset.height,
+      };
+      const [cast, contact] = settlementShadowEllipsesV7(sprite, asset.id);
+      if (cast === undefined || contact === undefined)
+        throw new Error("no shadow");
+      // Cast up and to the right: the sun is at the bottom left.
+      expect(cast.centreX).toBeGreaterThan(contact.centreX);
+      expect(cast.centreY).toBeLessThan(contact.centreY);
     }
-    // In CSS px, at the scale the view draws.
-    expect(titleSceneHorizonCssV7(1440, 1000)).toBe(
-      titleSceneHorizonV7(1000 / 3) * 3,
-    );
-    expect(titleSceneScaleV7(1440, 1000)).toBe(3);
   });
 });

@@ -244,7 +244,9 @@ that has the faction sets behind the default one:
 
 The Gallery's Terrain tab shows each faction's forest in the Forest row: a
 single piece on the faction's ground, then every piece and seam clump of
-its set. The title scene keeps the default Forest.
+its set. The title scene has the default Forest by its Human city, the Ice
+Folk's on the snow, the Undead's by the Undead city and jungle trees by its
+dinosaurs.
 
 **The tile dock** (bead `pulp_wars-2yc.41`). A selected Forest cell inside
 a faction's territory shows a single piece of that faction's set on the

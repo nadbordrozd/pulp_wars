@@ -1,446 +1,888 @@
-import { OFFERED_FACTION_IDS_V7, type FactionIdV7 } from "../engine/index";
-
+import type { FactionIdV7 } from "../engine/index";
 import {
   chibiAssetUrlsV7,
   liveFallbackOnlyAssetV7,
 } from "../assets/asset-inventory-v7";
 import { CHIBI_ART_ASSETS_V7 } from "../assets/chibi-art-manifest";
+import type { ArtSubjectV7 } from "../assets/chibi-art-v7";
 import { chibiDirectionArtAssetsV7 } from "../assets/chibi-direction-art-manifest";
 import {
-  navalArtSubjectV7,
-  unitArtSubjectV7,
-  type ArtSubjectV7,
-} from "../assets/chibi-art-v7";
-import { CHIBI_FOREST_ART_SET_V7 } from "../assets/chibi-forest-pieces-manifest";
+  CHIBI_FOREST_ART_SET_V7,
+  type ChibiForestArtSetV7,
+} from "../assets/chibi-forest-pieces-manifest";
 import { CHIBI_MOUNTAIN_ART_SET_V7 } from "../assets/chibi-mountain-ranges-manifest";
+import { FACTION_FOREST_ART_SETS_V7 } from "../assets/faction-forest-pieces-manifest";
+import { factionGrassTilesV7 } from "../assets/faction-grass-manifest";
 import {
-  coastCellsV7,
-  type CoastEntryV7,
-  type CoastLayerKindV7,
-} from "./canvas/coast-sand-v7";
+  JUNGLE_SCENERY_V7,
+  JUNGLE_TREES_V7,
+} from "../assets/jungle-look-manifest";
+import { TITLE_LAND_PIECES_V7 } from "../assets/title-land-manifest";
 
 /**
- * The factions of the title scene: the ones the setup screen offers (all
- * nine since `pulp_wars-mch9.20` offered the Cultists). A hidden faction
- * stays off the front page.
+ * The title scene (beads pulp_wars-2yc.4, pulp_wars-3bfe): the front line.
+ * Two camps face each other over a strip of trampled ground, the green side
+ * at the west (grass, icing under the Candy golem, jungle under the
+ * dinosaurs) and the grey side at the east (graveyard ground, regolith
+ * under the Martians, a bay with a galleon where there is room); a city
+ * stands behind each, and the frost giant watches from the snow of the
+ * range at the back.
+ *
+ * This module is the pure part. For a stage in art pixels it says where
+ * every piece stands and which land lies where; title-land-v7.ts paints the
+ * lands from the board's own textures and the view
+ * (dom/title-scene-view-v7.ts) draws the rest with the live look's art.
+ * Everything is the game's own current art: no picture is made for it.
+ *
+ * The composition is laid out round the main menu: `menu` is the rectangle
+ * its buttons cover. On a wide screen the scene is east of it; on an upright
+ * one (`upright`) the cities and giants stand beside it and the front rank
+ * under it. A piece that would not stand whole in the room that is left is
+ * left out. Without a menu (the loading screen) the whole width is used.
  */
-const FACTION_IDS_V7: readonly FactionIdV7[] = OFFERED_FACTION_IDS_V7;
+export interface TitleRectV7 {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
 
-/**
- * The title scene (bead pulp_wars-2yc.4): a small diorama behind the logo,
- * composed from the game's own art. This module is the pure part: for a
- * canvas of a given size (in master pixels) it lays out rows of ground, a
- * mountain range, forests, a city, a coast with a ship, and two ranks of
- * units, the flagship (Juggernaut) and the Fighter of as many factions as
- * the width holds. Nothing names a file: units, the city and the ground
- * are art subjects the board's resolvers draw (so redone art, a new
- * faction or a changed look shows up here), and the mountains and forests
- * are the composed pieces of the manifests, whatever their number.
- *
- * The layout re-flows instead of scaling: a narrow canvas has fewer
- * columns and units and no second column of sea, a short one squeezes its
- * rows together so the far rows peek over the near ones.
- *
- * The main menu stands over the scene (bead pulp_wars-2yc.18): `clearLeft`
- * is the width at the west edge its buttons cover, and the ranks and the
- * city keep east of it, on the land that is left.
- *
- * Bead pulp_wars-eu3r.6: the city stands on open ground (no tree overlaps
- * its cell; the woods come right up to it on both sides), and the bay has
- * the board's shoreline: the sand and surf of
- * src/render/canvas/coast-sand-v7.ts, cut from the same distance field
- * over the scene's grid of ground cells. The grid is flush with the east
- * edge, so the sea's columns are whole and the ship rides clear of the
- * shore; the woods stop at the coast, so no tree stands in the water.
- */
-export type TitleSceneItemV7 =
-  /** A registered raster, its owning cell's centre at (`cx`, `cy`). */
-  | {
-      readonly kind: "SUBJECT";
-      readonly subject: ArtSubjectV7;
-      /** Picks the cosmetic variant, like a board coordinate. */
-      readonly at: { readonly x: number; readonly y: number };
-      readonly cx: number;
-      readonly cy: number;
-      readonly faction?: FactionIdV7;
-      /** A unit: it stands on a ground shadow and bobs when idle. */
-      readonly unit?: { readonly afloat: boolean; readonly phase: number };
-    }
-  /** A composed piece of a manifest, drawn as it is. */
-  | {
-      readonly kind: "RASTER";
-      readonly url: string;
-      readonly x: number;
-      readonly y: number;
-      readonly width: number;
-      readonly height: number;
-    }
-  /**
-   * The board's shoreline over a ground cell (coast-sand-v7): sand on land,
-   * the waterline and surf on water. The cell's top-left is (`x`, `y`);
-   * only its top `rows` show (a nearer row covers the rest), so the view
-   * draws the layer's far band at the bottom of that strip and leaves out
-   * its middle, which is empty but for the bands at the sides.
-   */
-  | {
-      readonly kind: "COAST";
-      readonly layer: CoastLayerKindV7;
-      readonly neighbours: number;
-      readonly phase: number;
-      readonly x: number;
-      readonly y: number;
-      readonly rows: number;
-    };
+export interface TitleStageV7 {
+  readonly width: number;
+  readonly height: number;
+  readonly menu: TitleRectV7 | null;
+  /** The menu stands in the middle of an upright screen. */
+  readonly upright: boolean;
+}
 
-export interface TitleSceneCloudV7 {
+export type TitlePieceKindV7 = "CITY" | "UNIT" | "FLYER" | "SHIP";
+
+/** A registered raster, its canvas' top left at (`x`, `y`). */
+export interface TitlePieceV7 {
+  readonly subject: ArtSubjectV7;
+  readonly faction: FactionIdV7;
+  readonly kind: TitlePieceKindV7;
+  readonly x: number;
+  readonly y: number;
+  /** Its opaque pixels in the scene. */
+  readonly box: TitleRectV7;
+  /** Where its idle cycle starts, 0 to 1. */
+  readonly phase: number;
+}
+
+/** A tree, a mountain or a plant: a manifest's raster as it is. */
+export interface TitleSceneryV7 {
+  readonly url: string;
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
-  /** Master px per second, eastwards; nearer clouds are faster. */
-  readonly speed: number;
+  /** Which ground its foot grows out of, for a mountain. */
+  readonly mountain: boolean;
+}
+
+export type TitleLandIdV7 =
+  "GRASS" | "GRAVE" | "SNOW" | "ICING" | "JUNGLE" | "REGOLITH";
+
+/** A round patch of land; the painter roughens its edge. */
+export interface TitlePatchV7 {
+  readonly land: TitleLandIdV7;
+  readonly cx: number;
+  readonly cy: number;
+  readonly rx: number;
+  readonly ry: number;
 }
 
 export interface TitleSceneV7 {
   readonly width: number;
   readonly height: number;
-  /** In drawing order: ground first, then back to front. */
-  readonly items: readonly TitleSceneItemV7[];
-  readonly clouds: readonly TitleSceneCloudV7[];
-  /** The factions shown, back rank then front rank. */
-  readonly flagships: readonly FactionIdV7[];
-  readonly fighters: readonly FactionIdV7[];
+  /** The row where the land starts, under the far range. */
+  readonly horizon: number;
+  /** The column of the front line: grass west of it, graves east. */
+  readonly front: number;
+  /** The snow's depth below the horizon, and its bulge under the giant. */
+  readonly snow: {
+    readonly depth: number;
+    readonly bulge: { readonly cx: number; readonly depth: number } | null;
+  };
+  readonly patches: readonly TitlePatchV7[];
+  readonly bay: Omit<TitlePatchV7, "land"> | null;
+  /** Back to front, all behind the pieces. */
+  readonly scenery: readonly TitleSceneryV7[];
+  /** Back to front. */
+  readonly pieces: readonly TitlePieceV7[];
 }
 
-const CELL = 80;
-const HALF = CELL / 2;
-/**
- * Half the width of the open ground round the city: no forest piece
- * overlaps its cell, and a strip of grass shows beside its walls (which
- * reach 45 px either side of its centre).
- */
-export const CITY_CLEARING_V7 = 56;
+// ------------------------------------------------------------------ the cast
 
-const clamp = (value: number, low: number, high: number): number =>
-  Math.min(high, Math.max(low, value));
-
-/** `count` factions spread over the frozen order, from `start`. */
-function spread(count: number, reversed: boolean): FactionIdV7[] {
-  const all = reversed ? [...FACTION_IDS_V7].reverse() : FACTION_IDS_V7;
-  return Array.from(
-    { length: count },
-    (_, index) =>
-      all[Math.floor((index * all.length) / count)] ?? ("ORIGINAL" as const),
-  );
+interface CastV7 {
+  readonly subject: ArtSubjectV7;
+  readonly faction: FactionIdV7;
+  readonly size: readonly [number, number];
+  /** Its opaque pixels: left, top, right, bottom of its canvas. */
+  readonly box: readonly [number, number, number, number];
 }
 
 /**
- * The rows of a canvas `height` master px tall: four rows of cells, the
- * nearest at the bottom edge. A short canvas overlaps them; a tall one
- * leaves sky above the mountains.
+ * Everyone the scene can show, with the measured box of its raster
+ * (title-scene-presentation-v7.test.ts measures them again). The west looks
+ * east and the east looks west or straight ahead: sprites are never
+ * mirrored, so the casting does it.
  */
-function sceneRows(height: number): {
-  readonly step: number;
-  readonly rows: readonly [number, number, number, number];
-} {
-  const step = clamp(Math.round((height - 210) / 3), 34, 72);
-  const front = height - 50;
+export const TITLE_CAST_V7 = {
+  king: {
+    subject: "UNIT:JUGGERNAUT",
+    faction: "ORIGINAL",
+    size: [88, 104],
+    box: [2, 9, 78, 95],
+  },
+  knight: {
+    subject: "UNIT:KNIGHT",
+    faction: "ORIGINAL",
+    size: [72, 88],
+    box: [5, 4, 66, 83],
+  },
+  swordsman: {
+    subject: "UNIT:FIGHTER",
+    faction: "ORIGINAL",
+    size: [56, 80],
+    box: [3, 3, 56, 75],
+  },
+  galleon: {
+    subject: "UNIT:BATTLESHIP",
+    faction: "ORIGINAL",
+    size: [88, 96],
+    box: [14, 6, 84, 85],
+  },
+  castle: {
+    subject: "CITY:3",
+    faction: "ORIGINAL",
+    size: [96, 88],
+    box: [3, 15, 93, 85],
+  },
+  golem: {
+    subject: "UNIT:CANDY:JUGGERNAUT",
+    faction: "CANDY",
+    size: [88, 104],
+    box: [4, 1, 84, 103],
+  },
+  brontosaurus: {
+    subject: "UNIT:DINOSAUR:JUGGERNAUT",
+    faction: "DINOSAUR",
+    size: [88, 104],
+    box: [1, 15, 86, 98],
+  },
+  tRex: {
+    subject: "UNIT:DINOSAUR:KNIGHT",
+    faction: "DINOSAUR",
+    size: [72, 88],
+    box: [5, 3, 65, 83],
+  },
+  hammerer: {
+    subject: "UNIT:DWARF:FIGHTER",
+    faction: "DWARF",
+    size: [56, 80],
+    box: [4, 12, 55, 76],
+  },
+  gyrocopter: {
+    subject: "UNIT:DWARF:RAIDER",
+    faction: "DWARF",
+    size: [72, 88],
+    box: [1, 5, 67, 70],
+  },
+  frostGiant: {
+    subject: "UNIT:ICE_FOLK:JUGGERNAUT",
+    faction: "ICE_FOLK",
+    size: [88, 104],
+    box: [4, 7, 84, 99],
+  },
+  abomination: {
+    subject: "UNIT:UNDEAD:JUGGERNAUT",
+    faction: "UNDEAD",
+    size: [88, 104],
+    box: [2, 11, 84, 96],
+  },
+  skeleton: {
+    subject: "UNIT:UNDEAD:FIGHTER",
+    faction: "UNDEAD",
+    size: [56, 80],
+    box: [3, 1, 54, 79],
+  },
+  crypt: {
+    subject: "CITY:UNDEAD:3",
+    faction: "UNDEAD",
+    size: [96, 88],
+    box: [2, 15, 93, 85],
+  },
+  herald: {
+    subject: "UNIT:CULT:HERALD",
+    faction: "CULT",
+    size: [88, 104],
+    box: [18, 4, 71, 101],
+  },
+  initiate: {
+    subject: "UNIT:CULT:FIGHTER",
+    faction: "CULT",
+    size: [56, 80],
+    box: [3, 18, 53, 77],
+  },
+  troll: {
+    subject: "UNIT:GOBLIN:JUGGERNAUT",
+    faction: "GOBLIN",
+    size: [88, 104],
+    box: [3, 5, 79, 98],
+  },
+  goblin: {
+    subject: "UNIT:GOBLIN:FIGHTER",
+    faction: "GOBLIN",
+    size: [56, 80],
+    box: [0, 8, 56, 73],
+  },
+  brain: {
+    subject: "UNIT:MARTIAN:CAPTAIN",
+    faction: "MARTIAN",
+    size: [56, 80],
+    box: [2, 5, 54, 74],
+  },
+  projector: {
+    subject: "UNIT:MARTIAN:GUARD",
+    faction: "MARTIAN",
+    size: [56, 80],
+    box: [1, 3, 55, 76],
+  },
+  saucer: {
+    subject: "UNIT:MARTIAN:RAIDER",
+    faction: "MARTIAN",
+    size: [72, 88],
+    box: [4, 16, 67, 72],
+  },
+} as const satisfies Readonly<Record<string, CastV7>>;
+
+export type TitleCastIdV7 = keyof typeof TITLE_CAST_V7;
+
+const wide = (id: TitleCastIdV7): number =>
+  TITLE_CAST_V7[id].box[2] - TITLE_CAST_V7[id].box[0];
+const tall = (id: TitleCastIdV7): number =>
+  TITLE_CAST_V7[id].box[3] - TITLE_CAST_V7[id].box[1];
+
+/** `id` with its opaque pixels centred on `cx` and its feet on `feet`. */
+function stand(
+  id: TitleCastIdV7,
+  cx: number,
+  feet: number,
+  kind: TitlePieceKindV7 = "UNIT",
+): TitlePieceV7 {
+  const { subject, faction, box } = TITLE_CAST_V7[id];
+  const x = Math.round(cx - (box[0] + box[2]) / 2);
+  const y = Math.round(feet - box[3]);
   return {
-    step,
-    rows: [front - 3 * step, front - 2 * step, front - step, front],
+    subject,
+    faction,
+    kind,
+    x,
+    y,
+    box: {
+      left: x + box[0],
+      top: y + box[1],
+      right: x + box[2],
+      bottom: y + box[3],
+    },
+    phase: (((x * 0.37 + y * 0.11) % 1) + 1) % 1,
   };
 }
 
 /**
- * Where the scene's ground starts (master px from the top) on a canvas of
- * this height: the top of the farthest row of grass, under the range. The
- * loading screen's plain backdrop puts its horizon here (bead
- * pulp_wars-502h), so the scene drawn over it later does not move it.
+ * A rank from the front line outwards: as many of `order` as fit between
+ * `from` and `to` (either way round), in the order they stand, with the
+ * room that is left shared out between them.
  */
-export function titleSceneHorizonV7(height: number): number {
-  return sceneRows(Math.max(120, Math.floor(height))).rows[0] - HALF;
+function rank(
+  order: readonly TitleCastIdV7[],
+  from: number,
+  to: number,
+  feet: number,
+  overlap = 0,
+): TitlePieceV7[] {
+  const room = Math.abs(to - from);
+  const way = Math.sign(to - from);
+  const taken: TitleCastIdV7[] = [];
+  let used = 0;
+  for (const id of order) {
+    const more = wide(id) - (taken.length > 0 ? overlap : 0);
+    if (used + more > room) continue;
+    taken.push(id);
+    used += more;
+  }
+  const gap =
+    taken.length > 1
+      ? Math.min(16, (room - used) / (taken.length - 1)) - overlap
+      : 0;
+  let at = from;
+  return taken.map((id) => {
+    const piece = stand(id, at + (way * wide(id)) / 2, feet);
+    at += way * (wide(id) + gap);
+    return piece;
+  });
 }
 
-export function titleSceneV7(size: {
+// --------------------------------------------------------------- the scenery
+
+interface PlantV7 {
+  readonly url: string;
   readonly width: number;
   readonly height: number;
-  /** Master pixels at the west edge to keep free of units (the menu). */
-  readonly clearLeft?: number;
-}): TitleSceneV7 {
-  const width = Math.max(160, Math.floor(size.width));
-  const height = Math.max(120, Math.floor(size.height));
-  const { step, rows } = sceneRows(height);
-  const [mountainRow, forestRow, backRow, frontRow] = rows;
-  const columns = Math.ceil(width / CELL);
-  // The grid is flush with the east edge, so the sea's columns are whole
-  // and the ship rides in water at any width; the edge cuts the west one.
-  const offset = columns * CELL - width;
-  const columnCentre = (column: number): number =>
-    column * CELL - offset + HALF;
-  const wanted = Math.max(0, Math.floor(size.clearLeft ?? 0));
-  // The coast: the sea takes the east, one column on a narrow canvas or
-  // where the menu leaves the ranks little land.
-  const seaColumns =
-    width >= 480 && (wanted === 0 || width - 2 * CELL - wanted >= 280) ? 2 : 1;
-  const firstSea = columns - seaColumns;
-  const landWidth = columnCentre(firstSea) - HALF;
-  // The ranks stand between the menu and the coast; a menu that would
-  // leave them no room (a narrow canvas) is ignored: it sits in the sky.
-  const west = landWidth - wanted >= 120 ? wanted : 0;
-  const rankWidth = landWidth - west;
-
-  const items: TitleSceneItemV7[] = [];
-  // Ground, far to near; one more row under the front rank fills the edge.
-  const groundRows = [...rows, frontRow + step, frontRow + 2 * step];
-  const groundSubject = (column: number, row: number): ArtSubjectV7 =>
-    column >= firstSea && row >= 2
-      ? column === firstSea
-        ? "TERRAIN:SHALLOW_WATER"
-        : "TERRAIN:DEEP_WATER"
-      : "TERRAIN:GRASS";
-  // The shoreline of that grid, as the board cuts it (row index as y).
-  const coast = coastCellsV7(
-    groundRows.flatMap((_, row) =>
-      Array.from({ length: columns }, (_, column): CoastEntryV7 => ({
-        kind: "TERRAIN",
-        at: { x: column, y: row },
-        artSubject: groundSubject(column, row),
-      })),
-    ),
-  );
-  for (const [row, cy] of groundRows.entries()) {
-    for (let column = 0; column < columns; column += 1)
-      items.push({
-        kind: "SUBJECT",
-        subject: groundSubject(column, row),
-        at: { x: column, y: Math.round(cy / step) },
-        cx: columnCentre(column),
-        cy,
-      });
-    // Over the row's ground, under the next row (which covers its foot).
-    for (let column = 0; column < columns; column += 1) {
-      const cell = coast.get(`${column},${row}`);
-      if (cell === undefined) continue;
-      items.push({
-        kind: "COAST",
-        layer: cell.layer,
-        neighbours: cell.neighbours,
-        phase: cell.phase,
-        x: columnCentre(column) - HALF,
-        y: cy - HALF,
-        rows: row < groundRows.length - 1 ? Math.min(step, CELL) : CELL,
-      });
-    }
-  }
-
-  // The range on the horizon: tall massif pieces side by side.
-  const tall = CHIBI_MOUNTAIN_ART_SET_V7.pieces.filter((piece) => piece.tall);
-  const range = tall.length > 0 ? tall : CHIBI_MOUNTAIN_ART_SET_V7.pieces;
-  for (let x = -offset, index = 0; x < width && range.length > 0; index += 1) {
-    const piece = range[(index * 5 + 2) % range.length];
-    if (piece === undefined) break;
-    items.push({
-      kind: "RASTER",
-      url: piece.url,
-      x,
-      y: mountainRow + HALF - piece.height,
-      width: piece.width,
-      height: piece.height,
-    });
-    x += piece.width;
-  }
-
-  // Woods along the second row, the city in a clearing between them.
-  const woods = CHIBI_FOREST_ART_SET_V7.pieces.filter(
-    (piece) => piece.height <= 110,
-  );
-  const narrowest = Math.min(...woods.map((piece) => piece.width));
-  const placeWood = (x: number, piece: (typeof woods)[number]): void => {
-    items.push({
-      kind: "RASTER",
-      url: piece.url,
-      x,
-      y: forestRow + HALF - piece.height,
-      width: piece.width,
-      height: piece.height,
-    });
-  };
-  /**
-   * The piece next in turn, or the narrowest where it does not fit in
-   * `room` (none when not even that fits).
-   */
-  const pick = (order: readonly number[], index: number, room: number) => {
-    const next = woods[order[index % order.length] ?? 0];
-    if (next !== undefined && next.width <= room) return next;
-    return narrowest <= room
-      ? woods.find((each) => each.width === narrowest)
-      : undefined;
-  };
-  /** Woods westwards from `to`, until past the canvas's west edge. */
-  const woodsWestOf = (to: number, order: readonly number[]): void => {
-    for (let end = to, index = 0; end > -offset && index < 16; index += 1) {
-      const piece = pick(order, index, Infinity);
-      if (piece === undefined) break;
-      placeWood(end - piece.width, piece);
-      end -= piece.width - 6;
-    }
-  };
-  /** Woods eastwards from `from` to `to`, each piece whole inside. */
-  const woodsEastOf = (
-    from: number,
-    to: number,
-    order: readonly number[],
-  ): void => {
-    let x = from;
-    for (let index = 0; index < 16; index += 1) {
-      const piece = pick(order, index, to - x);
-      if (piece === undefined) break;
-      placeWood(x, piece);
-      x += piece.width - 6;
-    }
-    // Room left before the shore for no piece: one clump (a single group
-    // of the same trees, its foot on the pieces' tree line).
-    const clump = [...CHIBI_FOREST_ART_SET_V7.clumps]
-      .sort((one, other) => other.width - one.width)
-      .find((each) => each.width <= to - x);
-    if (clump !== undefined)
-      items.push({
-        kind: "RASTER",
-        url: clump.url,
-        x,
-        y: forestRow + HALF - 3 - clump.height,
-        width: clump.width,
-        height: clump.height,
-      });
-  };
-  // Two ranks: the flagships behind, the Fighters in front.
-  // Beside the menu a short rank may be one flagship and two Fighters.
-  const flagships = spread(
-    clamp(Math.floor(rankWidth / 84), west > 0 ? 1 : 2, FACTION_IDS_V7.length),
-    false,
-  );
-  const fighters = spread(
-    clamp(Math.floor(rankWidth / 50), west > 0 ? 2 : 3, FACTION_IDS_V7.length),
-    true,
-  );
-  const FLAGSHIP_MARGIN = 46;
-  // The city shows through a gap of the back rank, near the middle.
-  const gap = Math.floor((flagships.length - 2) / 2);
-  const cityX = Math.round(
-    flagships.length < 2
-      ? // Its walls east of the menu, however short the strip.
-        west + Math.max(rankWidth * 0.22, 32)
-      : west +
-          FLAGSHIP_MARGIN +
-          ((rankWidth - 2 * FLAGSHIP_MARGIN) * (gap + 0.5)) /
-            (flagships.length - 1),
-  );
-  // The city stands on open ground: no tree overlaps its cell; the woods
-  // come right up to it on both sides, and stop at the coast, whose sand
-  // and surf they would stand in.
-  const turns = woods.map((_, index) => index);
-  woodsWestOf(cityX - CITY_CLEARING_V7, [...turns].reverse());
-  woodsEastOf(cityX + CITY_CLEARING_V7, landWidth, [...turns.slice(1), 0]);
-  items.push({
-    kind: "SUBJECT",
-    subject: "CITY:3",
-    at: { x: 0, y: 0 },
-    cx: cityX,
-    cy: forestRow + 4,
-    faction: "ORIGINAL",
-  });
-
-  const rank = (
-    factions: readonly FactionIdV7[],
-    role: "JUGGERNAUT" | "FIGHTER",
-    cy: number,
-    margin: number,
-  ): void => {
-    const span = rankWidth - 2 * margin;
-    factions.forEach((faction, index) => {
-      items.push({
-        kind: "SUBJECT",
-        subject: unitArtSubjectV7({ role, form: "LAND", faction }),
-        at: { x: 0, y: 0 },
-        cx: Math.round(
-          west +
-            margin +
-            (factions.length === 1
-              ? span / 2
-              : (span * index) / (factions.length - 1)),
-        ),
-        cy,
-        faction,
-        unit: { afloat: false, phase: (index * 0.37 + (cy % 7) * 0.11) % 1 },
-      });
-    });
-  };
-  rank(flagships, "JUGGERNAUT", backRow - 6, FLAGSHIP_MARGIN);
-  // A ship rides the sea between the ranks.
-  items.push({
-    kind: "SUBJECT",
-    subject: navalArtSubjectV7("ORIGINAL", "UNIT", "BATTLESHIP"),
-    at: { x: 0, y: 0 },
-    // Clear of the shore, its bowsprit inside the east edge.
-    cx: Math.min(
-      columnCentre(firstSea) + (seaColumns > 1 ? HALF : 0),
-      width - 42,
-    ),
-    cy: backRow + Math.round(step / 2) - 8,
-    faction: "ORIGINAL",
-    unit: { afloat: true, phase: 0.5 },
-  });
-  rank(fighters, "FIGHTER", frontRow - 4, 30);
-
-  // Clouds in the sky above the range, the nearer ones lower and faster.
-  const sky = Math.max(24, mountainRow - 70);
-  const clouds: TitleSceneCloudV7[] = Array.from(
-    { length: clamp(Math.round(width / 150), 2, 6) },
-    (_, index) => ({
-      x: Math.round(((index * 0.618 + 0.13) % 1) * width),
-      y: Math.round(6 + ((index * 0.41) % 1) * (sky - 6)),
-      width: 40 + ((index * 23) % 36),
-      height: 15 + ((index * 5) % 6),
-      speed: 2 + (index % 3) * 1.5,
-    }),
-  );
-  return { width, height, items, clouds, flagships, fighters };
 }
 
-/** Every composed piece the scene can draw (for the preload inventory). */
+const mountain = (
+  columns: number,
+  tallOne: boolean,
+  variant: number,
+): PlantV7 => {
+  const found = CHIBI_MOUNTAIN_ART_SET_V7.pieces.find(
+    (piece) =>
+      piece.columns === columns &&
+      piece.tall === tallOne &&
+      piece.variant === variant,
+  );
+  if (found === undefined) throw new Error("no such mountain");
+  return found;
+};
+
+/** The range at the horizon, west to east, repeated over a wide picture. */
+const RANGE: readonly PlantV7[] = [
+  mountain(2, false, 4),
+  mountain(1, false, 6),
+  mountain(2, false, 0),
+  mountain(1, false, 2),
+  mountain(2, false, 5),
+  mountain(1, false, 7),
+];
+
+/** The far range, hazy, behind the land. */
+export const TITLE_FAR_RANGE_V7: readonly PlantV7[] = [
+  mountain(2, true, 0),
+  mountain(1, true, 2),
+  mountain(2, true, 3),
+  mountain(1, true, 0),
+  mountain(2, true, 4),
+];
+
+const wood = (
+  set: ChibiForestArtSetV7,
+  shape: "1x1" | "2x1",
+  variant: number,
+): PlantV7 => {
+  const found = set.pieces.find(
+    (piece) => piece.shape === shape && piece.variant === variant,
+  );
+  if (found === undefined) throw new Error("no such wood");
+  return found;
+};
+const jungle = (key: string): PlantV7 => {
+  const found = [...JUNGLE_TREES_V7, ...JUNGLE_SCENERY_V7].find(
+    (piece) => piece.key === key,
+  );
+  if (found === undefined) throw new Error("no such jungle plant");
+  return found;
+};
+
+const PLANTS = {
+  greenA: wood(CHIBI_FOREST_ART_SET_V7, "2x1", 1),
+  greenB: wood(CHIBI_FOREST_ART_SET_V7, "1x1", 2),
+  snowA: wood(FACTION_FOREST_ART_SETS_V7.ICE_FOLK, "2x1", 2),
+  snowB: wood(FACTION_FOREST_ART_SETS_V7.ICE_FOLK, "1x1", 0),
+  snowC: wood(FACTION_FOREST_ART_SETS_V7.ICE_FOLK, "1x1", 2),
+  deadA: wood(FACTION_FOREST_ART_SETS_V7.UNDEAD, "1x1", 0),
+  deadB: wood(FACTION_FOREST_ART_SETS_V7.UNDEAD, "1x1", 2),
+  broadleaf: jungle("tree:broadleaf-1"),
+  palm: jungle("tree:palm-6"),
+  banana: jungle("tree:banana-1"),
+  leaves: jungle("scenery:big-leaves"),
+  blossoms: jungle("scenery:red-blossoms"),
+  fern: jungle("doodads:fern-a"),
+} as const satisfies Readonly<Record<string, PlantV7>>;
+
+/** Rows of a wood's or a mountain's canvas under its foot. */
+const FOOT_MARGIN = 4;
+
+/** A plant with its foot at (`cx`, `foot`). */
+function plant(id: keyof typeof PLANTS, cx: number, foot: number) {
+  const { url, width, height } = PLANTS[id];
+  const margin = width === height || height < 100 ? 1 : FOOT_MARGIN;
+  return {
+    url,
+    width,
+    height,
+    x: Math.round(cx - width / 2),
+    y: Math.round(foot - height + margin),
+    mountain: false,
+  } satisfies TitleSceneryV7;
+}
+
+/** The snowy range along the horizon, with woods in its gaps. */
+function range(
+  width: number,
+  horizon: number,
+  depth: number,
+  keep: { readonly from: number; readonly to: number } | null,
+): TitleSceneryV7[] {
+  const out: TitleSceneryV7[] = [];
+  const trees: TitleSceneryV7[] = [];
+  let x = -46;
+  for (let index = 0; x < width; index += 1) {
+    const piece = RANGE[index % RANGE.length];
+    if (piece === undefined) break;
+    out.push({
+      url: piece.url,
+      width: piece.width,
+      height: piece.height,
+      x,
+      y: horizon + 48 + ((index * 7) % 3) * 5 - piece.height,
+      mountain: true,
+    });
+    x += piece.width - 4;
+    // Snowy woods stand over the snow's edge, clear of the giant.
+    const at = x + 6;
+    const id = (["snowB", "snowA", "snowC"] as const)[index % 3] ?? "snowB";
+    const half = PLANTS[id].width / 2;
+    if (index % 5 === 3) continue;
+    if (keep === null || at + half <= keep.from || at - half >= keep.to)
+      trees.push(plant(id, at, horizon + depth + 8 + ((index * 5) % 4) * 4));
+  }
+  return [...out, ...trees.sort((a, b) => a.y + a.height - b.y - b.height)];
+}
+
+// ------------------------------------------------------------ the two layouts
+
+/** Under the front rank's feet. */
+const FOOT = 9;
+/** From the front rank's feet up to the feet of the rank behind. */
+const RANK = 76;
+
+/** The menu at the west edge, or no menu: the land is east of it. */
+function wideScene(stage: TitleStageV7): TitleSceneV7 {
+  const { width: W, height: H, menu } = stage;
+  const x0 = menu === null ? 6 : Math.min(menu.right + 10, W - 130);
+  const free = W - x0;
+  const front = H - FOOT;
+  const back = front - RANK;
+  const horizon = Math.round(
+    Math.min(
+      back - 150,
+      // On an upright loading screen the range starts under the plate.
+      H > W ? H * 0.315 : Math.max(H * 0.29, Math.min(H * 0.31, 170)),
+    ),
+  );
+  const depth = 62;
+  const bayWidth =
+    free >= 400 ? Math.round(Math.min(150, Math.max(82, free * 0.2))) : 0;
+  const x1 = W - Math.max(4, bayWidth + 2);
+  const mid = Math.round(x0 + (x1 - x0) * (bayWidth > 0 ? 0.545 : 0.5));
+
+  const pieces: TitlePieceV7[] = [
+    ...rank(["king", "golem", "brontosaurus"], mid - 22, x0, back, 2),
+    ...rank(
+      ["abomination", "herald", "troll"],
+      mid + 22,
+      Math.min(W - 3, x1 + 8),
+      back,
+      2,
+    ),
+    ...rank(
+      free >= 640
+        ? ["knight", "swordsman", "hammerer", "tRex"]
+        : ["knight", "hammerer", "tRex"],
+      mid - 18,
+      x0 - 2,
+      front,
+      3,
+    ),
+    ...rank(
+      W - 6 - mid >= 300
+        ? ["skeleton", "initiate", "goblin", "projector", "brain"]
+        : W - 6 - mid >= 232
+          ? ["skeleton", "initiate", "goblin", "brain"]
+          : ["initiate", "goblin", "brain"],
+      mid + 18,
+      W - 5,
+      front,
+      3,
+    ),
+  ];
+  const heads = back - tall("golem");
+  const town = Math.min(horizon + 165, Math.max(horizon + 104, heads + 4));
+  const roomy = free >= 260;
+  const castle = stand(
+    "castle",
+    (x0 + mid - (roomy ? 44 : 8)) / 2,
+    town,
+    "CITY",
+  );
+  const crypt = stand(
+    "crypt",
+    (mid + (roomy ? 44 : 8) + x1) / 2,
+    town - 2,
+    "CITY",
+  );
+  for (const city of [castle, crypt])
+    if (city.box.left >= x0 - 2 && city.box.right <= W) pieces.push(city);
+  const giant =
+    castle.box.right + 2 <= mid - wide("frostGiant") / 2 + 14
+      ? stand("frostGiant", mid, horizon + 90)
+      : null;
+  if (giant !== null) pieces.push(giant);
+  const sky = Math.max(78, horizon - 44);
+  const flyers = Math.max(mid - 8, W * 0.61);
+  if (menu === null) {
+    // The loading screen's plate is in the middle of the sky (v7.css).
+    const over = Math.max(72, H * 0.17 - 4);
+    pieces.push(stand("gyrocopter", Math.max(36, W * 0.13), over, "FLYER"));
+    pieces.push(stand("saucer", Math.min(W - 34, W * 0.87), over + 3, "FLYER"));
+  } else if (free >= 300) {
+    pieces.push(stand("gyrocopter", flyers, sky, "FLYER"));
+    pieces.push(stand("saucer", (flyers + W) / 2 + 26, sky + 8, "FLYER"));
+  } else if (free >= 150) pieces.push(stand("saucer", W - 44, sky, "FLYER"));
+  const bayTop = horizon + 64;
+  const bayFoot = back + 14;
+  const bay =
+    bayWidth === 0
+      ? null
+      : {
+          cx: W + 14,
+          cy: (bayTop + bayFoot) / 2,
+          rx: bayWidth + 14,
+          ry: (bayFoot - bayTop) / 2,
+        };
+  if (bay !== null)
+    pieces.push(
+      stand("galleon", W - wide("galleon") / 2 - 5, bay.cy + 38, "SHIP"),
+    );
+
+  const patches = groundUnder(pieces, stage, front);
+  const giantBox = giant?.box ?? null;
+  const scenery = [
+    ...range(
+      W,
+      horizon,
+      depth,
+      giantBox === null
+        ? null
+        : { from: giantBox.left - 4, to: giantBox.right + 4 },
+    ),
+    plant("greenA", castle.box.left - 62, town - 8),
+    plant("greenB", castle.box.right + 18, town - 14),
+    plant("deadA", crypt.box.right - 8, town - 24),
+    ...(bay === null ? [plant("deadB", W - 30, town + 4)] : []),
+    ...(x0 > 120
+      ? [
+          plant("greenA", x0 - 150, town + 64),
+          plant("greenB", x0 - 30, town + 34),
+        ]
+      : []),
+    ...jungleRound(pieces, H),
+  ];
+  return {
+    width: W,
+    height: H,
+    horizon,
+    front: mid,
+    snow: {
+      depth,
+      bulge: giant === null ? null : { cx: mid, depth: 98 },
+    },
+    patches,
+    bay,
+    scenery,
+    pieces: sorted(pieces),
+  };
+}
+
+/** The menu in the middle: beside it and under it. */
+function uprightScene(stage: TitleStageV7, menu: TitleRectV7): TitleSceneV7 {
+  const { width: W, height: H } = stage;
+  const horizon = Math.round(H * 0.25);
+  const depth = 62;
+  const mid = Math.round(W / 2);
+  const front = H - FOOT;
+  const under = menu.bottom + 8;
+  const strip = Math.min(menu.left - 8, W - menu.right - 12);
+  const pieces: TitlePieceV7[] = [];
+  let bay: TitleSceneV7["bay"] = null;
+  const scenery: TitleSceneryV7[] = [];
+  let giant: TitlePieceV7 | null = null;
+  if (strip >= 84) {
+    const west = strip / 2 + 1;
+    const east = W - strip / 2 - 1;
+    const flanks = Math.min(front - RANK, menu.bottom + 74);
+    // From the top: the snow, the cities, the giants of the two camps.
+    giant = stand("frostGiant", west, horizon + 84);
+    pieces.push(giant);
+    pieces.push(stand("castle", Math.max(47, west), horizon + 172, "CITY"));
+    pieces.push(stand("crypt", Math.min(W - 47, east), horizon + 104, "CITY"));
+    pieces.push(stand("golem", Math.max(42, west - 14), flanks));
+    pieces.push(stand("abomination", Math.min(W - 43, east + 14), flanks - 2));
+    const ship = (horizon + 104 + flanks - tall("abomination")) / 2;
+    bay = { cx: W + 16, cy: ship, rx: Math.min(strip - 2, 104) + 16, ry: 52 };
+    pieces.push(
+      stand("galleon", W - wide("galleon") / 2 - 4, ship + 36, "SHIP"),
+    );
+    const sky = Math.max(72, horizon - 58);
+    pieces.push(stand("gyrocopter", Math.max(35, west - 6), sky, "FLYER"));
+    pieces.push(stand("saucer", Math.min(W - 34, east + 8), sky + 4, "FLYER"));
+    // Two giants stand in the front rank where the screen has room.
+    const roomy = W >= 450 && front - under >= tall("herald");
+    pieces.push(
+      ...rank(
+        [roomy ? "king" : "knight", "hammerer", "tRex"],
+        mid - 20,
+        2,
+        front,
+        2,
+      ),
+      ...rank(
+        roomy
+          ? ["skeleton", "herald", "goblin", "brain"]
+          : ["initiate", "goblin", "brain"],
+        mid + 20,
+        W - 2,
+        front,
+        2,
+      ),
+    );
+    scenery.push(
+      plant("deadA", W - strip + 2, horizon + 92),
+      plant("greenB", strip - 6, horizon + 166),
+    );
+  } else if (front - under >= 62) {
+    // A phone: four whole units under the last button, every other one a
+    // step back, so the rank is not a row of pegs.
+    const room = front - under;
+    const order: readonly TitleCastIdV7[] =
+      W >= 210 && room >= 80
+        ? ["hammerer", "knight", "initiate", "goblin"]
+        : ["hammerer", "swordsman", "initiate", "brain"];
+    const step = Math.min(14, Math.max(0, room - 80));
+    const from = 1 + wide(order[0] ?? "hammerer") / 2;
+    const to = W - 1 - wide(order[3] ?? "brain") / 2;
+    order.forEach((id, index) => {
+      const lean = index === 1 ? -3 : index === 2 ? 3 : 0;
+      pieces.push(
+        stand(
+          id,
+          from + ((to - from) * index) / 3 + (W >= 210 ? lean : 0),
+          front - (index % 2 === 0 ? step : 0),
+        ),
+      );
+    });
+  }
+  return {
+    width: W,
+    height: H,
+    horizon,
+    front: mid,
+    snow: {
+      depth,
+      bulge:
+        giant === null
+          ? null
+          : { cx: (giant.box.left + giant.box.right) / 2, depth: 94 },
+    },
+    patches: groundUnder(pieces, stage, front),
+    bay,
+    scenery: [
+      ...range(
+        W,
+        horizon,
+        depth,
+        giant === null
+          ? null
+          : { from: giant.box.left + 10, to: giant.box.right - 10 },
+      ),
+      ...scenery,
+      ...jungleRound(pieces, H),
+    ],
+    pieces: sorted(pieces),
+  };
+}
+
+const sorted = (pieces: readonly TitlePieceV7[]): TitlePieceV7[] =>
+  [...pieces].sort(
+    (a, b) =>
+      Number(a.kind === "FLYER") - Number(b.kind === "FLYER") ||
+      a.box.bottom - b.box.bottom,
+  );
+
+/** The patches that put the Candy, Dinosaur and Martian units on their own. */
+function groundUnder(
+  pieces: readonly TitlePieceV7[],
+  stage: TitleStageV7,
+  front: number,
+): TitlePatchV7[] {
+  const of = (faction: FactionIdV7): readonly TitlePieceV7[] =>
+    pieces.filter((p) => p.faction === faction && p.kind === "UNIT");
+  const patches: TitlePatchV7[] = [];
+  const centre = (box: TitleRectV7): number => (box.left + box.right) / 2;
+  const martians = of("MARTIAN");
+  if (martians.length > 0) {
+    // Beside a centred menu, and on a phone, it stays under the Martian at
+    // the edge: the giant behind stands on the graves.
+    const narrow = stage.width < 300 || (stage.upright && stage.menu !== null);
+    const west = Math.min(...martians.map(({ box }) => box.left));
+    patches.push({
+      land: "REGOLITH",
+      cx: stage.width + 20,
+      cy: front - (narrow ? 4 : 24),
+      rx: stage.width + 20 - west + (narrow ? 16 : 34),
+      ry: narrow ? 72 : 96,
+    });
+  }
+  const [golem] = of("CANDY");
+  if (golem !== undefined)
+    patches.push({
+      land: "ICING",
+      cx: centre(golem.box),
+      cy: golem.box.bottom - 10,
+      rx: 58,
+      ry: 38,
+    });
+  const saurians = of("DINOSAUR");
+  if (saurians.length > 0) {
+    const east = Math.max(
+      ...saurians.map(({ box }) => (box.bottom === front ? box.right : 0)),
+    );
+    const far = saurians.find(({ box }) => box.bottom !== front);
+    const west = Math.min(...saurians.map(({ box }) => box.left));
+    patches.push({
+      land: "JUNGLE",
+      cx: (west + east) / 2 - 46,
+      cy: front - (far === undefined ? 14 : 44),
+      rx: (east - west) / 2 + 58,
+      ry: far === undefined ? 44 : 82,
+    });
+  }
+  return patches;
+}
+
+/** Leaves and trees at the west side of the dinosaurs. */
+function jungleRound(
+  pieces: readonly TitlePieceV7[],
+  height: number,
+): TitleSceneryV7[] {
+  const saurians = pieces.filter(
+    (piece) => piece.faction === "DINOSAUR" && piece.kind === "UNIT",
+  );
+  if (saurians.length === 0) return [];
+  const west = Math.min(...saurians.map(({ box }) => box.left));
+  const foot = height - FOOT;
+  if (west < 40) return [];
+  return [
+    plant("palm", west - 46, foot - 58),
+    plant("broadleaf", west - 78, foot - 34),
+    plant("banana", west - 24, foot - 30),
+    plant("blossoms", west - 58, foot - 2),
+    plant("leaves", west - 104, foot + 2),
+    plant("fern", west - 14, foot + 2),
+  ];
+}
+
+export function titleSceneV7(stage: TitleStageV7): TitleSceneV7 {
+  const { menu } = stage;
+  const scene =
+    stage.upright && menu !== null
+      ? uprightScene(stage, menu)
+      : wideScene(stage);
+  if (menu === null) return scene;
+  // A taller menu (a saved game, developer mode) can reach into the ranks:
+  // whoever it would half hide is left out.
+  return {
+    ...scene,
+    pieces: scene.pieces.filter(
+      ({ box }) =>
+        box.right <= menu.left ||
+        box.left >= menu.right ||
+        box.bottom <= menu.top ||
+        box.top >= menu.bottom,
+    ),
+  };
+}
+
+// ------------------------------------------------------------------- the art
+
+/** The board texture or the piece of one that each land is painted with. */
+export interface TitleLandTextureV7 {
+  readonly url: string;
+  readonly width: number;
+  readonly height: number;
+  /** Repeats seamlessly from west to east, and from north to south. */
+  readonly wrapsX: boolean;
+  readonly wrapsY: boolean;
+}
+
+const wholeGround = (id: "NEUTRAL" | "UNDEAD"): TitleLandTextureV7 => {
+  const tile = factionGrassTilesV7({
+    jungle: false,
+    borderGrounds: false,
+    paintedGrounds: false,
+  }).find((candidate) => candidate.id === id && candidate.world !== undefined);
+  if (tile?.world === undefined) throw new Error("no ground texture");
+  return {
+    url: tile.url,
+    width: tile.world.columns * 80,
+    height: tile.world.rows * 80,
+    wrapsX: true,
+    wrapsY: true,
+  };
+};
+const groundPiece = (
+  id: keyof typeof TITLE_LAND_PIECES_V7,
+): TitleLandTextureV7 => {
+  const { url, width, height, wraps } = TITLE_LAND_PIECES_V7[id];
+  return { url, width, height, wrapsX: wraps, wrapsY: false };
+};
+
+export const TITLE_LAND_TEXTURES_V7: Readonly<
+  Record<TitleLandIdV7, TitleLandTextureV7>
+> = {
+  GRASS: wholeGround("NEUTRAL"),
+  GRAVE: wholeGround("UNDEAD"),
+  SNOW: groundPiece("snow"),
+  ICING: groundPiece("frosting"),
+  JUNGLE: groundPiece("jungle"),
+  REGOLITH: groundPiece("regolith"),
+};
+
+/** Every raster the scene draws as it is (for the preload inventory). */
 export function titleSceneRasterUrlsV7(): string[] {
   return [
-    ...CHIBI_MOUNTAIN_ART_SET_V7.pieces,
-    ...CHIBI_FOREST_ART_SET_V7.pieces,
-    ...CHIBI_FOREST_ART_SET_V7.clumps,
-  ].map((piece) => piece.url);
+    ...new Set(
+      [
+        ...Object.values(TITLE_LAND_TEXTURES_V7),
+        ...RANGE,
+        ...TITLE_FAR_RANGE_V7,
+        ...Object.values(PLANTS),
+      ].map(({ url }) => url),
+    ),
+  ];
 }
 
 /** Every art subject the scene can ask for, at any size. */
 export function titleSceneSubjectsV7(): ArtSubjectV7[] {
   return [
-    "TERRAIN:GRASS",
     "TERRAIN:SHALLOW_WATER",
     "TERRAIN:DEEP_WATER",
-    "CITY:3",
-    navalArtSubjectV7("ORIGINAL", "UNIT", "BATTLESHIP"),
-    ...FACTION_IDS_V7.flatMap((faction) =>
-      (["JUGGERNAUT", "FIGHTER"] as const).map((role) =>
-        unitArtSubjectV7({ role, form: "LAND", faction }),
-      ),
-    ),
+    ...Object.values(TITLE_CAST_V7).map(({ subject }) => subject),
   ];
 }
 
 /**
- * Every file the scene can draw, at any size (bead pulp_wars-502h): the
- * composed pieces and every file (master, densities, mask, layers) of each
- * registered raster of a subject it asks for, in the default registry and
- * the direction's, less the default rasters that only stand in for a failed
- * direction raster (`liveFallbackOnlyAssetV7`: the scene is the live look's
- * art in every look). The loading screen shows the scene, so the game's
- * start preloads these first (src/app/v7-preload-boot.ts): about a tenth of
- * the look, after which the scene is drawn whole while the rest loads.
+ * Every file the scene can draw, at any size (bead pulp_wars-502h): its
+ * lands, woods and mountains, and the master of each registered raster of a
+ * subject it asks for, in the default registry and the direction's, less the
+ * default rasters that only stand in for a failed direction raster
+ * (`liveFallbackOnlyAssetV7`: the scene is the live look's art in every
+ * look). The scene is drawn at art resolution and scaled by whole pixels,
+ * so it never asks for a denser master. The loading screen shows the scene,
+ * so the game's start preloads these first (src/app/v7-preload-boot.ts).
  */
 export function titleSceneAssetUrlsV7(): string[] {
   const subjects = new Set<string>(titleSceneSubjectsV7());
@@ -453,17 +895,11 @@ export function titleSceneAssetUrlsV7(): string[] {
         ...chibiDirectionArtAssetsV7(),
       ]
         .filter((asset) => subjects.has(asset.subject))
-        .flatMap(chibiAssetUrlsV7),
+        .flatMap((asset) => {
+          const dense = new Set(Object.values(asset.densityUrls ?? {}));
+          return chibiAssetUrlsV7(asset).filter((url) => !dense.has(url));
+        }),
       ...titleSceneRasterUrlsV7(),
     ]),
   ];
-}
-
-/**
- * True for the scene's settlements (its city): they stand on the board's
- * settlement shadow (settlement-shadow-v7.ts), as the units stand on
- * theirs.
- */
-export function titleSceneSettlementV7(item: TitleSceneItemV7): boolean {
-  return item.kind === "SUBJECT" && item.subject.startsWith("CITY:");
 }

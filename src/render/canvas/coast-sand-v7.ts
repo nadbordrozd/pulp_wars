@@ -61,7 +61,7 @@ const CELL = 80;
 export const COAST_PHASES_V7 = 3;
 /**
  * Nothing of a coast layer lies farther than this from the cell's edge
- * (px): a layer's middle is empty, so the title scene can leave it out.
+ * (px): a layer's middle is empty.
  */
 export const COAST_LAYER_REACH_V7 = 12;
 
@@ -115,6 +115,51 @@ export const COAST_SAND_V7 = {
 export type CoastLayerKindV7 = "SAND" | "SURF";
 
 /**
+ * The colour of a coast pixel, or null for none: `distance` px from the
+ * shoreline, on its land side for SAND and its water side for SURF, at the
+ * board pixel (`wx`, `wy`). The board asks it for its cells' edges, the
+ * title scene for its bay's round shore.
+ */
+export function coastPixelV7(
+  kind: CoastLayerKindV7,
+  distance: number,
+  wx: number,
+  wy: number,
+): Rgba | null {
+  const spec = COAST_SAND_V7;
+  const turn = (2 * Math.PI) / (CELL * COAST_PHASES_V7);
+  if (kind === "SAND") {
+    const reach =
+      spec.width +
+      spec.waves[0] * Math.sin(turn * (5 * wx + 4 * wy) + 0.7) +
+      spec.waves[1] * Math.sin(turn * (13 * wy - 11 * wx) + 2.1) +
+      spec.waves[2] * Math.sin(turn * (29 * wx + 23 * wy) + 4.0);
+    if (distance >= reach) return null;
+    if (distance < spec.wetWidth) return spec.wet;
+    return reach - distance < spec.lipWidth && reach > 2.6
+      ? spec.lip
+      : spec.sand;
+  }
+  // The water side: the sand runs a little way out, unevenly, so the
+  // waterline is not the cell's straight edge; then the surf.
+  const spill =
+    spec.spill +
+    spec.spillWaves[0] * Math.sin(turn * (7 * wx - 6 * wy) + 1.9) +
+    spec.spillWaves[1] * Math.sin(turn * (19 * wx + 17 * wy) + 0.2);
+  if (distance < spill) return spec.wet;
+  if (distance < Math.max(spill, 0) + spec.surfWidth) return spec.surf;
+  if (distance >= spec.foamBand[0] && distance < spec.foamBand[1]) {
+    // Flecks: short dashes that follow the shore, in loose groups.
+    const along =
+      Math.sin(turn * (17 * wx + 7 * wy) + 1.1) *
+      Math.sin(turn * (9 * wy - 19 * wx) + 0.3);
+    const ripple = Math.sin(distance * 1.9 + turn * 11 * (wx + wy));
+    if (along > spec.foamCut && ripple > 0.2) return spec.foam;
+  }
+  return null;
+}
+
+/**
  * The pixels (RGBA, CELL x CELL) of a cell's coast layer. `neighbours` are
  * the cells of the other kind around it: water round a land cell for SAND,
  * land round a water cell for SURF. `phase` is the cell's place in the
@@ -127,14 +172,8 @@ export function coastLayerPixelsV7(
 ): Uint8ClampedArray {
   const pixels = new Uint8ClampedArray(CELL * CELL * 4);
   if (neighbours === 0) return pixels;
-  const spec = COAST_SAND_V7;
-  const period = CELL * COAST_PHASES_V7;
   const originX = (phase % COAST_PHASES_V7) * CELL;
   const originY = Math.floor(phase / COAST_PHASES_V7) * CELL;
-  const turn = (2 * Math.PI) / period;
-  const put = (x: number, y: number, colour: Rgba): void => {
-    pixels.set(colour, (y * CELL + x) * 4);
-  };
   for (let y = 0; y < CELL; y += 1)
     for (let x = 0; x < CELL; x += 1) {
       const px = x + 0.5;
@@ -155,43 +194,8 @@ export function coastLayerPixelsV7(
       if ((neighbours & COAST_NW) !== 0)
         distance = Math.min(distance, Math.hypot(px, py));
       if (distance > COAST_LAYER_REACH_V7) continue;
-      const wx = originX + px;
-      const wy = originY + py;
-      if (kind === "SAND") {
-        const reach =
-          spec.width +
-          spec.waves[0] * Math.sin(turn * (5 * wx + 4 * wy) + 0.7) +
-          spec.waves[1] * Math.sin(turn * (13 * wy - 11 * wx) + 2.1) +
-          spec.waves[2] * Math.sin(turn * (29 * wx + 23 * wy) + 4.0);
-        if (distance >= reach) continue;
-        put(
-          x,
-          y,
-          distance < spec.wetWidth
-            ? spec.wet
-            : reach - distance < spec.lipWidth && reach > 2.6
-              ? spec.lip
-              : spec.sand,
-        );
-        continue;
-      }
-      // The water side: the sand runs a little way out, unevenly, so the
-      // waterline is not the cell's straight edge; then the surf.
-      const spill =
-        spec.spill +
-        spec.spillWaves[0] * Math.sin(turn * (7 * wx - 6 * wy) + 1.9) +
-        spec.spillWaves[1] * Math.sin(turn * (19 * wx + 17 * wy) + 0.2);
-      if (distance < spill) put(x, y, spec.wet);
-      else if (distance < Math.max(spill, 0) + spec.surfWidth)
-        put(x, y, spec.surf);
-      else if (distance >= spec.foamBand[0] && distance < spec.foamBand[1]) {
-        // Flecks: short dashes that follow the shore, in loose groups.
-        const along =
-          Math.sin(turn * (17 * wx + 7 * wy) + 1.1) *
-          Math.sin(turn * (9 * wy - 19 * wx) + 0.3);
-        const ripple = Math.sin(distance * 1.9 + turn * 11 * (wx + wy));
-        if (along > spec.foamCut && ripple > 0.2) put(x, y, spec.foam);
-      }
+      const colour = coastPixelV7(kind, distance, originX + px, originY + py);
+      if (colour !== null) pixels.set(colour, (y * CELL + x) * 4);
     }
   return pixels;
 }

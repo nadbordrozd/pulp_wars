@@ -642,7 +642,11 @@
   image-rendering: pixelated;
 }
 
-/* A soft vignette under the menu keeps its buttons legible. */
+/*
+ * A light vignette under the menu. The logo and the buttons carry their own
+ * outlines and plates, so it only settles the picture behind them and must
+ * not muddy its sky (pulp_wars-3bfe).
+ */
 .v7-front-screen.v7-titled::before {
   position: fixed;
   z-index: -1;
@@ -650,14 +654,14 @@
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--pw-ink) 66%, transparent) 0,
-      color-mix(in srgb, var(--pw-ink) 40%, transparent) 16em,
-      color-mix(in srgb, var(--pw-ink) 0%, transparent) 32em
+      color-mix(in srgb, var(--pw-ink) 34%, transparent) 0,
+      color-mix(in srgb, var(--pw-ink) 20%, transparent) 16em,
+      color-mix(in srgb, var(--pw-ink) 0%, transparent) 30em
     ),
     linear-gradient(
       0deg,
-      color-mix(in srgb, var(--pw-ink) 50%, transparent) 0,
-      color-mix(in srgb, var(--pw-ink) 0%, transparent) 8em
+      color-mix(in srgb, var(--pw-ink) 28%, transparent) 0,
+      color-mix(in srgb, var(--pw-ink) 0%, transparent) 5em
     );
   content: "";
   pointer-events: none;
@@ -862,14 +866,13 @@
     background:
       linear-gradient(
         180deg,
-        color-mix(in srgb, var(--pw-ink) 52%, transparent) 0,
-        color-mix(in srgb, var(--pw-ink) 34%, transparent) 50%,
-        color-mix(in srgb, var(--pw-ink) 0%, transparent) 72%
+        color-mix(in srgb, var(--pw-ink) 16%, transparent) 0,
+        color-mix(in srgb, var(--pw-ink) 0%, transparent) 60%
       ),
       linear-gradient(
         0deg,
-        color-mix(in srgb, var(--pw-ink) 55%, transparent) 0,
-        color-mix(in srgb, var(--pw-ink) 0%, transparent) 6em
+        color-mix(in srgb, var(--pw-ink) 28%, transparent) 0,
+        color-mix(in srgb, var(--pw-ink) 0%, transparent) 4em
       );
   }
 }

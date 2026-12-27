@@ -556,3 +556,17 @@ draws the real board in headless Chrome over hand-built states
 at the usual zoom, zoomed out, and 20 x 20 cells of Candy land, once for each
 texture given. `tests/unit/painted-grounds-assets.test.ts` fails when the
 Candy ground goes flat or grows louder than about the Snow.
+
+## The title scene's pieces (`pulp_wars-3bfe`)
+
+The main menu's picture ([title scene](../ui/SCREEN_FLOW.md#current-ruleset-7-title-scene-and-menu))
+is painted from these textures. It loads the whole neutral and Undead
+grounds, which are small, and only a part of the Snow, regolith, icing and
+jungle textures, which are 1.9 MB together. The parts are lossless crops in
+`public/assets/chibi/terrain/title-land/`; `src/assets/title-land-pieces.json`
+names each one's texture and rectangle.
+
+After one of those textures changes, run `npm run art:title-land -- bake`.
+`npm run art:validate` and `tests/unit/title-land-assets.test.ts` fail while
+a piece differs from the board's pixels. The scene always shows the current
+grounds: `?painted-grounds=0` changes the board, not the menu.

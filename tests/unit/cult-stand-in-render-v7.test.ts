@@ -657,22 +657,19 @@ describe("the Cult in the interface's words and lists", () => {
     expect(setupOpponentCountsV7()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(GALLERY_FACTIONS_V7).toEqual(OFFERED_FACTION_IDS_V7);
     expect(GALLERY_FACTIONS_V7.at(-1)).toBe("CULT");
-    // A wide title scene parades all nine: the Thing in the Cellar in the
-    // back rank and the Initiate in the front.
-    const scene = titleSceneV7({ width: 2400, height: 420 });
-    expect(scene.flagships).toHaveLength(9);
-    expect(scene.fighters).toHaveLength(9);
-    expect(scene.flagships).toContain("CULT");
-    expect(scene.fighters).toContain("CULT");
+    // The title scene has a Cultist and the Herald in the grey camp.
+    const scene = titleSceneV7({
+      width: 960,
+      height: 540,
+      menu: null,
+      upright: false,
+    });
     expect(
-      scene.items
-        .filter(
-          (item) =>
-            "subject" in item && String(item.subject).includes(":CULT:"),
-        )
-        .map((item) => ("subject" in item ? item.subject : null))
+      scene.pieces
+        .filter(({ faction }) => faction === "CULT")
+        .map(({ subject }) => subject)
         .sort(),
-    ).toEqual(["UNIT:CULT:FIGHTER", "UNIT:CULT:JUGGERNAUT"]);
+    ).toEqual(["UNIT:CULT:FIGHTER", "UNIT:CULT:HERALD"]);
   });
 
   it("builds a Gallery cell, a recruit card and a glossary for every Cult unit all the same", () => {

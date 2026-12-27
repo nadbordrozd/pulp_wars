@@ -31,6 +31,7 @@
     "art:terrain-looks-2-review": "tsx scripts/art/terrain-looks-2-review.ts",
     "art:border-grounds": "tsx scripts/art/border-grounds.ts",
     "art:painted-grounds": "tsx scripts/art/painted-grounds.ts",
+    "art:title-land": "tsx scripts/art/title-land.ts",
     "art:painted-grounds-review": "tsx scripts/art/painted-grounds-review.ts",
     "art:chibi-batch-review": "tsx scripts/art/chibi-batch-review.ts",
     "art:chibi-faction-dry-run-review": "tsx scripts/art/chibi-faction-dry-run-review.ts",

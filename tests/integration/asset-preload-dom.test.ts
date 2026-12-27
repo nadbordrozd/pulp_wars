@@ -46,6 +46,7 @@ import {
 } from "../../src/render/canvas/preloaded-rasters-v7";
 import type { ChibiRasterEnvironmentV7 } from "../../src/render/canvas/chibi-art-resolver-v7";
 import { mountLoadingScreenV7 } from "../../src/render/dom/loading-screen-v7";
+import { TitleSceneViewV7 } from "../../src/render/dom/title-scene-view-v7";
 import { titleSceneAssetUrlsV7 } from "../../src/render/title-scene-v7";
 import { DEV_MODE_STORAGE_KEY_V7 } from "../../src/campaign/dev-mode-v7";
 
@@ -853,6 +854,19 @@ describe("loading screen", () => {
     expect(root.querySelectorAll(".v7-title-scene")).toHaveLength(1);
     screen.destroy();
     expect(root.childElementCount).toBe(0);
+  });
+
+  it("asks for no frame under reduced motion, and for one with full motion", () => {
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+    for (const motion of ["REDUCED", "FULL"] as const) {
+      frames.mockClear();
+      const view = new TitleSceneViewV7(document, { environment, motion });
+      document.body.append(view.root);
+      view.start();
+      expect(frames.mock.calls.length > 0, motion).toBe(motion === "FULL");
+      view.destroy();
+    }
+    frames.mockRestore();
   });
 
   it("starts with the scene when it is already in", () => {

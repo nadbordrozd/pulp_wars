@@ -1,0 +1,41 @@
+{
+  "directory": "assets/chibi/terrain/title-land",
+  "pieces": [
+    {
+      "id": "snow",
+      "source": "assets/chibi/terrain/border-grounds/snow.png",
+      "x": 0,
+      "y": 0,
+      "width": 960,
+      "height": 144,
+      "wraps": true
+    },
+    {
+      "id": "regolith",
+      "source": "assets/chibi/terrain/painted-grounds/regolith.png",
+      "x": 0,
+      "y": 0,
+      "width": 384,
+      "height": 288,
+      "wraps": false
+    },
+    {
+      "id": "frosting",
+      "source": "assets/chibi/terrain/painted-grounds/frosting.png",
+      "x": 0,
+      "y": 0,
+      "width": 256,
+      "height": 176,
+      "wraps": false
+    },
+    {
+      "id": "jungle",
+      "source": "assets/chibi/terrain/jungle/ground/jungle.png",
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "height": 208,
+      "wraps": false
+    }
+  ]
+}

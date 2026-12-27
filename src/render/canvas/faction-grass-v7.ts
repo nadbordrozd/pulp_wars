@@ -195,6 +195,28 @@ export const FACTION_GRASS_SPILL_V7 = {
 } as const;
 
 /**
+ * How far a ground runs over its border at a board pixel, in master px,
+ * taken at the middle of a 2 px block.
+ */
+export function factionGrassReachV7(wx: number, wy: number): number {
+  const { width, waves } = FACTION_GRASS_SPILL_V7;
+  const turn = (2 * Math.PI) / (CELL * FACTION_GRASS_PHASES_V7);
+  return (
+    width +
+    waves[0] * Math.sin(turn * (5 * wx + 4 * wy) + 1.3) +
+    waves[1] * Math.sin(turn * (11 * wy - 9 * wx) + 0.4) +
+    waves[2] * Math.sin(turn * (23 * wx + 19 * wy) + 2.6)
+  );
+}
+
+/** Whether a block past the strip is one of its loose specks. */
+export function factionGrassSpeckV7(wx: number, wy: number): boolean {
+  return (
+    forestHashV7(wx, wy, 5, 0x47) % 100 < FACTION_GRASS_SPILL_V7.speckShare
+  );
+}
+
+/**
  * The alpha mask (0 or 255, CELL x CELL) of a ground spilling into a cell
  * from the neighbours in `neighbours`. `phase` is the cell's place in the
  * PHASES x PHASES repeat (`x % PHASES + PHASES * (y % PHASES)`): the strip's
@@ -207,12 +229,9 @@ export function factionGrassSpillMaskV7(
 ): Uint8Array {
   const mask = new Uint8Array(CELL * CELL);
   if (neighbours === 0) return mask;
-  const { width, waves, speckReach, speckShare, block } =
-    FACTION_GRASS_SPILL_V7;
-  const period = CELL * FACTION_GRASS_PHASES_V7;
+  const { speckReach, block } = FACTION_GRASS_SPILL_V7;
   const originX = (phase % FACTION_GRASS_PHASES_V7) * CELL;
   const originY = Math.floor(phase / FACTION_GRASS_PHASES_V7) * CELL;
-  const turn = (2 * Math.PI) / period;
   for (let y = 0; y < CELL; y += 1)
     for (let x = 0; x < CELL; x += 1) {
       const bx = Math.floor(x / block) * block + block / 2;
@@ -234,14 +253,9 @@ export function factionGrassSpillMaskV7(
         distance = Math.min(distance, Math.hypot(bx, by));
       const wx = originX + bx;
       const wy = originY + by;
-      const reach =
-        width +
-        waves[0] * Math.sin(turn * (5 * wx + 4 * wy) + 1.3) +
-        waves[1] * Math.sin(turn * (11 * wy - 9 * wx) + 0.4) +
-        waves[2] * Math.sin(turn * (23 * wx + 19 * wy) + 2.6);
+      const reach = factionGrassReachV7(wx, wy);
       const speck =
-        distance < reach + speckReach &&
-        forestHashV7(wx, wy, 5, 0x47) % 100 < speckShare;
+        distance < reach + speckReach && factionGrassSpeckV7(wx, wy);
       if (distance < reach || speck) mask[y * CELL + x] = 255;
     }
   return mask;

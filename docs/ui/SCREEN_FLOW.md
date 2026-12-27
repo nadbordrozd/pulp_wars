@@ -1264,8 +1264,9 @@ Roads, that text now describes the **Classic look** developer option
   longer than 150 ms the page shows the loading screen (bead
   `pulp_wars-502h`): the title scene, the diorama of the game's own art,
   with a cream plate over its sky holding a crest, the label "Loading", the
-  percentage and the progress bar. The scene's own files (about a tenth of
-  the look) are loaded first; until all of them are in, a plain sky over
+  percentage and the progress bar. Without a menu the scene uses the whole
+  width, its two flyers on either side above the plate. The scene's own
+  files are loaded first; until all of them are in, a plain sky over
   grass, its horizon where the scene's ground will be, stands in for it,
   so no piece is ever drawn half-loaded or broken. The scene then appears
   whole (a short fade with full motion) while the bar shows the rest. The
@@ -2732,8 +2733,7 @@ player and up to eight opponents:
   Buildings (its cities, obelisk and seven Monuments) and Terrain (its
   ground and forest) tabs, the ninth entry of the campaign roster (locked:
   mission 10 unlocks it, `pulp_wars-v642.1`), and stands in the title scene (its Initiate
-  in the front rank; its Thing in the Cellar joins the back rank on a
-  canvas 1000 px wide or more). The Stargazer's Gallery card has no
+  or its Herald, or both where there is room). The Stargazer's Gallery card has no
   animation preview: it cannot attack and Star-fall needs a circle.
 - **Sound.** The Cult has its own theme (`theme.cultists`, bead
   `pulp_wars-mch9.25`): a Cult player hears it in a match and on New game,
@@ -2762,8 +2762,7 @@ the screens it opens (new game, campaign, Settings, save recovery). Ruleset
   player Tutorial comes first and is the primary one). On a wide screen the
   logo is top left and the stack bottom left, and the scene's units stand
   clear of it; on a phone or an upright tablet the logo and the stack are
-  centred in the sky above the scene. A soft dark vignette behind the stack
-  keeps it legible. Nothing overflows and the page never scrolls sideways,
+  centred over the scene. A light vignette lies behind the stack. Nothing overflows and the page never scrolls sideways,
   from a phone to a large desktop; a short window tightens the stack.
 - **Buttons.** A cream plate with an ink edge and the logo's red drop; the
   primary one is the game's orange. Selected (pointer over it, or keyboard
@@ -2821,26 +2820,39 @@ the screens it opens (new game, campaign, Settings, save recovery). Ruleset
 - **Save can't be loaded.** One panel with the sentence, the diagnostic
   under Details and Delete save; no Menu button (there is nothing else to
   do until the save is deleted).
-- **Title scene.** A diorama drawn on a canvas from the game's art by the
-  board's own art chain, behind every front screen: a sky with drifting
-  clouds, the mountain range (the massif pieces), woods (the composed
-  Forest pieces), a Human city on open ground (no tree overlaps its cell;
-  the woods come up to a strip of grass on either side), Grass, a bay
-  with the board's sand line and surf and a Battleship riding clear of the
-  shore (the sea's columns are whole; no tree stands in the water), and two
-  ranks of units, the flagship (Juggernaut) and the Fighter of the factions,
-  read from the faction list. It re-flows with its size instead of scaling:
-  a wide scene shows more factions in both ranks and two columns of sea, a
-  phone three flagships, six Fighters and one column; a short one draws its
-  rows closer together. The ranks and the city keep east of the menu's
-  stack where it stands at the west edge. Art is drawn at a whole number of
-  screen pixels per art pixel (1 to 4, the largest that keeps a wide
-  picture). With full motion the clouds drift and each unit bobs by one art
-  pixel, ten frames a second; with reduced motion (the setting, which starts
-  from the system preference) it is a still picture. It is hidden from
-  assistive technology, takes no input and makes no sound; it stops while a
-  match or the Gallery is shown. Every view shows it: since
-  `pulp_wars-67q.15` there is no art set without it.
+- **Title scene: the front line** (`pulp_wars-2yc.4`, rebuilt with the
+  board's current art in `pulp_wars-3bfe`). A diorama behind every front
+  screen, made only of the game's own art. Two camps face each other over an
+  open strip of trampled earth. At the west the green side: grass, icing
+  under the Candy golem, jungle under the T-rex, and a Human city before
+  its woods. At the east the grey side: graveyard ground with an Undead
+  city, regolith under the Martians, and a bay with the board's sand and
+  surf and a galleon afloat. At the back the snowy range with the frost
+  giant, a hazy far range, and a sky of flat tones with clouds, the
+  gyrocopter and the saucer.
+  - **The land** is painted from the board's ground textures, with round
+    borders and the board's ragged spill; no border is straight.
+  - **The units.** Nobody appears twice, everyone stands on fitting ground,
+    and nobody hides another's face or legs. The west looks east; the east
+    looks west or straight ahead. Sprites are not mirrored, so the casting
+    does it. The front rank is the smaller units, the giants stand behind.
+  - **Round the menu.** On a wide screen the scene is east of the buttons.
+    On an upright tablet the cities and giants stand beside them and the
+    front rank under them. On a phone four whole units stand under the last
+    button. No unit, city, ship or flyer is half hidden by the buttons;
+    one that has no room is left out. All nine factions show from 700 px of
+    width up. A phone whose buttons reach the bottom shows the land alone.
+  - **Scale.** Art is drawn at a whole number of screen pixels per art
+    pixel; a wider picture shows more units, not larger ones.
+  - **Legibility.** The veil behind the menu is light: the logo and the
+    buttons carry their own outlines and plates, and the sky stays clear.
+  - **Motion.** With full motion the clouds drift, units bob by one art
+    pixel, the flyers by up to two, the ship rides, and the surf runs up the
+    sand, ten frames a second; with reduced motion (the setting, which
+    starts from the system preference) it is a still picture.
+  - It is hidden from assistive technology, takes no input and makes no
+    sound; it stops while a match or the Gallery is shown. The buttons work
+    before the picture is complete.
 - **Leaving a match.** A match's menu ends with **Save & quit**, which
   saves and shows the main menu with Continue focused. Every end dialog has
   **Main menu** after its other actions (Victory and Defeat: Play again,

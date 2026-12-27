@@ -2221,9 +2221,9 @@ before a match draw, and a board waits for the art of its own factions.
   "Loading", the percentage (`aria-hidden`) and a progress bar
   (`role="progressbar"`, `aria-labelledby` the label). The start's one
   preload lists the scene's files first (`startPreloadUrlsV7`:
-  `titleSceneAssetUrlsV7()`, every file of each registered raster of a
-  subject the scene draws plus the composed forest and massif pieces, a
-  quarter of the `FRONT` tier, then the rest of that tier, each file once;
+  `titleSceneAssetUrlsV7()`, the 1x master of each registered raster of a
+  subject the scene draws plus its ground textures, woods and mountains, at
+  most 600 KB, then the rest of the `FRONT` tier, each file once;
   the classic look gains the scene's direction rasters, which its title
   screen draws too). At every progress step the screen asks
   `preloader.covers(sceneUrls)` and mounts the scene only when all of them

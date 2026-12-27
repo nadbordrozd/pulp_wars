@@ -1,15 +1,12 @@
+import type { ArtSubjectV7 } from "../../assets/chibi-art-v7";
 import { chibiAnchorV7 } from "../../assets/chibi-art-v7";
+import type { FactionIdV7 } from "../../engine/index";
 import {
   resolveChibiWithFallbackV7,
   type ChibiBoardArtV7,
   type ChibiRasterEnvironmentV7,
 } from "../canvas/chibi-art-resolver-v7";
-import {
-  COAST_LAYER_REACH_V7,
-  coastSandEnabledV7,
-  createCoastSandArtV7,
-  type CoastSandArtV7,
-} from "../canvas/coast-sand-v7";
+import { coastSandEnabledV7 } from "../canvas/coast-sand-v7";
 import { factionColourV7 } from "../canvas/faction-colours-v7";
 import {
   GALLERY_TILE_BOX_V7,
@@ -17,67 +14,179 @@ import {
   galleryUnitShadowV7,
 } from "../canvas/gallery-sprite-v7";
 import {
+  groundedMountainPixelsV7,
+  mountainFeetEnabledV7,
+  mountainFootDetailsV7,
+  mountainFootProfileV7,
+} from "../canvas/mountain-feet-v7";
+import {
   drawSettlementShadowV7,
   settlementShadowEnabledV7,
   settlementShadowPlainV7,
 } from "../canvas/settlement-shadow-v7";
 import { DIRECTED_GROUND_SHADOW_COLOUR_V7 } from "../canvas/visual-direction-v7";
+import { waterBlendStyleV7 } from "../canvas/water-blend-v7";
 import {
-  titleSceneHorizonV7,
-  titleSceneSettlementV7,
+  TITLE_SURF_FRAMES_V7,
+  titleLandPixelsV7,
+  titleSurfBoxV7,
+  titleSurfPixelsV7,
+  type TitleTextureV7,
+} from "../title-land-v7";
+import {
+  TITLE_FAR_RANGE_V7,
+  TITLE_LAND_TEXTURES_V7,
   titleSceneV7,
+  type TitleLandIdV7,
+  type TitlePieceV7,
+  type TitleRectV7,
   type TitleSceneV7,
+  type TitleSceneryV7,
+  type TitleStageV7,
 } from "../title-scene-v7";
+import {
+  CLOUD_SIZES_V7,
+  cloudPixelsV7,
+  farRangeV7,
+  skyPixelsV7,
+} from "../title-sky-v7";
 
 /**
- * The title scene's canvas (bead pulp_wars-2yc.4): draws the layout of
- * src/render/title-scene-v7.ts with the live look's art chain (the one the
- * board host and the Gallery use), at a whole number of screen pixels per
- * art pixel. With full motion the clouds drift and the units bob by one
- * art pixel, at ten frames a second; with reduced motion it is a still
- * picture and no frame is requested. It makes no sound and takes no input.
- * The coast's sand and surf are the board's (bead pulp_wars-eu3r.6), drawn
- * by code and switched off with the board's (`?coast-sand=0`).
+ * The title scene's canvas (beads pulp_wars-2yc.4, pulp_wars-3bfe): draws
+ * the layout of src/render/title-scene-v7.ts with the live look's art chain
+ * (the one the board host and the Gallery use).
+ *
+ * The canvas holds one pixel per art pixel and CSS scales it by a whole
+ * number of screen pixels, so a frame costs the same on every density. The
+ * land (grounds, bay, mountains and woods) is painted once per size and
+ * kept; the sky, the clouds, the surf, the cities and the units are drawn
+ * over and under it. With full motion the clouds drift, the surf washes in
+ * four steps, the flyers hover and the units bob by one art pixel, at ten
+ * frames a second; with reduced motion it is a still picture and no frame
+ * is requested. It makes no sound and takes no input.
  */
 export type TitleSceneStateV7 = "EMPTY" | "LOADING" | "READY";
 
 /** Frames a second of the idle motion: pixel art moves in steps. */
 const TICKS_PER_SECOND = 10;
 
+/** The screens whose menu stands in the middle (v7.css, "A phone"). */
+export function titleSceneUprightV7(width: number, height: number): boolean {
+  return width <= 699 || (height > width && width <= 1000);
+}
+
 /**
- * Screen pixels per art pixel for a canvas of this CSS size. The scene
- * fills the screen behind the main menu (bead pulp_wars-2yc.18), so the
- * scale is the largest that still leaves a wide picture: room for the
- * ranks beside the menu, and sky above the range.
+ * CSS pixels per art pixel for a canvas of this CSS size: always a whole
+ * number of device pixels. Two on a tablet or a laptop and more on a large
+ * screen, so the picture stays about 700 to 1000 art pixels wide; on a
+ * phone the largest that still stands four whole units side by side, and
+ * under the menu (`menuBottom`, CSS px) where one is shown.
  */
-export function titleSceneScaleV7(width: number, height: number): number {
-  let scale = 4;
-  for (; scale > 1; scale -= 1) {
-    const rows = height / scale;
-    // A wide picture on a landscape screen; an upright one may be narrower.
-    if (
-      rows >= 300 &&
-      width / scale >= Math.min(480, Math.max(240, rows * 0.45))
-    )
-      break;
+export function titleSceneScaleV7(
+  width: number,
+  height: number,
+  density = 1,
+  menuBottom: number | null = null,
+): number {
+  const dpr = Math.max(1, density);
+  const whole = (scale: number): number =>
+    Math.max(1, Math.round(scale * dpr)) / dpr;
+  if (width <= 699) {
+    const rows = height - (menuBottom ?? 0);
+    for (let steps = Math.round(2 * dpr); steps > dpr; steps -= 1) {
+      const scale = steps / dpr;
+      // Without a menu both ranks and the cities stand on the screen.
+      const columns = menuBottom === null ? 280 : dpr === 1 ? 180 : 212;
+      if (width / scale >= columns && rows / scale >= 90) return scale;
+    }
+    return whole(1);
   }
-  return scale;
+  if (height < 500) return whole(1);
+  const scale = Math.max(2, Math.round(width / 800));
+  return whole(Math.max(1, Math.min(scale, Math.floor(height / 340))));
+}
+
+/** The stage the scene is laid out on, in art pixels. */
+export function titleSceneStageV7(
+  width: number,
+  height: number,
+  density: number,
+  menu: TitleRectV7 | null,
+): { readonly stage: TitleStageV7; readonly scale: number } {
+  const scale = titleSceneScaleV7(
+    width,
+    height,
+    density,
+    menu === null ? null : menu.bottom,
+  );
+  return {
+    scale,
+    stage: {
+      width: Math.ceil(width / scale),
+      height: Math.ceil(height / scale),
+      menu:
+        menu === null
+          ? null
+          : {
+              left: menu.left / scale,
+              top: menu.top / scale,
+              right: menu.right / scale,
+              bottom: menu.bottom / scale,
+            },
+      upright: titleSceneUprightV7(width, height),
+    },
+  };
 }
 
 /**
  * CSS pixels from the top to where the ground of a scene of this CSS size
  * starts: the horizon of the loading screen's plain backdrop.
  */
-export function titleSceneHorizonCssV7(width: number, height: number): number {
-  const scale = titleSceneScaleV7(width, height);
-  return titleSceneHorizonV7(height / scale) * scale;
+export function titleSceneHorizonCssV7(
+  width: number,
+  height: number,
+  density = 1,
+): number {
+  const { stage, scale } = titleSceneStageV7(width, height, density, null);
+  return titleSceneV7(stage).horizon * scale;
 }
 
-/**
- * The share of the scene's width the menu may claim at the west edge; a
- * wider menu (a phone's, centred) is not cleared for: it sits in the sky.
- */
-const MENU_CLEAR_LIMIT = 0.5;
+interface RasterV7 {
+  settled: boolean;
+  ready: boolean;
+  image: CanvasImageSource | null;
+}
+
+interface StandingV7 {
+  readonly piece: TitlePieceV7;
+  readonly image: CanvasImageSource;
+  readonly width: number;
+  readonly height: number;
+  readonly id: string;
+  readonly shadow: {
+    readonly x: number;
+    readonly y: number;
+    readonly radiusX: number;
+    readonly radiusY: number;
+  } | null;
+}
+
+/** A scene and what is kept of its picture. */
+interface StageStateV7 {
+  readonly key: string;
+  readonly scale: number;
+  readonly scene: TitleSceneV7;
+  sky: CanvasImageSource | null;
+  land: CanvasImageSource | null;
+  readonly surf: (CanvasImageSource | null)[];
+  scenery: {
+    readonly item: TitleSceneryV7;
+    readonly image: CanvasImageSource;
+  }[];
+  pieces: readonly StandingV7[];
+  /** Every raster has settled: nothing is asked for again. */
+  whole: boolean;
+}
 
 export class TitleSceneViewV7 {
   readonly root: HTMLElement;
@@ -85,11 +194,11 @@ export class TitleSceneViewV7 {
   readonly #canvas: HTMLCanvasElement;
   readonly #environment: ChibiRasterEnvironmentV7;
   readonly #art: ChibiBoardArtV7;
-  readonly #coastArt: CoastSandArtV7 | null;
-  readonly #rasters = new Map<
-    string,
-    { ready: boolean; image: CanvasImageSource | null }
-  >();
+  readonly #rasters = new Map<string, RasterV7>();
+  /** Surfaces made once: clouds, the far range, mountains with their feet. */
+  readonly #surfaces = new Map<string, CanvasImageSource>();
+  readonly #textures = new Map<string, TitleTextureV7>();
+  #stage: StageStateV7 | null = null;
   #motion: "FULL" | "REDUCED";
   #running = false;
   #frame: number | null = null;
@@ -97,7 +206,7 @@ export class TitleSceneViewV7 {
   #redrawQueued = false;
   #observer: ResizeObserver | null = null;
   #destroyed = false;
-  readonly #menuWidth: () => number;
+  readonly #menu: () => TitleRectV7 | null;
 
   constructor(
     documentRoot: Document,
@@ -105,16 +214,16 @@ export class TitleSceneViewV7 {
       readonly environment: ChibiRasterEnvironmentV7;
       readonly motion: "FULL" | "REDUCED";
       /**
-       * CSS pixels the menu covers at the scene's west edge (0: none); the
-       * units keep clear of it.
+       * The rectangle the menu's buttons cover, in CSS pixels of the scene
+       * (null: none); the pieces keep clear of it.
        */
-      readonly menuWidth?: () => number;
+      readonly menu?: () => TitleRectV7 | null;
     },
   ) {
     this.#document = documentRoot;
     this.#environment = options.environment;
     this.#motion = options.motion;
-    this.#menuWidth = options.menuWidth ?? (() => 0);
+    this.#menu = options.menu ?? (() => null);
     this.root = documentRoot.createElement("div");
     this.root.className = "v7-title-scene";
     this.root.setAttribute("aria-hidden", "true");
@@ -124,9 +233,6 @@ export class TitleSceneViewV7 {
     this.#art = createGalleryArtV7(options.environment, () =>
       this.#queueRedraw(),
     );
-    this.#coastArt = coastSandEnabledV7()
-      ? createCoastSandArtV7(options.environment)
-      : null;
     const Observer = documentRoot.defaultView?.ResizeObserver;
     if (Observer !== undefined) {
       this.#observer = new Observer(() => this.#queueRedraw());
@@ -201,68 +307,245 @@ export class TitleSceneViewV7 {
     });
   }
 
-  #raster(url: string): CanvasImageSource | null {
+  #raster(url: string): RasterV7 {
     let record = this.#rasters.get(url);
     if (record === undefined) {
-      const created: { ready: boolean; image: CanvasImageSource | null } = {
-        ready: false,
-        image: null,
-      };
+      const created: RasterV7 = { settled: false, ready: false, image: null };
       record = created;
       this.#rasters.set(url, created);
       let returned = false;
       created.image = this.#environment.loadImage(url, (ok) => {
+        created.settled = true;
         created.ready = ok;
         // A synchronous settle (a preloaded raster) needs no redraw.
         if (returned) this.#queueRedraw();
       });
       returned = true;
     }
-    return record.ready ? record.image : null;
+    return record;
+  }
+
+  #surface(
+    key: string,
+    width: number,
+    height: number,
+    pixels: () => Uint8ClampedArray | null,
+  ): CanvasImageSource | null {
+    const known = this.#surfaces.get(key);
+    if (known !== undefined) return known;
+    const drawn = pixels();
+    const made =
+      drawn === null
+        ? null
+        : this.#environment.createSurface(drawn, width, height);
+    if (made !== null) this.#surfaces.set(key, made);
+    return made;
+  }
+
+  /** The stage as it is now, kept while neither the size nor the menu moves. */
+  #current(): StageStateV7 | null {
+    const rect = this.root.getBoundingClientRect();
+    const width = Math.round(rect.width);
+    const height = Math.round(rect.height);
+    if (width <= 0 || height <= 0) return null;
+    const density = this.#document.defaultView?.devicePixelRatio ?? 1;
+    const menu = this.#menu();
+    const { stage, scale } = titleSceneStageV7(width, height, density, menu);
+    const key = JSON.stringify([stage, scale]);
+    if (this.#stage?.key !== key)
+      this.#stage = {
+        key,
+        scale,
+        scene: titleSceneV7(stage),
+        sky: null,
+        land: null,
+        surf: [],
+        scenery: [],
+        pieces: [],
+        whole: false,
+      };
+    return this.#stage;
+  }
+
+  /** Reads a texture's pixels; null while it loads or when it cannot be. */
+  #texture(
+    key: string,
+    image: CanvasImageSource,
+    size: Omit<TitleTextureV7, "pixels">,
+  ): TitleTextureV7 | null {
+    const known = this.#textures.get(key);
+    if (known !== undefined) return known;
+    const pixels = this.#environment.readPixels(image, size.width, size.height);
+    if (pixels === null) return null;
+    const texture = { ...size, pixels };
+    this.#textures.set(key, texture);
+    return texture;
+  }
+
+  #resolve(subject: ArtSubjectV7, faction: FactionIdV7 | null) {
+    return resolveChibiWithFallbackV7(this.#art, {
+      subject,
+      at: { x: 0, y: 0 },
+      ownerColor: faction === null ? undefined : factionColourV7(faction),
+      deviceScale: 1,
+    }).resolution;
+  }
+
+  /** Paints the land once all its textures have settled. */
+  #paintLand(state: StageStateV7): void {
+    const { scene } = state;
+    const lands = Object.entries(TITLE_LAND_TEXTURES_V7) as [
+      TitleLandIdV7,
+      (typeof TITLE_LAND_TEXTURES_V7)[TitleLandIdV7],
+    ][];
+    const records = lands.map(([, { url }]) => this.#raster(url));
+    const shallow = this.#resolve("TERRAIN:SHALLOW_WATER", null);
+    const deep = this.#resolve("TERRAIN:DEEP_WATER", null);
+    if (
+      records.some(({ settled }) => !settled) ||
+      shallow.kind === "LOADING" ||
+      deep.kind === "LOADING"
+    )
+      return;
+    const textures: Partial<Record<TitleLandIdV7, TitleTextureV7>> = {};
+    lands.forEach(([id, { url, ...size }], index) => {
+      const record = records[index];
+      if (record?.ready !== true || record.image === null) return;
+      const texture = this.#texture(url, record.image, size);
+      if (texture !== null) textures[id] = texture;
+    });
+    const cell = { width: 80, height: 80 };
+    const pixels = titleLandPixelsV7(scene, {
+      textures,
+      shallow:
+        shallow.kind === "READY"
+          ? this.#texture("water:shallow", shallow.image, cell)
+          : null,
+      deep:
+        deep.kind === "READY"
+          ? this.#texture("water:deep", deep.image, cell)
+          : null,
+      coastSand: coastSandEnabledV7(),
+      waterBlend: waterBlendStyleV7(),
+    });
+    state.land = this.#environment.createSurface(
+      pixels,
+      scene.width,
+      scene.height,
+    );
+    // The textures are needed again only when the size changes; the browser
+    // keeps their files, so their pixels are not held.
+    this.#textures.clear();
+    const box = titleSurfBoxV7(scene);
+    state.surf.length = 0;
+    if (box !== null && coastSandEnabledV7())
+      for (let frame = 0; frame < TITLE_SURF_FRAMES_V7; frame += 1)
+        state.surf.push(
+          this.#environment.createSurface(
+            titleSurfPixelsV7(scene, box, frame),
+            box.width,
+            box.height,
+          ),
+        );
+  }
+
+  /** A tree as it is; a mountain with the feet the board gives it. */
+  #sceneryImage(item: TitleSceneryV7): CanvasImageSource | null {
+    const record = this.#raster(item.url);
+    const { image } = record;
+    if (!record.ready || image === null) return null;
+    if (!item.mountain || !mountainFeetEnabledV7()) return image;
+    const { width, height } = item;
+    return (
+      this.#surface(`mountain:${item.url}`, width, height, () => {
+        const read = this.#environment.readPixels(image, width, height);
+        if (read === null) return null;
+        const profile = mountainFootProfileV7(read, width, height);
+        const pixels = groundedMountainPixelsV7(read, width, height, profile);
+        const feet = mountainFootDetailsV7(profile, { x: 1, y: 0 }, ["SNOW"]);
+        const offset = (height - feet.length / 4 / width) * width * 4;
+        for (let index = 0; index < feet.length; index += 4)
+          if ((feet[index + 3] ?? 0) > 0)
+            pixels.set(feet.subarray(index, index + 4), offset + index);
+        return pixels;
+      }) ?? image
+    );
+  }
+
+  /** Asks for every raster of the scene and keeps what has arrived. */
+  #gather(state: StageStateV7): {
+    readonly ready: number;
+    readonly all: number;
+  } {
+    const { scene } = state;
+    const far = TITLE_FAR_RANGE_V7.map(({ url }) => this.#raster(url));
+    const plants = scene.scenery.map((item) => this.#raster(item.url));
+    if (state.land === null) this.#paintLand(state);
+    if (plants.every(({ settled }) => settled) && state.scenery.length === 0)
+      state.scenery = scene.scenery.flatMap((item) => {
+        const image = this.#sceneryImage(item);
+        return image === null ? [] : [{ item, image }];
+      });
+    let waiting = 0;
+    state.pieces = scene.pieces.flatMap((piece): StandingV7[] => {
+      const resolution = this.#resolve(piece.subject, piece.faction);
+      if (resolution.kind === "LOADING") waiting += 1;
+      if (resolution.kind !== "READY") return [];
+      const { asset, image } = resolution;
+      const shadow =
+        piece.kind === "UNIT"
+          ? galleryUnitShadowV7(piece.subject, asset)
+          : null;
+      const anchor = chibiAnchorV7(asset);
+      return [
+        {
+          piece,
+          image,
+          width: asset.width,
+          height: asset.height,
+          id: asset.id,
+          shadow:
+            shadow === null
+              ? null
+              : {
+                  ...shadow,
+                  x:
+                    piece.x +
+                    anchor.x +
+                    shadow.x -
+                    GALLERY_TILE_BOX_V7.cellCentreX,
+                  y:
+                    piece.y +
+                    anchor.y +
+                    shadow.y -
+                    GALLERY_TILE_BOX_V7.cellCentreY,
+                },
+        },
+      ];
+    });
+    const settled = [...far, ...plants].filter((r) => r.settled).length;
+    state.whole =
+      waiting === 0 &&
+      settled === far.length + plants.length &&
+      state.land !== null;
+    return {
+      ready: state.pieces.length + settled + Number(state.land !== null),
+      all: scene.pieces.length + far.length + plants.length + 1,
+    };
   }
 
   #draw(seconds: number): void {
-    const rect = this.root.getBoundingClientRect();
-    const cssWidth = Math.round(rect.width);
-    const cssHeight = Math.round(rect.height);
-    if (cssWidth <= 0 || cssHeight <= 0) return;
-    const scale = titleSceneScaleV7(cssWidth, cssHeight);
-    const dpr = Math.max(1, this.#document.defaultView?.devicePixelRatio ?? 1);
-    const deviceScale = scale * dpr;
-    const menu = this.#menuWidth();
-    const scene = titleSceneV7({
-      width: cssWidth / scale,
-      height: cssHeight / scale,
-      clearLeft:
-        menu > 0 && menu <= cssWidth * MENU_CLEAR_LIMIT ? menu / scale : 0,
-    });
-    // Resolve everything first: a context is asked for only with something
-    // to draw (a DOM without canvas support draws nothing). The coast is
-    // drawn by code: it never waits and does not count as art.
-    const resolved = scene.items.map((item) =>
-      item.kind === "COAST"
-        ? null
-        : item.kind === "RASTER"
-          ? this.#raster(item.url)
-          : resolveChibiWithFallbackV7(this.#art, {
-              subject: item.subject,
-              at: item.at,
-              ownerColor:
-                item.faction === undefined
-                  ? undefined
-                  : factionColourV7(item.faction),
-              deviceScale,
-            }).resolution,
-    );
-    const ready = resolved.filter(
-      (entry) =>
-        entry !== null && (!("kind" in entry) || entry.kind === "READY"),
-    ).length;
-    const art = scene.items.filter((item) => item.kind !== "COAST").length;
-    const state: TitleSceneStateV7 =
-      ready === 0 ? "EMPTY" : ready < art ? "LOADING" : "READY";
-    this.root.dataset.state = state.toLowerCase();
-    if (ready === 0) return;
+    const state = this.#current();
+    if (state === null) return;
+    // Everything is resolved first: a context is asked for only with
+    // something to draw (a DOM without canvas support draws nothing).
+    if (!state.whole) {
+      const { ready } = this.#gather(state);
+      const phase: TitleSceneStateV7 =
+        ready === 0 ? "EMPTY" : state.whole ? "READY" : "LOADING";
+      this.root.dataset.state = phase.toLowerCase();
+      if (ready === 0) return;
+    }
     let context: CanvasRenderingContext2D | null | undefined;
     try {
       context = this.#canvas.getContext("2d");
@@ -271,154 +554,145 @@ export class TitleSceneViewV7 {
     }
     // A DOM without canvas support may hand back nothing at all.
     if (context === null || context === undefined) return;
-    const width = Math.round(cssWidth * dpr);
-    const height = Math.round(cssHeight * dpr);
+    const { scene, scale } = state;
+    const { width, height } = scene;
     if (this.#canvas.width !== width) this.#canvas.width = width;
     if (this.#canvas.height !== height) this.#canvas.height = height;
+    this.#canvas.style.width = `${width * scale}px`;
+    this.#canvas.style.height = `${height * scale}px`;
     context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, width, height);
-    context.setTransform(deviceScale, 0, 0, deviceScale, 0, 0);
-    context.imageSmoothingEnabled = !Number.isInteger(deviceScale);
-    this.#clouds(context, scene, seconds);
-    scene.items.forEach((item, index) => {
-      if (item.kind === "COAST") {
-        this.#coast(context, item);
-        return;
-      }
-      const entry = resolved[index];
-      if (entry === null || entry === undefined) return;
-      if (item.kind === "RASTER") {
-        if ("kind" in entry) return;
-        context.drawImage(entry, item.x, item.y, item.width, item.height);
-        return;
-      }
-      if (!("kind" in entry) || entry.kind !== "READY") return;
-      const anchor = chibiAnchorV7(entry.asset);
-      // Idle: a unit rises by one art pixel for part of its cycle.
-      const bob =
-        item.unit === undefined
-          ? 0
-          : Math.sin(
-                (seconds / (item.unit.afloat ? 3.2 : 2) + item.unit.phase) *
-                  Math.PI *
-                  2,
-              ) > 0.35
-            ? -1
-            : 0;
-      const x = item.cx - anchor.x;
-      const y = item.cy - anchor.y;
-      if (item.unit !== undefined && !item.unit.afloat) {
-        const shadow = galleryUnitShadowV7(item.subject, entry.asset);
-        if (shadow !== null) {
-          context.beginPath();
-          context.ellipse(
-            shadow.x - GALLERY_TILE_BOX_V7.cellCentreX + item.cx,
-            shadow.y - GALLERY_TILE_BOX_V7.cellCentreY + item.cy,
-            shadow.radiusX,
-            shadow.radiusY,
-            0,
-            0,
-            Math.PI * 2,
-          );
-          context.fillStyle = DIRECTED_GROUND_SHADOW_COLOUR_V7;
-          context.fill();
-        }
-      }
-      // The city stands on the board's settlement shadow, fitted to its
-      // own raster, the sun at the bottom left (bead pulp_wars-2yc.41).
-      if (titleSceneSettlementV7(item) && settlementShadowEnabledV7())
-        drawSettlementShadowV7(
-          context,
-          { kind: "CITY" },
-          { x, y, width: entry.asset.width, height: entry.asset.height },
-          1,
-          settlementShadowPlainV7() ? undefined : entry.asset.id,
-        );
-      context.drawImage(
-        entry.image,
-        x,
-        y + bob,
-        entry.asset.width,
-        entry.asset.height,
-      );
-    });
+    context.imageSmoothingEnabled = false;
+    this.#sky(context, state, seconds);
+    if (state.land !== null) context.drawImage(state.land, 0, 0);
+    const surfBox = titleSurfBoxV7(scene);
+    const surf =
+      state.surf[Math.floor(seconds * 1.25) % Math.max(1, state.surf.length)];
+    if (surfBox !== null && surf !== undefined && surf !== null)
+      context.drawImage(surf, surfBox.x, surfBox.y);
+    for (const { item, image } of state.scenery)
+      context.drawImage(image, item.x, item.y);
+    for (const standing of state.pieces)
+      this.#piece(context, standing, seconds);
   }
 
-  /**
-   * A cell's shoreline layer, as the board draws it; where the nearer row
-   * covers the cell's foot, its far band is drawn at the foot of the strip
-   * that shows and the empty middle is left out.
-   */
-  #coast(
+  /** The sky, the clouds drifting over it and the far range before them. */
+  #sky(
     context: CanvasRenderingContext2D,
-    item: Extract<TitleSceneV7["items"][number], { kind: "COAST" }>,
-  ): void {
-    const image = this.#coastArt?.layer(
-      item.layer,
-      item.neighbours,
-      item.phase,
-    );
-    if (image === null || image === undefined) return;
-    const cell = 80;
-    const band = Math.min(COAST_LAYER_REACH_V7, Math.floor(item.rows / 2));
-    if (item.rows >= cell) {
-      context.drawImage(image, item.x, item.y, cell, cell);
-      return;
-    }
-    const top = item.rows - band;
-    context.drawImage(image, 0, 0, cell, top, item.x, item.y, cell, top);
-    context.drawImage(
-      image,
-      0,
-      cell - band,
-      cell,
-      band,
-      item.x,
-      item.y + top,
-      cell,
-      band,
-    );
-  }
-
-  /** Soft clouds, drawn in code; they wrap round the canvas. */
-  #clouds(
-    context: CanvasRenderingContext2D,
-    scene: TitleSceneV7,
+    state: StageStateV7,
     seconds: number,
   ): void {
-    for (const cloud of scene.clouds) {
-      const lane = scene.width + cloud.width * 2;
-      const x = Math.round(
-        ((((cloud.x + seconds * cloud.speed) % lane) + lane) % lane) -
-          cloud.width,
+    const { width, horizon } = state.scene;
+    const rows = horizon + 8;
+    state.sky ??= this.#environment.createSurface(
+      skyPixelsV7(width, rows),
+      width,
+      rows,
+    );
+    if (state.sky !== null) context.drawImage(state.sky, 0, 0);
+    const count = Math.max(3, Math.round(width / 110));
+    for (let index = 0; index < count; index += 1) {
+      const kind = index % CLOUD_SIZES_V7.length;
+      const size = CLOUD_SIZES_V7[kind];
+      if (size === undefined) continue;
+      const image = this.#surface(
+        `cloud:${kind}`,
+        size.width,
+        size.height,
+        () => cloudPixelsV7(kind),
       );
-      const { width, height } = cloud;
-      // Three puffs on a flat base, one art-pixel row at a time; the last
-      // rows are shaded.
-      const puffs = [
-        { cx: width * 0.27, cy: height * 0.64, r: height * 0.36 },
-        { cx: width * 0.52, cy: height * 0.46, r: height * 0.46 },
-        { cx: width * 0.76, cy: height * 0.68, r: height * 0.32 },
-      ];
-      for (let row = 0; row < height; row += 1) {
-        let left = Infinity;
-        let right = -Infinity;
-        for (const puff of puffs) {
-          const dy = Math.min(row + 0.5, puff.cy) - puff.cy;
-          const half = Math.sqrt(Math.max(0, puff.r * puff.r - dy * dy));
-          if (half <= 0) continue;
-          left = Math.min(left, puff.cx - half);
-          right = Math.max(right, puff.cx + half);
-        }
-        if (right <= left) continue;
-        context.fillStyle = row >= height - 2 ? "#cfdff0" : "#fffaf0";
-        context.fillRect(
-          x + Math.round(left),
-          cloud.y + row,
-          Math.max(1, Math.round(right - left)),
-          1,
-        );
+      if (image === null) continue;
+      // They wrap round the picture; a larger cloud is nearer and faster.
+      const lane = width + size.width * 2;
+      const speed = 1.5 + (size.height / 34) * 2.5;
+      const start = ((index * 0.618 + 0.09) % 1) * lane;
+      const x = ((start + seconds * speed) % lane) - size.width;
+      const y = 4 + ((index * 0.37 + 0.12) % 1) * Math.max(10, horizon - 84);
+      context.drawImage(image, Math.round(x), Math.round(y));
+    }
+    // Two hazes of the board's own mountains.
+    const range = TITLE_FAR_RANGE_V7;
+    for (const { first, lift, haze, step } of [
+      { first: -50, lift: 92, haze: 0.78, step: 14 },
+      { first: -20, lift: 72, haze: 0.58, step: 4 },
+    ]) {
+      let x = first;
+      for (let index = 0; x < width; index += 1) {
+        const piece = range[(index * 2 + (step === 4 ? 1 : 0)) % range.length];
+        if (piece === undefined) break;
+        const record = this.#raster(piece.url);
+        const { image } = record;
+        const hazy =
+          !record.ready || image === null
+            ? null
+            : this.#surface(
+                `far:${haze}:${piece.url}`,
+                piece.width,
+                piece.height,
+                () => {
+                  const read = this.#environment.readPixels(
+                    image,
+                    piece.width,
+                    piece.height,
+                  );
+                  return read === null ? null : farRangeV7(read, haze);
+                },
+              );
+        if (hazy !== null) context.drawImage(hazy, x, horizon - lift);
+        x += piece.width - step;
       }
     }
   }
+
+  #piece(
+    context: CanvasRenderingContext2D,
+    { piece, image, width, height, id, shadow }: StandingV7,
+    seconds: number,
+  ): void {
+    const { x, y, kind, phase } = piece;
+    // A city stands on the board's settlement shadow, fitted to its own
+    // raster, the sun at the bottom left (bead pulp_wars-2yc.41).
+    if (kind === "CITY" && settlementShadowEnabledV7())
+      drawSettlementShadowV7(
+        context,
+        { kind: "CITY" },
+        { x, y, width, height },
+        1,
+        settlementShadowPlainV7() ? undefined : id,
+      );
+    if (shadow !== null) {
+      context.beginPath();
+      context.ellipse(
+        shadow.x,
+        shadow.y,
+        shadow.radiusX,
+        shadow.radiusY,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      context.fillStyle = DIRECTED_GROUND_SHADOW_COLOUR_V7;
+      context.fill();
+    }
+    context.drawImage(
+      image,
+      x,
+      y + titleIdleLiftV7(kind, phase, seconds),
+      width,
+      height,
+    );
+  }
+}
+
+/** The idle motion, in whole art pixels: 0 in the still picture's cities. */
+export function titleIdleLiftV7(
+  kind: TitlePieceV7["kind"],
+  phase: number,
+  seconds: number,
+): number {
+  const wave = (period: number): number =>
+    Math.sin((seconds / period + phase) * Math.PI * 2);
+  if (kind === "CITY") return 0;
+  // A flyer hovers; a unit rises by a pixel for part of its cycle.
+  if (kind === "FLYER") return Math.round(2 * wave(3.4)) + 0;
+  return wave(kind === "SHIP" ? 3.2 : 2) > 0.35 ? -1 : 0;
 }

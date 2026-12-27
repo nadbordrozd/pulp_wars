@@ -48,6 +48,7 @@ import { campaignPictureProblems } from "./campaign-pictures";
 import { faviconProblems } from "./favicon";
 import { borderGroundsProblems } from "./border-grounds";
 import { paintedGroundsProblems } from "./painted-grounds";
+import { titleLandProblems } from "./title-land";
 import { jungleLookProblems } from "./jungle-look";
 
 type ArtClass = "units" | "terrain" | "buildings" | "ui";
@@ -735,6 +736,7 @@ async function main(): Promise<void> {
       // painted in code (the regolith from a recorded Border Marches copy),
       // re-derived and compared.
       ...(await paintedGroundsProblems(ROOT)),
+      ...(await titleLandProblems(ROOT)),
     ];
     if (chibiProblems.length > 0)
       throw new Error(

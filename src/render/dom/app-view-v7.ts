@@ -423,6 +423,7 @@ import {
   uiIconV7,
   type UiIconIdV7,
 } from "./ui-icons-v7";
+import type { TitleRectV7 } from "../title-scene-v7";
 import { TitleSceneViewV7 } from "./title-scene-view-v7";
 import { createLoadingPlateV7 } from "./loading-screen-v7";
 import {
@@ -2201,8 +2202,8 @@ export class Ruleset7DomAppView {
   #frontPage: FrontPageV7 = "MENU";
   /** The menu takes keyboard focus the first time it is shown. */
   #menuFocusPending = true;
-  /** CSS pixels the menu last covered at the title scene's west edge. */
-  #menuClearWidth = 0;
+  /** The rectangle the main menu last covered, for the title scene. */
+  #titleMenu: TitleRectV7 | null = null;
   #briefingMissionId: string | null = null;
   #briefingFaction: FactionIdV7 | null = null;
   /**
@@ -5082,7 +5083,7 @@ export class Ruleset7DomAppView {
     this.#titleScene ??= new TitleSceneViewV7(this.#document, {
       environment: this.#chibiDomEnvironment,
       motion: this.#motion,
-      menuWidth: () => this.#menuClear(),
+      menu: () => this.#titleMenuRect(),
     });
     header.classList.add("v7-title");
     header.append(this.#titleScene.root);
@@ -5099,17 +5100,26 @@ export class Ruleset7DomAppView {
   }
 
   /**
-   * The width the main menu covers at the title scene's west edge, where
-   * the scene keeps its units clear. The last menu's width is kept while
-   * another screen is open, so the picture does not shift behind it.
+   * The rectangle the main menu's buttons cover, which the title scene's
+   * pieces keep clear of. The last menu's is kept while another screen is
+   * open, so the picture does not shift behind it.
    */
-  #menuClear(): number {
+  #titleMenuRect(): TitleRectV7 | null {
     const menu = this.#root.querySelector<HTMLElement>(".v7-main-menu");
     if (menu !== null) {
-      const right = menu.getBoundingClientRect().right;
-      this.#menuClearWidth = right > 0 ? Math.ceil(right) + 24 : 0;
+      const { left, top, right, bottom } = menu.getBoundingClientRect();
+      const scrolled = this.#document.defaultView?.scrollY ?? 0;
+      this.#titleMenu =
+        right > left
+          ? {
+              left: Math.round(left),
+              top: Math.round(top + scrolled),
+              right: Math.round(right),
+              bottom: Math.round(bottom + scrolled),
+            }
+          : null;
     }
-    return this.#menuClearWidth;
+    return this.#titleMenu;
   }
 
   /**
