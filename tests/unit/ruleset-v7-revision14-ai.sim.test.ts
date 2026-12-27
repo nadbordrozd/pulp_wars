@@ -82,6 +82,11 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // round 36). With city levels and growth at war (`pulp_wars-e7wu`) the
     // Lich of seed 8 never plagues (over in round 25); of seeds 0-17 only
     // seed 9 plagues (five Liches, 2 applications, over in round 36).
+    // The hidden markers (7r156, `pulp_wars-nvoz`: the Human seat no longer
+    // sees Graves, so it plays another match): the six Liches of seed 9
+    // never plague (over in round 38); of seeds 0-60 only seeds 49 and 50
+    // do. With units before the later technologies (`pulp_wars-kali.3`)
+    // seed 9 plagues again (three Liches, 3 applications, over in round 36).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
       seed: 9,

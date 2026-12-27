@@ -951,6 +951,9 @@ describe("2. research while at war", () => {
    * and a third unit beside the capital, so that the seat fields its
    * cities and two more and is not short of units; a seat that is trains
    * first, `tests/unit/ruleset-v7-undead-step2.test.ts`.)
+   * (`pulp_wars-kali.3`: the clock buys the first unit technology only, so
+   * the seat owns Gathering and Hunting here, no unit technology yet;
+   * Fortification was one.)
    */
   const undeadAtWar = (round: number, coins: number): GameStateV7 =>
     withRound(
@@ -966,7 +969,7 @@ describe("2. research while at war", () => {
             ],
             {
               factions: UNDEAD,
-              techs: { 0: techs("GATHERING", "DRILL", "FORTIFICATION") },
+              techs: { 0: techs("GATHERING", "HUNTING") },
             },
           ),
         ),
@@ -1000,26 +1003,26 @@ describe("2. research while at war", () => {
     );
   };
 
-  it("buys the next technology of its order on the clock, before its units, and still trains", () => {
+  it("buys the next technology of its order on the clock, before its units", () => {
     expect(ARMY_WAR_RESEARCH_ROUNDS_V7).toBe(3);
     expect(ARMY_WAR_RESEARCH_SPARE_TURNS_V7).toBe(1);
-    // Toward the Banshee (Marksmanship) the first step is Hunting. Two
-    // technologies owned as the clock counts them (the root of Industry
-    // does not count since 7r56, when the Zombie went on to
-    // Fortification): the next is due in the round that is twice the
+    // Toward the Zombie (Fortification) the first step is Drill. Two
+    // technologies owned: the next is due in the round that is twice the
     // clock (three rounds a technology, or the turns this seat's income
     // needs to pay the price and one more).
     const { cost, tech } = economy(undeadAtWar(1, 0));
-    expect(tech).toBe("HUNTING");
+    expect(tech).toBe("DRILL");
     const due = 2 * clock(undeadAtWar(1, 0));
-    // The Coins for Hunting and a Skeleton.
-    const turn = policyTurn(undeadAtWar(due, cost + 2));
-    expect(kindsOf(turn.commands).slice(0, 2)).toEqual(["RESEARCH", "TRAIN"]);
-    expect(researchOf(turn.commands)).toEqual(["HUNTING"]);
-    expect(coinsOf(turn.state)).toBe(0);
+    // One Coin short of Drill and a Skeleton. What Drill leaves is kept for
+    // Fortification, which is due at once (the root of Industry does not
+    // count on the clock since 7r56).
+    const turn = policyTurn(undeadAtWar(due, cost + 1));
+    expect(kindsOf(turn.commands)[0]).toBe("RESEARCH");
+    expect(researchOf(turn.commands)).toEqual(["DRILL"]);
+    expect(coinsOf(turn.state)).toBe(1);
     // One round earlier the clock has not struck: the unit comes first (a
-    // Zombie), and what is left does not reach the technology.
-    const early = policyTurn(undeadAtWar(due - 1, cost + 2));
+    // Skeleton), and what is left does not reach the technology.
+    const early = policyTurn(undeadAtWar(due - 1, cost + 1));
     expect(kindsOf(early.commands)[0]).toBe("TRAIN");
     expect(researchOf(early.commands)).toEqual([]);
   });
@@ -1035,7 +1038,7 @@ describe("2. research while at war", () => {
     expect(researchOf(short.commands)).toEqual([]);
     expect(coinsOf(short.state)).toBeGreaterThanOrEqual(cost - income);
     const second = policyTurn(nextRound(short.state));
-    expect(second.commands[0]).toEqual({ kind: "RESEARCH", tech: "HUNTING" });
+    expect(second.commands[0]).toEqual({ kind: "RESEARCH", tech: "DRILL" });
   });
 
   it("with an enemy at its gates trains before anything and keeps no Coins back", () => {
@@ -1194,7 +1197,7 @@ describe("2. research while at war", () => {
       command.kind === "TRAIN" ? [command.role] : [],
     );
 
-  it("a rich seat researches toward its strong units first and trains the dear ones, not more Fighters", () => {
+  it("a rich seat trains the dear units, not more Fighters, and researches toward its strong ones", () => {
     expect(ARMY_RICH_INCOME_V7).toBe(15);
     // Fourteen units against three: rich. Six technologies in round 13
     // (seven with the root of Industry, which the clock does not count
@@ -1205,8 +1208,11 @@ describe("2. research while at war", () => {
     // the first step is Engineering (it was Scouting, toward the Knight).
     const cost = armyOf(rich(14, 0)).research?.cost ?? 0;
     expect(armyOf(rich(14, 0)).research?.tech).toBe("ENGINEERING");
+    // `pulp_wars-kali.3`: it owns unit technologies, so the unit comes
+    // first now, the Catapult; the 40 Coins pay for the five technologies
+    // it bought before as well. (Until then Engineering came first.)
     const turn = policyTurn(rich(14, 40));
-    expect(turn.commands[0]).toEqual({ kind: "RESEARCH", tech: "ENGINEERING" });
+    expect(turn.commands[0]).toMatchObject({ kind: "TRAIN", role: "CATAPULT" });
     // (Scouting unlocks the Explorer Monument, whose free Raider stands on
     // the center for the rest of this turn: the city cannot train, and
     // the Coins go on to the next technology.) Next turn it trains a
@@ -1324,27 +1330,30 @@ describe("2. research while at war", () => {
   // The player's four units outweigh the seat's four Fighters, so `r8e`
   // and `r8d` are outmatched now; with only the Marksman and the Guard
   // (`EVEN`) they are not, and the clock still buys the technology.
+  // `pulp_wars-kali.3`: the first unit technology only. So these seats lack
+  // the one they owned in the replayed games (the Bomb Chucker's, the
+  // Zombie's); with it they defer the next like an outmatched seat.
   const EVEN = PLAYER.filter((piece) => piece.role !== "SWORDSMAN");
 
-  it("r8e round 10: a Goblin seat with the enemy two tiles from a center buys its next unit technology within three turns, and still trains (not outmatched); outmatched, it trains and defers it", () => {
-    const owned = techs("GATHERING", "FARMING", "HUNTING", "MARKSMANSHIP");
+  it("r8e round 10: a Goblin seat with the enemy two tiles from a center buys its first unit technology within three turns, and still trains (not outmatched); outmatched, it trains and defers it", () => {
+    const owned = techs("GATHERING", "FARMING", "HUNTING");
     const even = stalled(GOBLINS, owned, 12, 3, EVEN);
     expect(armyOf(even).threatDistance).toBeLessThanOrEqual(3);
     expect(armyOf(even).outmatched).toBe(false);
-    // The Wolf Rider's technology is the next of the Goblin order.
+    // The Bomb Chucker's technology is the first of the Goblin order.
     expect(armyOf(even).research).toMatchObject({
-      tech: "SCOUTING",
-      unlocks: "RAIDER",
+      tech: "MARKSMANSHIP",
+      unlocks: "MARKSMAN",
     });
     const calm = played(even, 3);
-    expect(calm.research).toContain("SCOUTING");
+    expect(calm.research).toContain("MARKSMANSHIP");
     expect(calm.trained).toBeGreaterThan(0);
 
     const start = stalled(GOBLINS, owned, 12, 3);
     expect(armyOf(start).outmatched).toBe(true);
     expect(armyOf(start).researchFloor).toBe(0);
     const { research, trained } = played(start, 3);
-    expect(research).not.toContain("SCOUTING");
+    expect(research).not.toContain("MARKSMANSHIP");
     expect(trained).toBeGreaterThanOrEqual(3);
   });
 
@@ -1356,23 +1365,32 @@ describe("2. research while at war", () => {
   // has four units on its cities and is short of units (its cities and two
   // more), so it trains first and keeps no Coins until its research clock
   // is a whole technology behind (`ARMY_UNDEAD_WAR_RESEARCH_GRACE_V7`).
-  it("r8d round 7: an Undead seat with the enemy at its border buys Marksmanship within five turns, before Engineering, and still trains (not outmatched); outmatched, it trains and defers it", () => {
-    const owned = techs("GATHERING", "DRILL", "FORTIFICATION", "HUNTING");
+  it("r8d round 7: an Undead seat with the enemy at its border buys Fortification within five turns, and still trains (not outmatched); outmatched, it trains and defers it", () => {
+    const owned = techs("GATHERING", "DRILL", "HUNTING");
     const even = stalled(UNDEAD, owned, 12, 5, EVEN);
     expect(armyOf(even).outmatched).toBe(false);
     expect(armyOf(even).research).toMatchObject({
-      tech: "MARKSMANSHIP",
-      unlocks: "MARKSMAN",
+      tech: "FORTIFICATION",
+      unlocks: "GUARD",
     });
     expect(armyOf(even).research?.cost).toBe(10);
     const calm = played(even, 5);
-    expect(calm.research[0]).toBe("MARKSMANSHIP");
+    expect(calm.research[0]).toBe("FORTIFICATION");
     expect(calm.trained).toBeGreaterThan(0);
+    // `pulp_wars-kali.3`: with the Zombie's technology it trains instead of
+    // buying the Banshee's, outmatched or not.
+    const zombies = techs("GATHERING", "DRILL", "FORTIFICATION", "HUNTING");
+    const later = stalled(UNDEAD, zombies, 12, 5, EVEN);
+    expect(armyOf(later).outmatched).toBe(false);
+    expect(armyOf(later).research?.tech).toBe("MARKSMANSHIP");
+    const deferred = played(later, 5);
+    expect(deferred.research).toEqual([]);
+    expect(deferred.trained).toBeGreaterThan(calm.trained);
 
     const start = stalled(UNDEAD, owned, 12, 5);
     expect(armyOf(start).outmatched).toBe(true);
     const { research, trained } = played(start, 5);
-    expect(research).not.toContain("MARKSMANSHIP");
+    expect(research).not.toContain("FORTIFICATION");
     // The Coins of the technology go to units.
     expect(trained).toBeGreaterThan(calm.trained);
   });

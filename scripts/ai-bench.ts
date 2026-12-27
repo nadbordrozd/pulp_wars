@@ -47,6 +47,7 @@ const HELP = `npm run ai:bench -- [options]
   --rounds N           last round (40)   --jobs N    parallel matches (8)
   --maps A,B           (DRY_LAND,PANGEA,CONTINENTS,LAKES)
   --allies N           coop: allied seats (3)
+  --all-factions       ffa: all nine factions in turn, not the first five
   --head-start R:C:T   C Coins in round R, then T a turn (ffa 10:25:5, coop 3:10:6, saved 1:10:12)
   --save FILE          saved: a debug bundle or a save exported from the game
   --from-rounds A,B    saved: the rounds to start from (6,9,12)
@@ -184,6 +185,7 @@ async function main(): Promise<void> {
       jobs: { type: "string", default: "8" },
       maps: { type: "string", default: "DRY_LAND,PANGEA,CONTINENTS,LAKES" },
       allies: { type: "string", default: "3" },
+      "all-factions": { type: "boolean", default: false },
       "head-start": { type: "string" },
       save: { type: "string" },
       "from-rounds": { type: "string", default: "6,9,12" },
@@ -206,6 +208,7 @@ async function main(): Promise<void> {
     rounds: Number(values.rounds),
     maps: values.maps.split(",") as MapTypeV7[],
     allies: Number(values.allies),
+    allFactions: values["all-factions"],
     headStart: headStartOf(
       values["head-start"] ??
         { ffa: "10:25:5", coop: "3:10:6", saved: "1:10:12" }[

@@ -44,7 +44,7 @@ function scene(
 ): GameStateV7 {
   let state = fieldV7(pieces, {
     factions: ["UNDEAD", "ORIGINAL"],
-    techs: { 0: techs("GATHERING", "DRILL", "FORTIFICATION") },
+    techs: { 0: techs("GATHERING", "HUNTING") },
     coins: 0,
   });
   for (const tile of state.board.tiles)
@@ -142,15 +142,17 @@ describe("pulp_wars-am51: an outmatched seat trains before its research", () => 
   }
 
   it("not outmatched, the due technology still comes before the unit", () => {
+    // (`pulp_wars-kali.3`: the seat owns no unit technology yet; the clock
+    // buys the first one only. Until then it owned the Zombie's.)
     const { due, cost } = clock(OWN);
-    const turn = policyTurn(scene(OWN, due, cost + 2));
-    expect(kindsOf(turn.commands).slice(0, 2)).toEqual(["RESEARCH", "TRAIN"]);
+    const turn = policyTurn(scene(OWN, due, cost + 1));
+    expect(kindsOf(turn.commands)[0]).toBe("RESEARCH");
   });
 
   it("outmatched at home, the unit comes first and no Coins are kept for the technology", () => {
     const pieces = [...OWN, ...STACK];
     const { due, cost } = clock(pieces);
-    const turn = policyTurn(scene(pieces, due, cost + 2));
+    const turn = policyTurn(scene(pieces, due, cost + 1));
     expect(kindsOf(turn.commands)[0]).toBe("TRAIN");
     // What the unit leaves does not reach the technology.
     expect(researchOf(turn.commands)).toEqual([]);

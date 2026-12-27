@@ -21,8 +21,10 @@ The player judges the AI by the middle game: does it use what it has?
 5. **Coins become units, growth or the technology the army needs.** A city
    level the Coins pay for comes first, at war too: it costs 4 or 5 Coins at
    level 1, gives 4 of them or a free Fighter back at once, and pays a Coin a
-   turn from then on. Then units, then other cheap growth, then the army's
-   next technology. Land no owned technology can use asks for its own
+   turn from then on. Then the first unit technology, then units, then other
+   cheap growth, then any later technology, and that at once when it takes no
+   unit's Coins: a Fighter deals more damage a Coin than any dear unit but the
+   Marksman, and the slots are rarely full (`pulp_wars-kali.3`). Land no owned technology can use asks for its own
    (Forestry, Mining, Farming) before the next unit's.
 6. **Cities early.** More cities are more Coins and more unit slots; a unit
    that cannot reach the enemy takes the free villages.
@@ -45,7 +47,7 @@ The player judges the AI by the middle game: does it use what it has?
   (commit `1c318052`), measured in the same session. Cache per decision on
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
-  Since `pulp_wars-e7wu` there is little headroom left (mean -2%, p95 +6%):
+  Since `pulp_wars-kali.3` there is little headroom left (mean +12%, p95 +4%):
   stronger seats field more units, and each costs time. The arms of the bench
   run one after the other, so any other load on the machine spoils the
   comparison; then run the policies side by side and count CPU time.
@@ -89,7 +91,7 @@ The player judges the AI by the middle game: does it use what it has?
 ```text
 npm run ai:bench -- --help
 npm run ai:bench -- --scenario coop --matches 72
-npm run ai:bench -- --scenario ffa --matches 150 --seed 4000
+npm run ai:bench -- --scenario ffa --matches 150 --seed 4000 --all-factions
 npm run ai:bench -- --scenario saved --save bundle.json --from-rounds 6,9,12
 npm run ai:bench -- --scenario think --baseline 1c318052
 ```
@@ -107,10 +109,15 @@ The engine is the working tree's for both; so it compares policies, not rules.
 | `h2h`    | tested and frozen seats in one match, seats swapped                  | is it stronger on even terms?      |
 | `think`  | tested policy on every seat, few matches at a time                   | is it fast enough?                 |
 
+- `ffa` plays Humans, Undead, Goblins, Martians and Dinosaurs unless
+  `--all-factions` is given; then all nine take turns in every seat.
 - **Simulations need the user's word** (CLAUDE.md). The bench is in no gate.
 - **Give the strong seat enough** (`--head-start round:Coins:Coins-a-turn`)
   that the baseline wins a third to a half of its matches; the defaults do.
   A saved game with no head start (`1:0:0`) is won every time.
+- **Do not play on until it passes.** A look at the numbers and a longer run
+  is a second chance for luck: write the extension and a stricter bar (2.2)
+  down first, analyse all pairs together, and stop there.
 - **Trust 2 standard errors.** 72 matches resolve about 4 points of score
   share, 150 about 2.5. Most ideas are worth less than that; say so.
 - `idle turns` and `units in contact` (rounds 6 to 20) show whether the army
@@ -153,3 +160,8 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | Arms first for a seat that crosses water                               | no better than without                           | `lklq`    |
 | The Fjords coast war when an allied seat can walk to the enemy (Lakes) | +13.9 on tuning seeds, 0.0 on fresh ones         | `lklq`    |
 | Growth before the army's technology, but none for idle land            | income, no score over levels alone; kept with it | `e7wu`    |
+| Army technology due by the round (one more every 4), Coins kept for it | +0.1 +-5.2 score share, fewer alive (11 matches) | `kali.3`  |
+| Army technology due once 80% of the unit slots are full                | -6.3 +-3.2 score share (11 matches)              | `kali.3`  |
+| Keep Coins for a dear unit once 75% of the slots are full              | nothing changed                                  | `kali.3`  |
+| Marksmanship first for four more factions, a larger share of ranged    | no better than without                           | `kali.3`  |
+| Rich seats keep the research clock for every technology                | no better than one clock rule for all            | `kali.3`  |

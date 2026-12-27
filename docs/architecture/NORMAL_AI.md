@@ -1,5 +1,155 @@
 # Greedy Normal AI
 
+## Units before technology (`pulp_wars-kali.3`)
+
+City levels first (`pulp_wars-e7wu`, below) made the seats richer and left the
+army's technology for later. This pass counted what that costs in the field
+and what each unit earns, before touching a rule.
+
+**Counts** (54 free-for-all matches, seeds 70000 to 70053, all nine factions,
+three tested seats against one strong seat with a head start, to round 40;
+`main` (`15f48f8d`) against `9c7be042` on the same seeds, the latter to round
+30; no command was refused in either):
+
+| Tested seats                                        | `9c7be042`          | `main`                      |
+| --------------------------------------------------- | ------------------- | --------------------------- |
+| Median round of the first unit technology           | 8                   | 14                          |
+| ... of the second and the third                     | 14, 22              | 19, 23                      |
+| Basic units among those trained, rounds 6-10, 11-15 | 68%, 49%            | 92%, 86%                    |
+| ... rounds 16-20, 21-30, 31-40                      | 45%, 36%, -         | 54%, 32%, 14%               |
+| Basic units among those alive, round 10, 15, 20, 30 | 70%, 50%, 40%, 30%  | 77%, 71%, 56%, 27%          |
+| Income, rounds 6-10, 11-15, 16-20, 21-30, 31-40     | 6.0, 7.7, 9.9, 14.8 | 6.9, 10.4, 14.3, 19.6, 26.9 |
+| Coins left at the end of a turn, same bands         | 2.0, 2.0, 2.0, 3.4  | 1.5, 1.6, 2.1, 6.8, 36.4    |
+| Units and unit slots, rounds 16-20                  | 10.5 of 11.4        | 12.3 of 14.9                |
+| Value killed for each Coin of units lost            | 0.80                | 0.82                        |
+| Tested seats' score share after round 30            | 46.7%               | 51.6% (+5.0 +-2.3)          |
+
+- **The army is basic for longer, and does not fight worse for it.** Value
+  killed for value lost is the same, and the seats are ahead.
+- **By faction**, first unit technology and basic share of the units trained
+  in rounds 11 to 15: Humans round 15 and 92%, Undead 17 and 89%, Goblins 11
+  and 73%, Martians 17 and 96%, Dinosaurs 13 and 81%, Ice Folk 15 and 93%,
+  Dwarfs 15 and 93%, Candy People 12 and 82%, Cult 14 and 77%. It was round 5
+  to 11 and 28% to 67%.
+- **Rich seats hoard.** Coins left in rounds 31 to 40: Cult 165 (37 in rounds
+  21 to 30), Ice Folk 44, Dwarfs 35, Martians 33. A seat with every unit of
+  its order unlocked had no next technology, and at war every other one was
+  refused while a city could train or some growth, at any price, was on
+  offer. Such seats trained one Fighter a turn on 150 to 476 Coins.
+
+**Do better units win more here?** Damage dealt, in Coins of the units hit,
+for each Coin the unit cost (units of the tested seats made in rounds 8 to
+30 on `main`):
+
+| Unit           | Dealt a Coin | Taken a Coin | Lost | Units |
+| -------------- | ------------ | ------------ | ---- | ----- |
+| Fighter        | 1.03         | 1.06         | 94%  | 2459  |
+| Marksman       | **1.49**     | 0.97         | 87%  | 433   |
+| Catapult       | 0.99         | 0.83         | 75%  | 140   |
+| Knight         | 0.89         | 0.88         | 81%  | 44    |
+| Raider         | 0.65         | 1.08         | 93%  | 565   |
+| Guard          | 0.57         | 1.13         | 94%  | 686   |
+| Swordsman      | **0.53**     | 0.99         | 88%  | 123   |
+| Captain        | 0.09         | 0.85         | 77%  | 197   |
+| Giant (reward) | 1.29         | 0.92         | 70%  | 206   |
+
+The roles are named after the Human units; every faction's are counted. In
+the AI's hands only the ranged unit beats the basic one Coin for Coin; the
+siege unit comes level, and the heavy one deals half. A dear unit pays by the
+unit _slot_, and the slots are rarely full: 28% of the turns in rounds 6 to
+10, 21% in rounds 21 to 30, 10% after that. That is why "heavy units'
+technology first" gained nothing (iteration 1), and why neither way tried
+here to hurry the technology gained anything.
+
+**The rules** (a Normal army seat outside a mission, aggression rules on, not
+crossing water; `armyProductionRulesV7`):
+
+| Rule                                 | Where                                                                                      | What it does                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N, one unit technology on the clock  | `armyUnitTechnologiesV7`, `armyOutmatchedDefersResearchV7`, `ARMY_CLOCKED_TECHNOLOGIES_V7` | the first technology that unlocks a unit of the faction's order is bought on the research clock, with Coins kept for it. Every later one waits for the units and the growth of the turn, as it already did for a seat outmatched at home or with an ally. Growth technology, the answer to a unit in sight and the Undead cure keep their place |
+| V, spare Coins buy technology at war | `armySpareCoinsBuyV7`                                                                      | at war any technology is allowed that leaves every city that can train the price of its dearest unit (of the basic one where the garrison has yet to step aside)                                                                                                                                                                                |
+
+City levels stay first (`pulp_wars-e7wu`).
+
+**Results** on fresh seeds against frozen `main` (`15f48f8d`), free-for-all
+with a head start (three tested seats against one strong seat, all nine
+factions, four maps, to round 40), paired by seed, difference +- one standard
+error. The rules were fixed before these matches were played. The first 156
+pairs (seeds 80000 to 80155) gave a score share of +2.24 +-1.12, **1.99**
+standard errors, just short of the 2 asked for. Before going on, one
+extension to 240 pairs (to seed 80239) and a stricter bar of 2.2 on all of
+them together, for the second look, were written down. All 240 gave **2.76**
+(the 84 new ones alone +2.70 +-1.36):
+
+| Measure                               | All maps (240)                | Dry Land (60) | Pangea (60)  | Continents (60) | Lakes (60)   |
+| ------------------------------------- | ----------------------------- | ------------- | ------------ | --------------- | ------------ |
+| Tested seats' score share, %          | 51.4 to 53.8 (**+2.4 +-0.9**) | 0.0 +-1.8     | +1.5 +-1.6   | +5.9 +-1.8      | +2.2 +-1.6   |
+| Tested seats alive at the end, %      | 46.3 to 45.3 (-1.0 +-1.4)     | -5.6 +-2.8    | -1.1 +-3.3   | +5.0 +-2.5      | -2.2 +-2.2   |
+| Cities a tested seat, end             | 2.28 to 2.36 (+0.08 +-0.06)   | -0.09 +-0.13  | +0.03 +-0.12 | +0.26 +-0.08    | +0.12 +-0.10 |
+| Income a tested seat, round 20        | 14.0 to 15.0 (+1.07 +-0.13)   | +1.6 +-0.3    | +1.2 +-0.3   | +0.4 +-0.1      | +1.2 +-0.3   |
+| Units a tested seat, round 20         | 11.3 to 11.7 (+0.45 +-0.08)   |               |              |                 |              |
+| Technologies by round 20, by round 30 | -0.35 +-0.04, +0.28 +-0.08    |               |              |                 |              |
+| Coins left, round 32                  | 8.5 to 3.0 (-5.5 +-1.2)       |               |              |                 |              |
+
+It is a small gain, and it is score, not life: **the seats do not survive more
+often**, and on Dry Land they may die a little sooner (one of many subsets,
+2.0 standard errors). Continents carries most of it. By faction, share a
+seat: Martians +3.0 +-1.3, Dwarfs +2.8 +-1.2, Cult +1.9 +-0.9, Ice Folk +1.4
++-1.1; Undead, Goblins and Dinosaurs level; Humans -1.1 +-1.1 and Candy
+People -1.0 +-0.7. The gain sits with the factions that hoarded.
+
+Against `9c7be042`, the policy before `pulp_wars-e7wu`, on the first 156 of
+these seeds: score share 41.8% to 52.0% (**+10.1 +-2.0**; `main` +7.9 +-2.0),
+cities +0.51 +-0.14, income in round 20 +5.1 +-0.4, seats alive +3.4 +-2.5.
+
+On even terms (`h2h`, 64 fresh matches, seeds 84000 on) nothing changed:
+-0.8 +-3.2 over an even split. Three allies against one strong seat (`coop`,
+48 fresh pairs, seeds 82000 on): player eliminated 29.2% to
+33.3% (+4.2 +-2.9), score share +0.2 +-1.3; those seats already put units before technology, so only V
+applies to them.
+
+**Think time** (CPU time of the policy per AI turn, 12 matches to round 30,
+seeds 86000 to 86011, the three policies side by side on a quiet machine):
+mean 106.0 ms for iteration 1 (`1c318052`), 113.7 for `main` (+7.3%), 118.5
+for this one (**+11.8%**); p95 448, 448 and 466 (**+4.0%**). Per own unit it is
+as fast as `main` (13.4 ms) and faster than iteration 1 (14.9): the seats
+field more units. No cheap speed-up was found: in a profile the policy is 59%
+of a match, the reducer 21% and the view 11%, with nothing that stands out.
+
+The candidate had no command refused in any scenario. `main` had three in two
+of the 240 matches (seeds 80067 and 80139, Lakes): a Dwarf Bomb Run was offered
+a landing tile that a unit hidden in the fog forbids. That is a fault of the
+query, not of a policy, and not of 7r156.
+
+**While tuning** (seeds 70000 to 70053, paired with `main`, score share at
+the end):
+
+| Rules                                                           | Pairs | Score share |
+| --------------------------------------------------------------- | ----- | ----------- |
+| Army technology due by the round, one more every 4, Coins kept  | 11    | +0.1 +-5.2  |
+| Army technology due once 80% of the unit slots are full         | 11    | -6.3 +-3.2  |
+| Coins kept for a dear unit once 75% of the slots are full       | 10    | no change   |
+| V alone                                                         | 30    | +1.1 +-1.7  |
+| V, Marksmanship first for four more factions, more ranged units | 16    | +4.1 +-1.8  |
+| ... V alone on the same 16                                      | 16    | +3.8 +-2.8  |
+| V and N                                                         | 30    | +3.5 +-2.3  |
+| V and no unit technology on the clock at all                    | 30    | +1.9 +-3.2  |
+| V and N, rich seats excepted from N                             | 26    | +0.8 +-2.4  |
+| ... V and N on the same 26                                      | 26    | +4.4 +-2.5  |
+
+After tuning V was made to count the cities whose garrison has yet to step
+aside; without that a seat with 9 Coins and three cities bought Hunting and
+trained once instead of three times.
+
+**What is left.** A rich seat still stands on Coins late (12.5 left in round
+38, 19.2 before). In the turn traced (a Cult seat, seed 70008, round 35, 209
+Coins) four of its six cities had free slots but could not train: their
+garrisons channelled or stayed where they were, and nobody else could step
+onto the center. And the army of rounds 11 to 20 is as basic as before (85%
+and 61% of the units trained), so a human with Knights and Catapults still
+meets Fighters there; more technology is not the answer while the dear units
+trade this badly in the AI's hands.
+
 ## Economies that grow at war (`pulp_wars-e7wu`)
 
 A player who survived the opening could crush the Normal seats in the middle

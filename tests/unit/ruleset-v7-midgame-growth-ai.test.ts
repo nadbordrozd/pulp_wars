@@ -5,6 +5,7 @@ import {
   inspectNormalArmyV7,
 } from "../../src/ai/v7";
 import {
+  ARMY_CLOCKED_TECHNOLOGIES_V7,
   ARMY_OPENING_ROUNDS_V7,
   setArmyAggressionV7,
 } from "../../src/ai/v7-army";
@@ -317,5 +318,69 @@ describe("pulp_wars-e7wu: technology for the land the seat owns", () => {
     });
     expect(kinds(start)).not.toContain("CLEAR_FOREST");
     expect(withoutArmyRules(() => kinds(start))).toContain("CLEAR_FOREST");
+  });
+});
+
+describe("pulp_wars-kali.3: units before the army's later technologies", () => {
+  /** At war three tiles from the capital, and stronger there. */
+  const STRONG: readonly GoblinPieceV7[] = [
+    { seat: 0, role: "SWORDSMAN", at: at(7, 7) },
+    { seat: 0, role: "SWORDSMAN", at: at(7, 9) },
+    { seat: 0, role: "SWORDSMAN", at: at(9, 9) },
+    { seat: 1, role: "SWORDSMAN", at: at(5, 7) },
+  ];
+  const isTechnology = (item: string): boolean =>
+    (TECHNOLOGY_IDS_V7 as readonly string[]).includes(item);
+  /** Whether the seat's first decision considers a technology at all. */
+  const considersResearch = (state: GameStateV7): boolean =>
+    chooseNormalCommandV7(viewOf(state)).candidates.some(
+      (item) => item.command.kind === "RESEARCH" && (item.tuple[0] ?? -1) >= 0,
+    );
+  const strong = (
+    owned: readonly TechnologyIdV7[],
+    coins: number,
+  ): GameStateV7 => scene(STRONG, { techs: owned, coins });
+
+  it("the first unit technology comes on the clock, the next after the units", () => {
+    // No unit technology yet: Marksmanship is due and comes first.
+    const first = strong(techs("GATHERING", "HUNTING"), 14);
+    expect(inspectNormalArmyV7(viewOf(first))).toMatchObject({
+      war: true,
+      outmatched: false,
+      research: { tech: "MARKSMANSHIP", due: true },
+    });
+    expect(purchases(first)[0]).toBe("MARKSMANSHIP");
+    // With it the next one waits until the cities have trained, and the
+    // seat keeps no Coins for it.
+    const later = strong(techs("GATHERING", "HUNTING", "MARKSMANSHIP"), 14);
+    const army = inspectNormalArmyV7(viewOf(later));
+    expect(army).toMatchObject({ outmatched: false, researchFloor: 0 });
+    expect(ARMY_CLOCKED_TECHNOLOGIES_V7).toBe(1);
+    const bought = purchases(later);
+    expect(bought.slice(0, 2)).toEqual(["TRAIN", "TRAIN"]);
+    expect(bought.slice(2).filter(isTechnology)).toEqual(["DRILL"]);
+    expect(withoutArmyRules(() => purchases(later))[0]).toBe("DRILL");
+  });
+
+  it("at war a technology waits only while it would cost the units their Coins", () => {
+    const owned = techs("GATHERING", "HUNTING", "MARKSMANSHIP");
+    // Two cities can train a Marksman, 4 Coins; Drill costs 6.
+    const start = strong(owned, 0);
+    expect(inspectNormalArmyV7(viewOf(start)).research).toMatchObject({
+      tech: "DRILL",
+      cost: 6,
+    });
+    const enough = Array.from({ length: 30 }, (_, coins) => coins).find(
+      (coins) => considersResearch(strong(owned, coins)),
+    );
+    expect(enough).toBe(2 * 4 + 6);
+  });
+
+  it("so a rich seat at war buys technology in the turn it trains", () => {
+    const bought = purchases(
+      strong(techs("GATHERING", "HUNTING", "MARKSMANSHIP"), 60),
+    );
+    expect(bought.filter((item) => item === "TRAIN")).toHaveLength(2);
+    expect(bought.filter(isTechnology).length).toBeGreaterThanOrEqual(4);
   });
 });

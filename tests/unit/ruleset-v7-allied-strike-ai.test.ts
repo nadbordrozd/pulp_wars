@@ -63,7 +63,9 @@ describe("pulp_wars-miwj: a seat with an ally arms before it researches", () => 
       aiMode,
       coins: 0,
       activeSeat: 1,
-      techs: { 1: techs("GATHERING", "DRILL", "FORTIFICATION") },
+      // No unit technology yet: the first is still bought on the clock
+      // (`pulp_wars-kali.3`; Fortification was one).
+      techs: { 1: techs("GATHERING", "HUNTING") },
     });
     for (const tile of state.board.tiles)
       if (tile.site === "VILLAGE")

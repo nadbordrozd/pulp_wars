@@ -3,6 +3,7 @@ import {
   ARMY_GARRISON_YIELD_BODIES_V7,
   armyGarrisonYieldsToRangedV7,
   type ArmyCountsV7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
   chooseNormalCommandV7,
@@ -257,6 +258,9 @@ describe("2. a city chooses among the units the kept Coins allow", () => {
     // before) is due. The seat has 5 (6 before), earns 3 a turn (a level-2
     // capital), and keeps 3: that pays for a Fighter and not for a
     // Marksman.
+    // (`pulp_wars-kali.3`: a Normal army seat keeps no Coins for a second
+    // unit technology any more; the rule is still in force without the
+    // aggression rules, as in missions.)
     const start = position(
       [...BODIES, ENEMY_GARRISON, { seat: 1, role: "RAIDER", at: at(5, 8) }],
       {
@@ -266,7 +270,13 @@ describe("2. a city chooses among the units the kept Coins allow", () => {
         levelTwo: true,
       },
     );
-    const turn = policyTurn(start);
+    const previous = setArmyAggressionV7("CURRENT");
+    let turn: ReturnType<typeof policyTurn>;
+    try {
+      turn = policyTurn(start);
+    } finally {
+      setArmyAggressionV7(previous);
+    }
     // (Before this pass the shares chose the Marksman, the kept Coins
     // refused it, and the city trained nothing.)
     expect(trainedOf(turn.commands)).toEqual(["FIGHTER"]);

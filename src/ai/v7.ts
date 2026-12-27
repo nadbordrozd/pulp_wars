@@ -192,6 +192,7 @@ import {
   ARMY_BREAKTHROUGH_MOVE_PRIORITY_V7,
   ARMY_CHEAP_GROWTH_COINS_V7,
   ARMY_LAND_GROWTH_POPULATION_V7,
+  ARMY_CLOCKED_TECHNOLOGIES_V7,
   ARMY_WAR_GROWTH_PRIORITY_V7,
   ARMY_SAFE_GROWTH_COINS_V7,
   ARMY_COMING_RADIUS_V7,
@@ -12102,6 +12103,58 @@ function armyWarHoldsResearchV7(
   );
 }
 
+const ARMY_SPARE_COINS_CACHE_V7 = new WeakMap<PolicyContextV7, number>();
+
+/**
+ * `pulp_wars-kali.3`: a Normal army seat outside a mission can pay for `tech`
+ * and still train in every city: the dearest unit on offer, or the basic one
+ * where a unit of its own stands on the center of a city with a free slot
+ * and may yet step aside (`armyVacatesCenterV7`). The war footing
+ * (`armyWarHoldsResearchV7`, `armyPressedV7`) puts units and growth before
+ * technology; it does not hold a technology that takes no unit's Coins. With
+ * every unit of its order unlocked a seat at war had no next technology, and
+ * any other was refused while a city could train or some growth, at any
+ * price, was on offer: such a seat bought one Fighter a turn and stood on
+ * 150 to 476 Coins, with Planning (a unit slot in every city) and its growth
+ * technologies unbought.
+ */
+function armySpareCoinsBuyV7(
+  context: PolicyContextV7,
+  tech: TechnologyIdV7,
+): boolean {
+  if (!armyProductionRulesV7(context)) return false;
+  let spare = ARMY_SPARE_COINS_CACHE_V7.get(context);
+  if (spare === undefined) {
+    const dearest = new Map<CityId, number>();
+    for (const command of context.commands)
+      if (armyProductionV7(command))
+        dearest.set(
+          command.cityId,
+          Math.max(
+            dearest.get(command.cityId) ?? 0,
+            trainingCostV7(context.view, command),
+          ),
+        );
+    const view = context.view;
+    const basic = effectiveRoleRuleV7("FIGHTER", view.viewer.faction).cost ?? 0;
+    for (const unit of view.units) {
+      const city = context.lookup.citiesByKey.get(coordKey(unit.at));
+      if (
+        unit.ownerId === view.viewer.id &&
+        unit.form === "LAND" &&
+        city?.ownerId === view.viewer.id &&
+        !dearest.has(city.id) &&
+        city.cityActionAvailable !== false &&
+        freeCapacity(view, city.id) > 0
+      )
+        dearest.set(city.id, basic);
+    }
+    spare = view.viewer.coins - sum([...dearest.values()]);
+    ARMY_SPARE_COINS_CACHE_V7.set(context, spare);
+  }
+  return spare > 0 && spare >= totalResearchCost(context.view, [tech]);
+}
+
 /**
  * Tuning 8 (`pulp_wars-w49.11`): a rich seat. Its income is at least
  * `ARMY_RICH_INCOME_V7`, or it fields `ARMY_RICH_ARMY_V7` units and half as
@@ -12244,13 +12297,43 @@ function alliedSeatPlaysV7(view: PlayerViewV7): boolean {
 
 const ARMY_OUTMATCHED_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
 
+const ARMY_UNIT_TECHNOLOGIES_CACHE_V7 = new WeakMap<PolicyContextV7, number>();
+
+/**
+ * `pulp_wars-kali.3`: the technologies the seat owns that unlock a unit of
+ * its order (`ARMY_RESEARCH_ROLES_V7`); 0 where the production rules do not
+ * apply.
+ */
+function armyUnitTechnologiesV7(context: PolicyContextV7): number {
+  if (!armyProductionRulesV7(context)) return 0;
+  const cached = ARMY_UNIT_TECHNOLOGIES_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const owned = new Set<TechnologyIdV7>();
+  for (const role of armyMartianResearchRolesV7(context)) {
+    const rule = effectiveRoleRuleV7(role, view.viewer.faction);
+    if (
+      rule.cost !== null &&
+      rule.technology !== null &&
+      view.viewer.researchedTechs.includes(rule.technology)
+    )
+      owned.add(rule.technology);
+  }
+  ARMY_UNIT_TECHNOLOGIES_CACHE_V7.set(context, owned.size);
+  return owned.size;
+}
+
 /**
  * `pulp_wars-am51`: a seat outmatched at home (`armyOutmatchedAtHomeV7`)
  * defers its next technology for units while it stays outmatched, and
  * (`pulp_wars-miwj`) one with an ally in play always does
- * (`armyCoalitionArmsV7`). It supersedes tuning 8's war research clock for
- * such a seat. Not deferred: a technology that brings growth, and the
- * urgent blocker (`armyBlockerResearchV7`, the answer to a unit in sight).
+ * (`armyCoalitionArmsV7`), and (`pulp_wars-kali.3`) every one that owns
+ * `ARMY_CLOCKED_TECHNOLOGIES_V7` unit technologies (but not the cure for its
+ * Bitten units, `armyCureDueV7`). It supersedes tuning 8's war research clock
+ * for such a seat. Not deferred: a technology that brings growth, and the
+ * urgent blocker (`armyBlockerResearchV7`, the answer to a unit in sight). A
+ * deferred technology is still bought, after the units and the growth of the
+ * turn, and with spare Coins at war too (`armySpareCoinsBuyV7`).
  */
 function armyOutmatchedDefersResearchV7(
   context: PolicyContextV7,
@@ -12258,7 +12341,10 @@ function armyOutmatchedDefersResearchV7(
 ): boolean {
   return (
     !target.growth &&
-    (armyOutmatchedAtHomeV7(context) || armyCoalitionArmsV7(context)) &&
+    (armyOutmatchedAtHomeV7(context) ||
+      armyCoalitionArmsV7(context) ||
+      (armyUnitTechnologiesV7(context) >= ARMY_CLOCKED_TECHNOLOGIES_V7 &&
+        !armyCureResearchV7(context, target.tech))) &&
     !armyBlockerResearchV7(context, target.tech)
   );
 }
@@ -15280,7 +15366,9 @@ function isPolicyCandidate(
       ? // Tuning 7 (`pulp_wars-w49.10`): in the field, units and growth
         // first; the one step to a missing unit class is the exception.
         armyWarHoldsResearchV7(context, command.tech)
-      : armyPressedV7(context))
+      : armyPressedV7(context)) &&
+    // `pulp_wars-kali.3`: nor the technology that the units leave Coins for.
+    !armySpareCoinsBuyV7(context, command.tech)
   )
     return false;
   // Tuning 6: no training onto a center under two or more hostile ranged

@@ -261,6 +261,16 @@ export const ARMY_GROWTH_PRIORITY_V7 = 1218;
  * next technology (`ARMY_RESEARCH_PRIORITY_V7`).
  */
 export const ARMY_WAR_GROWTH_PRIORITY_V7 = ARMY_RESEARCH_PRIORITY_V7 + 1;
+/**
+ * `pulp_wars-kali.3`: the unit technologies a Normal army seat outside a
+ * mission buys on the research clock. Every later one waits for the units and
+ * the growth of the turn (`armyOutmatchedDefersResearchV7`). Over 54
+ * free-for-all matches a Fighter dealt 1.03 Coins of damage for each Coin it
+ * cost, the heavy unit 0.53, the defender 0.57 and the Knight 0.89; only the
+ * Marksman (1.49) beat it. So a technology is not worth the units it costs
+ * until the seat has Coins its cities cannot turn into units.
+ */
+export const ARMY_CLOCKED_TECHNOLOGIES_V7 = 1;
 /** `pulp_wars-e7wu`: population on idle land that is worth a technology. */
 export const ARMY_LAND_GROWTH_POPULATION_V7 = 4;
 /** The due research, bought before training: above cheap growth. */

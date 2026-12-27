@@ -271,8 +271,8 @@ describe("headless parity and the CLI flag", () => {
         // the army rules, so both seats here do): 21 rounds, recomputed (the
         // commands and the events); the board and the final PRNG state are
         // unchanged.
-        // `pulp_wars-e7wu`: 18 (21 before).
-        rounds: 18,
+        // `pulp_wars-e7wu`: 18 (21 before). `pulp_wars-kali.3`: 21 again.
+        rounds: 21,
         commandHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 9f171d…eba6).
@@ -288,7 +288,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 80194e…0f1a).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // c7d30c…6875).
-          "5ab5ed2b5e9f8d4a60cd2023ea656ec3a9ca515586cf8a83300a054a2d38e42b",
+          // `pulp_wars-kali.3` (units before the later technologies): recomputed
+          // (was 5ab5ed…e42b).
+          "4e880ee937c44705f84eaf9f5d9c465097298104dc28111477cfce2438a9e44f",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // b0de91…c9cf).
@@ -307,7 +309,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 3a1d19…b099).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // 68b2df…7a4f).
-          "d0451e2fe7cdc788c860c5cadb9817644fe4ea2351cb7ecf095abb571752499b",
+          // `pulp_wars-kali.3` (units before the later technologies): recomputed
+          // (was d0451e…499b).
+          "a73c5075740e7948d9c75203237318d442ca8335b847b1f75d6ee14917de5e77",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 2cbf36…c9be).

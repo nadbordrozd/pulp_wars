@@ -273,6 +273,9 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/ai/v7-army.ts::armyRoleScoreV7": "SEAT",
   "src/ai/v7.ts::bareContext": "SEAT",
   "src/ai/v7.ts::armyResearchTargetV7": "SEAT",
+  // `pulp_wars-kali.3`: the seat's own unit technologies and its basic price.
+  "src/ai/v7.ts::armyUnitTechnologiesV7": "SEAT",
+  "src/ai/v7.ts::armySpareCoinsBuyV7": "SEAT",
   // `pulp_wars-1yv7`: the seat's own role rules and slots for the units its
   // research bought; whether one is fielded reads each unit's kind through
   // `policyUnitFactionV7`.

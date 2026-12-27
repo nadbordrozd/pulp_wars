@@ -988,7 +988,7 @@ describe("5. wartime spending", () => {
    * an enemy pair five tiles from every center but three from two own
    * Swordsmen in the field.
    */
-  const front = (techs: readonly TechnologyIdV7[]): GameStateV7 => {
+  const front = (techs: readonly TechnologyIdV7[], coins = 12): GameStateV7 => {
     const base = field(
       [
         { seat: 0, role: "FIGHTER", at: at(5, 5), captureEligible: true },
@@ -1000,7 +1000,7 @@ describe("5. wartime spending", () => {
         { seat: 1, role: "SWORDSMAN", at: at(0, 2) },
         { seat: 1, role: "FIGHTER", at: at(0, 10) },
       ],
-      { techs: { 0: techs }, coins: 12 },
+      { techs: { 0: techs }, coins },
     );
     const own = seatIdV7(base, 0);
     let state = base;
@@ -1014,28 +1014,33 @@ describe("5. wartime spending", () => {
     return nextRound(homeless(state, "SWORDSMAN"));
   };
 
-  it("with an enemy army near its own army every city trains before anything is researched or built", () => {
-    const state = front(["GATHERING"]);
-    const army = armyOf(state);
+  it("with an enemy army near its own army no technology or building takes the Coins of a unit", () => {
+    // Hunting costs 7 and a Fighter 2 Coins; one city can train at once and
+    // two once their garrisons step aside: with 12 Coins (8 and the turn's
+    // 4) the seat does not consider Hunting, one short of all four.
+    const considersResearch = (state: GameStateV7): boolean =>
+      chooseNormalCommandV7(
+        viewForV7(state, seatIdV7(state, 0)),
+      ).candidates.some(({ command }) => command.kind === "RESEARCH");
+    const poor = front(["GATHERING"], 8);
+    const army = armyOf(poor);
     // No enemy within four tiles of a center: round 6 was "unthreatened"
     // here and bought its due technology first.
     expect(army.threatDistance).toBeGreaterThan(4);
     expect(army.research).toMatchObject({ tech: "HUNTING", due: true });
     expect(army.pressed).toBe(true);
-    const decision = chooseNormalCommandV7(
-      viewForV7(state, seatIdV7(state, 0)),
-    );
-    expect(
-      decision.candidates.some(({ command }) => command.kind === "RESEARCH"),
-    ).toBe(false);
-    const kinds = kindsOf(policyTurn(state).commands);
-    const trains = kinds.filter((kind) => kind === "TRAIN").length;
-    expect(trains).toBe(3);
-    // Research comes only when no city can train any more.
-    expect(kinds).toContain("RESEARCH");
-    expect(kinds.indexOf("RESEARCH")).toBeGreaterThan(
-      kinds.lastIndexOf("TRAIN"),
-    );
+    expect(considersResearch(poor)).toBe(false);
+    const trains = (state: GameStateV7): number =>
+      kindsOf(policyTurn(state).commands).filter((kind) => kind === "TRAIN")
+        .length;
+    expect(trains(poor)).toBe(3);
+    // `pulp_wars-kali.3`: with 16 the units leave enough for Hunting: it is
+    // bought (until then it waited for the last unit), and all three
+    // cities train all the same.
+    const state = front(["GATHERING"]);
+    expect(considersResearch(state)).toBe(true);
+    expect(trains(state)).toBe(3);
+    expect(kindsOf(policyTurn(state).commands)).toContain("RESEARCH");
   });
 
   it("but the one step to a unit class the army has none of is researched at once", () => {

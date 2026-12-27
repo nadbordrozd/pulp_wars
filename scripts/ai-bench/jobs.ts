@@ -105,6 +105,8 @@ export interface JobOptionsV7 {
   readonly maps: readonly MapTypeV7[];
   /** `coop`: the allied seats against the player. */
   readonly allies: number;
+  /** `ffa`: all nine factions in turn, not the five of the older runs. */
+  readonly allFactions: boolean;
   readonly headStart: HeadStartV7;
   readonly saveFile: string | null;
   readonly fromRounds: readonly number[];
@@ -127,7 +129,9 @@ export function jobsForV7(
     };
     if (scenario === "ffa") {
       // Iterations 2 to 5 (`foot` jobs): seat 0 has the player's foothold.
-      const factions = rotate(HEAD_START_FACTIONS, index, 4);
+      const factions = options.allFactions
+        ? rotate(ALL_FACTIONS, index * 2 + Math.floor(index / 9), 4)
+        : rotate(HEAD_START_FACTIONS, index, 4);
       jobs.push({
         ...base,
         id: `ffa-${seed}`,
