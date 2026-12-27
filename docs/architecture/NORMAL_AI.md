@@ -1,5 +1,129 @@
 # Greedy Normal AI
 
+## Income by round 16: counts, and a Market rule that was dropped (`pulp_wars-kali.13`)
+
+No policy change. This pass looked for the income that ordinary seats miss in
+rounds 1 to 15. The largest leak is the Market. A rule for it raised a seat's
+income in round 16 by a quarter, but the seats did not hold measurably better
+for it, so it is not in the game. The likely reason is worth more than the rule:
+a seat at war lives on net Coins, not on income.
+
+**Counts on `main` (`fa9b98be`, `7r157`).** 108 matches of `ffa
+--all-factions`, seeds 300000 to 300107, the three tested seats while they live:
+
+| Round                                       | 4   | 6    | 8    | 10   | 12   | 14   | 16   |
+| ------------------------------------------- | --- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Income a turn                               | 3.5 | 4.7  | 6.3  | 7.4  | 8.6  | 9.8  | 11.3 |
+| Cities                                      | 1.4 | 2.2  | 2.8  | 3.1  | 3.2  | 3.2  | 3.3  |
+| City levels, all cities                     | 2.5 | 3.8  | 5.4  | 6.6  | 7.6  | 8.5  | 9.6  |
+| Coins left at the end of the turn           | 1.8 | 1.6  | 1.7  | 1.4  | 1.6  | 1.9  | 2.2  |
+| Lost to sieges a turn                       | 0   | 0.05 | 0.14 | 0.20 | 0.34 | 0.48 | 0.52 |
+| From Markets a turn                         | 0   | 0    | 0.01 | 0.03 | 0.16 | 0.39 | 0.73 |
+| Free villages within 4 tiles of an own city | 2.8 | 2.1  | 1.25 | 0.8  | 0.6  | 0.5  | 0.4  |
+| ... of those seen                           | 0.8 | 0.8  | 0.4  | 0.3  | 0.3  | 0.3  | 0.25 |
+
+By faction in round 16: Cult 14.3 (it starts with Administration), Dwarfs 12.8,
+Martians 12.1, Candy 10.9, Goblins 10.4, Undead 10.2, Humans 9.4, Dinosaurs 8.8,
+Ice Folk 8.5. By map: Dry Land 12.7, Pangea and Lakes 10.9, Continents 8.8.
+
+The causes, each as what the seats gain in round 16 when it is taken away
+(paired with `main` on the same matches):
+
+| Cause                                                                     | Income in round 16 | How it was measured                           |
+| ------------------------------------------------------------------------- | ------------------ | --------------------------------------------- |
+| **No Markets**                                                            | +1.9 to +2.5       | the rule below                                |
+| Villages found late (`pulp_wars-r7sq`)                                    | +0.6 to +0.7       | every tile within 4 of an own city is shown   |
+| Cities under siege                                                        | +0.5 at most       | the income lost                               |
+| The Militia (a free 2-Coin Fighter) where the Stockpile's 4 Coins buy one | +0.2 +-0.3         | the Stockpile when the city can train at once |
+| Coins left over                                                           | none               | 1 to 2 Coins; nothing is hoarded              |
+
+- **Markets.** 6 Coins, 2 or 3 a turn for ever, after a technology of 8 to 12.
+  Only 13% of the seats own Administration in round 12 and 22% in round 16
+  (the Cult is 11%). Where one is on offer the war footing holds it: bought in
+  34 of 108 seat-turns of rounds 8 to 12, in 63 of 130 of rounds 13 to 16.
+- **Villages.** A village three tiles from a capital is still free after round 5
+  in 39% to 54% of the cases, after round 8 in 10% to 26%.
+
+**Four openings by hand** against the same AIs, income by round:
+
+| Seed, seat                 | Rounds 1 to 15: by hand            | The AI on the same seat        |
+| -------------------------- | ---------------------------------- | ------------------------------ |
+| 300017, Humans, Pangea     | 2 3 3 3 4 4 5 8 9 9 11 13 13 21 21 | 2 3 3 4 5 5 5 6 6 6 7 7 7 7 10 |
+| 300000, Undead, Dry Land   | 2 3 3 3 3 3 3 3 5 6 6 8 9 12 12    | 2 3 3 3 3 3 3 3 3 3 4 5 6 6 6  |
+| 300009, Martians, Pangea   | 2 3 3 3 4 5 7 7 8 10 8 8 8 8       | 2 3 3 3 3 3 5 6 6 6 6 6 6 9 9  |
+| 300000, Martians, Dry Land | 2 3 3 3 3 4 6 7 4 (stopped)        | 2 3 3 3 3 4 5 4 6 8 8 8 8 8 8  |
+
+The hand is ahead by the technology its land can use at once (Engineering where
+there is Ore), by cities one or two rounds sooner, by Administration in round 8
+to 12 with a Market the turn after, and in the first line by an enemy capital
+taken in round 13. In the last two lines it lost cities to neighbours it had
+bought too few units against: the same price the rule below pays.
+
+**The rule that was tried** (dropped). A seat with a building of the Farm,
+Lumber Camp or Mine families and a free tile beside it knows what a Market would
+pay there. Administration is its next technology when the way to it and all those
+Markets cost no more than 8 turns of what they pay; a Market of 2 Coins or more
+is bought before growth beyond level 2 and before units, at war too. Variants
+(all on the tuning seeds, 108 matches; `*` played to round 30 only, so the score
+share is the one of round 30):
+
+| Variant                                                                       | Income in round 16 | Units in round 16 | City levels in round 16 | Score share % |
+| ----------------------------------------------------------------------------- | ------------------ | ----------------- | ----------------------- | ------------- |
+| As above                                                                      | +2.45 +-0.26       | -0.79 +-0.16      | -0.95 +-0.12            | +1.5 +-2.2    |
+| ... not with an enemy at an empty center, and the Stockpile                   | +3.06 +-0.32       | -0.60 +-0.21      | -0.62 +-0.18            | +1.7 +-2.3    |
+| ... after levels and growth technology, not when outmatched, no Stockpile `*` | +2.01 +-0.23       | -0.52 +-0.16      | -0.56 +-0.12            | -0.4 +-1.1    |
+| ... after the units `*`                                                       | -0.08 +-0.19       | -0.44 +-0.16      | -1.03 +-0.12            | -0.7 +-1.1    |
+| Only the Stockpile for the Militia `*`                                        | +0.21 +-0.26       | -0.11 +-0.21      | -0.07 +-0.18            | +0.7 +-1.7    |
+
+To round 20 only: 6 or 12 turns instead of 8, no Coins kept for the technology,
+or the technology after the units: the income of round 16 +1.9 to +2.2, units
+-0.8 to -1.0, no difference between them.
+
+The bar for a look at fresh seeds, written down before the second line was
+played, was +2.0 points of score share. It was not reached, so no fresh seeds
+were spent.
+
+**Why a quarter more income does not show.** The same 108 matches with `main`'s
+policy and 3 Coins a turn given to each tested seat from round 10: score share
++13.9 +-1.7, alive 44.8% to 57.4% (+12.7 +-2.6), cities lost a match -1.73 +-0.27.
+So Coins do decide matches, 4 to 5 points for each Coin a turn. The rule's
+income is not free Coins. Summed over a seat of the first variant, against
+`main` (standard errors 0.3 to 2):
+
+| By round                         | 8    | 12    | 14    | 16    | 18    | 20    |
+| -------------------------------- | ---- | ----- | ----- | ----- | ----- | ----- |
+| More income so far               | +0.1 | +1.8  | +5.0  | +8.7  | +13.2 | +17.7 |
+| More spent on it (tech, Markets) | +1.8 | +10.1 | +14.9 | +16.3 | +15.5 | +13.4 |
+| Net Coins                        | -1.7 | -8.3  | -10.0 | -7.6  | -2.3  | +4.2  |
+
+The seat is ten Coins behind in round 14, the price of four Fighters, when the
+neighbours and the strong seat come, and even only in round 19. In round 30 its
+income is `main`'s again (+0.3 +-0.7).
+
+The same table for sight: the tested seats are shown every tile within 4 of
+their own cities, all else as on `main`. Income in round 16 rises by a third of
+what the Market rule gave (+0.7 +-0.3), but it costs nothing, and units (+0.7
++-0.3), cities (+0.15 +-0.05) and levels (+0.5 +-0.2) rise with it: score share
++2.8 +-0.9 in round 16, +4.2 +-2.0 in round 30 and +4.9 +-2.8 at the end, the
+strong seat's cities -1.1 +-0.5, seats alive unchanged (0.0 +-3.2).
+
+**Next, from the same counts.**
+
+1. _Villages, first_ (`pulp_wars-r7sq`). Seeing the land round its own cities
+   leans further than Markets (1.8 standard errors at the end, 3 in round 16),
+   though it earns less. It is about the most a scouting rule can win, since the
+   land is shown from round 1, and the matches are tuning seeds.
+2. _Income that a seat keeps._ 0.5 Coins a turn go to sieges in round 16, and
+   a city lost is 3 to 4 Coins a turn.
+3. _Fighters are all there is._ 86% of the Fighters trained in rounds 13 to 16
+   were trained where the city offered nothing dearer but a Captain, 76% in
+   rounds 17 to 20, while the seats spent more on technology (4.6 Coins a turn)
+   than on units (4.4; 36 of the matches).
+4. _The Market, once more, only with more matches._ The best variant leans the
+   right way (+1.7 +-2.3); 2 standard errors at that size need about 800
+   matches. A cheaper way in would help more: the Market in the first quiet
+   rounds, or only where three cities pay at once.
+
 ## A garrison that holds (`pulp_wars-kali.10`)
 
 A Normal army seat now asks, for every own center in reach of a visible enemy,

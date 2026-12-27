@@ -145,7 +145,18 @@ The player judges the AI by the middle game: does it use what it has?
 7. **Check an estimate against what then happens** before a rule leans on it:
    of the centers where the visible enemies can deal the garrison its HP in
    one turn, a quarter to a half fell, of the others 1 to 8%.
-8. **Then a small hand-built test**, then the bench.
+8. **Count net Coins, not income.** A purchase that pays later leaves the seat
+   short now, and ordinary seats are attacked from round 10 on. Add up the extra
+   income and the extra Coins spent for it, round by round: a Market rule
+   raised income in round 16 by a quarter, left the seat ten Coins short in
+   round 14 and even in round 19, and the score did not move measurably, while 3 free
+   Coins a turn were worth 14 points of score share (`pulp_wars-kali.13`).
+9. **Give it away first.** Before a rule for more of something (Coins, sight,
+   units), hand it to the tested seats for nothing in a copy of the bench. What
+   that wins is the most any rule can win, and the scale for its size: seeing
+   the land within 4 tiles of the own cities gave +4.9 +-2.8 points with a
+   third of the income that Markets brought.
+10. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -253,3 +264,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | ... only when Coins and two turns' income pay the whole way                     | -0.1 +-0.4 score share (240), growth down; rich seat +6.1 +-2.7 | `kali.9`  |
 | At the end of the turn, swap a weak garrison for a tougher unit nearby          | possible 0.12 times a match, saved no city                      | `kali.10` |
 | The same swap at the start of the turn                                          | the center held, the unit was missed where it came from         | `kali.10` |
+| Administration as soon as Markets repay it in 8 turns, Markets before units     | income +2.5 in round 16; +1.5 +-2.2 score share (108)           | `kali.13` |
+| ... and no Market while an enemy is at an empty center, Stockpile for Militia   | income +3.1; +1.7 +-2.3 score share (108)                       | `kali.13` |
+| ... Markets after city levels, or after the units                               | less income, -0.4 and -0.7 +-1.1 score share in round 30        | `kali.13` |
+| The Stockpile where its Coins buy the Militia at once                           | income +0.2 +-0.3, nothing else changed                         | `kali.13` |
