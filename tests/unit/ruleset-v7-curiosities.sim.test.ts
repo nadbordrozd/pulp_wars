@@ -135,7 +135,8 @@ describe("headless parity and the CLI flag", () => {
         // 56746d…1226, events 08f0db…7fd8); the board and the final PRNG
         // state are unchanged, and so are the four pins below.
         // `pulp_wars-3s1c` (armies measure steps on foot): 17 rounds (18).
-        rounds: 17,
+        // `pulp_wars-e7wu`: 14 (17 before).
+        rounds: 14,
         // The Martian pass's correction (`pulp_wars-w49.14`: the Human
         // seat's economy-first opening, growth at war, and Knights):
         // recomputed, 15 rounds still.
@@ -151,7 +152,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 8b7c92…4f5f).
           // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
           // recomputed (was 9044f6…f26f).
-          "8ce80d45aab84339068cf7318a81dae029a1360e1779bb42c967f3865bdb9f1e",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // 8ce80d…9f1e).
+          "ea0d5f53d90d13c4e7c89408a6e4e609cc0e74723f918ec615d316c59c706e1b",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // bd5818…355f).
@@ -163,13 +166,17 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was c6efaf…004e).
           // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
           // recomputed (was cc4d02…3be2).
-          "157cb9e895f31f4e135d32586bfbd1703a8d73d8fa637498d104c890d6124278",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // 157cb9…4278).
+          "a42d7ef4b3d03497918cdb5f1c35517196226ee6a10e537cab1ff7fe40993c14",
         mapHash:
           "1f6ad08d476884229d6cb8a7319ea209b8667cf4e28e24cd07352ebafc3055de",
         finalPrngHash:
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was 6ecdac…cca1).
-          "6182b6ed99dab3b7cdde3c354dd816c55a481218f6387349cf6c5b23ed138946",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // 6182b6…8946).
+          "6ecdac89b46e4cbd434c0c8eec3723232d5419d7308165da635935e8d0fbcca1",
       },
       {
         mapType: "PANGEA",
@@ -205,7 +212,8 @@ describe("headless parity and the CLI flag", () => {
         // commands and the events); the board and the final PRNG state are
         // unchanged, and so are the other four pins, which have no
         // Dinosaur seat.
-        rounds: 12,
+        // `pulp_wars-e7wu`: 11 (12 before).
+        rounds: 11,
         commandHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // b030da…af4c).
@@ -219,7 +227,9 @@ describe("headless parity and the CLI flag", () => {
           // (was 8bce76…e78f).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was 600a5b…3373).
-          "ee15d50c22ef93f87e9f89103f284ab767f3be9138186157c641706007ebf111",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // ee15d5…f111).
+          "322588a304bc38fcc0684db19c73a18ce3daa8d77332ffe2375247658ce150eb",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 6f55cd…6484).
@@ -233,7 +243,9 @@ describe("headless parity and the CLI flag", () => {
           // (was e0c73d…a617).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was 11b11f…7cc1).
-          "5d52d203f08565d387ce25e9bf44f40cff47b8777bca3253eb180803b53dfac5",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // 5d52d2…fac5).
+          "ebc10f8306e562482486357775d43ec14dc4006cead6daf8eb3537a351586988",
         mapHash:
           "5b286bbe8cdb2f8a339cd7a74ba219bc2b57a4322370548442b3c8f26bef4ad9",
         finalPrngHash:
@@ -259,7 +271,8 @@ describe("headless parity and the CLI flag", () => {
         // the army rules, so both seats here do): 21 rounds, recomputed (the
         // commands and the events); the board and the final PRNG state are
         // unchanged.
-        rounds: 21,
+        // `pulp_wars-e7wu`: 18 (21 before).
+        rounds: 18,
         commandHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 9f171d…eba6).
@@ -273,7 +286,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 5af319…ec2d).
           // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
           // recomputed (was 80194e…0f1a).
-          "c7d30c0e570132e4929f3bb38902b71da90a182fd0d29b5d87b91a36707c6875",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // c7d30c…6875).
+          "5ab5ed2b5e9f8d4a60cd2023ea656ec3a9ca515586cf8a83300a054a2d38e42b",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // b0de91…c9cf).
@@ -290,7 +305,9 @@ describe("headless parity and the CLI flag", () => {
           // The Dwarf Ledger (`pulp_wars-v0uy`, 7r155): the same commands,
           // and three BLOOD_DEBT_OPENED events for Dwarf units killed;
           // recomputed (was 3a1d19…b099).
-          "68b2df94fb5d189d0603b2b6b190896e38960538d95e65c7caa6d453f8537a4f",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // 68b2df…7a4f).
+          "d0451e2fe7cdc788c860c5cadb9817644fe4ea2351cb7ecf095abb571752499b",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 2cbf36…c9be).
@@ -311,7 +328,8 @@ describe("headless parity and the CLI flag", () => {
         // army rules, and so do the Human and Goblin seats beside it; the
         // Force Field behind Force Fields): recomputed, 14 rounds still.
         // The economy rejig: 13 rounds.
-        rounds: 13,
+        // `pulp_wars-e7wu`: 12 (13 before).
+        rounds: 12,
         commandHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // 45d7b1…eb56).
@@ -321,7 +339,9 @@ describe("headless parity and the CLI flag", () => {
           // 57e036…6414), 13 rounds still.
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was b00168…72a2).
-          "b757984598034aece221abb63407ddb494763b8d32dec2a3bfea5f04b964d95f",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // b75798…d95f).
+          "d523c1509ae2d2ef92255a7ed393b15227471b086cd7eaeea804d619e7e01259",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // a2cb57…32ab).
@@ -331,7 +351,9 @@ describe("headless parity and the CLI flag", () => {
           // 696f38…73b8).
           // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
           // recomputed (was 30224e…ba2d).
-          "89812ebb12c23fa993c7983b206c7f8335e1bc6175c7f364111a7d5d8b17737f",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // 89812e…737f).
+          "a27d8bf6d11faff25da5e02039d7dcd2610c878679529b96cacfdeb5576316bb",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was be112b…be5d).
@@ -363,7 +385,9 @@ describe("headless parity and the CLI flag", () => {
           // The Dwarf Ledger (`pulp_wars-v0uy`, 7r155): the Dwarf seat
           // attacks a debtor at +1 and collects;
           // recomputed (was 14193b…d10c).
-          "cb54c9e8ecac9985d5eda43b335fa1763a379914ac055f4c1b03241bd7a604fa",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // cb54c9…04fa).
+          "dc213be72069fe53681d91881d4c3a014c8cbddafd545752a03c40b52777f79b",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 263a85…a9e5).
@@ -375,7 +399,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was e6d2db…c613).
           // The Dwarf Ledger (`pulp_wars-v0uy`, 7r155), as the commands;
           // recomputed (was 05a65b…eed8).
-          "87af232529952b043bbed48b6567970b76e0dd205602b768d72f26e2d59b8729",
+          // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+          // 87af23…8729).
+          "9287f7b427058403b961baaa3815f6c6f12296b750ccf2fc0ad011ab1cb5b080",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 70ff33…d5ab).

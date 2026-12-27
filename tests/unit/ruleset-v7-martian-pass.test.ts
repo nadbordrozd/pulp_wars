@@ -19,6 +19,7 @@ import {
   armyRoleScoreV7,
   armySharesV7,
   type ArmyCountsV7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import { chooseNormalCommandV7, inspectNormalArmyV7 } from "../../src/ai/v7";
 import {
@@ -197,6 +198,16 @@ const FACTIONS: readonly FactionIdV7[] = [
   "DWARF",
   "CANDY",
 ];
+
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
+}
 
 describe("the Martian pass: identity", () => {
   // The Dinosaur pass (tests/unit/ruleset-v7-dinosaur-pass.test.ts) took
@@ -2262,15 +2273,18 @@ describe("the Martian pass, correction: the Human seat of the Normal AI", () => 
     const kinds = scored(state).map((candidate) => candidate.command.kind);
     expect(kinds).toContain("BUILD_FARM");
     expect(kinds).toContain("TRAIN");
-    // With 13 Coins the Farm would leave 8: units only.
+    // With 13 Coins the Farm would leave 8: units only, with the army rules
+    // off (Easy, missions). Since `pulp_wars-e7wu` a Normal seat levels its
+    // capital with that Farm.
     const poor: GameStateV7 = {
       ...state,
       players: state.players.map((player) =>
         player.seat === 0 ? { ...player, coins: 13 } : player,
       ),
     };
-    expect(
-      scored(poor).map((candidate) => candidate.command.kind),
-    ).not.toContain("BUILD_FARM");
+    const poorKinds = () =>
+      scored(poor).map((candidate) => candidate.command.kind);
+    expect(poorKinds()).toContain("BUILD_FARM");
+    expect(withoutArmyRules(poorKinds)).not.toContain("BUILD_FARM");
   });
 });

@@ -233,8 +233,10 @@ describe("ruleset-7 all-Human parity digests", () => {
       // PRNG and the human's commands are unchanged).
       // `pulp_wars-3s1c` (armies measure steps on foot, allies march): 443
       // commands (372) and 30 rounds (28).
-      acceptedCommands: 443,
-      rounds: 30,
+      // `pulp_wars-e7wu`: 310 (443 before).
+      acceptedCommands: 310,
+      // `pulp_wars-e7wu`: 25 (30 before).
+      rounds: 25,
       termination: "OUTCOME",
       mapHash:
         "251ae814b9c22679f8ed6b288c0a9ae2a06574b84b5b719521970f6f24a3e51c",
@@ -247,7 +249,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 9ae0c1…44ae).
         // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
         // recomputed (was 5a0457…6428).
-        "fc3b424662f24af6f1d7a4ee3ff771218ac781aa236f2c39e148ad9571a40a3b",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // fc3b42…0a3b).
+        "8c1a2319d0c4c2ed9b5f1cff77eb2aab3a360ac0d6f1bfd4f266f9b71fb8f908",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 21337f…0b84).
@@ -255,7 +259,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 05b242…f4b7).
         // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
         // recomputed (was d053e4…1c51).
-        "b14b0171443174e45d378b981db65540937dc9254e22764b63a21b491e95e354",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // b14b01…e354).
+        "b9ec82f658b5db3c8e47b04e944f9b0def568494a28d9827a1e0ed9e3c6673b1",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // d8241e…d3d1).
@@ -263,7 +269,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was e437ed…a639).
         // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
         // recomputed (was 744d36…0a76).
-        "bddb4132ad2f0ec85ff7b30708fe46299ed8e1cf3edfe653665c5166585d5fe2",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // bddb41…5fe2).
+        "0d418ca9b431174fa9ab60b92c81a77c187ef76a678f255c327fb348e7026396",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 0c4cbb…f9c2).
@@ -271,7 +279,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // recomputed (was 654061…ba5e).
         // `pulp_wars-3s1c` (armies measure steps on foot, allies march):
         // recomputed (was 852529…9342).
-        "95629f2638cec960ef08d776557ff905fcd6f47cd321d0537196ae51ecceaec5",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // 95629f…aec5).
+        "c62b0d53bfc04e0b91d9814b4b13b81d570a45476da4e95a2de9fa3e87715e9b",
       normalizedHumanCommandsHash:
         "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     },
@@ -303,7 +313,8 @@ describe("ruleset-7 all-Human parity digests", () => {
       // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule): 388 commands (365); the five digests of play
       // below were recomputed (the map and the post-generation PRNG are
       // unchanged).
-      acceptedCommands: 388,
+      // `pulp_wars-e7wu`: 426 (388 before).
+      acceptedCommands: 426,
       rounds: 19,
       termination: "ROUND_CAP",
       mapHash:
@@ -319,7 +330,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 253847…8b8c).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was dac616…7a74).
-        "466994a1ed3982f5cbf78ef0f284df8109cbdcb858004eecbe0a63e3973a3f23",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // 466994…3f23).
+        "6d5ec854a10105959c7cf2d2773763fa53de630887a979ee1f55ce20de3dec41",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6194fb…cc7c).
@@ -329,7 +342,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 72340f…2f4c).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was c94213…3ede).
-        "38d704647d40bc2a6bc86643a4ae7bfa7f6e029b540428beadb45486de87c065",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // 38d704…c065).
+        "c3a79562db6ee01ac2e52ef2588c3ee7ff5f67e956dc5013a6fb207f8b2e6530",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 1f799a…0828).
@@ -339,7 +354,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 4638a2…1bc5).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was 8a36e1…0864).
-        "d24b58929f1b15ac7149ae1cea7dfa7fa5f74c9220e18b797f40c9528bd8a8bb",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // d24b58…a8bb).
+        "b637a7530a091cf67a1d16f532b657f2d059bd3d0940175599120b5182761591",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6111b8…5070).
@@ -349,7 +366,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 800648…83f9).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was 92c4d7…c25f).
-        "da4165f3156832a78506b240b84032fc6e0875ab181e04d00336240849eb8a05",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // da4165…8a05).
+        "e9987dad4e926734d5324228a61b247ee1f63a9e2297dd755dcc0ab8e9dbf840",
       normalizedHumanCommandsHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 75cd99…98bf).
@@ -359,7 +378,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // b7c041…ae40).
         // `pulp_wars-am51` (drift since `pulp_wars-181t`, and its rule):
         // recomputed (was d6186d…1e5a).
-        "ef76e97aa8dd1bf4f99230d0a0d3521dcc04609c1294af6eded3b18288a8bd4e",
+        // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
+        // ef76e9…bd4e).
+        "e8da88cbba9c87efd69d262cf728161264e7a0f49975469bc94c439b42eff566",
     },
   ] as const;
 

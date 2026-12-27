@@ -15,6 +15,7 @@ import {
   ARMY_UNDEAD_WAR_RESEARCH_GRACE_V7,
   armyGarrisonYieldsToRangedV7,
   type ArmyCountsV7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
   BITTEN_RISING_HP_V7,
@@ -180,6 +181,16 @@ function recorded(name: string): GameStateV7 {
 }
 
 const UNDEAD: readonly FactionIdV7[] = ["UNDEAD", "ORIGINAL"];
+
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
+}
 
 describe("step two of the Undead pass: the identity", () => {
   it("was 7r57 after 7r56, with both save keys obsolete now", () => {
@@ -399,10 +410,14 @@ describe("step two of the Undead pass: the Undead Normal AI's opening", () => {
     const beforeZombie = techsOf("GATHERING", "HUNTING", "DRILL");
     const poor = policyTurn(opening(2, { coins: 5, techs: beforeZombie }));
     expect(kindsOf(poor.commands)).toContain("TRAIN");
-    const saving = policyTurn({
-      ...opening(3, { coins: 5, techs: beforeZombie }),
-      round: ARMY_OPENING_ROUNDS_V7 + 1,
-    });
+    // (`pulp_wars-e7wu`: with the army rules off. On, the two fields' own
+    // technology is next, and no Coins are kept for the Zombie's.)
+    const saving = withoutArmyRules(() =>
+      policyTurn({
+        ...opening(3, { coins: 5, techs: beforeZombie }),
+        round: ARMY_OPENING_ROUNDS_V7 + 1,
+      }),
+    );
     expect(kindsOf(saving.commands)).not.toContain("TRAIN");
     expect(
       saving.state.players.find((player) => player.seat === 0)?.coins,
@@ -434,10 +449,15 @@ describe("step two of the Undead pass: the Undead Normal AI's opening", () => {
     // bought before the units again from round 8. (At 7 Coins, before
     // 7r81, `pulp_wars-w49.40`: five rounds, so rounds 5 and 10.)
     expect(ARMY_UNDEAD_WAR_RESEARCH_GRACE_V7).toBe(1);
+    // (`pulp_wars-e7wu`: Farming, for its two fields, is the technology now,
+    // at the same price; Fortification with the army rules off.)
     expect(inspectNormalArmyV7(viewOf(war)).research).toMatchObject({
-      tech: "FORTIFICATION",
+      tech: "FARMING",
       cost: 6,
     });
+    expect(
+      withoutArmyRules(() => inspectNormalArmyV7(viewOf(war)).research),
+    ).toMatchObject({ tech: "FORTIFICATION", cost: 6 });
     expect(
       [3, 4, 7, 8, 9].map(
         (round) => inspectNormalArmyV7(viewOf({ ...war, round })).bodiesFirst,
@@ -490,11 +510,19 @@ describe("step two of the Undead pass: the Undead Normal AI's opening", () => {
         viewOf(opening(3, { techs: techsOf("GATHERING", "FARMING", "DRILL") })),
       ).research,
     ).toMatchObject({ tech: "FORTIFICATION", unlocks: "GUARD" });
-    // A hostile unit within six tiles of the capital: the Zombie first.
+    // A hostile unit within six tiles of the capital: the Zombie first,
+    // until `pulp_wars-e7wu`. Now two fields and nothing else to grow on are
+    // worth their technology with an enemy in sight too; with the army rules
+    // off (Easy, missions) the old order holds.
+    const sighted = viewOf(
+      opening(3, { techs: ["GATHERING"], enemyAt: at(2, 8) }),
+    );
+    expect(inspectNormalArmyV7(sighted).research).toMatchObject({
+      tech: "FARMING",
+      growth: true,
+    });
     expect(
-      inspectNormalArmyV7(
-        viewOf(opening(3, { techs: ["GATHERING"], enemyAt: at(2, 8) })),
-      ).research,
+      withoutArmyRules(() => inspectNormalArmyV7(sighted).research),
     ).toMatchObject({ tech: "DRILL", growth: false });
     // A Human seat keeps its own order.
     const human = field(
@@ -505,7 +533,17 @@ describe("step two of the Undead pass: the Undead Normal AI's opening", () => {
       ],
       { techs: { 0: ["GATHERING"] }, fertile: [at(7, 7), at(9, 7)] },
     );
-    expect(inspectNormalArmyV7(viewOf(human)).research?.growth).toBe(false);
+    // (With the army rules off; `pulp_wars-e7wu` gives every Normal seat the
+    // technology its idle fields wait for.)
+    expect(
+      withoutArmyRules(
+        () => inspectNormalArmyV7(viewOf(human)).research?.growth,
+      ),
+    ).toBe(false);
+    expect(inspectNormalArmyV7(viewOf(human)).research).toMatchObject({
+      tech: "FARMING",
+      growth: true,
+    });
   });
 
   it("buys the Zombie's last technology as a due one with an enemy at its gates too", () => {
@@ -514,13 +552,17 @@ describe("step two of the Undead pass: the Undead Normal AI's opening", () => {
       techs: techsOf("GATHERING", "FARMING", "DRILL"),
       enemyAt: at(7, 8),
     });
-    const fortification = chooseNormalCommandV7(viewOf(start)).candidates.find(
-      (candidate) =>
-        candidate.command.kind === "RESEARCH" &&
-        candidate.command.tech === "FORTIFICATION",
-    );
-    // (1165, the routine research of an army seat, before this pass.)
-    expect(fortification?.score.priority).toBe(1219);
+    const fortification = () =>
+      chooseNormalCommandV7(viewOf(start)).candidates.find(
+        (candidate) =>
+          candidate.command.kind === "RESEARCH" &&
+          candidate.command.tech === "FORTIFICATION",
+      )?.score.priority;
+    // `pulp_wars-e7wu`: with a Farm on offer it waits behind the growth
+    // (1165, the routine research of an army seat); with the army rules off
+    // (Easy, missions) it is due as before.
+    expect(fortification()).toBe(1165);
+    expect(withoutArmyRules(fortification)).toBe(1219);
   });
 
   it("buys a due technology before the capture that would raise its price", () => {

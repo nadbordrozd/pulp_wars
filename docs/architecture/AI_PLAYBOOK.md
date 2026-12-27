@@ -18,9 +18,12 @@ The player judges the AI by the middle game: does it use what it has?
    one city. Splitting it over the nearer cities was no better.
 4. **Trades that the numbers pay for.** Hits that kill, that the attacker
    shrugs off, or that this turn's other hits finish; never suicide chips.
-5. **Coins become units, growth or the technology the army needs.** A seat
-   outmatched at home, or with an ally in play, buys units and growth first.
-   At the unit limit it grows, then researches.
+5. **Coins become units, growth or the technology the army needs.** A city
+   level the Coins pay for comes first, at war too: it costs 4 or 5 Coins at
+   level 1, gives 4 of them or a free Fighter back at once, and pays a Coin a
+   turn from then on. Then units, then other cheap growth, then the army's
+   next technology. Land no owned technology can use asks for its own
+   (Forestry, Mining, Farming) before the next unit's.
 6. **Cities early.** More cities are more Coins and more unit slots; a unit
    that cannot reach the enemy takes the free villages.
 7. **Win while the numbers last.** Three allies outweigh a rich lone player to
@@ -42,6 +45,10 @@ The player judges the AI by the middle game: does it use what it has?
   (commit `1c318052`), measured in the same session. Cache per decision on
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
+  Since `pulp_wars-e7wu` there is little headroom left (mean -2%, p95 +6%):
+  stronger seats field more units, and each costs time. The arms of the bench
+  run one after the other, so any other load on the machine spoils the
+  comparison; then run the policies side by side and count CPU time.
 - **Easy and missions stay as they are.** New army rules apply to a Normal
   army seat outside missions with the aggression rules on
   (`armyAggressionForV7(context).enabled`).
@@ -73,7 +80,8 @@ The player judges the AI by the middle game: does it use what it has?
    A priority of -1 with no tag is "no progress toward its job".
 4. **Follow the Coins.** Add up what a seat spends a turn (units, growth,
    technology) and what else was on offer when it spent it. The largest gain
-   of `pulp_wars-miwj` came from that table, not from the front.
+   of `pulp_wars-miwj` came from that table, not from the front, and so did
+   those of `pulp_wars-e7wu`. The `ffa` bench prints it.
 5. **Then a small hand-built test**, then the bench.
 
 ## The bench
@@ -107,6 +115,10 @@ The engine is the working tree's for both; so it compares policies, not rules.
   share, 150 about 2.5. Most ideas are worth less than that; say so.
 - `idle turns` and `units in contact` (rounds 6 to 20) show whether the army
   arrives even when the winner does not change.
+- **Income and city levels at rounds 12, 16 and 20** are far less noisy than
+  the winner: 100 matches resolve a quarter of a Coin a turn. "Coins a turn"
+  shows what the tested seats bought by rounds. `--rows FILE` writes the
+  candidate's matches, one JSON line each, for counts of your own.
 - **Confirm on fresh seeds.** Seeds you tuned on flatter the rule you kept:
   in `pulp_wars-lklq` nearly the same rules went from +13.9 +-5.4 to 0.0
   +-5.2 on Lakes and from +6.9 +-4.6 to -11.1 +-5.1 on Continents. If the fresh run makes you pick another rule, that rule needs
@@ -116,26 +128,28 @@ The engine is the working tree's for both; so it compares policies, not rules.
 
 ## Tried and dropped
 
-Do not try these again without a new reason. Sections of NORMAL_AI.md.
+Do not try these again without a new reason. ("Growth under a near threat"
+of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sections of NORMAL_AI.md.
 
-| Idea                                                                   | What happened                                  | Iteration |
-| ---------------------------------------------------------------------- | ---------------------------------------------- | --------- |
-| Dearer units by production value; fill every slot before research      | nothing changed                                | 1         |
-| Heavy units' technology first                                          | better on 4 seats, worse on 6; nothing overall | 1         |
-| Waves of three before a dominant march                                 | nothing changed                                | 1         |
-| Retake lost cities; no piecemeal hits; garrison kills that step aside  | within noise, all leaning worse                | 3         |
-| Gang up on the leader; weigh others' units against it; peace behind it | seats died sooner                              | 4         |
-| Threatened cities train attackers                                      | the city fell sooner                           | 4         |
-| Step off the center to train under threat; growth under a near threat  | within noise                                   | 5         |
-| Research deferral with a time limit                                    | lost the gain of the unlimited one             | 5         |
-| A capturer keeps its Move for the center this turn's hits will empty   | nothing changed                                | `b0ax`    |
-| A crushing unit goes for a city 3 steps nearer than the common one     | no better                                      | `3s1c`    |
-| Crush at a weight of 2:1 instead of 3:1                                | nothing changed                                | `3s1c`    |
-| Under a crush, villages 2 or 3 times nearer than the city come first   | no better than marching on                     | `3s1c`    |
-| Costlier trades against a crushed seat                                 | nothing changed                                | `3s1c`    |
-| Army production and research on for a seat that must cross water       | no better than the landfall alone, twice       | `miwj`    |
-| Sail toward the dark while no hostile city is known                    | known half a round sooner; no more wins        | `lklq`    |
-| Transports go in together, round the guarded shore                     | busier, 78% more sunk; worse on fresh seeds    | `lklq`    |
-| Fewer escorts and no unit slot held for ships                          | more transports sunk, no more landings         | `lklq`    |
-| Arms first for a seat that crosses water                               | no better than without                         | `lklq`    |
-| The Fjords coast war when an allied seat can walk to the enemy (Lakes) | +13.9 on tuning seeds, 0.0 on fresh ones       | `lklq`    |
+| Idea                                                                   | What happened                                    | Iteration |
+| ---------------------------------------------------------------------- | ------------------------------------------------ | --------- |
+| Dearer units by production value; fill every slot before research      | nothing changed                                  | 1         |
+| Heavy units' technology first                                          | better on 4 seats, worse on 6; nothing overall   | 1         |
+| Waves of three before a dominant march                                 | nothing changed                                  | 1         |
+| Retake lost cities; no piecemeal hits; garrison kills that step aside  | within noise, all leaning worse                  | 3         |
+| Gang up on the leader; weigh others' units against it; peace behind it | seats died sooner                                | 4         |
+| Threatened cities train attackers                                      | the city fell sooner                             | 4         |
+| Step off the center to train under threat; growth under a near threat  | within noise                                     | 5         |
+| Research deferral with a time limit                                    | lost the gain of the unlimited one               | 5         |
+| A capturer keeps its Move for the center this turn's hits will empty   | nothing changed                                  | `b0ax`    |
+| A crushing unit goes for a city 3 steps nearer than the common one     | no better                                        | `3s1c`    |
+| Crush at a weight of 2:1 instead of 3:1                                | nothing changed                                  | `3s1c`    |
+| Under a crush, villages 2 or 3 times nearer than the city come first   | no better than marching on                       | `3s1c`    |
+| Costlier trades against a crushed seat                                 | nothing changed                                  | `3s1c`    |
+| Army production and research on for a seat that must cross water       | no better than the landfall alone, twice         | `miwj`    |
+| Sail toward the dark while no hostile city is known                    | known half a round sooner; no more wins          | `lklq`    |
+| Transports go in together, round the guarded shore                     | busier, 78% more sunk; worse on fresh seeds      | `lklq`    |
+| Fewer escorts and no unit slot held for ships                          | more transports sunk, no more landings           | `lklq`    |
+| Arms first for a seat that crosses water                               | no better than without                           | `lklq`    |
+| The Fjords coast war when an allied seat can walk to the enemy (Lakes) | +13.9 on tuning seeds, 0.0 on fresh ones         | `lklq`    |
+| Growth before the army's technology, but none for idle land            | income, no score over levels alone; kept with it | `e7wu`    |

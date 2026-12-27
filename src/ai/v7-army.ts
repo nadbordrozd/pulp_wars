@@ -255,6 +255,14 @@ export const ARMY_CHEAP_GROWTH_COINS_V7 = 2;
 export const ARMY_SAFE_GROWTH_COINS_V7 = 3;
 /** Cheap growth: above training while alert (1215) and the step aside. */
 export const ARMY_GROWTH_PRIORITY_V7 = 1218;
+/**
+ * `pulp_wars-e7wu`: population that makes no city level yet, for a Normal
+ * army seat under threat: after the units (1215), just before the army's
+ * next technology (`ARMY_RESEARCH_PRIORITY_V7`).
+ */
+export const ARMY_WAR_GROWTH_PRIORITY_V7 = ARMY_RESEARCH_PRIORITY_V7 + 1;
+/** `pulp_wars-e7wu`: population on idle land that is worth a technology. */
+export const ARMY_LAND_GROWTH_POPULATION_V7 = 4;
 /** The due research, bought before training: above cheap growth. */
 export const ARMY_DUE_RESEARCH_PRIORITY_V7 = 1219;
 /**

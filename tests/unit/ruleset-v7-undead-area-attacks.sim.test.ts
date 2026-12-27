@@ -40,8 +40,11 @@ describe("ruleset-7 revision-13 Wail: events, projection, and persistence", () =
     // no Wail; seed 0 has two (of seeds 0-12, so do 2, 5, 6, 8, 9, 10, and
     // 12). With the Industry reshuffle (`pulp_wars-w49.21`, 7r56) the
     // seed-0 match is over in round 13 with no Wail; seed 5 has two by
-    // round 15 (of seeds 0-15, so do 6, 7, 8, 9, 10, 14, and 15).
-    const setup = setupWith(["UNDEAD", "ORIGINAL"], 5);
+    // round 15 (of seeds 0-15, so do 6, 7, 8, 9, 10, 14, and 15). With
+    // city levels and growth at war (`pulp_wars-e7wu`) the seed-5 match is
+    // over in round 26 with one Wail; seed 8 has two by round 24 (of seeds
+    // 0-19, so do 7, 11, 15, and 17).
+    const setup = setupWith(["UNDEAD", "ORIGINAL"], 8);
     const created = createPlayableGameV7(setup);
     if (!created.ok) throw new Error(created.error.code);
     let state = created.state;
@@ -114,8 +117,11 @@ describe("ruleset-7 revision-13 Wail: events, projection, and persistence", () =
     // those of seed 6 do, twelve times (of seeds 0-19, splashes also show
     // on 10, 15, and 18). With `pulp_wars-am51` (and the drift since
     // `pulp_wars-181t`) seed 6 trains no Lich; seed 18 splashes twenty
-    // times (of seeds 0-19, splashes also show on 8 and 11).
-    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 18), {
+    // times (of seeds 0-19, splashes also show on 8 and 11). With city
+    // levels and growth at war (`pulp_wars-e7wu`) seed 18 fields none; the
+    // eight of seed 8 splash sixteen times (of seeds 0-14, splashes also
+    // show on 11).
+    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 8), {
       maxRounds: 45,
     });
     expect(match.errors).toEqual([]);

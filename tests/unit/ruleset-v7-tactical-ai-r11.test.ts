@@ -642,7 +642,9 @@ describe("Ruleset 7 revision-11 bounded tactical AI", () => {
   it.each([1, -1] as const)(
     "selects Captain Tend for multiple wounded units over a weaker attack (%s)",
     (direction) => {
-      const decisive = tendState(direction, true);
+      // No Coins: a city level the seat can pay is bought before it moves
+      // or acts (`pulp_wars-e7wu`).
+      const decisive = withoutCoins(tendState(direction, true));
       const actor = decisive.humanPlayerId;
       const selected = chooseNormalCommandV7(
         viewForV7(decisive, actor),
@@ -1729,6 +1731,12 @@ function citySaveState(
     ].sort((left, right) => left.id - right.id),
   });
 }
+
+const withoutCoins = (state: GameStateV7): GameStateV7 =>
+  checkedV7({
+    ...state,
+    players: state.players.map((player) => ({ ...player, coins: 0 })),
+  });
 
 function tendState(direction: 1 | -1, wounded: boolean): GameStateV7 {
   const source = prepared(795 + direction + Number(wounded));

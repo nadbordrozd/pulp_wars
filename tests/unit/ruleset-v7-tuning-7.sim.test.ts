@@ -105,10 +105,11 @@ describe("2. every faction's seat grows", () => {
       // research while the seat is short of them.
       "RESEARCH HUNTING",
       "RESEARCH DRILL",
-      // The Industry reshuffle (`pulp_wars-w49.21`, 7r56): the Zombie is
-      // at Fortification, bought right after the root.
-      "RESEARCH FORTIFICATION",
-      "RESEARCH FORESTRY",
+      // City levels and growth at war (`pulp_wars-e7wu`): Engineering in
+      // round 10 for the Ore in its land, and the Coins after it into Mines
+      // and Workshops; Fortification (round 10 before) and Forestry (round
+      // 12 before) come after the window. In round 18 the seat has four
+      // cities of levels 3, 3, 4, and 3 (two of levels 2 and 1 before).
       // `pulp_wars-am51` (measured on the aggression rules of
       // `pulp_wars-181t` onward, which this simulation was not rerun
       // for): the seat clears its Forest for fields instead of building a

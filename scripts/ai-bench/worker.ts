@@ -6,6 +6,7 @@ import type * as PolicyModule from "../../src/ai/v7.ts";
 import type * as EngineModule from "../../src/engine/index.ts";
 import type * as RandomModule from "../../src/engine/random/random.ts";
 import type * as ViewModule from "../../src/engine/v7/view.ts";
+import type * as EconomyModule from "../../src/engine/v7/economy.ts";
 import type * as HeadlessModule from "../../src/headless/v7.ts";
 import type { CommandV7 } from "../../src/engine/v7/commands.ts";
 import type { BenchJobV7 } from "./jobs.ts";
@@ -22,6 +23,19 @@ export interface SeatRowV7 {
   readonly score: number;
   readonly cities: number;
   readonly units: number;
+  /** Coins a turn, and the levels of its cities added up. */
+  readonly income: number;
+  readonly levels: number;
+}
+
+/** Where the tested seats' Coins went, summed over their turns. */
+export interface CoinsRowV7 {
+  readonly turns: number;
+  readonly units: number;
+  readonly research: number;
+  readonly growth: number;
+  /** Coins left at the end of the turn. */
+  readonly unspent: number;
 }
 
 export interface MatchRowV7 {
@@ -42,8 +56,10 @@ export interface MatchRowV7 {
   readonly strongSeat: number | null;
   readonly tested: readonly number[];
   readonly final: readonly SeatRowV7[];
-  /** The seats at the end of rounds 10, 20 and 30. */
+  /** The seats at the end of `SNAP_ROUNDS`. */
   readonly snaps: Readonly<Record<string, readonly SeatRowV7[]>>;
+  /** The tested seats' Coins in each band of `COIN_BANDS`, by its name. */
+  readonly coins: Readonly<Record<string, CoinsRowV7>>;
   /** The round the strong seat was eliminated, or null. */
   readonly strongOut: number | null;
   /** The round the strong seat first lost a city, or null. */
@@ -68,6 +84,18 @@ const chebyshev = (
   right: { readonly x: number; readonly y: number },
 ): number => Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
 
+const SNAP_ROUNDS: readonly number[] = [10, 12, 16, 20, 30];
+export const COIN_BANDS: readonly (readonly [
+  name: string,
+  from: number,
+  to: number,
+])[] = [
+  ["6-10", 6, 10],
+  ["11-15", 11, 15],
+  ["16-20", 16, 20],
+  ["21-30", 21, 30],
+];
+
 const FIRST_COUNTED_ROUND = 6;
 const COUNTED_ROUNDS = 15;
 const CONTACT_RADIUS = 3;
@@ -84,6 +112,10 @@ async function main(): Promise<void> {
   const { viewForV7 } = await load<typeof ViewModule>(
     engineRoot,
     "src/engine/v7/view.ts",
+  );
+  const { playerIncomeV7 } = await load<typeof EconomyModule>(
+    engineRoot,
+    "src/engine/v7/economy.ts",
   );
   const headless = await load<typeof HeadlessModule>(
     engineRoot,
@@ -163,11 +195,20 @@ async function main(): Promise<void> {
         score: scores.get(p.id) ?? 0,
         cities: state.cities.filter((c) => c.ownerId === p.id).length,
         units: state.units.filter((u) => u.ownerId === p.id).length,
+        income:
+          p.status === "ACTIVE" ? playerIncomeV7(state, p.id).totalCoins : 0,
+        levels: state.cities
+          .filter((c) => c.ownerId === p.id)
+          .reduce((total, c) => total + c.level, 0),
       }));
     };
     const lastRound = Math.max(job.rounds, state.round);
     const countedFrom = Math.max(FIRST_COUNTED_ROUND, state.round);
     const snaps: Record<string, SeatRowV7[]> = {};
+    const coins: Record<
+      string,
+      { -readonly [Key in keyof CoinsRowV7]: CoinsRowV7[Key] }
+    > = {};
     const think: (readonly [number, number])[] = [];
     let variation = random.randomState(job.seed);
     let ended: MatchRowV7["ended"] | null = null;
@@ -280,6 +321,32 @@ async function main(): Promise<void> {
             firstCity ??= round;
           }
         }
+      const band = testedSeats.has(seat)
+        ? COIN_BANDS.find(([, from, to]) => round >= from && round <= to)
+        : undefined;
+      if (band !== undefined) {
+        const purse = (at: GameStateV7): number =>
+          at.players.find((p) => p.id === actor)?.coins ?? 0;
+        const row = (coins[band[0]] ??= {
+          turns: 0,
+          units: 0,
+          research: 0,
+          growth: 0,
+          unspent: 0,
+        });
+        if (command.kind === "END_TURN") {
+          row.turns += 1;
+          row.unspent += purse(state);
+        } else {
+          const spent = purse(state) - purse(applied.state);
+          const kind = command.kind;
+          if (["TRAIN", "TRAIN_NAVAL", "LAY_EGG", "HIRE"].includes(kind))
+            row.units += spent;
+          else if (kind === "RESEARCH") row.research += spent;
+          else if (spent > 0 && /^(BUILD|HARVEST|HUNT|GROW)/.test(kind))
+            row.growth += spent;
+        }
+      }
       state = applied.state;
       commands += 1;
       if (command.kind === "ATTACK") attacked = true;
@@ -319,7 +386,7 @@ async function main(): Promise<void> {
       }
       if (state.round !== round) {
         const rows = snapshot();
-        if ([10, 20, 30].includes(round)) snaps[String(round)] = rows;
+        if (SNAP_ROUNDS.includes(round)) snaps[String(round)] = rows;
         // Decided for the strong seat: at least eight cities and twice as
         // many as all the others together.
         if (strongId !== null && cooperative) {
@@ -349,6 +416,7 @@ async function main(): Promise<void> {
       tested: [...testedSeats],
       final: snapshot(),
       snaps,
+      coins,
       strongOut,
       firstCity,
       citiesTaken,

@@ -1,5 +1,166 @@
 # Greedy Normal AI
 
+## Economies that grow at war (`pulp_wars-e7wu`)
+
+A player who survived the opening could crush the Normal seats in the middle
+game: their cities grew in the same rounds as they fought, and the AI's stood
+still. This pass counted where the seats' Coins go, then let a Normal army
+seat buy city levels at war.
+
+**Causes** (72 free-for-all matches on frozen `main` (`9c7be042`), seeds 60000
+to 60071, 4 seats, all nine factions, no head start, to round 24; 6,479
+seat-turns, share of the turns of each band):
+
+| Rounds                                                        | 6-10 | 11-15 | 16-20 | 21-24 |
+| ------------------------------------------------------------- | ---- | ----- | ----- | ----- |
+| Income, Coins a turn                                          | 5.5  | 7.2   | 9.3   | 11.9  |
+| Coins a turn on units                                         | 1.9  | 2.6   | 3.3   | 4.0   |
+| Coins a turn on research                                      | 2.6  | 3.6   | 4.3   | 5.6   |
+| Coins a turn on growth                                        | 1.4  | 1.5   | 2.0   | 2.6   |
+| Coins left at the end of a turn                               | 1.8  | 2.0   | 2.1   | 2.3   |
+| Growth on offer and affordable at the start, none bought      | 31%  | 37%   | 35%   | 33%   |
+| A whole city level payable at the start                       | 37%  | 47%   | 48%   | 47%   |
+| ... and no growth bought                                      | 20%  | 28%   | 26%   | 25%   |
+| Land worth 4 population or more waits for a growth technology | 60%  | 66%   | 63%   | 56%   |
+| ... and the next technology is another one                    | 41%  | 46%   | 51%   | 47%   |
+| At war                                                        | 67%  | 78%   | 78%   | 76%   |
+| Pressed (a hostile unit near a city)                          | 55%  | 67%   | 65%   | 66%   |
+
+- **Levels passed over.** Of the 1,009 seat-turns of rounds 6 to 20 with a
+  payable level and no growth, 499 bought only units, 334 only research, 140
+  both and 36 nothing. The level cost 4 Coins on 460 of them, and the reward
+  gives 4 back. The nearest hostile unit stood 2 or more tiles from every own
+  center on 632.
+- **Two gates did it.** The war footing (`armyPressedV7`) held construction on
+  about two turns in three, and one purchase was weighed at a time: two Fruit
+  that make a level looked like two small harvests.
+- **Technology that ignores the land.** About 8 population lay idle for want
+  of Farming, Forestry or Mining while the seat bought Fortification (92
+  times), Marksmanship (69) or Drill (47) instead of a payable level.
+- **Hoarding is not the cause**: 5 Coins or more were left on 12% to 17% of
+  the turns.
+- **Dinosaurs, Undead and Goblins** pass over most levels (31/44/35%, 24/39/27%
+  and 24/28/37% of their turns in the first three bands).
+- **Forests were cleared, not used.** The one-step plan sees no loss in
+  clearing a Forest for a Coin, so a seat bought Forestry and cleared its
+  Forests in the same turn.
+
+**The rules** (a Normal army seat outside a mission, aggression rules on, not
+crossing water; after the opening harvest; `armyProductionRulesV7`):
+
+| Rule                                   | Where                                                        | What it does                                                                                                                                                                                                                                                                |
+| -------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L, level first                         | `src/ai/v7-growth.ts`, `armyGrowthPlanV7`, `armyLevelStepV7` | a city level the Coins pay for this turn, in one purchase or several, goes before units, research and captures (1342), whatever the war footing and the savings plan say. The plan that costs least net of its reward first. A city with an enemy on its center has no plan |
+| O, growth before the army's technology | `armyGrowthBeforeResearchV7`, `ARMY_WAR_GROWTH_PRIORITY_V7`  | other population at 3 Coins a point or less comes after the units (1166) and before the next technology (1165). Growth technology and the answer to a unit in sight keep their place                                                                                        |
+| T, technology for idle land            | `armyLandGrowthDueV7`                                        | the land has nothing left for the growth technologies owned and 4 population or more for another: that one is next, at war too and before the first unit's                                                                                                                  |
+| F, Forests are kept                    | `armyKeepsForestV7`                                          | a Forest is cleared only for the one Coin that completes the price of a level                                                                                                                                                                                               |
+
+**Results** on fresh seeds (62000 to 62155) against frozen `main`, 156
+free-for-all matches with a head start (three tested seats against one strong
+seat, four maps, to round 40), paired by seed, difference +- one standard
+error. The rules were fixed before this run:
+
+| Measure                           | All maps (156)                 | Dry Land (39) | Pangea (39)  | Continents (39) | Lakes (39)   |
+| --------------------------------- | ------------------------------ | ------------- | ------------ | --------------- | ------------ |
+| Tested seats' score share, %      | 40.5 to 48.6 (**+8.0 +-1.8**)  | +10.2 +-4.1   | +4.8 +-3.9   | +6.8 +-2.9      | +10.3 +-3.0  |
+| Cities a tested seat, end         | 1.63 to 2.05 (+0.42 +-0.12)    | +0.65 +-0.28  | +0.14 +-0.28 | +0.32 +-0.16    | +0.56 +-0.19 |
+| Strong seat's cities, end         | 9.42 to 8.21 (-1.21 +-0.35)    | -2.00 +-0.82  | -0.36 +-0.84 | -0.90 +-0.47    | -1.59 +-0.60 |
+| Cities taken from the strong seat | 0.93 to 1.46 (+0.53 +-0.13)    | +0.59 +-0.22  | +0.49 +-0.33 | +0.36 +-0.18    | +0.69 +-0.28 |
+| Tested seats alive at the end, %  | 37.8 to 39.7 (+1.9 +-2.5)      | 0.0 +-4.2     | +2.6 +-6.2   | +5.1 +-5.3      | 0.0 +-4.1    |
+| Income a tested seat, round 12    | 6.9 to 9.1 (**+2.25 +-0.12**)  | +2.9 +-0.3    | +2.5 +-0.2   | +1.0 +-0.1      | +2.5 +-0.2   |
+| ... round 16                      | 7.6 to 11.5 (**+3.95 +-0.20**) | +5.2 +-0.3    | +4.7 +-0.4   | +1.6 +-0.3      | +4.3 +-0.4   |
+| ... round 20                      | 8.5 to 13.1 (**+4.62 +-0.26**) | +6.3 +-0.4    | +4.7 +-0.5   | +2.2 +-0.5      | +5.2 +-0.5   |
+| City levels a seat, round 12      | 6.0 to 8.2 (+2.17 +-0.11)      | +2.9 +-0.2    | +2.5 +-0.2   | +0.9 +-0.1      | +2.4 +-0.2   |
+| ... round 16                      | 6.6 to 9.8 (+3.23 +-0.16)      | +4.3 +-0.3    | +3.9 +-0.3   | +1.2 +-0.2      | +3.7 +-0.3   |
+| ... round 20                      | 7.4 to 10.8 (+3.43 +-0.20)     | +4.7 +-0.3    | +3.7 +-0.4   | +1.2 +-0.3      | +4.1 +-0.4   |
+| Units a seat, round 16            | 8.2 to 9.8 (+1.56 +-0.15)      | +1.9 +-0.3    | +2.0 +-0.3   | +0.6 +-0.2      | +1.8 +-0.4   |
+| Units in contact, rounds 6-20, %  | 68.0 to 66.9 (-1.1 +-0.6)      | -1.4 +-1.0    | -0.7 +-0.9   | +0.6 +-1.5      | -3.0 +-1.1   |
+
+A tested seat earns half as much again in rounds 16 and 20, holds about 1.5
+units more, and keeps more cities. **It does not live longer**: seats alive at
+the end are within noise. The gain on the tuning seeds was larger (+14.7
++-2.2 score share, +9.0 +-3.1 alive), so this is the usual shrinkage. A
+slightly smaller share of the larger army is in contact.
+
+Coins a turn, before and after:
+
+| Rounds | Units        | Growth       | Research     | Left at the end |
+| ------ | ------------ | ------------ | ------------ | --------------- |
+| 6-10   | 1.74 to 1.41 | 1.36 to 3.48 | 2.81 to 1.62 | 1.98 to 1.55    |
+| 11-15  | 2.81 to 2.63 | 1.48 to 4.08 | 3.01 to 2.68 | 1.93 to 1.52    |
+| 16-20  | 3.26 to 4.25 | 1.99 to 3.55 | 3.18 to 4.51 | 2.02 to 1.81    |
+| 21-30  | 4.62 to 6.05 | 2.63 to 4.51 | 4.38 to 7.46 | 2.22 to 2.48    |
+
+The growth of rounds 6 to 15 is paid by research and a few units; from round
+16 on there is more for everything.
+
+On even terms (`h2h`, 64 fresh matches, seeds 64000 on, two new and two frozen
+seats, swapped) the new seats take 60.7% of the score (**+10.7 +-2.8** over an
+even split).
+
+Three allies against one strong seat (`coop`, 96 fresh matches, seeds 63000
+on) are where they were: player eliminated 46.9% to 42.7% (-4.2 +-4.9), score
+share +0.1 +-2.2, cities at the end -0.08 +-0.13, idle turns -0.8 +-0.5, though
+each ally earns more (income +1.6 +-0.2, +2.1 +-0.4 and +2.5 +-0.5 in rounds
+12, 16 and 20). Those seats already put units and growth before technology
+(`pulp_wars-miwj`). No arm of any scenario had a command refused.
+
+**How the parts did while tuning** (108 matches each, seeds 61000 to 61107,
+paired with frozen `main`):
+
+| Rules         | Score share | Alive at the end | Cities, end  | Income, round 16 | Units, round 16 |
+| ------------- | ----------- | ---------------- | ------------ | ---------------- | --------------- |
+| L alone       | +8.3 +-1.9  | +3.1 +-2.2       | +0.51 +-0.13 | +1.18 +-0.16     | +0.30 +-0.12    |
+| L, O and F    | +8.9 +-2.0  | +4.0 +-2.9       | +0.59 +-0.14 | +2.02 +-0.20     | +0.67 +-0.16    |
+| L, O and T    | +14.2 +-2.0 | +8.6 +-3.1       | +0.81 +-0.15 | +3.45 +-0.24     | +1.50 +-0.23    |
+| L, O, T and F | +14.7 +-2.2 | +9.0 +-3.1       | +0.84 +-0.15 | +3.72 +-0.26     | +1.43 +-0.22    |
+
+L carries itself, and T adds the most to it. O was never run without L, and
+with F it added only income and units to L, no score beyond noise.
+
+F was paired on the fresh seeds, the full set against L, O and T (156 matches,
+62000 to 62155): income +0.19 +-0.07 in round 12 and +0.33 +-0.14 in round 16,
+score share -0.5 +-1.4, cities at the end -0.09 +-0.10. It is kept for the
+income and for the look of it (a seat that buys Forestry and fells its
+Forests), not for matches won.
+
+**Think time** per AI turn: 24 Rivals matches (4 seats on 16 x 16, four maps,
+seeds 66000 to 66023, to round 30), the three policies playing side by side so
+that they shared the load of the machine, which was not idle (another
+project's tests ran), so CPU time was counted, not the clock:
+
+| Rounds | Iteration 1 (`1c318052`), mean / p95 | `main` (`9c7be042`), mean / p95 | With the rules, mean / p95 |
+| ------ | ------------------------------------ | ------------------------------- | -------------------------- |
+| 1-14   | 62.8 / 195 ms                        | 47.8 / 147 ms                   | 57.6 / 186 ms              |
+| 15-30  | 261.2 / 900 ms                       | 193.0 / 657 ms                  | 264.8 / 958 ms             |
+| all    | 158.0 / 623 ms                       | 117.4 / 484 ms                  | 154.9 / 662 ms             |
+
+Against iteration 1 the mean is 2% lower and p95 6% higher, inside the budget
+of +20%. **Against `main` a turn takes 32% longer (p95 +37%)**, which spends
+the headroom `pulp_wars-3s1c` had made. It is the size of the game, not the
+rules: 13% more units on the board (17% after round 15) and 15% more commands
+a turn. From the same 60 start positions a turn costs 5% more than on `main`.
+Two sequential `ai:bench --scenario think` runs were spoilt by the other
+load (they read +36% to +54% over iteration 1) and are not counted.
+
+**Not solved, not tried.**
+
+- **Technology starves on a long war.** With growth always on offer the army's
+  next technology waits behind units and growth. On one checked map (Dry Land,
+  seed 4) an Undead seat fought rounds 10 to 24 training Skeletons only and
+  bought Fortification in round 25 (round 10 before), though it had 13 units
+  and four cities in round 18 instead of 5 and two. A technology after so many
+  Coins of growth is the next thing to try; it needs new seeds.
+- Seats do not live longer against a rich leader, only better.
+- Continents gains least (income +1.6 in round 16, against +4.3 to +5.2 on the
+  other maps); why was not traced.
+- Holding back Coins one turn for a level one or two Coins away, and a level
+  plan that yields to an enemy at the gates, were considered and not measured.
+
+**Tests:** `tests/unit/ruleset-v7-midgame-growth-ai.test.ts`. Older positions
+that pinned "units or the technology first" keep their check with the army
+rules off (Easy and missions play that way) beside the new one.
+
 ## Allies on the water: a pass that changed nothing (`pulp_wars-lklq`)
 
 Allied Normal AIs with the numbers still let a rich lone player live on Lakes

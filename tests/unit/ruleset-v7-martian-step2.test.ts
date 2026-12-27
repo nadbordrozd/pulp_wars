@@ -13,6 +13,7 @@ import {
   ARMY_UNDEAD_SPARE_UNITS_V7,
   armyClassV7,
   armyMartianHeavyCappedV7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
   PRIOR_RULESET_7_IDS,
@@ -254,6 +255,16 @@ function walledHumanCapital(base: GameStateV7): GameStateV7 {
 
 const MARTIAN: readonly FactionIdV7[] = ["MARTIAN", "ORIGINAL"];
 
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
+}
+
 describe("step two of the Martian pass: the identity", () => {
   it("was 7r58 after 7r57, with both save keys obsolete now", () => {
     // (Step two of the Ice Folk pass, `pulp_wars-w49.27`, took 7r59,
@@ -451,11 +462,19 @@ describe("step two of the Martian pass: the Martian Normal AI's opening", () => 
         viewOf(opening(3, { techs: techsOf("GATHERING", "FARMING", "DRILL") })),
       ).research,
     ).toMatchObject({ tech: "FORTIFICATION", unlocks: "GUARD" });
-    // A hostile unit within six tiles of the capital: the Projector first.
+    // A hostile unit within six tiles of the capital: the Projector first,
+    // until `pulp_wars-e7wu`. Now two fields and nothing else to grow on are
+    // worth their technology with an enemy in sight too; with the army rules
+    // off (Easy, missions) the old order holds.
+    const sighted = viewOf(
+      opening(3, { techs: ["GATHERING"], enemyAt: at(2, 8) }),
+    );
+    expect(inspectNormalArmyV7(sighted).research).toMatchObject({
+      tech: "FARMING",
+      growth: true,
+    });
     expect(
-      inspectNormalArmyV7(
-        viewOf(opening(3, { techs: ["GATHERING"], enemyAt: at(2, 8) })),
-      ).research,
+      withoutArmyRules(() => inspectNormalArmyV7(sighted).research),
     ).toMatchObject({ tech: "DRILL", growth: false });
   });
 
@@ -464,14 +483,16 @@ describe("step two of the Martian pass: the Martian Normal AI's opening", () => 
       techs: techsOf("GATHERING", "FARMING", "DRILL"),
       enemyAt: at(7, 8),
     });
-    const fortification = chooseNormalCommandV7(
-      viewOf(pressed),
-    ).candidates.find(
-      (candidate) =>
-        candidate.command.kind === "RESEARCH" &&
-        candidate.command.tech === "FORTIFICATION",
-    );
-    expect(fortification?.score.priority).toBe(1219);
+    const fortification = () =>
+      chooseNormalCommandV7(viewOf(pressed)).candidates.find(
+        (candidate) =>
+          candidate.command.kind === "RESEARCH" &&
+          candidate.command.tech === "FORTIFICATION",
+      )?.score.priority;
+    // `pulp_wars-e7wu`: with a Farm on offer it waits behind the growth
+    // (1165); with the army rules off (Easy, missions) it is due as before.
+    expect(fortification()).toBe(1165);
+    expect(withoutArmyRules(fortification)).toBe(1219);
     // A due technology before the capture that would raise its price.
     const village = at(8, 5);
     const start = field(

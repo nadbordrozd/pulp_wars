@@ -28,6 +28,9 @@ import { frozenArenaV7 } from "./v7-frozen-sea";
  * arrival (`pulp_wars-sa3h`) re-recorded the traces whose reward unit
  * (a Militia or the Scouts' unit) meets a unit on the center: it now takes
  * the center and pushes that unit off, so the decisions after it differ.
+ * Economies that grow at war (`pulp_wars-e7wu`) re-recorded CONTINENTS: a
+ * seat harvests the Fruit in its land before it researches Hunting. The
+ * other five traces are unchanged.
  */
 
 export const ICE_AI_PIN_MAP_TYPES_V7: readonly MapTypeV7[] = [

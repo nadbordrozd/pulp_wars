@@ -41,7 +41,7 @@ function setup(
 const OPPONENTS = FACTION_IDS_V7.filter((faction) => faction !== "ICE_FOLK");
 
 describe("headless Normal matches with the frozen sea", () => {
-  it("finish short water matches of the Ice Folk against every faction without an error, a stall, or a ship", () => {
+  it("finish short water matches of the Ice Folk against every faction without an error, a stall, or an embarked unit", () => {
     OPPONENTS.forEach((opponent, index) => {
       // Alternate the map type and the seat order.
       const mapType = index % 2 === 0 ? "CONTINENTS" : "ARCHIPELAGO";
@@ -58,22 +58,36 @@ describe("headless Normal matches with the frozen sea", () => {
       const ice = match.state.players.find(
         (player) => player.faction === "ICE_FOLK",
       );
-      // The Ice Folk seat never owns a ship or an embarked unit.
+      // The Ice Folk seat never embarks a unit, and its only ships are the
+      // sea beasts it trains at a Fishing Hole or an Ice Fortress (`7r142`,
+      // `pulp_wars-lf1r`; before that it had none at all, which this test
+      // still asked for until a seat first bought one here:
+      // `pulp_wars-e7wu`, seed 13, a Patrol Boat's beast in round 15 at a
+      // Fishing Hole).
       expect(
         match.state.units.some(
-          (unit) => unit.ownerId === ice?.id && unit.form !== "LAND",
+          (unit) => unit.ownerId === ice?.id && unit.form === "EMBARKED",
         ),
         label,
       ).toBe(false);
       expect(
         match.events.some(
           (event) =>
-            (event.kind === "NAVAL_UNIT_TRAINED" ||
-              event.kind === "UNIT_EMBARKED") &&
-            event.playerId === ice?.id,
+            event.kind === "UNIT_EMBARKED" && event.playerId === ice?.id,
         ),
         label,
       ).toBe(false);
+      const docks = match.events.flatMap((event) =>
+        event.kind === "NAVAL_UNIT_TRAINED" && event.playerId === ice?.id
+          ? [event.dock]
+          : [],
+      );
+      expect(
+        docks.filter(
+          (dock) => dock !== "FISHING_HOLE" && dock !== "ICE_FORTRESS",
+        ),
+        label,
+      ).toEqual([]);
       // The inventories carry the new kinds (zero-filled when unused).
       // (`FREEZE` and `WATER_FROZEN` retired with the one Freeze effect,
       // `pulp_wars-xv0t`, 7r133: `CRACK_ICE` and `TILES_FROZEN` now.)

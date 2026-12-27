@@ -1,5 +1,5 @@
 import type { ScenarioV7 } from "./jobs.ts";
-import type { MatchRowV7, SeatRowV7 } from "./worker.ts";
+import type { CoinsRowV7, MatchRowV7, SeatRowV7 } from "./worker.ts";
 
 const mean = (values: readonly number[]): number =>
   values.length === 0
@@ -49,6 +49,16 @@ const meanCities = (
   mean(rows.filter((row) => seats.includes(row.seat)).map((row) => row.cities));
 const strongCities = (row: MatchRowV7, rows: readonly SeatRowV7[]): number =>
   rows.find((seat) => seat.seat === row.strongSeat)?.cities ?? 0;
+
+/** The mean over the tested seats in a snapshot; a dead seat counts as 0. */
+const atRound =
+  (round: number, of: (seat: SeatRowV7) => number) =>
+  (row: MatchRowV7): number | null => {
+    const rows = row.snaps[String(round)];
+    return rows === undefined
+      ? null
+      : mean(rows.filter((seat) => row.tested.includes(seat.seat)).map(of));
+  };
 
 /** The measures of a match, and which way is better for the tested seats. */
 const MEASURES: readonly {
@@ -119,6 +129,26 @@ const MEASURES: readonly {
     of: (row) =>
       row.snaps["20"] === undefined ? null : strongCities(row, row.snaps["20"]),
   },
+  ...[12, 16, 20].flatMap((round) => [
+    {
+      name: `income a tested seat, round ${round}`,
+      better: "up" as const,
+      scenarios: ["coop", "ffa"] as const,
+      of: atRound(round, (seat) => seat.income),
+    },
+    {
+      name: `city levels a tested seat, round ${round}`,
+      better: "up" as const,
+      scenarios: ["coop", "ffa"] as const,
+      of: atRound(round, (seat) => seat.levels),
+    },
+  ]),
+  {
+    name: "units a tested seat, round 16",
+    better: "up",
+    scenarios: ["coop", "ffa"],
+    of: atRound(16, (seat) => seat.units),
+  },
   {
     name: "idle turns %",
     better: "down",
@@ -174,6 +204,36 @@ function thinkRow(
         Number.NaN,
     ),
   ];
+}
+
+/** The tested seats' Coins a turn, by band of rounds. */
+function coinsTable(
+  arms: readonly (readonly [string, readonly MatchRowV7[]])[],
+): string {
+  const rows = [
+    ["Coins a turn, rounds", "units", "growth", "research", "unspent"],
+  ];
+  const bands = new Set(
+    arms.flatMap(([, matches]) =>
+      matches.flatMap((row) => Object.keys(row.coins)),
+    ),
+  );
+  for (const band of bands)
+    for (const [arm, matches] of arms) {
+      const cells = matches.flatMap((row) => row.coins[band] ?? []);
+      const sum = (key: keyof CoinsRowV7): number =>
+        cells.reduce((total, cell) => total + cell[key], 0);
+      const a = (key: keyof CoinsRowV7): string =>
+        number(sum(key) / Math.max(1, sum("turns")));
+      rows.push([
+        `${band}, ${arm}`,
+        a("units"),
+        a("growth"),
+        a("research"),
+        a("unspent"),
+      ]);
+    }
+  return table(rows);
 }
 
 export function reportV7(input: {
@@ -264,6 +324,14 @@ export function reportV7(input: {
           paired.filter(([row]) => row.group === group),
         );
   }
+  if (scenario === "ffa" || scenario === "coop")
+    lines.push(
+      coinsTable([
+        ["baseline", baseline],
+        ["candidate", candidate],
+      ]),
+      "",
+    );
   const think: string[][] = [["think time, ms a turn", "turns", "mean", "p95"]];
   const phases: readonly (readonly [string, (round: number) => boolean])[] = [
     ["rounds 1-14", (round) => round < 15],

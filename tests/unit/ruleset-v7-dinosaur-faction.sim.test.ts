@@ -32,8 +32,11 @@ describe("ruleset-7 Dinosaur persistence and headless play", () => {
       // Seed 6 (was 7): since pulp_wars-c87.8 the 12-HP Cavemen of seed 7
       // win in ten rounds, before any Egg is laid. Seed 5 since the village
       // density (`pulp_wars-ykw.2`): on seed 6's new board no Egg hatches
-      // within the 25 rounds.
-      ...goblinSetupV7(["DINOSAUR", "UNDEAD"], 5),
+      // within the 25 rounds. Seed 6 again since city levels and growth at
+      // war (`pulp_wars-e7wu`): the seed-5 match is over in round 16 with
+      // two Eggs laid and none hatched; on seed 6 eight are laid and hatch
+      // (so on eleven of seeds 0-19).
+      ...goblinSetupV7(["DINOSAUR", "UNDEAD"], 6),
       mapType: "PANGEA",
     };
     const match = runAiMatchV7(setup, { maxRounds: 25 });

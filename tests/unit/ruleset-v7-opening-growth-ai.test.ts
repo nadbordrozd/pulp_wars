@@ -9,6 +9,7 @@ import {
   ARMY_OPENING_LEVEL_PRIORITY_V7,
   ARMY_OPENING_RAIDERS_V7,
   ARMY_OPENING_ROUNDS_V7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
   cityId,
@@ -210,6 +211,16 @@ const purchases = (commands: readonly CommandV7[]): readonly string[] =>
       : [],
   );
 
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
+}
+
 describe("pulp_wars-phcc: growth in the opening", () => {
   it("names its thresholds", () => {
     expect(ARMY_OPENING_ROUNDS_V7).toBe(15);
@@ -327,10 +338,15 @@ describe("pulp_wars-phcc: growth in the opening", () => {
         (city) => city.isCapital && city.ownerId === seatIdV7(state, 0),
       )?.level,
     ).toBe(2);
-    // After the opening the technology comes first, as before.
-    expect(
-      chooseNormalCommandV7(viewOf(farmer(LATE, { full: true }))).command,
-    ).toEqual({ kind: "RESEARCH", tech: "DRILL" });
+    // After the opening the technology came first until `pulp_wars-e7wu`;
+    // still so with the army rules off (Easy, missions).
+    const late = viewOf(farmer(LATE, { full: true }));
+    expect(chooseNormalCommandV7(late).command).toMatchObject({
+      kind: "BUILD_FARM",
+    });
+    expect(withoutArmyRules(() => chooseNormalCommandV7(late).command)).toEqual(
+      { kind: "RESEARCH", tech: "DRILL" },
+    );
   });
 
   it("a lone Fighter three tiles off does not stop the level-up: the war footing holds no growth in the opening", () => {
@@ -344,15 +360,24 @@ describe("pulp_wars-phcc: growth in the opening", () => {
     });
     expect(inspectNormalTacticalFactsV7(viewOf(state)).threats).toEqual([]);
     expect(purchases(policyTurn(state).commands)[0]).toBe("BUILD_FARM");
-    // After the opening, as before: the war footing holds the Farm, the
-    // Coins kept for the root hold the Grunt, and the 5 Coins sit idle.
-    const late = policyTurn(farmer(LATE, { enemy: at(5, 8), coins: 5 }));
+    // After the opening the same since `pulp_wars-e7wu`. With the army
+    // rules off (Easy, missions), as before: the war footing holds the
+    // Farm, the Coins kept for the root hold the Grunt, and the 5 Coins sit
+    // idle.
+    const war = farmer(LATE, { enemy: at(5, 8), coins: 5 });
+    expect(purchases(policyTurn(war).commands)[0]).toBe("BUILD_FARM");
+    const late = withoutArmyRules(() => policyTurn(war));
     expect(purchases(late.commands)).toEqual([]);
     expect(coinsOf(late.state)).toBe(5);
   });
 
-  it("an enemy at the gates is an attack: the seat trains first, as before", () => {
-    const turn = policyTurn(farmer(ROUND, { enemy: at(6, 8), coins: 5 }));
+  it("an enemy at the gates is an attack: the seat trains first, but for a level it can pay", () => {
+    // `pulp_wars-e7wu`: the Farm that levels the capital for 5 Coins (its
+    // reward is worth 4) comes first; with the army rules off (Easy,
+    // missions) the unit, as before.
+    const start = farmer(ROUND, { enemy: at(6, 8), coins: 5 });
+    expect(purchases(policyTurn(start).commands)[0]).toBe("BUILD_FARM");
+    const turn = withoutArmyRules(() => policyTurn(start));
     expect(purchases(turn.commands)[0]).toBe("TRAIN");
     expect(purchases(turn.commands)).not.toContain("BUILD_FARM");
   });

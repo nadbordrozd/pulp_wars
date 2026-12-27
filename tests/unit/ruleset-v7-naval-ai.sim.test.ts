@@ -162,10 +162,10 @@ describe("Ruleset 7 deterministic public naval Normal policy", () => {
     expect(lifecycle).toBe(true);
   }, 600_000);
 
-  it("avoids redundant landing and reboarding on the cooperative seed-7 Continents map", () => {
+  it("avoids redundant landing and reboarding on the cooperative seed-6 Continents map", () => {
     const result = runAiMatchV7(
       {
-        ...setupV7(7, 3),
+        ...setupV7(6, 3),
         aiMode: "COOPERATIVE",
         mapType: "CONTINENTS",
       },
@@ -186,7 +186,11 @@ describe("Ruleset 7 deterministic public naval Normal policy", () => {
       // tuning 4 (`pulp_wars-w49.3`) seed 3 lands eight units and takes no
       // city inside the window; seed 7 takes one at accepted command 435
       // without reboarding (of seeds 0-11, seeds 2, 9, and 10 also take one;
-      // a unit reboards once on seeds 2 and 4).
+      // a unit reboards once on seeds 2 and 4). With city levels and growth
+      // at war (`pulp_wars-e7wu`) seed 7 lands thirteen units and takes no
+      // city inside the window; seed 6 takes three, the first at accepted
+      // command 258, without reboarding (of seeds 0-13, seeds 0, 3, 5, 9,
+      // 10, 11, and 12 also do; a unit reboards on seeds 8 and 13).
       { maxRounds: 30, maxCommands: 800 },
     );
     expect(result.errors).toEqual([]);

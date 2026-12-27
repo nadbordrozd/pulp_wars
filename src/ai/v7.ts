@@ -191,6 +191,8 @@ import {
   ARMY_VACATE_PRIORITY_V7,
   ARMY_BREAKTHROUGH_MOVE_PRIORITY_V7,
   ARMY_CHEAP_GROWTH_COINS_V7,
+  ARMY_LAND_GROWTH_POPULATION_V7,
+  ARMY_WAR_GROWTH_PRIORITY_V7,
   ARMY_SAFE_GROWTH_COINS_V7,
   ARMY_COMING_RADIUS_V7,
   ARMY_COMMIT_ADVANCE_PRIORITY_V7,
@@ -755,6 +757,12 @@ import {
   type CoastRouteV7,
 } from "./v7-coast";
 import { landfallV7, type LandfallV7 } from "./v7-landfall";
+import {
+  bestLevelPlanV7,
+  levelPlansV7,
+  type GrowthOfferV7,
+  type LevelPlanV7,
+} from "./v7-growth";
 import {
   FIRE_RAFT_APPROACH_PRIORITY_V7,
   fireRaftApproachV7,
@@ -5425,6 +5433,8 @@ function armyResearchTargetV7(
     const stalledGrowth =
       firstTechnology === null ||
       view.viewer.researchedTechs.includes(firstTechnology) ||
+      // `pulp_wars-e7wu`: or its land waits for a technology.
+      armyLandGrowthDueV7(context) ||
       // Step two of the Undead pass: growth first.
       armyUndeadGrowthFirstV7(context)
         ? armyGrowthResearchV7(context)
@@ -11705,6 +11715,179 @@ function armyGrowthOfferedV7(context: PolicyContextV7): boolean {
   return offered;
 }
 
+/** What the city level plan buys (`armyGrowthPlanV7`). */
+const ARMY_LEVEL_KINDS_V7: ReadonlySet<CommandV7["kind"]> = new Set([
+  "HARVEST_FRUIT",
+  "HUNT_GAME",
+  "HARVEST_FISH",
+  "BUILD_FARM",
+  "BUILD_LUMBER_CAMP",
+  "BUILD_FISHING_HOLE",
+  "BUILD_MINE",
+  "BUILD_WINDMILL",
+  "BUILD_SAWMILL",
+  "BUILD_FORGE",
+  "BUILD_WORKSHOP",
+] as const);
+
+/** The population a seat can buy this turn (`armyGrowthPlanV7`). */
+interface ArmyGrowthPlanV7 {
+  /** The city level its Coins pay now, or null. */
+  readonly level: LevelPlanV7<CommandV7> | null;
+  /** With no such level: one that a single Coin more would pay. */
+  readonly coinShort: boolean;
+  /** Some population is on offer. */
+  readonly offered: boolean;
+}
+
+const ARMY_NO_GROWTH_PLAN_V7: ArmyGrowthPlanV7 = Object.freeze({
+  level: null,
+  coinShort: false,
+  offered: false,
+});
+const ARMY_GROWTH_PLAN_CACHE_V7 = new WeakMap<
+  PolicyContextV7,
+  ArmyGrowthPlanV7
+>();
+
+/**
+ * `pulp_wars-e7wu`: growth in the middle game, for a Normal army seat
+ * outside a mission (`armyProductionRulesV7`), at war or not. A city level
+ * its Coins pay this turn, in one purchase or several (`levelPlansV7`), is
+ * bought before units, research, and captures: it costs 4 or 5 Coins at
+ * level 1, its Stockpile pays 4 of them back at once, and from then on the
+ * city earns a Coin more a turn and holds a unit more. Any other population
+ * comes after the units and before the next technology of the army.
+ *
+ * Over 72 free-for-all matches a city level was payable at the start of 37%
+ * to 48% of the seat-turns of rounds 6 to 20 and no growth at all was
+ * bought on more than half of them: the war footing (`armyPressedV7`) held
+ * construction, and the Coins went to units and to the next technology.
+ * A city with an enemy unit on its center has no plan.
+ */
+function armyGrowthPlanV7(context: PolicyContextV7): ArmyGrowthPlanV7 {
+  if (!armyProductionRulesV7(context) || context.openingGrowthHarvest)
+    return ARMY_NO_GROWTH_PLAN_V7;
+  const cached = ARMY_GROWTH_PLAN_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  const offers: GrowthOfferV7<CommandV7>[] = [];
+  for (const command of context.commands) {
+    if (!ARMY_LEVEL_KINDS_V7.has(command.kind)) continue;
+    const economic = previewEconomicV7(view, command);
+    if (!economic.ok || fillsReservedTargetV7(view, command)) continue;
+    for (const item of economic.preview.populationDeltaByCity)
+      if (item.delta > 0)
+        offers.push({
+          command,
+          cityId: item.cityId,
+          cost: economic.preview.cost,
+          delta: item.delta,
+        });
+  }
+  let result = ARMY_NO_GROWTH_PLAN_V7;
+  if (offers.length > 0) {
+    const hostiles = armyHostilesV7(context);
+    const plans = levelPlansV7(
+      view.cities
+        .filter(
+          (city) =>
+            city.ownerId === view.viewer.id &&
+            !hostiles.some((unit) => same(unit.at, city.at)),
+        )
+        .map((city) => ({
+          id: city.id,
+          level: city.level,
+          missing: city.level + 1 - city.population,
+        })),
+      offers,
+    );
+    const coins = view.viewer.coins;
+    const level = bestLevelPlanV7(plans, coins);
+    result = {
+      level,
+      coinShort:
+        level === null && plans.some((plan) => plan.cost === coins + 1),
+      offered: true,
+    };
+  }
+  ARMY_GROWTH_PLAN_CACHE_V7.set(context, result);
+  return result;
+}
+
+/** `pulp_wars-e7wu`: `command` is the next purchase of the level plan. */
+function armyLevelStepV7(
+  context: PolicyContextV7,
+  command: CommandV7,
+): boolean {
+  return (
+    ARMY_LEVEL_KINDS_V7.has(command.kind) &&
+    armyGrowthPlanV7(context).level?.next === command
+  );
+}
+
+/**
+ * `pulp_wars-e7wu`: the army's next technology waits below training while
+ * the seat can buy population with the technologies it owns. Not a growth
+ * technology, nor the urgent blocker.
+ */
+function armyGrowthBeforeResearchV7(
+  context: PolicyContextV7,
+  target: ArmyResearchTargetV7,
+): boolean {
+  return (
+    !target.growth &&
+    !armyBlockerResearchV7(context, target.tech) &&
+    armyGrowthPlanV7(context).offered
+  );
+}
+
+const ARMY_LAND_GROWTH_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();
+
+/**
+ * `pulp_wars-e7wu`: the seat's land has no Fruit, Game, field, Forest, or
+ * Ore left for the technologies it owns, and at least
+ * `ARMY_LAND_GROWTH_POPULATION_V7` population for one it does not own. That
+ * technology is its next one, at war too and before the first unit of its
+ * order (`armyGrowthResearchV7` picks it). In 41% to 51% of the seat-turns
+ * of rounds 6 to 20 such land lay idle, 8 population of it on the average,
+ * while the next technology was a unit's.
+ */
+function armyLandGrowthDueV7(context: PolicyContextV7): boolean {
+  if (!armyProductionRulesV7(context)) return false;
+  const cached = ARMY_LAND_GROWTH_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  let own = 0;
+  let most = 0;
+  for (const potential of queryPublicEconomicPotentialsV7(view)) {
+    const kind = potential.command;
+    if (!(kind in BASIC_ECONOMIC_ACTIONS_V7) || kind === "HARVEST_FISH")
+      continue;
+    const rule = BASIC_ECONOMIC_ACTIONS_V7[kind as BasicEconomicCommandKindV7];
+    const gain = potential.targets * rule.population;
+    if (view.viewer.researchedTechs.includes(rule.technology)) own += gain;
+    else most = Math.max(most, gain);
+  }
+  const result = own === 0 && most >= ARMY_LAND_GROWTH_POPULATION_V7;
+  ARMY_LAND_GROWTH_CACHE_V7.set(context, result);
+  return result;
+}
+
+/**
+ * `pulp_wars-e7wu`: a Forest is the site of a Lumber Camp (1 population for
+ * 3 Coins). The one-step plan sees no loss in clearing it for its Coin, so
+ * seats bought Forestry and cleared their Forests in the same turn. Now
+ * only for the one Coin that completes the price of a city level.
+ */
+function armyKeepsForestV7(context: PolicyContextV7): boolean {
+  return (
+    armyProductionRulesV7(context) &&
+    !context.openingGrowthHarvest &&
+    !armyGrowthPlanV7(context).coinShort
+  );
+}
+
 type ArmyGrowthKindV7 =
   BasicEconomicCommandKindV7 | SpatialEconomicCommandKindV7;
 
@@ -11786,7 +11969,8 @@ function armyGrowthResearchV7(
   const stalled =
     (armyAtLimitV7(context) &&
       armyThreatDistanceV7(context) > ARMY_PRESSED_RADIUS_V7) ||
-    armyWarGrowthDueV7(context);
+    armyWarGrowthDueV7(context) ||
+    armyLandGrowthDueV7(context);
   // The Undead pass, correction: economy first (`armyEconomyFirstV7`),
   // and then of Hunting, Farming, and Forestry only: what its land shows
   // (Fruit and Game to take, a Farm, a Lumber Camp). The seat in the
@@ -15223,6 +15407,11 @@ function isPolicyCandidate(
       return false;
     return usefulDisband(context, command as DisbandCommandV7);
   }
+  // `pulp_wars-e7wu`: neither the savings plan, the war footing, nor the
+  // research floor holds a city level the Coins pay now.
+  if (armyLevelStepV7(context, command)) return true;
+  if (command.kind === "CLEAR_FOREST" && armyKeepsForestV7(context))
+    return false;
   const economic = previewEconomicV7(context.view, command);
   // `pulp_wars-5ti.13` (7r84): Gather Pearls pays back more than it costs
   // (`GATHER_PEARLS_GAIN_V7`, 10), so no savings plan, war footing,
@@ -15267,7 +15456,10 @@ function isPolicyCandidate(
     !armySafeGrowthPassesV7(context, economic.preview) &&
     // `pulp_wars-phcc`: nor, in the opening, the growth of a seat that is
     // not under attack (a lone scout near a city is a raid).
-    !(armyOpeningGrowthV7(context) && armyGrowthPreviewV7(economic.preview))
+    !(armyOpeningGrowthV7(context) && armyGrowthPreviewV7(economic.preview)) &&
+    // `pulp_wars-e7wu`: nor any growth of a Normal army seat: its units
+    // come first by priority.
+    !(armyProductionRulesV7(context) && armyGrowthPreviewV7(economic.preview))
   )
     return false;
   // Tuning 8: nor with the Coins kept for the due technology (a city
@@ -17187,6 +17379,19 @@ function scoreCommandWithContext(
       armyOpeningGrowthV7(context)
     )
       priority = Math.max(priority, ARMY_OPENING_LEVEL_PRIORITY_V7);
+    // `pulp_wars-e7wu`: a city level the Coins pay now goes before units,
+    // research, and captures; other population at most
+    // `ARMY_SAFE_GROWTH_COINS_V7` a point after the units and before the
+    // army's next technology.
+    if (armyLevelStepV7(context, command))
+      priority = Math.max(priority, ARMY_OPENING_LEVEL_PRIORITY_V7);
+    else if (
+      priority >= 0 &&
+      population > 0 &&
+      economic.preview.cost <= ARMY_SAFE_GROWTH_COINS_V7 * population &&
+      armyProductionRulesV7(context)
+    )
+      priority = Math.max(priority, ARMY_WAR_GROWTH_PRIORITY_V7);
     // Tuning 8 (`pulp_wars-w49.11`): the capital grows too. Of the growth
     // on offer, an army seat buys the capital's first while the capital is
     // at level 2 or below, or below another own city (an Undead capital
@@ -17568,7 +17773,9 @@ function scoreCommandWithContext(
     if (
       priority > ARMY_RESEARCH_PRIORITY_V7 &&
       deferred !== null &&
-      armyOutmatchedDefersResearchV7(context, deferred)
+      (armyOutmatchedDefersResearchV7(context, deferred) ||
+        // `pulp_wars-e7wu`: and behind the growth it can buy.
+        armyGrowthBeforeResearchV7(context, deferred))
     )
       priority = ARMY_RESEARCH_PRIORITY_V7;
     strategicValue = Math.max(strategicValue, 100);

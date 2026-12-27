@@ -51,7 +51,8 @@ const HELP = `npm run ai:bench -- [options]
   --save FILE          saved: a debug bundle or a save exported from the game
   --from-rounds A,B    saved: the rounds to start from (6,9,12)
   --variation P        saved: share of the player's decisions varied (0.1)
-  --fresh              play the baseline's matches again instead of reusing them`;
+  --fresh              play the baseline's matches again instead of reusing them
+  --rows FILE          write the candidate's matches, one JSON line each`;
 
 const ROOT = resolve(import.meta.dirname, "..");
 const CACHE = join(ROOT, "node_modules", ".cache", "ai-bench");
@@ -188,6 +189,7 @@ async function main(): Promise<void> {
       "from-rounds": { type: "string", default: "6,9,12" },
       variation: { type: "string", default: "0.1" },
       fresh: { type: "boolean", default: false },
+      rows: { type: "string" },
       help: { type: "boolean", default: false },
     },
   });
@@ -257,6 +259,11 @@ async function main(): Promise<void> {
     writeFileSync(store, JSON.stringify(kept));
   }
   const after = await playArm("candidate", jobs, arm(candidate), parallel);
+  if (values.rows !== undefined)
+    writeFileSync(
+      values.rows,
+      after.map((row) => `${JSON.stringify(row)}\n`).join(""),
+    );
   process.stdout.write(
     `${reportV7({
       scenario,

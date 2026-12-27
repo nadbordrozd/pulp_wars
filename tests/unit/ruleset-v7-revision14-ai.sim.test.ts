@@ -79,10 +79,12 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // applications, 40 rounds). With `pulp_wars-am51` (an outmatched seat
     // trains before it researches) the Lich of seed 1 never plagues; of
     // seeds 0-19 only seed 8 plagues (four Liches, 4 applications, over in
-    // round 36).
+    // round 36). With city levels and growth at war (`pulp_wars-e7wu`) the
+    // Lich of seed 8 never plagues (over in round 25); of seeds 0-17 only
+    // seed 9 plagues (five Liches, 2 applications, over in round 36).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 8,
+      seed: 9,
       width: 11,
       height: 11,
       aiCount: 1,

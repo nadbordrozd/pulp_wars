@@ -142,6 +142,8 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // `pulp_wars-miwj`: the landfall of allied transports (pure; the
       // public view only).
       "./v7-landfall",
+      // City levels in the middle game (`pulp_wars-e7wu`).
+      "./v7-growth",
       // pulp_wars-5ti.16: the Goblin Scrap Fleet (public view and previews).
       "./v7-naval-goblin",
       "./v7-naval-undead",
@@ -474,7 +476,12 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // FREEZE and FROST_BOLT, moving the later command kinds back (was
       // 7a0da9…cf8f: the same choice with the old kind ordinals); the
       // revision-12-ordinal value is unchanged.
-      "52743749bf85271be95380a4ff17d1d68fd3a1a30649ba70141d575b628d7e36",
+      // Economies that grow at war (`pulp_wars-e7wu`): the command is the
+      // Workshop at (7, 7), which takes the capital to its next level (1342,
+      // was 1218; the Move to (7, 9) came first); a Sawmill and a Lumber Camp
+      // score 1166 (was 1140). The other 23 candidates are unchanged (was
+      // 527437…7e36).
+      "4e9fcec48bc637b63dcf784f958c381f7cb37d20264e889aebe94284033869d1",
     );
     // Revision 13 shifts the command-kind ordinals in AI tie-break tuples
     // (spec section 8); this is the value with revision-12 ordinals
@@ -494,7 +501,9 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // same Move to (7, 9); Workshops, Markets, Sawmills, and Monuments on
       // the Fruit at (7, 7) and (7, 8) and a Market, a Sawmill, and a Lumber
       // Camp on the Game at (9, 8) are new candidates (was 9cc18b…d451).
-      "8fba91d9b5f55298c5d35757267ff13405ab6bd791943235736ab09bec1f2879",
+      // Economies that grow at war (`pulp_wars-e7wu`): the cause is above
+      // (was 8fba91…2879).
+      "d135084df7c8f7234934cef12c793e5c778667f63fdc25c559e5e0b0790267c6",
     );
     const basicCommands = queryPlayerCommandsV7(basicView);
     const basicWork = new NormalPolicyWorkV7(structuredClone(basicView));
@@ -1240,7 +1249,9 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // (was 0931e7…8896).
       // The crush (`pulp_wars-b0ax`): the cause is in the pin's comment
       // (was a8214c…ae82e).
-      "e0633aa413dd8ca20504348d7f63fd908ef4da5536d965fbd876e8186527cd0d",
+      // Economies that grow at war (`pulp_wars-e7wu`): the cause is in the
+      // pin's comment (was e0633a…cd0d).
+      "02e5e62248285250d463d07de1b96c4b4af286dc82674f8327ed89d7e456f1e3",
     );
     const revision4Commands = new Set([
       '{"kind":"ATTACK","unitId":19,"targetUnitId":34}',
@@ -1358,7 +1369,9 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // FREEZE and FROST_BOLT, moving the later command kinds back (was
       // ab0639…9904: the same candidates with the old kind ordinals); the
       // revision-12-ordinal value is unchanged.
-      "a126a53b99edcf11c33e037a9b5782e114966d5e689162864bbca308ef2111d5",
+      // Economies that grow at war (`pulp_wars-e7wu`): the cause is in the
+      // pin's comment (was a126a5…11d5).
+      "fbc949d0a7816268fd4e643d35af1bd410ca3c39b82b67557f0784f99a023b44",
     );
     expect(
       canonicalHash(withRevision12CandidateOrdinalsV7(revision4Candidates)),
@@ -1370,7 +1383,9 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // One tile, one meaning (`pulp_wars-3u8d`, 7r131): BOARD, RECOVER and
       // SWALLOW retired (later kinds' ordinals moved; RECOVER offers gone)
       // (was e9e13c…8f43).
-      "103f88cdbcbec3ddf49b033c6595e6f486386f29e5ca94c305d8d839e330be3f",
+      // Economies that grow at war (`pulp_wars-e7wu`): the cause is in the
+      // pin's comment (was 103f88…be3f).
+      "d2d107d0d0013dab955255405114c14a858c10dd874515b6389d908688efa929",
     );
     expect(canonicalHash(sync)).toBe(canonicalHash(sliced));
     expect(sync).toEqual(sliced);

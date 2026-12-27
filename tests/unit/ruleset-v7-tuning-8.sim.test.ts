@@ -62,7 +62,7 @@ describe("2. research while at war", () => {
   // The Undead seat trains before it researches while it is short of
   // units: Hunting in round 3, Crafting 7, Fortification 11, Forestry 14,
   // Marksmanship 18.
-  it("an Undead seat on the map of the hand-played game keeps researching by round 18 (growth first while outmatched), and keeps training", () => {
+  it("an Undead seat on the map of the hand-played game keeps researching by round 25 (growth first), and keeps training", () => {
     // `r7d`: dry land 14 x 14, seed 4, Humans against the Undead Normal
     // AI. There the Undead seat bought Gathering, Drill, and Engineering in
     // twenty-one rounds, never Hunting or Marksmanship, and its capital
@@ -90,7 +90,7 @@ describe("2. research while at war", () => {
     const researched: string[] = [];
     let trained = 0;
     let idleTurns = 0;
-    while (state.outcome === null && state.round <= 18) {
+    while (state.outcome === null && state.round <= 25) {
       const actor = state.turnOrder[state.activeSeatIndex];
       if (actor === undefined) throw new Error("no actor");
       let bought = 0;
@@ -134,6 +134,12 @@ describe("2. research while at war", () => {
     // fifteen before; three of eighteen at most since step two of the
     // Undead pass, which keeps no Coins while the seat is short of units).
     // Five since `pulp_wars-am51` (see above).
+    // City levels and growth at war (`pulp_wars-e7wu`): twenty-five rounds
+    // (eighteen before). The seat buys Gathering, Hunting, Crafting and
+    // Engineering by round 10 and builds on them: in round 18 it has 13
+    // units and four cities of levels 3, 3, 4, and 3, where it had 5 units
+    // and two cities of levels 2 and 1. Forestry follows in round 21 and
+    // Fortification in round 25.
     expect(idleTurns).toBeLessThanOrEqual(5);
   }, 120_000);
 });

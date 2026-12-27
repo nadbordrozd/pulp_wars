@@ -14,6 +14,7 @@ import {
   armyRoleScoreV7,
   armySharesV7,
   type ArmyCountsV7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import { gangUpForPolicyV7, hypotheticalBlastV7 } from "../../src/ai/v7-goblin";
 import {
@@ -133,6 +134,16 @@ function ganged(
       { seat: 1, role: target, at: at(5, 2) },
     ],
   );
+}
+
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
 }
 
 describe("the Goblin pass: identity", () => {
@@ -1135,9 +1146,12 @@ describe("the Goblin pass, correction: the Normal AI", () => {
     // `gc` (dry land 14 x 14, seed 11). In the game the seat made no attack
     // in this turn and two or three in each of rounds 15 to 20, and lost
     // seventeen units in round 21.
+    // (`pulp_wars-e7wu`: with the army rules off, so that what the seat buys
+    // is what it bought then: a Catapult. On, it levels two cities instead
+    // and three units attack.)
     const state = recorded("ruleset-v7-goblin-standing-army");
     expect(state.round).toBe(17);
-    const turn = policyTurn(state);
+    const turn = withoutArmyRules(() => policyTurn(state));
     const attackers = turn.commands.flatMap((command) =>
       command.kind === "ATTACK"
         ? [state.units.find((unit) => unit.id === command.unitId)?.role]
@@ -1185,7 +1199,14 @@ describe("the Goblin pass, correction: the Normal AI", () => {
       units: state.units.filter((unit) => unit.ownerId === actor),
     };
     expect(inspectNormalArmyV7(viewForV7(alone, actor)).outmatched).toBe(false);
-    expect(policyTurn(alone).commands).toContainEqual({
+    // `pulp_wars-e7wu`: city levels come first even so (two of them here);
+    // with the army rules off (Easy, missions) the technology is bought.
+    expect(
+      policyTurn(alone).commands.filter(
+        (command) => command.kind === "CHOOSE_CITY_REWARD",
+      ).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(withoutArmyRules(() => policyTurn(alone)).commands).toContainEqual({
       kind: "RESEARCH",
       tech: "FORTIFICATION",
     });

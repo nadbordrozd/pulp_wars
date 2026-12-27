@@ -125,6 +125,11 @@ export const RULESET7_LATE_PUBLIC_VIEW_COMMAND_INDEX = 150;
  * Marksmanship, the technology its research clock says is due, is on
  * offer again and is bought before the unit, as it was until the economy
  * rejig priced it out of reach.
+ *
+ * Economies that grow at war (`pulp_wars-e7wu`): the command was Research
+ * Marksmanship. A Workshop at (7, 6) for 4 Coins takes a city to its next
+ * level, and a Normal seat buys a level it can pay for before the army's
+ * technology. The candidate count is unchanged.
  */
 export const RULESET7_LATE_PUBLIC_VIEW_NORMAL_DECISION = Object.freeze({
   /** `canonicalHash` of the retained fixture as read from disk. */
@@ -236,10 +241,12 @@ export const RULESET7_LATE_PUBLIC_VIEW_NORMAL_DECISION = Object.freeze({
     // (3, 3) now make progress toward the march on city 1 (objective value
     // 1, was 0); the command and the candidate count are unchanged (was
     // 5e7f1f…d565).
-    "b8866ad1232a35b91d67ed84888421295bc797ed4d210ae3644a626aa7e805e8",
+    // Economies that grow at war (`pulp_wars-e7wu`): the command, see above
+    // (was b8866a…05e8).
+    "e483f947e1d3aad34e2239c98f34802597c41ad3858a2f50122d7211ab6923d3",
   command: Object.freeze({
-    kind: "RESEARCH",
-    tech: "MARKSMANSHIP",
+    kind: "BUILD_WORKSHOP",
+    at: Object.freeze({ x: 7, y: 6 }),
   }),
   // Tuning 4 (`pulp_wars-w49.3`): 27 (28 before): the view's 12 Coins no
   // longer buy a technology (a tier 1 as the sixth costs 13).

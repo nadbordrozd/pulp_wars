@@ -9,6 +9,7 @@ import {
 import {
   ARMY_RESEARCH_ROLES_V7,
   ARMY_UNDEAD_SPARE_UNITS_V7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
   RULESET_7_ID,
@@ -151,6 +152,16 @@ function recorded(name: string): GameStateV7 {
 
 const research = (state: GameStateV7) =>
   inspectNormalArmyV7(viewOf(state)).research;
+
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
+}
 
 describe("step two of the Dinosaur pass: no rule changed", () => {
   it("kept the identity of step two of the Martian pass", () => {
@@ -304,10 +315,15 @@ describe("step two of the Dinosaur pass: the Dinosaur Normal AI's opening", () =
       research(opening(3, { techs: ["GATHERING", "FARMING", "DRILL"] })),
     ).toMatchObject({ tech: "FORTIFICATION", unlocks: "GUARD" });
     // A hostile unit within six tiles of the capital: the Ankylosaurus
-    // first.
-    expect(
-      research(opening(3, { techs: ["GATHERING"], enemyAt: at(2, 8) })),
-    ).toMatchObject({ tech: "DRILL", growth: false });
+    // first, until `pulp_wars-e7wu`. Now two fields and nothing else to grow
+    // on are worth their technology with an enemy in sight too; with the
+    // army rules off (Easy, missions) the old order holds.
+    const sighted = opening(3, { techs: ["GATHERING"], enemyAt: at(2, 8) });
+    expect(research(sighted)).toMatchObject({ tech: "FARMING", growth: true });
+    expect(withoutArmyRules(() => research(sighted))).toMatchObject({
+      tech: "DRILL",
+      growth: false,
+    });
   });
 });
 
@@ -325,7 +341,14 @@ describe("step two of the Dinosaur pass: the price of a due technology is kept",
       war: true,
       research: { tech: "MARKSMANSHIP", cost: 14, unlocks: "MARKSMAN" },
     });
-    const turn = policyTurn(start);
+    // `pulp_wars-e7wu`: the 16 Coins now level three cities first (Fruit, a
+    // Workshop, a Farm), each with its reward; with the army rules off
+    // (Easy, missions) the technology is bought as before.
+    const levels = policyTurn(start).commands.filter(
+      (command) => command.kind === "CHOOSE_CITY_REWARD",
+    );
+    expect(levels).toHaveLength(3);
+    const turn = withoutArmyRules(() => policyTurn(start));
     const kinds = kindsOf(turn.commands);
     expect(turn.commands).toContainEqual({
       kind: "RESEARCH",
@@ -537,7 +560,12 @@ describe("step two of the Dinosaur pass: the order of blows", () => {
     const fighter = unitAtV7(start, at(6, 3));
     expect([caveman.role, fighter.role]).toEqual(["FIGHTER", "FIGHTER"]);
     const turn = policyTurn(start);
-    expect(turn.commands[0]).toEqual({
+    // (After the city levels of `pulp_wars-e7wu`, which are bought first.)
+    expect(
+      turn.commands.find(
+        (command) => command.kind === "ATTACK" || command.kind === "MOVE",
+      ),
+    ).toEqual({
       kind: "ATTACK",
       unitId: caveman.id,
       targetUnitId: fighter.id,

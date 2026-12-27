@@ -1255,26 +1255,14 @@
     },
     {
       "command": {
-        "kind": "RESEARCH",
-        "tech": "HUNTING"
+        "kind": "HARVEST_FRUIT",
+        "at": {
+          "x": 3,
+          "y": 3
+        }
       },
       "candidates": 3,
       "best": [
-        {
-          "command": {
-            "kind": "RESEARCH",
-            "tech": "HUNTING"
-          },
-          "score": {
-            "priority": 1219,
-            "strategicValue": 100,
-            "immediateValue": -5,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 0,
-            "deterministicTieBreak": [-47, 1, 1, 0, -5]
-          }
-        },
         {
           "command": {
             "kind": "HARVEST_FRUIT",
@@ -1291,6 +1279,21 @@
             "safetyValue": 0,
             "objectiveValue": 0,
             "deterministicTieBreak": [-50, -3, -3, 0, 0]
+          }
+        },
+        {
+          "command": {
+            "kind": "RESEARCH",
+            "tech": "HUNTING"
+          },
+          "score": {
+            "priority": 1206,
+            "strategicValue": 100,
+            "immediateValue": -5,
+            "futureValue": 0,
+            "safetyValue": 0,
+            "objectiveValue": 0,
+            "deterministicTieBreak": [-47, 1, 1, 0, -5]
           }
         },
         {

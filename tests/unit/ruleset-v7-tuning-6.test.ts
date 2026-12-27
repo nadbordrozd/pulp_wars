@@ -10,6 +10,7 @@ import {
   armyResearchDueV7,
   armyRoleScoreV7,
   armyUnitStrengthV7,
+  setArmyAggressionV7,
 } from "../../src/ai/v7-army";
 import {
   chooseNormalCommandV7,
@@ -171,6 +172,16 @@ const move = (unitId: UnitId, to: CoordV7): CommandV7 => ({
   unitId,
   path: [to],
 });
+
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
+}
 
 describe("tuning 6 identity and the research price", () => {
   // The Goblin pass (tests/unit/ruleset-v7-goblin-pass.test.ts) took 7r50,
@@ -736,9 +747,12 @@ describe("expansion and growth", () => {
         reward: "MILITIA",
       }),
     );
-    // With 3 Coins the harvest would leave 1: the unit only, as before.
-    const poor = chooseNormalCommandV7(
-      viewForV7(orchard(at(5, 8), 3), seatIdV7(state, 0)),
+    // With 3 Coins the harvest would leave 1: the unit only, with the army
+    // rules off (Easy, missions).
+    const poor = withoutArmyRules(() =>
+      chooseNormalCommandV7(
+        viewForV7(orchard(at(5, 8), 3), seatIdV7(state, 0)),
+      ),
     );
     expect(poor.command?.kind).toBe("TRAIN");
     expect(poor.candidates.map(({ command }) => command.kind)).not.toContain(
