@@ -1,5 +1,137 @@
 # Greedy Normal AI
 
+## Riders while the enemy still crowds: counts, no policy change (`pulp_wars-kali.9`)
+
+The strong Human seat gets its first Knight in round 24, the hand player had
+one in round 15 and won with it. This pass counted what a riding seat (Humans,
+Goblins, Undead, Dinosaurs) does before its rider, tried a rule that brings it
+forward, and dropped the rule.
+
+**Counts on `main` (`7810a529`).** _ffa_: 72 free-for-all matches to round 40,
+seeds 180000 to 180071, one tested seat of the four riding factions in turn (18
+each) against a strong seat with a head start. _User's setup_: 24 matches,
+Pangea 16, four Harder AIs, to round 30, seeds 181000 to 181023; the counted
+seat is the strong Human one.
+
+| Counted seats                       | Humans      | Goblins     | Undead      | Dinosaurs   | Strong Humans |
+| ----------------------------------- | ----------- | ----------- | ----------- | ----------- | ------------- |
+| Own the rider's technology          | 4 of 18     | 5 of 18     | 7 of 18     | 4 of 18     | 18 of 24      |
+| ... its median round                | 31          | 36          | 32          | 32          | 23            |
+| Ever train a rider                  | 2           | 1           | 2           | 3           | 18            |
+| ... its median round, before 21     | 29, 0       | 34, 0       | 40, 0       | 38, 0       | 24, 3         |
+| Seats with a ride                   | 2           | 3           | 0           | 1           | 17            |
+| Alive in round 40 (30)              | 27%         | 50%         | 22%         | 44%         | 79%           |
+| Coins a turn, rounds 11-15: U, G, T | 3.1 3.6 1.6 | 2.8 4.3 3.7 | 2.3 4.5 2.0 | 3.3 4.2 2.4 | 5.2 5.9 5.0   |
+| ... rounds 16-20                    | 4.2 3.2 3.0 | 6.2 4.2 4.9 | 4.7 2.9 3.1 | 5.8 3.0 2.8 | 8.8 7.9 9.8   |
+| ... rounds 21-25                    | 4.7 3.5 4.4 | 9.4 4.3 7.3 | 3.9 4.7 5.4 | 4.7 3.4 4.6 | 13.8 7.3 12.9 |
+
+(U, G, T: units, growth, technology. Medians are of the seats that got there. A
+unit can also reach a seat without training: Mind Control, a captured Egg.)
+
+- **What stands in the way is the order of technology and its price.** Every
+  riding faction has its rider last or next to last in its unit order
+  (`ARMY_RESEARCH_ROLES_V7`), and all but the first unit technology wait for
+  units and growth (`kali.3`). Drill, Marksmanship, Fortification, Engineering
+  and Metallurgy come before Scouting. The way is three technologies: 30 Coins
+  with three cities, 36 with four, and the rider 8 to 11 more. For an ordinary
+  seat that is 3.1 to 3.7 turns of all its income in rounds 11 to 15 and 1.8 to
+  3.6 in rounds 16 to 20 (medians); for the strong seat 2.0 and 0.9.
+- **City level and buildings do not matter; a seat's last city does.** The
+  strong seat trains its first rider a round after the technology (medians).
+  Of 45 more strong seats (below) ten had the technology and never a rider:
+  all ten were down to one or two cities, where no rider was on offer at the
+  start of most turns (no free center or slot), and bought Guards and
+  Swordsmen. Of the 20 ordinary seats with the
+  technology 8 trained one; a rider was on offer at the start of 43 of their
+  turns without one and another unit or nothing was chosen; in 30 it was not.
+- **The targets are there early.** A Knight at the strong Human front would have
+  had 4.7 kills ready (mean of the best chain) in rounds 6 to 10, three or
+  more in 78% of the turns, and 4.0 and 53% in rounds 11 to 15. For the ordinary
+  seats: Humans 5.4 and 55% in rounds 11 to 15, Dinosaurs 2.9 and 33%, Goblins
+  1.1 and 12%, Undead 1.1 and 0%. A Vampire's Feast and the Buggy's small blow
+  seldom find a chain.
+- **Is a Tyrannosaurus reachable?** Hardly. Three of 18 Dinosaur seats ever laid
+  its Egg, in round 38 (median), and the Egg takes four turns; the median seat
+  is dead or two rounds from the end by then.
+
+Dealt, killed and taken for each Coin the unit cost, all seats, units made in
+rounds 8 to 30 (ffa / user's setup):
+
+| Unit       | Dealt       | Killed      | Taken       | Lost      |
+| ---------- | ----------- | ----------- | ----------- | --------- |
+| Fighter    | 0.94 / 0.81 | 0.83 / 0.73 | 0.98 / 0.96 | 90% / 88% |
+| Guard      | 0.60 / 0.57 | 0.49 / 0.41 | 1.04 / 0.87 | 82% / 72% |
+| Marksman   | 1.43 / 1.17 | 1.16 / 1.00 | 0.77 / 0.68 | 68% / 61% |
+| Raider     | 0.66 / 0.53 | 0.71 / 0.59 | 1.03 / 0.89 | 92% / 81% |
+| Swordsman  | 0.53 / 0.28 | 0.51 / 0.23 | 0.80 / 0.49 | 68% / 39% |
+| Catapult   | 1.00 / 0.61 | 0.84 / 0.55 | 0.48 / 0.24 | 39% / 20% |
+| Knight     | 0.83 / 0.71 | 0.78 / 0.70 | 0.87 / 0.65 | 84% / 61% |
+| Captain    | 0.11 / 0.13 | 0.12 / 0.19 | 0.75 / 0.67 | 68% / 58% |
+| Free giant | 0.65 / 0.57 | 0.52 / 0.40 | 0.70 / 0.42 | 50% / 25% |
+
+The rider is worth its price now, about a Fighter's worth and no more: the
+Marksman still pays best, and the way to it is dead weight until the rides
+have paid for it. A rider makes 0.4 rides and 1.6 to 2.0 kills in its life;
+one in three or four dies without a kill.
+
+**The rule that was tried** (dropped). The rider's value is the largest crowd
+at the front: visible hostile land units side by side, each of which one blow of
+a rider kills at the HP it has, near an own center (6 tiles) or unit (4). With
+three or more, and at least two units more than cities, the way to the rider
+is the next technology, on the clock and before the turn's units and growth,
+and a way begun is finished. A seat outmatched at home still trains first
+(`am51`). With the technology in and no rider in the field, the first one is
+trained before anything else, on a center it survives on, and its Coins are
+kept if the next turn completes them.
+
+| Variant, on the tuning seeds above                | Ordinary seats, score share | Strong Humans, score share |
+| ------------------------------------------------- | --------------------------- | -------------------------- |
+| Only if Coins and 5 turns' income pay the way     | -1.4 +-1.5 (24, stopped)    | **+5.2 +-2.5** (24)        |
+| ... and a second rider for a crowd of six         | not played                  | as the first in 12 of 14   |
+| Crowd of two, 7 turns' income                     | not played                  | 4.0 +-2.1 below the first  |
+| Crowd of two, 2 turns' income                     | -0.8 +-2.0 (11, stopped)    | not played                 |
+| Next in the order; on the clock if 3 turns pay    | -2.6 +-2.2 (16, stopped)    | as the first in 13 of 14   |
+| **Only if Coins and 2 turns' income pay the way** | +0.3 +-0.3 (72)             | +2.7 +-1.9 (24)            |
+
+The last one was fixed, its plan written down, and played on fresh seeds:
+
+| `ai:bench` ffa, `--tested`, 60 pairs each | Score share    | City levels, round 20 | Income, round 20 |
+| ----------------------------------------- | -------------- | --------------------- | ---------------- |
+| Humans (seed 183000)                      | +0.4 +-1.1     | -0.33 +-0.16          | -0.78 +-0.39     |
+| Goblins (184000)                          | -0.3 +-0.6     | -0.12 +-0.09          | -0.33 +-0.17     |
+| Undead (185000)                           | -0.6 +-0.6     | -0.05 +-0.04          | -0.19 +-0.18     |
+| Dinosaurs (186000)                        | +0.0 +-0.6     | -0.17 +-0.11          | -0.44 +-0.23     |
+| **Pooled, 240 pairs**                     | **-0.1 +-0.4** | **-0.17 +-0.05**      | **-0.44 +-0.13** |
+
+It was to be kept only with a pooled gain of two standard errors, so it is not
+in the game. No guard bench and no think time was measured: the policy is that
+of `7810a529`.
+
+**The riders came, and earlier.** On the 72 ffa seeds above 20 seats instead of
+8 trained one, in round 26 instead of 37 (medians), 4 before round 21 instead
+of none; 1.8 kills a rider instead of 1.6, 29% dead without a kill instead of
+31%. In the user's setup, 45 fresh matches a policy (seeds 191000 to 191044):
+
+| Strong Human seat                          | `main`     | With the rule        |
+| ------------------------------------------ | ---------- | -------------------- |
+| Median round of the technology, all seats  | 22         | 16                   |
+| Median round of the first rider, all seats | 25         | 17                   |
+| Seats with a rider, before round 21        | 29, 5      | 38, 30               |
+| Rides and kills a rider                    | 0.49, 2.25 | 0.62, 2.87           |
+| Riders dead without a kill                 | 28%        | 21%                  |
+| Score share after round 30                 | 30.1       | 36.2, **+6.1 +-2.7** |
+| Cities                                     | 4.3        | 5.3, +1.0 +-0.5      |
+
+**So early riders pay a rich seat and not a poor one.** They are paid with
+growth, and an ordinary seat's rider follows the first step by five rounds
+(median; two for the strong seat), by when the crowd that called for it has
+probably moved (not counted). The seats a person plays against are the poor
+ones: what keeps them from riding is an income of 11 to 14 in rounds 16 to 20.
+Do not bring the rider forward again without more income by round 15. A rule
+for rich seats only would be worth a bench of its own: in rounds 11 to 15 the
+way could be paid in two turns on 2% to 14% of the ordinary seats' turns and
+52% of the strong seat's.
+
 ## An enemy on an own center dies first (`pulp_wars-kali.6`)
 
 An enemy that stands on a city center at the end of the owner's turn takes the

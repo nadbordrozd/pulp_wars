@@ -36,6 +36,9 @@ The player judges the AI by the middle game: does it use what it has?
    (`pulp_wars-kali.1`). The AI plans its ride before any other unit hits
    (`ridePlanV7`, `pulp_wars-kali.4`). It still stands 10-HP units side by side
    where an enemy's ride can begin.
+   The way to the rider costs an ordinary seat three or four turns of its
+   income in rounds 11 to 15, so bringing it forward is paid with growth and
+   gains only a rich seat anything (`pulp_wars-kali.9`).
 9. **Clear your own centers first.** An enemy on an own center at the end of
    the turn is a lost city; if this turn's hits can kill it, nothing else
    comes before them. The relief (`reliefPlanV7`, `pulp_wars-kali.6`) finds
@@ -193,34 +196,36 @@ The engine is the working tree's for both; so it compares policies, not rules.
 Do not try these again without a new reason. ("Growth under a near threat"
 of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sections of NORMAL_AI.md.
 
-| Idea                                                                   | What happened                                    | Iteration |
-| ---------------------------------------------------------------------- | ------------------------------------------------ | --------- |
-| Dearer units by production value; fill every slot before research      | nothing changed                                  | 1         |
-| Heavy units' technology first                                          | better on 4 seats, worse on 6; nothing overall   | 1         |
-| Waves of three before a dominant march                                 | nothing changed                                  | 1         |
-| Retake lost cities; no piecemeal hits; garrison kills that step aside  | within noise, all leaning worse                  | 3         |
-| Gang up on the leader; weigh others' units against it; peace behind it | seats died sooner                                | 4         |
-| Threatened cities train attackers                                      | the city fell sooner                             | 4         |
-| Step off the center to train under threat; growth under a near threat  | within noise                                     | 5         |
-| Research deferral with a time limit                                    | lost the gain of the unlimited one               | 5         |
-| A capturer keeps its Move for the center this turn's hits will empty   | nothing changed                                  | `b0ax`    |
-| A crushing unit goes for a city 3 steps nearer than the common one     | no better                                        | `3s1c`    |
-| Crush at a weight of 2:1 instead of 3:1                                | nothing changed                                  | `3s1c`    |
-| Under a crush, villages 2 or 3 times nearer than the city come first   | no better than marching on                       | `3s1c`    |
-| Costlier trades against a crushed seat                                 | nothing changed                                  | `3s1c`    |
-| Army production and research on for a seat that must cross water       | no better than the landfall alone, twice         | `miwj`    |
-| Sail toward the dark while no hostile city is known                    | known half a round sooner; no more wins          | `lklq`    |
-| Transports go in together, round the guarded shore                     | busier, 78% more sunk; worse on fresh seeds      | `lklq`    |
-| Fewer escorts and no unit slot held for ships                          | more transports sunk, no more landings           | `lklq`    |
-| Arms first for a seat that crosses water                               | no better than without                           | `lklq`    |
-| The Fjords coast war when an allied seat can walk to the enemy (Lakes) | +13.9 on tuning seeds, 0.0 on fresh ones         | `lklq`    |
-| Growth before the army's technology, but none for idle land            | income, no score over levels alone; kept with it | `e7wu`    |
-| Army technology due by the round (one more every 4), Coins kept for it | +0.1 +-5.2 score share, fewer alive (11 matches) | `kali.3`  |
-| Army technology due once 80% of the unit slots are full                | -6.3 +-3.2 score share (11 matches)              | `kali.3`  |
-| Keep Coins for a dear unit once 75% of the slots are full              | nothing changed                                  | `kali.3`  |
-| Marksmanship first for four more factions, a larger share of ranged    | no better than without                           | `kali.3`  |
-| Rich seats keep the research clock for every technology                | no better than one clock rule for all            | `kali.3`  |
-| A dug-in Dwarf walks to its village or target                          | -1.4 +-1.2 score share of the Dwarfs (48)        | `kali.1`  |
-| Only the order of the hunts: the besieger on an own center first       | a quarter fewer left; +0.7 +-1.3 score share     | `kali.1`  |
-| Spacing by the whole crowd against a visible unit with Overrun         | +0.3 +-0.4 share against a seat that rides       | `kali.1`  |
-| A ride from three kills, or from a single one, instead of two          | no difference beyond noise                       | `kali.4`  |
+| Idea                                                                            | What happened                                                   | Iteration |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------- |
+| Dearer units by production value; fill every slot before research               | nothing changed                                                 | 1         |
+| Heavy units' technology first                                                   | better on 4 seats, worse on 6; nothing overall                  | 1         |
+| Waves of three before a dominant march                                          | nothing changed                                                 | 1         |
+| Retake lost cities; no piecemeal hits; garrison kills that step aside           | within noise, all leaning worse                                 | 3         |
+| Gang up on the leader; weigh others' units against it; peace behind it          | seats died sooner                                               | 4         |
+| Threatened cities train attackers                                               | the city fell sooner                                            | 4         |
+| Step off the center to train under threat; growth under a near threat           | within noise                                                    | 5         |
+| Research deferral with a time limit                                             | lost the gain of the unlimited one                              | 5         |
+| A capturer keeps its Move for the center this turn's hits will empty            | nothing changed                                                 | `b0ax`    |
+| A crushing unit goes for a city 3 steps nearer than the common one              | no better                                                       | `3s1c`    |
+| Crush at a weight of 2:1 instead of 3:1                                         | nothing changed                                                 | `3s1c`    |
+| Under a crush, villages 2 or 3 times nearer than the city come first            | no better than marching on                                      | `3s1c`    |
+| Costlier trades against a crushed seat                                          | nothing changed                                                 | `3s1c`    |
+| Army production and research on for a seat that must cross water                | no better than the landfall alone, twice                        | `miwj`    |
+| Sail toward the dark while no hostile city is known                             | known half a round sooner; no more wins                         | `lklq`    |
+| Transports go in together, round the guarded shore                              | busier, 78% more sunk; worse on fresh seeds                     | `lklq`    |
+| Fewer escorts and no unit slot held for ships                                   | more transports sunk, no more landings                          | `lklq`    |
+| Arms first for a seat that crosses water                                        | no better than without                                          | `lklq`    |
+| The Fjords coast war when an allied seat can walk to the enemy (Lakes)          | +13.9 on tuning seeds, 0.0 on fresh ones                        | `lklq`    |
+| Growth before the army's technology, but none for idle land                     | income, no score over levels alone; kept with it                | `e7wu`    |
+| Army technology due by the round (one more every 4), Coins kept for it          | +0.1 +-5.2 score share, fewer alive (11 matches)                | `kali.3`  |
+| Army technology due once 80% of the unit slots are full                         | -6.3 +-3.2 score share (11 matches)                             | `kali.3`  |
+| Keep Coins for a dear unit once 75% of the slots are full                       | nothing changed                                                 | `kali.3`  |
+| Marksmanship first for four more factions, a larger share of ranged             | no better than without                                          | `kali.3`  |
+| Rich seats keep the research clock for every technology                         | no better than one clock rule for all                           | `kali.3`  |
+| A dug-in Dwarf walks to its village or target                                   | -1.4 +-1.2 score share of the Dwarfs (48)                       | `kali.1`  |
+| Only the order of the hunts: the besieger on an own center first                | a quarter fewer left; +0.7 +-1.3 score share                    | `kali.1`  |
+| Spacing by the whole crowd against a visible unit with Overrun                  | +0.3 +-0.4 share against a seat that rides                      | `kali.1`  |
+| A ride from three kills, or from a single one, instead of two                   | no difference beyond noise                                      | `kali.4`  |
+| The rider's technology next while a crowd stands at the front (5 turns' income) | -1.4 +-1.5 score share (24); rich seat +5.2 +-2.5               | `kali.9`  |
+| ... only when Coins and two turns' income pay the whole way                     | -0.1 +-0.4 score share (240), growth down; rich seat +6.1 +-2.7 | `kali.9`  |
