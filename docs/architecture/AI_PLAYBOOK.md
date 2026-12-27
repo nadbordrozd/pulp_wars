@@ -30,9 +30,17 @@ The player judges the AI by the middle game: does it use what it has?
    that cannot reach the enemy takes the free villages.
 7. **Win while the numbers last.** Three allies outweigh a rich lone player to
    about round 18; after that his income tells.
-8. **At sea, hold the course.** A transport's goal is a fact of the map (the
-   quickest sail, landing and walk to any hostile city), never of what is in
-   sight this turn: transports that change their mind are sunk.
+8. **Ride, and do not be ridden.** A Knight, a Scrap Buggy or a Tyrannosaurus
+   attacks again after each kill. One Knight that starts its turn with a ride
+   of ten kills decides a game, and that is how a person wins the middle game
+   (`pulp_wars-kali.1`). Find the ride before any other unit takes its first
+   link, and do not stand 10-HP units side by side where one can begin.
+9. **Clear your own centers first.** An enemy on an own center at the end of
+   the turn is a lost city; if this turn's hits can kill it, nothing else
+   comes before them.
+10. **At sea, hold the course.** A transport's goal is a fact of the map (the
+    quickest sail, landing and walk to any hostile city), never of what is in
+    sight this turn: transports that change their mind are sunk.
 
 ## What must not break
 
@@ -84,7 +92,10 @@ The player judges the AI by the middle game: does it use what it has?
    technology) and what else was on offer when it spent it. The largest gain
    of `pulp_wars-miwj` came from that table, not from the front, and so did
    those of `pulp_wars-e7wu`. The `ffa` bench prints it.
-5. **Then a small hand-built test**, then the bench.
+5. **Search for the best line on the true state** (which besiegers could be
+   killed, how many kills a Knight had ready) and compare it with what the
+   seat did. That finds faults which no refused Move shows.
+6. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -118,6 +129,11 @@ The engine is the working tree's for both; so it compares policies, not rules.
 - **Do not play on until it passes.** A look at the numbers and a longer run
   is a second chance for luck: write the extension and a stricter bar (2.2)
   down first, analyse all pairs together, and stop there.
+- **The strong seat is this AI**, with its faults: where a Knight has three or
+  more kills ready it makes a seventh of them, so it punishes no clump. A seat
+  that plays its rides scores 3.8 +-0.7 points more over the same 96 matches.
+  Measure defence against a person with a strong seat that plays like one
+  (`pulp_wars-kali.1`).
 - **Trust 2 standard errors.** 72 matches resolve about 4 points of score
   share, 150 about 2.5. Most ideas are worth less than that; say so.
 - `idle turns` and `units in contact` (rounds 6 to 20) show whether the army
@@ -165,3 +181,6 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | Keep Coins for a dear unit once 75% of the slots are full              | nothing changed                                  | `kali.3`  |
 | Marksmanship first for four more factions, a larger share of ranged    | no better than without                           | `kali.3`  |
 | Rich seats keep the research clock for every technology                | no better than one clock rule for all            | `kali.3`  |
+| A dug-in Dwarf walks to its village or target                          | -1.4 +-1.2 score share of the Dwarfs (48)        | `kali.1`  |
+| Only the order of the hunts: the besieger on an own center first       | a quarter fewer left; +0.7 +-1.3 score share     | `kali.1`  |
+| Spacing by the whole crowd against a visible unit with Overrun         | +0.3 +-0.4 share against a seat that rides       | `kali.1`  |

@@ -1,5 +1,235 @@
 # Greedy Normal AI
 
+## Two games played by hand: why a person wins (`pulp_wars-kali.1`)
+
+Every bench so far has an AI as the strong player. Here a careful player (an
+agent) played Humans by hand in the text mode against four Harder AIs (Rivals,
+Pangea 16x16, `7r156`, policy `663a9b36`), and each game was replayed with the
+full state. Diagnosis only: no rule changed.
+
+**The games.**
+
+- **Game 1** (seed 90003; Ice Folk seat 1, Dwarfs 2, Dinosaurs 3, Candy 4):
+  won, decided in round 16, stopped in 19. Rounds 9 to 14 were hard: a front
+  against the Dinosaurs and one against Candy, who together had 26 units to
+  the player's 15 and three times the income (34 to 12). Then the first
+  Knight, 9 Coins, killed ten Candy units in one turn. The Dinosaur capital
+  fell in round 17, a Candy city in 18 and the old Ice Folk capital, by then
+  Candy's, in 19.
+- **Game 2** (seed 90011; Undead 1, Goblins 2, Martians 3, Dinosaurs 4): lost,
+  decided in round 19. A cramped start (one city until round 9, no Knight);
+  the Undead removed the Goblins in round 7 and stood at 29 units and income
+  30 to the player's 7 and 7. Even so 13 to 26 Undead units needed nine rounds
+  to take one city.
+
+So the AI is no pushover to round 14, and it does punish a bad start. What
+decided game 1 was neither economy nor numbers but one kill chain.
+
+**Seats by round band** (end of the band; "lost/killed" in Coins of units over
+the band):
+
+| Game 1        | Rounds        | Income | City levels     | Units of slots | Kinds                                           | Coins left | Techs | Lost/killed |
+| ------------- | ------------- | ------ | --------------- | -------------- | ----------------------------------------------- | ---------- | ----- | ----------- |
+| Player        | 1-5           | 5      | 2,2             | 6 of 6         | Fighter 4, Raider 2                             | 2.4        | 2     | 2/2         |
+|               | 6-10          | 9      | 2,2,2,1,1       | 10 of 13       | Fighter 8, Raider 2                             | 2.4        | 4     | 8/16        |
+|               | 11-15         | 12     | 2,2,2,2,2,1     | 15 of 17       | Fighter 9, Raider 5, Knight 1                   | 2.2        | 5     | 10/24       |
+|               | 16-19 (to 18) | 24     | 3,4,3,3,3,2,2,1 | 18 of 29       | Raider 9, Fighter 5, Knight 4                   | 2.7        | 5     | 8/49        |
+| Ice Folk (1)  | 1-5           | 6      | 3,1,1           | 4 of 8         | Yeti 3, Sled 1                                  | 1.6        | 3     | 2/0         |
+|               | 6-10          | 4      | 3               | 3 of 4         | Yeti 3                                          | 1.2        | 4     | 14/7        |
+|               | 11-15 (to 12) | 0      | 3               | 1 of 4         | Yeti 1                                          | 5.0        | 4     | 6/0         |
+| Dwarfs (2)    | 1-5           | 4      | 3               | 4 of 4         | Hammerer 3, Gyrocopter 1                        | 1.4        | 3     | 4/2         |
+|               | 6-10          | 4      | 3               | 4 of 4         | Hammerer 3, Gyrocopter 1                        | 1.6        | 5     | 4/6         |
+|               | 11-15         | 4      | 3               | 4 of 4         | Hammerer 2, Steam Mole 2                        | 3.2        | 8     | 6/8         |
+|               | 16-19 (to 18) | 6      | 3               | 4 of 4         | Steam Mole 3, Hammerer 1                        | 1.3        | 9     | 19/6        |
+| Dinosaurs (3) | 1-5           | 6      | 3,2             | 6 of 7         | Caveman 5, Raptor 1                             | 0.8        | 2     | 4/2         |
+|               | 6-10          | 10     | 3,4,1           | 5 of 11        | Caveman 5                                       | 0.8        | 3     | 12/6        |
+|               | 11-15         | 16     | 4,4,4           | 10 of 15       | Caveman 9, Raptor 1                             | 0.6        | 4     | 12/2        |
+|               | 16-19         | 15     | 4,4,4           | 12 of 18       | Caveman 11, Raptor 1                            | 3.0        | 5     | 18/23       |
+| Candy (4)     | 1-5           | 4      | 3               | 4 of 4         | Toffee Trooper 3, Donut Racer 1                 | 2.0        | 4     | 0/6         |
+|               | 6-10          | 8      | 3,2,2           | 10 of 10       | Toffee Trooper 6, Donut Racer 4                 | 1.0        | 4     | 3/6         |
+|               | 11-15         | 18     | 4,3,3,3         | 16 of 17       | Toffee Trooper 9, Donut Racer 5, Confectioner 2 | 2.8        | 6     | 20/20       |
+|               | 16-19 (to 18) | 10     | 4,3,3           | 8 of 13        | Toffee Trooper 5, Donut Racer 2, Confectioner 1 | 3.7        | 7     | 37/4        |
+
+| Game 2        | Rounds        | Income | City levels | Units of slots | Kinds                                           | Coins left | Techs | Lost/killed |
+| ------------- | ------------- | ------ | ----------- | -------------- | ----------------------------------------------- | ---------- | ----- | ----------- |
+| Player        | 1-5           | 3      | 2           | 3 of 3         | Fighter 3                                       | 2.4        | 2     | 2/2         |
+|               | 6-10          | 7      | 3,2,1       | 5 of 9         | Fighter 4, Raider 1                             | 2.0        | 3     | 4/3         |
+|               | 11-15         | 9      | 3,2,3       | 11 of 11       | Fighter 10, Raider 1                            | 1.0        | 4     | 18/21       |
+|               | 16-19 (to 18) | 7      | 3,3,3       | 10 of 12       | Fighter 8, Raider 2                             | 4.0        | 5     | 16/19       |
+| Undead (1)    | 1-5           | 8      | 3,2,2       | 6 of 10        | Skeleton 5, Ghoul 1                             | 0.6        | 2     | 0/1         |
+|               | 6-10          | 20     | 4,4,3,3,2   | 14 of 21       | Skeleton 11, Ghoul 3                            | 1.4        | 3     | 6/17        |
+|               | 11-15         | 23     | 4,5,3,3,4   | 18 of 24       | Zombie 9, Skeleton 8, Abomination 1             | 2.0        | 6     | 35/18       |
+|               | 16-19         | 30     | 5,5,4,3,4,4 | 29 of 31       | Zombie 14, Skeleton 6, Banshee 5, Abomination 2 | 3.8        | 7     | 17/10       |
+| Goblins (2)   | 1-5           | 3      | 2           | 4 of 4         | Goblin 2, Bomb Chucker 2                        | 0.6        | 4     | 3/2         |
+|               | 6-10 (to 6)   | 0      | 2           | 2 of 4         | Bomb Chucker 2                                  | 0.0        | 4     | 7/0         |
+| Martians (3)  | 1-5           | 5      | 3,1         | 5 of 6         | Grunt 4, Saucer 1                               | 1.4        | 2     | 0/0         |
+|               | 6-10          | 4      | 3,2         | 4 of 7         | Grunt 4                                         | 4.0        | 3     | 13/14       |
+|               | 11-15         | 6      | 4           | 7 of 5         | Grunt 5, Shield Projector 2                     | 1.2        | 5     | 3/18        |
+|               | 16-19         | 0      | 4           | 1 of 5         | Shield Projector 1                              | 0.0        | 7     | 19/12       |
+| Dinosaurs (4) | 1-5           | 6      | 3,2         | 6 of 7         | Caveman 5, Raptor 1                             | 2.4        | 2     | 0/0         |
+|               | 6-10          | 9      | 3,3,2       | 9 of 14        | Caveman 8, Raptor 1                             | 1.4        | 4     | 22/16       |
+|               | 11-15         | 12     | 3,3,2,3     | 12 of 19       | Caveman 8, Ankylosaurus 3, Raptor 1             | 0.2        | 4     | 18/17       |
+|               | 16-19         | 14     | 4,3,2,3     | 20 of 20       | Caveman 12, Ankylosaurus 7, Raptor 1            | 0.2        | 5     | 8/19        |
+
+First attack on the player: game 1 Dinosaurs round 2, Ice Folk 6, Candy 10,
+Dwarfs never; game 2 Goblins round 2, Martians 5, Undead 8, Dinosaurs 19.
+
+**Who fought whom** (hits, Coins killed): in game 1 the AIs hit each other 50
+times and the player 31 times (Dinosaurs on Dwarfs 16 for 23 and back 16 for
+20, Candy on Ice Folk 9 for 12, Dinosaurs on the player 13 for 10, Candy on
+the player 13 for 14). In game 2 they hit each other 92 times and the player
+42 times (Martians and Dinosaurs 42, Dinosaurs and Undead 48).
+
+**How the hits were spent.** 92% of the player's hits went on units that died
+the same turn, in both games; the AI seats' 25% to 96%, mostly 50% to 75%.
+The player dealt 311 for 48 taken (152 for 64 in game 2). Holding back is not
+the difference: 52% of the AI units that could reach an enemy attacked, 59%
+of the player's.
+
+### What was expected and did not come
+
+**Counts** below are over 96 matches in the user's setup (seeds 91000 to
+91095, to round 30; seat 0 Human with 25 Coins in round 10 and 5 a turn after,
+the other factions in turn; no command refused).
+
+**1. The AI's own Knights do not ride (the habit behind `kali.4`).** The
+player's Knights killed ten units in one turn. The AI's Human seat had 1,003
+Knight turns, 553 with a kill ready and 271 with three or more (7.9 on
+average); it used 38% of the former and made 1.1 kills on average in the
+latter, three or more in 53. Three causes, from the 259 turns traced:
+
+- A third (83) refused because the Knight stands on an own center:
+  `armyGarrisonHoldsV7` (`v7.ts:7605`, refused at 15021) or the sole defender
+  (15014). Seed 91048, round 22, unit 250 at (1,8): 18 kills ready, none made.
+- More than half (142) were allowed, but ranked 1175 (`v7.ts:19165`), below any
+  hit on a threatening unit (1240). Other units kill the first link, and the
+  ride is gone. Seed 91007, round 26, unit 270: a ride of 10 kills worth 45
+  Coins on offer; the Knight ended with one hit on a Steam Tank.
+- The lookahead is two attacks (`bestKnightOverrunSequenceSteps`,
+  `v7.ts:29462`), so a ride of ten is worth no more than one of two.
+
+_What it is worth:_ the same 96 matches with one change, the strong seat plays
+its longest ride first when it has two or more kills ready: its score share
+goes from 26.4% to 30.2% (**+3.8 +-0.7**), it survives 72.9% instead of 68.8%,
+owns 4.3 cities instead of 3.9. (The ride was searched on the true state, so a
+few links were units it could not see.)
+
+_Proposal._ A ride plan at the start of the turn, for units with Overrun: a
+bounded search (Move, then kills only, depth 8, the best 30 branches) over
+`projectKnightOverrunAttack`. From three kills, or kills worth more Coins than
+the Knight, its next step ranks above every other hit (1290, below the relief
+of an own center, 1345), other units leave its links alone, and the garrison
+rules do not hold it when its city can train or another unit can step in
+(killing a neighbour empties the center). The search is needed only when a
+kill is on offer, so think time should hold. Count: Knight turns with three or
+more kills ready and kills made in them.
+
+**2. A besieger that could be killed stays on the center.** In the two games
+an AI had 12 besiegers it could kill and left 5; each city was lost at the next
+turn, two of them capitals. In the matches: 643 killable, 128 left (20%), 116
+of those cities lost at once (mean level 3.1), 18% of all cities lost, 1.2 a
+match. Left most by the Cult (41 of 114), the Ice Folk (20 of 67) and the
+Dwarfs (19 of 84).
+
+| Position (seat's own turn)                   | Chosen                                             | Better, checked in the engine                        |
+| -------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
+| Game 1, round 17, seat 3, capital at level 4 | Caveman hits the Fighter for 4, Raptor leaves it 1 | Raptor Move to (7,11) and charge, then the Caveman   |
+| Game 1, round 7, seat 1, city at (6,4)       | Sled shoots a Fighter 3 tiles off                  | Sled Move to (7,3) and hit the Trooper of 3 HP: dies |
+| Game 2, round 6, seat 2, last Goblin capital | A hunter throws at a Fighter; eliminated           | Both planned hunters on the Ghoul                    |
+| Game 2, round 10, seat 3, Umbrook            | One of three Grunts hits, two shoot Dinosaurs      | All three hits: the Fighter dies                     |
+
+Rules: a hit on such a unit ranks 1345 (`armyAttackValueV7`, `v7.ts:13124`),
+but the approach Move of its killer 1171 (`huntMoveValueV7`, 21458), below
+every hit elsewhere (1240, 1280); and `armyHuntTargetsV7` (9067) sorts targets
+by wounds, value and id, so its killers are given to another. In 59 cases
+traced, 16 had a killer spent on another unit; most of the rest had a step
+refused outright: the sole defender of another city (15014), a hit of low
+value (15214), a cultist that does not brawl (15106).
+
+_Tried in a scratch copy:_ the besieger first in the hunt list and the
+approach at 1346. Killable ones left fall from 128 to 98, cities lost by 0.22
++-0.18 a match, score share +0.7 +-1.3: right in three of five positions, not
+measurable in the score. The refusals must go too.
+
+_Proposal._ A relief plan before every other hunt: for each hostile unit on an
+own center, the set of steps that kills it (Moves and hits, the order chosen
+by the preview). All its steps rank above 1345 and skip the refusals at 15014,
+15021, 15106 and 15214 unless the unit leaves a city of the same level or
+higher with an enemy in reach. If no set kills it, today's rules stand. Count:
+besiegers killable at the start of the turn and alive at its end.
+
+**3. Units stand in the ride and are trained into it.** Rounds 16 to 19 of
+game 1 had 10, 6, 7 and 8 kills ready for the player's Knights at the start of
+the player's turn, nearly all Candy, although the Knight stood in sight in
+Candy's land from the end of round 16. The player killed 15 Candy units (37
+Coins) in rounds 16 to 18 and took a city of theirs in 18 and one in 19. In
+the matches one Knight put where the strong seat's front unit stands would
+find 4.7 kills in rounds 10 to 14 and 5.8 in 16 to 20; three or more in 7
+cases of 10.
+
+- Seat 4, round 16: with the Knight at (6,3) in sight it trains Troopers beside
+  it in three cities (`TRAIN` 1260); the unit choice does not look at the ride.
+- The rules know rides (`armyChainSpacingV7`, `v7.ts:11305`), but count only
+  neighbours of a tile inside the Knight's own reach, 8 strategic points each,
+  so only among Moves of equal priority; and the danger of a tile
+  (`computeVisibleImmediateDamage`, 30848) counts one attack a unit, so the
+  second link and all after it see no danger.
+
+_Tried in a scratch copy:_ the spacing rule counting the whole connected crowd
+instead of the neighbours, for every unit of 12 HP or less. Against a strong
+seat that plays its rides: score share +0.3 +-0.4, tested seats alive -2.1
++-0.9, and the kills ready for a virtual Knight are the same to the second
+digit in rounds 10 to 20. The crowd stands before a Knight is in sight (in
+round 15 of game 1 it was hidden from Candy), and a tie-break moves nobody.
+Nor could Candy answer: at none of its turns in rounds 16 to 18 could it kill
+a Knight in sight, its army being dead.
+
+_Proposal._ The least certain of the three; do it last. The rule must not wait
+for the Knight: a hostile neighbour's faction is public, so against Humans,
+Goblins and Dinosaurs within reach of the front a seat keeps the crowd broken
+(at most three 10-HP units in a connected group outside its cities) or anchors
+it with a unit that a Knight's hit does not kill, which ends the ride. It has to
+work as a filter or in the choice of the unit to train, not as strategic
+points. Before writing it, count how often a Move of equal progress into a
+smaller group is on offer at all. Count: kills ready for a virtual Knight.
+
+**Seen as well.** A dug-in Hammerer with an enemy within three tiles never
+walks (`dwarfMoveValueV7`, `v7.ts:28207`): in game 1 one stood at (2,10) in
+rounds 8 to 13, three tiles from a free village that was its job, and the
+Dwarfs had one city all game. But letting such a unit walk to its village or
+target when it survives the step made the Dwarfs no better (their score share
+-1.4 +-1.2 in 48 matches), so leave the rule. In game 2 six Undead units three
+tiles from the player's capital had a Dinosaur city eight steps off as target,
+while an empty city of the player lay two tiles away; splitting over the
+nearer cities is in the playbook's dropped list. Of the free villages known
+within two tiles of an own unit, 226 of 329 were taken and 24 stayed free for
+three rounds or more, so idle villages are not a common fault.
+
+### `kali.4`: Knights, heavies and Guards
+
+Right for Knights, and the cause is handling, not price: played out, one
+Knight pays for itself several times over (item 1). It should be the first
+fix. For heavies and Guards the games say little: no AI seat fielded a Knight
+or a Tyrannosaurus, the first Abomination came after round 10, and the armies
+were mostly basic units. The Undead's Zombies did lag (unit 157 needed six
+rounds for three tiles, held by the rule that a Zombie moves in company,
+refused at 15065).
+
+### Does `ai:bench` measure the right thing?
+
+Only partly. Its strong seat is this AI, which makes a seventh of the kills
+where its Knights have three or more ready, so a seat that stops standing in
+rides gains nothing there, and 96 matches cannot see item 2 in the score
+either.
+
+- Item 1 shows in `h2h` and in `ffa` with `--all-factions` (a tested Human
+  seat), but in every ninth seat only: run Humans as the tested faction.
+- Item 2 needs its counter (killable, left, city lost), not the winner.
+- Item 3 needs a strong seat that rides: an option of `ffa`
+  (`--strong-rides`) for a Human strong seat that plays its longest ride
+  before its policy, as in the matches above; and the virtual-Knight counter.
+  Once item 1 is in the policy the frozen strong seat does it by itself.
+
 ## Units before technology (`pulp_wars-kali.3`)
 
 City levels first (`pulp_wars-e7wu`, below) made the seats richer and left the
