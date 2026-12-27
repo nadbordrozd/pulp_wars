@@ -16,6 +16,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   jobsForV7,
+  isFactionV7,
   type BenchJobV7,
   type HeadStartV7,
   type ScenarioV7,
@@ -48,6 +49,12 @@ const HELP = `npm run ai:bench -- [options]
   --maps A,B           (DRY_LAND,PANGEA,CONTINENTS,LAKES)
   --allies N           coop: allied seats (3)
   --all-factions       ffa: all nine factions in turn, not the first five
+  --tested FACTION     ffa, h2h: one tested seat, of this faction (ORIGINAL is
+                       Humans); in h2h against a seat of it on the baseline
+  --strong candidate   ffa, coop: the strong seat plays the tested policy too,
+                       in both arms, not the baseline's (baseline)
+  --strong-faction F   ffa: the strong seat is always of this faction, against
+                       the other eight in turn
   --head-start R:C:T   C Coins in round R, then T a turn (ffa 10:25:5, coop 3:10:6, saved 1:10:12)
   --save FILE          saved: a debug bundle or a save exported from the game
   --from-rounds A,B    saved: the rounds to start from (6,9,12)
@@ -117,7 +124,12 @@ function readRows(file: string): MatchRowV7[] {
 async function playArm(
   name: string,
   jobs: readonly BenchJobV7[],
-  roots: { readonly engine: string; readonly tested: string; base: string },
+  roots: {
+    readonly engine: string;
+    readonly tested: string;
+    readonly base: string;
+    readonly strong: string;
+  },
   parallel: number,
 ): Promise<MatchRowV7[]> {
   if (jobs.length === 0) return [];
@@ -142,6 +154,7 @@ async function playArm(
               roots.engine,
               roots.tested,
               roots.base,
+              roots.strong,
             ],
             { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"] },
           );
@@ -186,6 +199,9 @@ async function main(): Promise<void> {
       maps: { type: "string", default: "DRY_LAND,PANGEA,CONTINENTS,LAKES" },
       allies: { type: "string", default: "3" },
       "all-factions": { type: "boolean", default: false },
+      tested: { type: "string" },
+      strong: { type: "string", default: "baseline" },
+      "strong-faction": { type: "string" },
       "head-start": { type: "string" },
       save: { type: "string" },
       "from-rounds": { type: "string", default: "6,9,12" },
@@ -201,6 +217,18 @@ async function main(): Promise<void> {
   }
   if (!["ffa", "coop", "saved", "h2h", "think"].includes(values.scenario))
     throw new Error(`unknown scenario ${values.scenario}\n${HELP}`);
+  const strongFaction = values["strong-faction"];
+  if (values.tested !== undefined && !isFactionV7(values.tested))
+    throw new Error(`unknown faction ${values.tested}`);
+  if (strongFaction !== undefined && !isFactionV7(strongFaction))
+    throw new Error(`unknown faction ${strongFaction}`);
+  if (
+    strongFaction !== undefined &&
+    (values.scenario !== "ffa" || values.tested !== undefined)
+  )
+    throw new Error("--strong-faction needs --scenario ffa without --tested");
+  if (!["baseline", "candidate"].includes(values.strong))
+    throw new Error("--strong is baseline or candidate");
   const scenario = values.scenario as ScenarioV7;
   const jobs = jobsForV7(scenario, {
     matches: Number(values.matches ?? (scenario === "think" ? 6 : 48)),
@@ -209,6 +237,8 @@ async function main(): Promise<void> {
     maps: values.maps.split(",") as MapTypeV7[],
     allies: Number(values.allies),
     allFactions: values["all-factions"],
+    testedFaction: values.tested ?? null,
+    strongFaction: strongFaction ?? null,
     headStart: headStartOf(
       values["head-start"] ??
         { ffa: "10:25:5", coop: "3:10:6", saved: "1:10:12" }[
@@ -222,6 +252,7 @@ async function main(): Promise<void> {
   });
   const candidate = snapshotOf(values.candidate);
   const baseline = snapshotOf(values.baseline);
+  const strong = values.strong === "candidate" ? candidate : baseline;
   const parallel = Number(values.jobs);
   // The engine is the candidate's in both arms, so a rules change does not
   // pass for a stronger policy.
@@ -230,6 +261,7 @@ async function main(): Promise<void> {
     engine,
     tested,
     base: baseline,
+    strong,
   });
 
   // The baseline's matches are the same in every run against one revision:
@@ -239,6 +271,7 @@ async function main(): Promise<void> {
   const key = createHash("sha256")
     .update(hashOf(engine, ["src/engine"]))
     .update(baseline)
+    .update(strong)
     .update(readFileSync(join(ROOT, "scripts", "ai-bench", "worker.ts")))
     .digest("hex")
     .slice(0, 16);

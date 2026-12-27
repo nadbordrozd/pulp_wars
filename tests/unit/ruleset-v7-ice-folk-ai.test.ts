@@ -329,8 +329,9 @@ describe("Ice Folk Normal AI: production and research", () => {
 
 describe("Ice Folk Normal AI: against the Ice Folk", () => {
   it("kills the Witch first", () => {
+    // (A Knight would ride through both, `pulp_wars-kali.4`.)
     const state = againstIce([
-      own("KNIGHT", 5, 4),
+      own("SWORDSMAN", 5, 4),
       own("FIGHTER", 7, 4),
       foe("CAPTAIN", 5, 3, { hp: 2 }),
       foe("FIGHTER", 6, 3, { hp: 2 }),

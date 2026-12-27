@@ -857,7 +857,8 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     // fighters. Finding the enemy (`pulp_wars-q23w`): the fight at a city an
     // assault landing goes in beside counts land and embarked fighters.
     // `pulp_wars-3s1c`: Mountains hold up land-form fighters.
-    "src/ai/v7.ts": 65,
+    // `pulp_wars-kali.4`: only a land-form unit rides (Overrun, Feast).
+    "src/ai/v7.ts": 66,
     // The giants' signatures (`pulp_wars-w49.31`): a giant has its
     // signature in land form only (section 6.0, G2), and so has a Troll
     // that throws; the unit a crush is added to, the unit lined up behind

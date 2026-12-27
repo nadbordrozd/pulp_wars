@@ -75,6 +75,7 @@ import {
 import { forbiddenTechnologiesV7 } from "../engine/v7/forbidden-technologies";
 import type { CombatPreviewV7 } from "../engine/v7/events";
 import {
+  attackMaximumRangeV7,
   blizzardHalvedDamageV7,
   attackBreathesFrostV7,
   blizzardProtectsV7,
@@ -161,6 +162,7 @@ import type {
   PublicCityV7,
   PublicUnitV7,
 } from "../engine/v7/view";
+import { feastReadyV7, unitFeastsV7 } from "../engine/v7/vampire-banshee";
 import {
   ARMY_AGGRESSION_CITY_PRIORITY_V7,
   ARMY_AGGRESSION_LEVELS_V7,
@@ -981,6 +983,20 @@ import {
   scaleDecisionViewV7,
   scaleModeV7,
 } from "./v7-scale";
+import {
+  RIDE_ENDS_V7,
+  RIDE_KILLS_V7,
+  RIDE_LEAVES_CENTER_VALUE_V7,
+  RIDE_LOSS_PERCENT_V7,
+  RIDE_OPENING_GAIN_V7,
+  RIDE_OPENING_PRIORITY_V7,
+  RIDE_OPENINGS_V7,
+  RIDE_PRIORITY_V7,
+  ridesV7,
+  type RideLinkV7,
+  type RideStartV7,
+  type RideV7,
+} from "./v7-ride";
 
 /**
  * Freezes ice docks (`pulp_wars-jjzz`, 7r141): an own dock the naval plans
@@ -14822,6 +14838,13 @@ function isPolicyCandidate(
   context: PolicyContextV7,
   command: CommandV7,
 ): boolean {
+  // The ride (`pulp_wars-kali.4`): its next step passes every rule that
+  // holds a unit back; the plan has weighed what they guard.
+  if (
+    (command.kind === "MOVE" || command.kind === "ATTACK") &&
+    ridePlanV7(context)?.step === command
+  )
+    return true;
   // One tile, one meaning (`pulp_wars-3u8d`, 7r131): `RECOVER` is gone, and
   // a unit recovers by itself at End Turn when it has not moved or acted.
   // The seat held a wounded unit with a Wait where it used to Recover (the
@@ -29396,7 +29419,24 @@ function* scoreCommandSteps(
             command,
           )
         : undefined;
-  return scoreCommandWithContext(context, command, readyTuple, knightOverrun);
+  const score = scoreCommandWithContext(
+    context,
+    command,
+    readyTuple,
+    knightOverrun,
+  );
+  // The ride (`pulp_wars-kali.4`): its next step before every ordinary hit.
+  if (command.kind !== "MOVE" && command.kind !== "ATTACK") return score;
+  const ride = ridePlanV7(context);
+  return ride?.step !== command
+    ? score
+    : {
+        ...score,
+        priority: Math.max(
+          score.priority,
+          ride.opening ? RIDE_OPENING_PRIORITY_V7 : RIDE_PRIORITY_V7,
+        ),
+      };
 }
 
 interface KnightOverrunSequenceValue {
@@ -29409,6 +29449,472 @@ interface KnightOverrunSequenceValue {
 type AttackCommandV7 = Extract<CommandV7, { kind: "ATTACK" }>;
 type MoveCommandV7 = Extract<CommandV7, { kind: "MOVE" }>;
 type DisbandCommandV7 = { readonly kind: "DISBAND"; readonly unitId: UnitId };
+
+/** What a seat's unit with Overrun does first this turn (`v7-ride.ts`). */
+interface RidePlanV7 {
+  readonly riderId: UnitId;
+  /** The rider's next command, or the opening hit of another unit. */
+  readonly step: CommandV7;
+  readonly opening: boolean;
+  readonly kills: number;
+  /** Coins the ride kills, less the rider's risk where it ends. */
+  readonly worth: number;
+  readonly targets: readonly UnitId[];
+}
+
+const RIDE_PLAN_CACHE_V7 = new WeakMap<PolicyContextV7, RidePlanV7 | null>();
+
+/**
+ * The ride (`pulp_wars-kali.4`): the best chain of kills an own unit with
+ * Overrun has now, or null. It is searched again on every decision, from the
+ * view alone, and goes on the same way because each kill leaves the rest of
+ * the ride on offer; an enemy that steps out of the dark makes it longer.
+ */
+function ridePlanV7(context: PolicyContextV7): RidePlanV7 | null {
+  const cached = RIDE_PLAN_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const plan = computeRidePlanV7(context);
+  RIDE_PLAN_CACHE_V7.set(context, plan);
+  return plan;
+}
+
+function computeRidePlanV7(context: PolicyContextV7): RidePlanV7 | null {
+  const view = context.view;
+  if (
+    !armyAggressionForV7(context).enabled ||
+    view.setup.mapType === "MISSION" ||
+    context.lookup.visibleHostiles.length === 0
+  )
+    return null;
+  let best: RidePlanV7 | null = null;
+  for (const rider of view.units) {
+    if (
+      rider.ownerId !== view.viewer.id ||
+      rider.form !== "LAND" ||
+      !(
+        primaryReadyForPolicyV7(rider) ||
+        rider.activation.overrunActive ||
+        feastReadyV7(view, rider)
+      ) ||
+      !(
+        unitRoleRuleV7(view, rider).abilities.includes("OVERRUN") ||
+        unitFeastsV7(view, rider)
+      )
+    )
+      continue;
+    const plan = riderPlanV7(context, rider);
+    if (plan === null) continue;
+    // A ride that has begun is finished before another begins.
+    if (!primaryReadyForPolicyV7(rider)) return plan;
+    if (best === null || plan.worth > best.worth) best = plan;
+  }
+  return best;
+}
+
+/** The unit's price in Coins, a reward unit at its stand-in price. */
+function unitPriceV7(view: PlayerViewV7, unit: PublicUnitV7): number {
+  return unitRoleRuleV7(view, unit).cost ?? ARMY_REWARD_UNIT_COST_V7;
+}
+
+function riderPlanV7(
+  context: PolicyContextV7,
+  rider: PublicUnitV7,
+): RidePlanV7 | null {
+  const view = context.view;
+  const riding = !primaryReadyForPolicyV7(rider);
+  // A Vampire has one more attack after its first kill (Feast), no more.
+  const feasts = unitFeastsV7(view, rider);
+  const foesBeside = (at: CoordV7): PublicUnitV7[] =>
+    neighbors8V7(view, at).flatMap((near) =>
+      (context.threatLookup.occupantsByKey.get(coordKey(near)) ?? []).filter(
+        (unit) =>
+          unit.hp > 0 &&
+          isHostile(view, unit.ownerId) &&
+          context.curiosities?.monsterById.has(unit.id) !== true,
+      ),
+    );
+  // The first commands on offer: a blow from here, or a Move beside an enemy.
+  const blows = new Map<UnitId, CommandV7>();
+  const moves: { readonly command: MoveCommandV7; readonly at: CoordV7 }[] = [];
+  for (const command of context.commands) {
+    if (command.kind === "ATTACK" && command.unitId === rider.id)
+      blows.set(command.targetUnitId, command);
+    else if (command.kind === "MOVE" && command.unitId === rider.id) {
+      const at = command.path.at(-1);
+      if (
+        at !== undefined &&
+        !isAutoembarkMoveV7(context, command) &&
+        gateTraversalExitV7(context, command) === null &&
+        foesBeside(at).length > 0
+      )
+        moves.push({ command, at });
+    }
+  }
+  if (blows.size === 0 && moves.length === 0) return null;
+
+  /** What the rider cannot kill from a tile: the target, and its damage. */
+  const blocked = new Map<UnitId, number>();
+  /** The enemies another unit's hit is taken to have weakened, by HP left. */
+  let opened: { readonly id: UnitId; readonly hp: number } | null = null;
+  interface Read {
+    readonly target: PublicUnitV7;
+    readonly damage: number;
+    readonly link: RideLinkV7 | null;
+  }
+  const readsOf = (from: PlayerViewV7, at: CoordV7): readonly Read[] =>
+    foesBeside(at).flatMap((target): Read[] => {
+      if (!from.units.some((unit) => unit.id === target.id)) return [];
+      const preview = queryCombatPreviewV7(from, rider.id, target.id);
+      if (preview === null) return [];
+      const base = {
+        targetId: target.id,
+        value: unitPriceV7(view, target),
+        toll: 0,
+        also: [],
+        last: feasts
+          ? !preview.feast || preview.attacksRemaining === 0
+          : !preview.overrunAdvance,
+        end: coordKey(preview.advances ? target.at : at),
+      };
+      if (!preview.defenderDies) {
+        blocked.set(
+          target.id,
+          Math.max(blocked.get(target.id) ?? 0, preview.damageToDefender),
+        );
+        // Opened, it falls as any other unit does: the rider rides on.
+        const falls = {
+          ...base,
+          last: feasts && from.feastedThisTurn.includes(rider.id),
+          end: coordKey(target.at),
+        };
+        return [
+          {
+            target,
+            damage: preview.attackerDies ? 0 : preview.damageToDefender,
+            link: falls,
+          },
+        ];
+      }
+      return [
+        {
+          target,
+          damage: Number.POSITIVE_INFINITY,
+          link:
+            deathBlastDamageV7(view, target) > 0
+              ? rideBlastV7(context, from, rider, target, base)
+              : base,
+        },
+      ];
+    });
+  const linksOf = (reads: readonly Read[]): RideLinkV7[] =>
+    reads.flatMap((read) =>
+      read.link !== null &&
+      (read.damage === Number.POSITIVE_INFINITY ||
+        (opened?.id === read.target.id && read.damage >= opened.hp))
+        ? [read.link]
+        : [],
+    );
+  // The rider on the tile of its last victim, which is off the board. The
+  // other victims matter to what it can kill there only when they held it in
+  // awe (a Cult's Idol Bearers), so only those are told apart.
+  const bearers = context.lookup.visibleHostiles.filter((unit) =>
+    cultEscortV7(view, unit),
+  );
+  const readsByTile = new Map<string, readonly Read[]>();
+  let linksByTile = new Map<string, readonly RideLinkV7[]>();
+  const linksFrom = (
+    tile: string,
+    dead: ReadonlySet<UnitId>,
+  ): readonly RideLinkV7[] => {
+    const felled =
+      bearers.length === 0
+        ? []
+        : bearers.filter(
+            (unit) =>
+              dead.has(unit.id) && distance(unit.at, coordOfKeyV7(tile)) === 1,
+          );
+    const key = [tile, ...felled.map((unit) => unit.id)].join(";");
+    const known = linksByTile.get(key);
+    if (known !== undefined) return known;
+    let reads = readsByTile.get(key);
+    if (reads === undefined) {
+      const at = coordOfKeyV7(tile);
+      reads =
+        foesBeside(at).length === 0
+          ? []
+          : readsOf(
+              projectPublicUnits(
+                feasts ? { ...view, feastedThisTurn: [rider.id] } : view,
+                view.units.flatMap((unit) =>
+                  unit.id === rider.id
+                    ? [
+                        {
+                          ...unit,
+                          at,
+                          activation: {
+                            ...unit.activation,
+                            attacked: true,
+                            attacksUsed: Math.max(
+                              1,
+                              unit.activation.attacksUsed,
+                            ),
+                            inspired: false,
+                            overrunActive: !feasts,
+                            handled: false,
+                          },
+                        },
+                      ]
+                    : same(unit.at, at) || felled.includes(unit)
+                      ? []
+                      : [unit],
+                ),
+                [rider.id],
+              ),
+              at,
+            );
+      readsByTile.set(key, reads);
+    }
+    const links = linksOf(reads);
+    linksByTile.set(key, links);
+    return links;
+  };
+  const standing = blows.size === 0 ? [] : readsOf(view, rider.at);
+  const begun = moves.map((move) => ({
+    command: move.command,
+    reads: readsOf(
+      projectPublicUnitForPolicyV7(view, rider.id, {
+        at: move.at,
+        activation: {
+          ...rider.activation,
+          moved: true,
+          movedPathLength: move.command.path.length,
+        },
+      }),
+      move.at,
+    ),
+  }));
+
+  const price = unitPriceV7(view, rider);
+  const loss = (price * RIDE_LOSS_PERCENT_V7) / 100;
+  const doomed = (
+    at: CoordV7,
+    hp: number,
+    dead: ReadonlySet<UnitId>,
+  ): boolean => {
+    if (hp <= 0) return true;
+    const units = view.units.flatMap((unit) =>
+      unit.id === rider.id
+        ? [{ ...unit, at, hp }]
+        : dead.has(unit.id)
+          ? []
+          : [unit],
+    );
+    const after = projectPublicUnits(view, units, [rider.id]);
+    const unit = after.units.find((item) => item.id === rider.id);
+    return (
+      unit !== undefined &&
+      visibleImmediateDamage(after, unit, at, context) >= hp
+    );
+  };
+  const city = context.lookup.citiesByKey.get(coordKey(rider.at));
+  const center = city?.ownerId === view.viewer.id ? city : undefined;
+  const search = (): {
+    readonly ride: RideV7<CommandV7>;
+    readonly worth: number;
+  } | null => {
+    linksByTile = new Map();
+    const starts: RideStartV7<CommandV7>[] = [];
+    const still = linksOf(standing).filter((link) => blows.has(link.targetId));
+    if (still.length > 0)
+      starts.push({
+        links: still,
+        command: (link) => blows.get(link.targetId) as CommandV7,
+      });
+    for (const move of begun) {
+      const links = linksOf(move.reads);
+      if (links.length > 0) starts.push({ links, command: () => move.command });
+    }
+    if (starts.length === 0) return null;
+    let best: { ride: RideV7<CommandV7>; worth: number } | null = null;
+    for (const ride of ridesV7(starts, linksFrom, rider.hp).slice(
+      0,
+      RIDE_ENDS_V7,
+    )) {
+      if (best !== null && ride.value <= best.worth) break;
+      if (!riding && ride.kills < RIDE_KILLS_V7) continue;
+      const worth =
+        ride.value -
+        (ride.hp <= 0
+          ? price
+          : !feasts && doomed(coordOfKeyV7(ride.end), ride.hp, ride.dead)
+            ? loss
+            : 0);
+      if (worth < 0 || (best !== null && worth <= best.worth)) continue;
+      if (center !== undefined && !riderLeavesCenterV7(context, center, ride))
+        continue;
+      best = { ride, worth };
+    }
+    return best;
+  };
+
+  const plain = search();
+  let plan: RidePlanV7 | null =
+    plain === null
+      ? null
+      : {
+          riderId: rider.id,
+          step: plain.ride.command,
+          opening: false,
+          kills: plain.ride.kills,
+          worth: plain.worth,
+          targets: plain.ride.targets,
+        };
+  // The enemy in the way that one hit of another unit makes a link.
+  const openings = [...blocked]
+    .flatMap(([id, damage]) => {
+      const target = context.lookup.unitsById.get(id);
+      const hit =
+        target === undefined || damage <= 0 || damage >= target.hp
+          ? null
+          : rideOpeningHitV7(context, rider, target, damage);
+      return hit === null ? [] : [{ id, ...hit }];
+    })
+    .slice(0, RIDE_OPENINGS_V7);
+  for (const opening of openings) {
+    opened = { id: opening.id, hp: opening.hp };
+    const found = search();
+    if (
+      found === null ||
+      !found.ride.dead.has(opening.id) ||
+      (!riding && found.ride.kills < RIDE_KILLS_V7) ||
+      found.worth < (plain?.worth ?? 0) + RIDE_OPENING_GAIN_V7 ||
+      (plan !== null && found.worth <= plan.worth)
+    )
+      continue;
+    plan = {
+      riderId: rider.id,
+      step: opening.command,
+      opening: true,
+      kills: found.ride.kills,
+      worth: found.worth,
+      targets: found.ride.targets,
+    };
+  }
+  return plan;
+}
+
+/** A kill whose victim explodes: who else falls, and what the rider takes. */
+function rideBlastV7(
+  context: PolicyContextV7,
+  from: PlayerViewV7,
+  rider: PublicUnitV7,
+  target: PublicUnitV7,
+  link: RideLinkV7,
+): RideLinkV7 {
+  const blast = previewAttackExplosionsV7(from, rider.id, target.id);
+  if (blast === null) return link;
+  let { value, toll } = link;
+  const also: UnitId[] = [];
+  for (const explosion of blast.explosions)
+    for (const hit of explosion.results) {
+      if (hit.unitId === null || hit.unitId === target.id) continue;
+      if (hit.unitId === rider.id) {
+        toll += hit.damage;
+        continue;
+      }
+      const unit = context.lookup.unitsById.get(hit.unitId);
+      if (!hit.dies || unit === undefined) continue;
+      const price = unitPriceV7(context.view, unit);
+      if (hit.friendly) value -= price;
+      else {
+        value += price;
+        also.push(hit.unitId);
+      }
+    }
+  return { ...link, value, toll, also };
+}
+
+/**
+ * The hit of another own unit, on offer now, that leaves `target` for the
+ * rider's `damage`: one that neither kills it nor costs the unit its life,
+ * hurts no own unit, and takes no garrison off its center.
+ */
+function rideOpeningHitV7(
+  context: PolicyContextV7,
+  rider: PublicUnitV7,
+  target: PublicUnitV7,
+  damage: number,
+): { readonly command: AttackCommandV7; readonly hp: number } | null {
+  let best: {
+    readonly command: AttackCommandV7;
+    readonly hp: number;
+    readonly taken: number;
+  } | null = null;
+  for (const command of context.commands) {
+    if (
+      command.kind !== "ATTACK" ||
+      command.targetUnitId !== target.id ||
+      command.unitId === rider.id
+    )
+      continue;
+    const preview = queryCombatPreviewV7(
+      context.view,
+      command.unitId,
+      target.id,
+    );
+    if (
+      preview === null ||
+      preview.defenderDies ||
+      preview.attackerDies ||
+      preview.push === "WILL_PUSH" ||
+      preview.splash.some(
+        (hit) => friendlySplashUnitV7(context.view, hit.unitId) !== undefined,
+      ) ||
+      target.hp - preview.damageToDefender > damage ||
+      armyGarrisonHoldsV7(context, command)
+    )
+      continue;
+    if (best === null || preview.damageToAttacker < best.taken)
+      best = {
+        command,
+        hp: target.hp - preview.damageToDefender,
+        taken: preview.damageToAttacker,
+      };
+  }
+  return best;
+}
+
+/**
+ * Whether the garrison of an own center may ride away from it: nobody left
+ * alive threatens the center, its city trains another garrison this turn,
+ * another own unit steps in, or the ride decides the battle.
+ */
+function riderLeavesCenterV7(
+  context: PolicyContextV7,
+  city: PlayerViewV7["cities"][number],
+  ride: RideV7<CommandV7>,
+): boolean {
+  const view = context.view;
+  if (
+    ride.value >= RIDE_LEAVES_CENTER_VALUE_V7 ||
+    !context.threats.some(
+      (threat) => threat.cityId === city.id && !ride.dead.has(threat.unitId),
+    )
+  )
+    return true;
+  if (
+    context.tactical.defenderReplacementActionKeys.has(
+      policyCommandKeyV7(ride.command),
+    )
+  )
+    return true;
+  return (
+    city.cityActionAvailable !== false &&
+    freeCapacity(view, city.id) > 0 &&
+    view.viewer.coins >=
+      (effectiveRoleRuleV7("FIGHTER", view.viewer.faction).cost ?? 0)
+  );
+}
 
 /** Bounded two-attack public lookahead with projected Overrun advances. */
 function bestKnightOverrunSequence(
@@ -29528,8 +30034,21 @@ function* publicKnightOverrunAttacksSteps(
   unitId: UnitId,
 ): Generator<void, readonly AttackCommandV7[]> {
   const result: AttackCommandV7[] = [];
+  const actor = view.units.find((unit) => unit.id === unitId);
+  if (actor === undefined) return result;
+  const tile = findPublicTileV7(view, actor.at);
+  const range = attackMaximumRangeV7(
+    view,
+    actor,
+    tile?.explored === true ? tile : undefined,
+  );
   for (const target of view.units) {
-    if (!isHostile(view, target.ownerId)) continue;
+    // Out of range the preview is null: do not ask it (`pulp_wars-kali.4`).
+    if (
+      !isHostile(view, target.ownerId) ||
+      distance(actor.at, target.at) > range
+    )
+      continue;
     yield;
     const command: AttackCommandV7 = {
       kind: "ATTACK",
@@ -32358,6 +32877,10 @@ const distance = (left: CoordV7, right: CoordV7) =>
 const same = (left: CoordV7, right: CoordV7 | null) =>
   right !== null && left.x === right.x && left.y === right.y;
 const coordKey = (at: CoordV7) => `${at.y},${at.x}`;
+const coordOfKeyV7 = (key: string): CoordV7 => {
+  const [y = 0, x = 0] = key.split(",").map(Number);
+  return { x, y };
+};
 
 // This import is intentionally type checked: every improvement participates in
 // policy/telemetry inventories even when a particular score is generic.

@@ -107,6 +107,7 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       "../engine/v7/types",
       "../engine/v7/spatial-economy",
       "../engine/v7/view",
+      "../engine/v7/vampire-banshee",
       // Tuning 5 (`pulp_wars-w49.4`): army play (numbers and composition).
       "./v7-army",
       // pulp_wars-mch9.9: the Cult seat (public view only).
@@ -174,6 +175,7 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // pulp_wars-z6za: the scale mode for huge seats (the public view and
       // the public command enumeration only).
       "./v7-scale",
+      "./v7-ride",
     ]);
     expect(source).not.toMatch(
       /\bGameStateV7\b|applyCommandV7|createPlayableGameV7|estimateCombatV7/,

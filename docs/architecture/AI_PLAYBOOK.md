@@ -33,8 +33,9 @@ The player judges the AI by the middle game: does it use what it has?
 8. **Ride, and do not be ridden.** A Knight, a Scrap Buggy or a Tyrannosaurus
    attacks again after each kill. One Knight that starts its turn with a ride
    of ten kills decides a game, and that is how a person wins the middle game
-   (`pulp_wars-kali.1`). Find the ride before any other unit takes its first
-   link, and do not stand 10-HP units side by side where one can begin.
+   (`pulp_wars-kali.1`). The AI plans its ride before any other unit hits
+   (`ridePlanV7`, `pulp_wars-kali.4`). It still stands 10-HP units side by side
+   where an enemy's ride can begin.
 9. **Clear your own centers first.** An enemy on an own center at the end of
    the turn is a lost city; if this turn's hits can kill it, nothing else
    comes before them.
@@ -55,10 +56,17 @@ The player judges the AI by the middle game: does it use what it has?
   (commit `1c318052`), measured in the same session. Cache per decision on
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
-  Since `pulp_wars-kali.3` there is little headroom left (mean +12%, p95 +4%):
-  stronger seats field more units, and each costs time. The arms of the bench
-  run one after the other, so any other load on the machine spoils the
-  comparison; then run the policies side by side and count CPU time.
+  Stronger seats field more units, and each costs time.
+  **There is no headroom**: `pulp_wars-kali.4`
+  stands at +21% mean and +29% p95 (12 matches), so the next change has to pay
+  first. The arms of the bench run one after the other, so any other load on
+  the machine spoils the comparison; then run the policies side by side and
+  count CPU time.
+- **Pay for a new search with an old one.** Profile a `think` match
+  (`node --cpu-prof`) before adding cost: one errand planner took 17% of the
+  policy's time by asking a dear question before a cheap one
+  (`pulp_wars-kali.4`). Prove such a change by comparing every candidate's
+  score of both versions on the same views.
 - **Easy and missions stay as they are.** New army rules apply to a Normal
   army seat outside missions with the aggression rules on
   (`armyAggressionForV7(context).enabled`).
@@ -104,6 +112,8 @@ npm run ai:bench -- --help
 npm run ai:bench -- --scenario coop --matches 72
 npm run ai:bench -- --scenario ffa --matches 150 --seed 4000 --all-factions
 npm run ai:bench -- --scenario saved --save bundle.json --from-rounds 6,9,12
+npm run ai:bench -- --scenario ffa --tested ORIGINAL --matches 120
+npm run ai:bench -- --scenario ffa --strong candidate --strong-faction ORIGINAL
 npm run ai:bench -- --scenario think --baseline 1c318052
 ```
 
@@ -122,6 +132,11 @@ The engine is the working tree's for both; so it compares policies, not rules.
 
 - `ffa` plays Humans, Undead, Goblins, Martians and Dinosaurs unless
   `--all-factions` is given; then all nine take turns in every seat.
+- `--tested FACTION` (`ffa`, `h2h`) tests one seat of that faction: use it when
+  a change touches one faction, which `--all-factions` sees in every third
+  match only. In `h2h` a seat of the same faction plays the baseline; every
+  seed is played twice with the two seats swapped, and the seed is the unit of
+  the error.
 - **Simulations need the user's word** (CLAUDE.md). The bench is in no gate.
 - **Give the strong seat enough** (`--head-start round:Coins:Coins-a-turn`)
   that the baseline wins a third to a half of its matches; the defaults do.
@@ -129,11 +144,12 @@ The engine is the working tree's for both; so it compares policies, not rules.
 - **Do not play on until it passes.** A look at the numbers and a longer run
   is a second chance for luck: write the extension and a stricter bar (2.2)
   down first, analyse all pairs together, and stop there.
-- **The strong seat is this AI**, with its faults: where a Knight has three or
-  more kills ready it makes a seventh of them, so it punishes no clump. A seat
-  that plays its rides scores 3.8 +-0.7 points more over the same 96 matches.
-  Measure defence against a person with a strong seat that plays like one
-  (`pulp_wars-kali.1`).
+- **The strong seat is the frozen AI**, with its faults. `--strong candidate`
+  (`ffa`, `coop`) lets it play the working tree's policy in both arms: use it
+  when the tested seats' defence is the question and the baseline attacks worse
+  than the candidate. A baseline from `pulp_wars-kali.4` on rides by itself.
+  Only a Human, Goblin or Dinosaur strong seat has riders:
+  `--strong-faction ORIGINAL` gives it to Humans in every match.
 - **Trust 2 standard errors.** 72 matches resolve about 4 points of score
   share, 150 about 2.5. Most ideas are worth less than that; say so.
 - `idle turns` and `units in contact` (rounds 6 to 20) show whether the army
@@ -184,3 +200,4 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | A dug-in Dwarf walks to its village or target                          | -1.4 +-1.2 score share of the Dwarfs (48)        | `kali.1`  |
 | Only the order of the hunts: the besieger on an own center first       | a quarter fewer left; +0.7 +-1.3 score share     | `kali.1`  |
 | Spacing by the whole crowd against a visible unit with Overrun         | +0.3 +-0.4 share against a seat that rides       | `kali.1`  |
+| A ride from three kills, or from a single one, instead of two          | no difference beyond noise                       | `kali.4`  |

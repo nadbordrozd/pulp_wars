@@ -468,6 +468,8 @@ describe("the assault: massing, fire first, and the gap", () => {
   });
 
   it("fires its siege and ranged units at the anchor first and finishes with the melee", () => {
+    // (No Knight here: with one the shooters open its ride instead, which
+    // kills the same three units, `ruleset-v7-ride-ai.test.ts`.)
     // A Guard in a Forest between two Swordsmen, a Catapult behind; the
     // attackers are worth 222 against 148.
     const state = forestV7(
@@ -479,7 +481,7 @@ describe("the assault: massing, fire first, and the gap", () => {
           { seat: 0, role: "FIGHTER", at: at(6, 1) },
           { seat: 0, role: "FIGHTER", at: at(6, 3) },
           { seat: 0, role: "SWORDSMAN", at: at(6, 2) },
-          { seat: 0, role: "KNIGHT", at: at(8, 3) },
+          { seat: 0, role: "SWORDSMAN", at: at(6, 4) },
           { seat: 0, role: "FIGHTER", at: at(8, 8) },
           { seat: 1, role: "GUARD", at: at(5, 2) },
           { seat: 1, role: "SWORDSMAN", at: at(5, 1) },

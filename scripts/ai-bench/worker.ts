@@ -14,8 +14,8 @@ import type { BenchJobV7 } from "./jobs.ts";
 /**
  * One worker of the AI bench: plays its share of the matches of one arm and
  * appends one JSON line a match. The engine is the arm's candidate's for
- * every seat; the policies are the arm's on the tested seats and the frozen
- * baseline's on the others.
+ * every seat; the policies are the arm's on the tested seats, `strongRoot`'s
+ * on the strong seat, and the frozen baseline's on the others.
  */
 export interface SeatRowV7 {
   readonly seat: number;
@@ -55,6 +55,8 @@ export interface MatchRowV7 {
   readonly refused?: readonly string[];
   readonly strongSeat: number | null;
   readonly tested: readonly number[];
+  /** `h2h --tested`: the seats its score is compared with. */
+  readonly against?: readonly number[] | undefined;
   readonly final: readonly SeatRowV7[];
   /** The seats at the end of `SNAP_ROUNDS`. */
   readonly snaps: Readonly<Record<string, readonly SeatRowV7[]>>;
@@ -101,8 +103,8 @@ const COUNTED_ROUNDS = 15;
 const CONTACT_RADIUS = 3;
 
 async function main(): Promise<void> {
-  const [jobsFile, outFile, engineRoot, testedRoot, baseRoot] =
-    process.argv.slice(2) as [string, string, string, string, string];
+  const [jobsFile, outFile, engineRoot, testedRoot, baseRoot, strongRoot] =
+    process.argv.slice(2) as [string, string, string, string, string, string];
   const load = <T>(root: string, path: string): Promise<T> =>
     import(pathToFileURL(`${root}/${path}`).href) as Promise<T>;
   const engine = await load<typeof EngineModule>(
@@ -128,6 +130,7 @@ async function main(): Promise<void> {
   type Policy = typeof PolicyModule;
   const tested = await load<Policy>(testedRoot, "src/ai/v7.ts");
   const base = await load<Policy>(baseRoot, "src/ai/v7.ts");
+  const strong = await load<Policy>(strongRoot, "src/ai/v7.ts");
 
   const savedPositions = new Map<string, GameStateV7>();
   const savedPosition = (file: string, round: number): GameStateV7 => {
@@ -254,7 +257,11 @@ async function main(): Promise<void> {
           };
         }
       }
-      const policy = testedSeats.has(seat) ? tested : base;
+      const policy = testedSeats.has(seat)
+        ? tested
+        : actor === strongId
+          ? strong
+          : base;
       let command: CommandV7 | null;
       try {
         const view = viewForV7(state, actor);
@@ -414,6 +421,7 @@ async function main(): Promise<void> {
       refused,
       strongSeat: job.strongSeat,
       tested: [...testedSeats],
+      against: job.against,
       final: snapshot(),
       snaps,
       coins,

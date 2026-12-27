@@ -1080,26 +1080,39 @@ export function planCuriosityErrandsV7(
         if (route === null || toGun === undefined) continue;
         const move = Math.max(1, tools.move(unit));
         const turns = (steps: number): number => Math.ceil(steps / move);
-        let landing: { readonly at: CoordV7; readonly onward: number } | null =
-          null;
-        for (const at of queryMoonGunLandingsV7(view, unit.id, gun)) {
-          const onward = route.steps(at);
-          if (
-            onward === undefined ||
-            tools.danger(unit, at) >= unit.hp ||
-            facts.monsters.some((monster) => monster.avoidKeys.has(key(at)))
-          )
-            continue;
-          if (landing === null || onward < landing.onward)
-            landing = { at, onward };
-        }
-        if (landing === null) continue;
-        const through = turns(toGun) + 1 + turns(landing.onward);
         const direct = route.steps(unit.at);
-        const saved = direct === undefined ? limit : turns(direct) - through;
-        if (saved < MOON_GUN_TURNS_SAVED_V7) continue;
-        if (best === undefined || saved > best.saved)
-          best = { unit, landing: landing.at, saved };
+        const savedBy = (onward: number): number =>
+          direct === undefined
+            ? limit
+            : turns(direct) - (turns(toGun) + 1 + turns(onward));
+        const pays = (onward: number): boolean => {
+          const saved = savedBy(onward);
+          return (
+            saved >= MOON_GUN_TURNS_SAVED_V7 &&
+            (best === undefined || saved > best.saved)
+          );
+        };
+        // The danger of a landing is the dear question: ask it only of the
+        // landings that save enough, the nearest to the goal first
+        // (`pulp_wars-kali.4`, the same choice in less time).
+        if (!pays(0)) continue;
+        const landing = queryMoonGunLandingsV7(view, unit.id, gun)
+          .flatMap((at) => {
+            const onward = route.steps(at);
+            return onward !== undefined && pays(onward) ? [{ at, onward }] : [];
+          })
+          .sort((left, right) => left.onward - right.onward)
+          .find(
+            ({ at }) =>
+              tools.danger(unit, at) < unit.hp &&
+              !facts.monsters.some((monster) => monster.avoidKeys.has(key(at))),
+          );
+        if (landing !== undefined)
+          best = {
+            unit,
+            landing: landing.at,
+            saved: savedBy(landing.onward),
+          };
       }
       if (best !== undefined)
         errands.set(best.unit.id, {

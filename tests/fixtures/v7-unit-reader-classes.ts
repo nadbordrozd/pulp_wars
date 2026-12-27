@@ -331,6 +331,9 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/ai/v7.ts::afflictionMoveValueV7": "BOARD",
     "src/ai/v7.ts::bestKnightOverrunMoveSequenceSteps": "BOARD",
     "src/ai/v7.ts::bestKnightOverrunSequenceSteps": "BOARD",
+    // `pulp_wars-kali.4`: the ride, over the units on the board.
+    "src/ai/v7.ts::computeRidePlanV7": "BOARD",
+    "src/ai/v7.ts::riderPlanV7": "BOARD",
     "src/ai/v7.ts::biteExposureCostV7": "BOARD",
     "src/ai/v7.ts::chargeAttackScoreV7": "BOARD",
     "src/ai/v7.ts::chargeExposureV7": "BOARD",

@@ -96,7 +96,16 @@ const MEASURES: readonly {
     name: "tested seats' score share %",
     better: "up",
     scenarios: ["coop", "saved", "ffa", "h2h"],
-    of: (row) => share(row.final, row.tested),
+    // Against the seats of its own faction only, where the job names them.
+    of: (row) =>
+      row.against === undefined
+        ? share(row.final, row.tested)
+        : share(
+            row.final.filter((seat) =>
+              [...row.tested, ...(row.against ?? [])].includes(seat.seat),
+            ),
+            row.tested,
+          ),
   },
   {
     name: "tested seats alive %",
@@ -264,12 +273,23 @@ export function reportV7(input: {
     measure.scenarios.includes(scenario),
   );
   if (scenario === "h2h") {
-    // Half the seats play each policy, so 50% is even.
+    // Half the seats play each policy, so 50% is even. With `--tested` a seed
+    // is played twice with the two seats swapped: the seed is the unit, its
+    // two matches are not independent.
     for (const measure of measures) {
-      const values = candidate.flatMap((row) => measure.of(row) ?? []);
-      const even = pairedV7(values.map((value) => [50, value]));
+      const bySeed = new Map<string, number[]>();
+      for (const row of candidate) {
+        const value = measure.of(row);
+        if (value === null || row.error !== null) continue;
+        const unit =
+          row.against === undefined ? row.id : row.id.replace(/-[01]$/, "");
+        bySeed.set(unit, [...(bySeed.get(unit) ?? []), value]);
+      }
+      const even = pairedV7(
+        [...bySeed.values()].map((values) => [50, mean(values)]),
+      );
       lines.push(
-        `${measure.name}: ${number(even.candidate)} (50 is even; ${signed(even.difference)} ± ${number(even.error)}, ${even.count} matches)`,
+        `${measure.name}: ${number(even.candidate)} (50 is even; ${signed(even.difference)} ± ${number(even.error)}, ${even.count} seeds, ${candidate.length} matches)`,
       );
     }
   } else if (scenario !== "think") {

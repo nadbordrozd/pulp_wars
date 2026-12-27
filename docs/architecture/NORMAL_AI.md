@@ -1,5 +1,123 @@
 # Greedy Normal AI
 
+## The AI's Knights ride (`pulp_wars-kali.4`)
+
+A unit with Overrun attacks again after every kill it advances from, without a
+limit. The AI's own Knights made a seventh of the kills they had ready (item 1
+of the next section). Now a Normal army seat plans the ride before anything
+else and plays it to its end. Code: `src/ai/v7-ride.ts` (the search and its
+numbers) and `ridePlanV7` in `src/ai/v7.ts`.
+
+**Who rides.** Overrun belongs to the `KNIGHT` role of three factions: the
+Human Knight (9 Coins), the Goblin Scrap Buggy (8) and the Dinosaur T-Rex (11).
+The Undead Vampire's Feast gives one more attack after its first kill, so its
+ride is two kills long. No other faction has a unit that attacks again.
+
+**The rules.**
+
+1. _The plan._ On every decision, for every own unit of these on land that can
+   still attack: its kills on offer from where it stands and from each Move
+   beside an enemy, then kill after kill, each read once per tile with the
+   public preview (`queryCombatPreviewV7`). The search takes the kill with the
+   fewest kills after it first, which finds a long way through a crowd early
+   (300 tiles a start, 2,400 a rider). A blast (Scrap Buggy victims, bombs)
+   counts what it kills on both sides and what it costs the rider. A dead Idol
+   Bearer no longer holds the rider in awe.
+2. _From two kills_ (`RIDE_KILLS_V7`), if the ride is worth its risk: where
+   the rider would end in lethal reach, 65% of its price is taken off the
+   Coins it kills. So a Knight dies for ten kills, not for two cheap ones.
+3. _First of all hits._ The next step ranks 1292: above every ordinary hit
+   (1240, 1280) and just above a step onto a center (1290), below the relief
+   of an own center and the blow that empties a hostile one (1343 and up). So
+   the ride is done before other units can take its links; no rule has to hold
+   them back.
+4. _An opening hit._ Where an enemy the rider cannot kill bars the way, one hit
+   of another unit that makes it killable comes first (1293), if the ride gains
+   2 Coins or more by it. The three most promising are tried.
+5. _The garrison rides_ when no living enemy threatens its center after the
+   ride, when the city can train another unit, when another unit can step in,
+   or when the ride kills 20 Coins or more. Otherwise it stays.
+
+The plan has no memory: each decision searches the new view. It goes on the
+same way because a kill leaves the rest of the ride on offer, and it grows when
+an enemy steps out of the dark. Easy seats and missions do not ride.
+
+**Counted** (kills ready are searched on the true state, so some are unseen).
+The user's setup, seat 0 Human with a head start, to round 30, 96 fresh
+matches, seeds 110000 to 110095, no command refused:
+
+| Knight turns with three or more kills ready | before | now  |
+| ------------------------------------------- | ------ | ---- |
+| Turns                                       | 261    | 227  |
+| Kills ready, mean                           | 8.10   | 6.48 |
+| Kills made, mean                            | 1.18   | 3.59 |
+| Coins killed, mean                          | 4.6    | 13.3 |
+| No kill made, turns                         | 141    | 68   |
+| Three or more made, turns                   | 48     | 114  |
+| Dead before the next round, turns           | 41     | 36   |
+
+Two Knights often have the same crowd ready, so by the seat's turn the ride is
+nearly whole: the longest ride 6.99 on average, 6.30 kills made by all its
+Knights (before: 8.71 and 2.31). The Human seat's score share rose from 26.2%
+to 28.9% (**+2.8 +-0.6**), its cities by 0.22 +-0.09.
+
+The four factions with riders in one match, no head start, four maps, 48 fresh
+matches, seeds 111000 to 111047 (turns with three or more kills ready, for the
+Vampire two):
+
+| Rider       | Turns before, now | Ready, mean | Made before | Made now |
+| ----------- | ----------------- | ----------- | ----------- | -------- |
+| Knight      | 60, 56            | 9.1, 6.5    | 1.07        | 3.09     |
+| Scrap Buggy | 13, 10            | 5.0, 3.4    | 1.46        | 2.90     |
+| Vampire     | 47, 41            | 2.0, 2.0    | 0.45        | 1.37     |
+| T-Rex       | 0, 0              | -           | -           | -        |
+
+**Measured** against `e2a1c6db` on fresh seeds; the sizes were written down
+before the first look and no run was extended.
+
+| Bench                   | Matches, seeds from | Score share of the tested seats |
+| ----------------------- | ------------------- | ------------------------------- |
+| `ffa --tested ORIGINAL` | 120, 112000         | 11.0 to 11.8, **+0.74 +-0.29**  |
+| `h2h --tested ORIGINAL` | 96, 113000          | 51.2 (50 even), +1.22 +-0.51    |
+| `ffa --tested GOBLIN`   | 48, 114000          | 11.7 to 11.4, -0.30 +-0.25      |
+| `h2h --tested GOBLIN`   | 48, 116000          | 49.97, -0.03 +-0.03             |
+| `h2h --tested UNDEAD`   | 48, 116500          | 49.8, -0.20 +-0.60              |
+| `ffa --all-factions`    | 96, 117000          | 46.1 to 45.9, -0.26 +-0.21      |
+| `coop`                  | 48, 118000          | 64.0 to 64.0, +0.03 +-0.07      |
+
+The error of `h2h` is by seed (each is played twice, seats swapped). The report
+first printed it by match, +-3.16, as if the two were independent; the same
+matches were played again for the right one. `ffa` with an Undead
+or Dinosaur tested seat was not run, for lack of time.
+
+**Tuned** on seeds 100000 to 100047 and 101000 to 101047, 48 matches each, the
+strong Human seat's score share against the frozen policy: from three kills
++2.9 +-0.7, from two +3.9 +-0.9, from one +4.1 +-0.8. The three do not differ
+by more than noise; two leaves single kills to the old rules. The Vampire made 0.69 of 2 kills ready before and 1.36 after (26 and 14
+turns).
+
+**Think time.** The search took 0.2% of a profile of three `think` matches (a
+decision with a rider on the board costs about 6% more). It was paid for by the Moon
+Gun errand (`planCuriosityErrandsV7`): it asked the danger of every landing for
+every unit, 17% of the policy's time in the `think` matches. It now asks it
+only for landings that save enough turns, the nearest to the goal first. The
+commands and all scores are the same on 5,961 decisions of three matches, for
+11% less time. The Overrun lookahead no longer previews enemies out of range.
+In the full `think` run (12 matches a policy, side by side, CPU time, nothing
+else running) a turn takes 238 ms on average and 955 ms at p95, 9% and 15%
+less than `e2a1c6db` (262 and 1,122). Against iteration 1 (`1c318052`: 198 and 740) that is **+21% and +29%, over the limit of 20%**; `e2a1c6db` stands at
++32% and +52% in this session, not at the +12% and +4% measured before. The
+seats now field 13.4 units on average, against 9.5; for the same number of units a
+turn is no slower than in iteration 1 (20 to 29 units: 434 ms and 856).
+
+**Still open.** Riders come late or never. In the 96 matches the Human seat,
+with its head start, had a Knight in 60, first in round 24 (median) and before
+round 20 in 4; seats without a head start had a Knight, a Scrap Buggy or a
+Vampire in a quarter or less of the matches, and a T-Rex in none. That is why
+the even benches above gain little. The careful player of `pulp_wars-kali.1`
+had one in round 15. The next step is to ask what a Knight would kill now
+(the virtual Knight of that section) when choosing technology and units.
+
 ## Two games played by hand: why a person wins (`pulp_wars-kali.1`)
 
 Every bench so far has an AI as the strong player. Here a careful player (an

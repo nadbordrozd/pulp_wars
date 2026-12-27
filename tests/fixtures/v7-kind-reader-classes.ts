@@ -389,6 +389,8 @@ export const KIND_READER_CLASSES_V7: Readonly<
   "src/ai/v7.ts::dwarfPlayV7": "SEAT",
   "src/ai/v7.ts::dwarfResearchFactsV7": "SEAT",
   "src/ai/v7.ts::researchValue": "SEAT",
+  // `pulp_wars-kali.4`: the price of the cheapest unit the seat's city trains.
+  "src/ai/v7.ts::riderLeavesCenterV7": "SEAT",
   "src/ai/v7.ts::dinosaurBranchResearchV7": "SEAT",
   "src/ai/v7.ts::shortestResearchChainForCommand": "SEAT",
   "src/ai/v7.ts::shortestResearchChainForRole": "SEAT",

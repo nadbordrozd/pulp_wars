@@ -33,6 +33,8 @@ export interface BenchJobV7 {
   readonly save?: { readonly file: string; readonly round: number };
   /** The seats the arm's policy plays; every other seat plays the baseline. */
   readonly tested: readonly number[];
+  /** `h2h --tested`: the seats of the same faction on the baseline. */
+  readonly against?: readonly number[];
   /** The strong seat: the head-start seat, or the player against the allies. */
   readonly strongSeat: number | null;
   readonly headStart: HeadStartV7 | null;
@@ -61,6 +63,8 @@ const ALL_FACTIONS: readonly FactionIdV7[] = [
   "CANDY",
   "CULT",
 ];
+export const isFactionV7 = (name: string): name is FactionIdV7 =>
+  (ALL_FACTIONS as readonly string[]).includes(name);
 
 function setupOf(
   seed: number,
@@ -107,6 +111,10 @@ export interface JobOptionsV7 {
   readonly allies: number;
   /** `ffa`: all nine factions in turn, not the five of the older runs. */
   readonly allFactions: boolean;
+  /** `ffa`, `h2h`: one seat of this faction is tested, the others are not. */
+  readonly testedFaction: FactionIdV7 | null;
+  /** `ffa`: the strong seat's faction in every match, not all in turn. */
+  readonly strongFaction?: FactionIdV7 | null;
   readonly headStart: HeadStartV7;
   readonly saveFile: string | null;
   readonly fromRounds: readonly number[];
@@ -127,11 +135,66 @@ export function jobsForV7(
       rounds: options.rounds,
       variation: 0,
     };
-    if (scenario === "ffa") {
+    if (options.testedFaction !== null) {
+      // One tested seat of the faction, in every seat but the strong one's
+      // in turn; the other eight factions rotate through the rest. `h2h`: two
+      // seats of it, one on each policy, and every seed with them swapped.
+      const faction = options.testedFaction;
+      const others = ALL_FACTIONS.filter((other) => other !== faction);
+      if (scenario === "ffa") {
+        const seat = 1 + (index % 3);
+        const factions = rotate(others, index * 3 + Math.floor(index / 8), 3);
+        factions.splice(seat, 0, faction);
+        jobs.push({
+          ...base,
+          id: `ffa-${faction}-${seed}`,
+          group: map,
+          setup: setupOf(seed, map, 16, factions, "RIVAL"),
+          tested: [seat],
+          strongSeat: 0,
+          headStart: options.headStart,
+        });
+      } else if (scenario === "h2h") {
+        const pair = Math.floor(index / 2);
+        const [left, right] = rotate(others, pair * 2, 2) as [
+          FactionIdV7,
+          FactionIdV7,
+        ];
+        const pairMap = at(options.maps, pair);
+        jobs.push({
+          ...base,
+          seed: options.seed + pair,
+          id: `h2h-${faction}-${options.seed + pair}-${index % 2}`,
+          group: pairMap,
+          setup: setupOf(
+            options.seed + pair,
+            pairMap,
+            16,
+            [faction, left, faction, right],
+            "RIVAL",
+          ),
+          tested: index % 2 === 0 ? [0] : [2],
+          against: index % 2 === 0 ? [2] : [0],
+          strongSeat: null,
+          headStart: null,
+        });
+      } else throw new Error("--tested needs --scenario ffa or h2h");
+    } else if (scenario === "ffa") {
       // Iterations 2 to 5 (`foot` jobs): seat 0 has the player's foothold.
-      const factions = options.allFactions
-        ? rotate(ALL_FACTIONS, index * 2 + Math.floor(index / 9), 4)
-        : rotate(HEAD_START_FACTIONS, index, 4);
+      const strong = options.strongFaction ?? null;
+      const factions =
+        strong !== null
+          ? [
+              strong,
+              ...rotate(
+                ALL_FACTIONS.filter((other) => other !== strong),
+                index * 3 + Math.floor(index / 8),
+                3,
+              ),
+            ]
+          : options.allFactions
+            ? rotate(ALL_FACTIONS, index * 2 + Math.floor(index / 9), 4)
+            : rotate(HEAD_START_FACTIONS, index, 4);
       jobs.push({
         ...base,
         id: `ffa-${seed}`,
