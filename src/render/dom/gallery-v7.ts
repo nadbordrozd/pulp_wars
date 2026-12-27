@@ -42,6 +42,7 @@ import {
   type ChibiDomBoxV7,
   type ChibiDomEnvironmentV7,
 } from "./chibi-dom-art-v7";
+import { factionEmblemPictureV7 } from "./faction-emblem-v7";
 import {
   gallerySoundsPanelV7,
   type GallerySoundsPanelV7,
@@ -223,8 +224,8 @@ type DemoStateV7 = "idle" | "playing" | "done";
 /** The table's tile scale and the detail dialog's (CSS px per master px). */
 const TABLE_SCALE = 1;
 const DETAIL_SCALE = 2;
-/** The column emblem: the faction's Fighter portrait. */
-const EMBLEM_BOX: ChibiDomBoxV7 = { width: 32, height: 32 };
+/** Art in a box of this size, or the portrait of a faction emblem's ring. */
+type GalleryArtBoxV7 = ChibiDomBoxV7 | "EMBLEM";
 /** The pause on the idle board before a cue plays (full motion). */
 const IDLE_BEFORE_CUE_MS = 450;
 /** The preview width (CSS px) from which it zooms in to the play zoom. */
@@ -349,7 +350,7 @@ export class GalleryViewV7 {
   #artSlots: {
     readonly slot: HTMLElement;
     readonly subject: ArtSubjectV7;
-    readonly box: ChibiDomBoxV7;
+    readonly box: GalleryArtBoxV7;
     readonly ownerColor: string | undefined;
   }[] = [];
   readonly #terrainArt: GalleryTerrainArtV7;
@@ -841,11 +842,13 @@ export class GalleryViewV7 {
       th.setAttribute("scope", "col");
       th.dataset.faction = faction;
       th.style.setProperty("--faction", factionColourV7(faction));
-      const emblem = el(this.#document, "span", "v7-gallery-emblem");
+      const emblem = el(this.#document, "span", "v7-faction-emblem");
+      emblem.dataset.faction = faction;
+      emblem.dataset.size = "small";
       this.#fillArt(
         emblem,
         portraitSubjectV7("FIGHTER", faction),
-        EMBLEM_BOX,
+        "EMBLEM",
         factionColourV7(faction),
       );
       th.append(emblem, text(this.#document, "span", factionNameV7(faction)));
@@ -1175,7 +1178,7 @@ export class GalleryViewV7 {
   #fillArt(
     slot: HTMLElement,
     subject: ArtSubjectV7,
-    box: ChibiDomBoxV7,
+    box: GalleryArtBoxV7,
     ownerColor: string | undefined,
   ): void {
     this.#artSlots.push({ slot, subject, box, ownerColor });
@@ -1185,7 +1188,7 @@ export class GalleryViewV7 {
   #drawArtSlot(
     slot: HTMLElement,
     subject: ArtSubjectV7,
-    box: ChibiDomBoxV7,
+    box: GalleryArtBoxV7,
     ownerColor: string | undefined,
   ): void {
     const resolution = this.#domArt.resolve({ subject, ownerColor });
@@ -1193,15 +1196,16 @@ export class GalleryViewV7 {
       slot.replaceChildren();
       return;
     }
-    const current = slot.firstElementChild;
+    const current = slot.querySelector("img");
     if (
       resolution.kind === "READY" &&
-      current instanceof HTMLImageElement &&
-      current.dataset.chibiAssetId === resolution.asset.id
+      current?.dataset.chibiAssetId === resolution.asset.id
     )
       return;
     slot.replaceChildren(
-      chibiDomImageV7(this.#document, resolution, box, subject),
+      box === "EMBLEM"
+        ? factionEmblemPictureV7(this.#document, resolution, subject)
+        : chibiDomImageV7(this.#document, resolution, box, subject),
     );
   }
 

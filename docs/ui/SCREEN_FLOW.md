@@ -2791,8 +2791,8 @@ the screens it opens (new game, campaign, Settings, save recovery). Ruleset
   `pulp_wars-2yc.103`) holding **Players** (Alliances, AI head
   start), **Map** (Map, Size, the village and Crowded line, the map's
   sentence, Curiosities, New map / Use seed) and **Factions**, where each
-  seat is a card in its faction's colour with a
-  large emblem. The start button is the one primary button, full width; it
+  seat is a card in its faction's colour with the
+  emblem of the tribe grid ([one framing](STYLE.md#faction-emblems)). The start button is the one primary button, full width; it
   reads **Start regular game** or **Start custom game** (the
   [regular and custom games](QUICK_START.md#regular-and-custom-games) of
   `pulp_wars-2yc.103`; "Play" and "Start new game" before), and a saved

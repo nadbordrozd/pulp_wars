@@ -463,6 +463,10 @@ import {
   type ChibiDomBoxV7,
   type ChibiDomEnvironmentV7,
 } from "./chibi-dom-art-v7";
+import {
+  factionEmblemPictureV7,
+  factionEmblemWindowV7,
+} from "./faction-emblem-v7";
 import { createChibiArtResolverV7 } from "../canvas/chibi-art-resolver-v7";
 import { createGalleryArtV7 } from "../canvas/gallery-sprite-v7";
 import {
@@ -2906,7 +2910,7 @@ export class Ruleset7DomAppView {
       if (faction !== undefined)
         cell
           .querySelector(".v7-faction-emblem")
-          ?.replaceWith(this.#factionEmblem(faction, "small"));
+          ?.replaceWith(this.#factionEmblem(faction));
     }
     return true;
   }
@@ -5037,7 +5041,8 @@ export class Ruleset7DomAppView {
   /**
    * A faction emblem: its Fighter portrait (no new art, CAMPAIGN.md
    * section 1), in the faction's colour, with the placeholder badge where
-   * the art is Human art.
+   * the art is Human art. Every place shares one framing
+   * (faction-emblem-v7.ts); the size is the ring's only.
    */
   #factionEmblem(
     faction: FactionIdV7,
@@ -5047,21 +5052,26 @@ export class Ruleset7DomAppView {
     frame.dataset.faction = faction;
     if (size !== "normal") frame.dataset.size = size;
     frame.setAttribute("aria-hidden", "true");
-    const chibi = this.#chibiArt(
-      portraitSubjectV7("FIGHTER", faction),
-      size === "tiny"
-        ? CHIBI_DOM_BOXES_V7.leaderboard
-        : size === "small"
-          ? CHIBI_DOM_BOXES_V7.passenger
-          : CHIBI_DOM_BOXES_V7.action,
-      factionColourV7(faction),
-    );
+    const subject = portraitSubjectV7("FIGHTER", faction);
+    const resolution = this.#interfaceArt().resolve({
+      subject,
+      ownerColor: factionColourV7(faction),
+    });
     frame.append(
-      factionBadgeArt(
-        this.#document,
-        chibi?.element ?? art(this.#document, UNIT_ART_KEYS_V7.FIGHTER, ""),
-        chibi?.factionArt === true ? null : factionBadgeV7(faction),
-      ),
+      resolution.kind === "MISSING"
+        ? factionBadgeArt(
+            this.#document,
+            factionEmblemWindowV7(
+              this.#document,
+              art(this.#document, UNIT_ART_KEYS_V7.FIGHTER, ""),
+            ),
+            factionBadgeV7(faction),
+          )
+        : factionBadgeArt(
+            this.#document,
+            factionEmblemPictureV7(this.#document, resolution, subject),
+            resolution.factionArt ? null : factionBadgeV7(faction),
+          ),
     );
     return frame;
   }
@@ -5648,7 +5658,7 @@ export class Ruleset7DomAppView {
         syncFactionFieldsV7(
           liveFactions,
           this.#draft,
-          (faction) => this.#factionEmblem(faction, "small"),
+          (faction) => this.#factionEmblem(faction),
           (faction) => this.#factionLock(faction) !== null,
         );
     });
@@ -6603,7 +6613,7 @@ export class Ruleset7DomAppView {
       cell.dataset.faction = faction;
       cell.style.setProperty("--player", factionColourV7(faction));
       cell.append(
-        this.#factionEmblem(faction, "small"),
+        this.#factionEmblem(faction),
         select(
           this.#document,
           seat === 0 ? "Your faction" : `Opponent ${seat}`,
@@ -6618,7 +6628,7 @@ export class Ruleset7DomAppView {
     syncFactionFieldsV7(
       fieldset,
       this.#draft,
-      (faction) => this.#factionEmblem(faction, "small"),
+      (faction) => this.#factionEmblem(faction),
       (faction) => this.#factionLock(faction) !== null,
     );
     return fieldset;

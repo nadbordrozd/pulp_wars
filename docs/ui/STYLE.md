@@ -144,6 +144,25 @@ only as a swatch, a stripe or a ring: the leaderboard and setup stripe, the
 Gallery column rule, an emblem's ring. It is never the colour of text. The
 status chips and badges of a faction use the ink and fill of its hue.
 
+## Faction emblems
+
+A faction's emblem is its Fighter portrait in a round ring, framed the same
+everywhere (`pulp_wars-m2k3`, `src/render/dom/faction-emblem-v7.ts`):
+
+- The ring is a round window on a square as wide as a portrait master
+  (48 px), so all nine portraits have one pixel size and heads of about one
+  size. The bust is centred, stands on the ring's bottom edge and is clipped
+  by the circle; a weapon may leave the circle, the face never does. It is
+  never stretched, and a picture larger than a master is scaled down to fit.
+- A place sets the ring's size and colour only, never the picture's. The ring
+  is 3rem (48 px, the master at 1:1): the tribe grid, the custom game's
+  seats, a briefing. `small` is 2.25rem (mission list, results, leaderboard,
+  match history, wave banner, Gallery) and `tiny` 1.75rem (turn strip, online
+  match rows). At 48 px and up the pixels stay sharp; below it the picture is
+  smoothed, because dropped pixels spoil a face.
+- Review: `npx tsx scripts/browser-faction-portraits-review-v7.ts
+<dev-server-url> --output-dir=<dir>` (no match is started).
+
 ## High contrast, scale, narrow screens
 
 High contrast turns the plates white, the ink black and removes the secondary
