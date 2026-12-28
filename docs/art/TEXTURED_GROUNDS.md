@@ -444,7 +444,10 @@ sun (up and to the right), ramps of a few flat tones whose boundaries are
 jittered by a hash (never an ordered dither), and a last shift of the mean
 onto the old ground's colour. `bake` records the files' and pixels'
 hashes in `scripts/art/painted-grounds.json`; `check` (in `art:validate`)
-bakes again and compares.
+bakes again and compares. `tests/unit/painted-grounds-assets.test.ts` does the
+same before every deploy, so the recipes have to stay quick: about 3 s for all
+three, and three to four times that in CI (bead `pulp_wars-oapy`). A change
+that is only for speed must leave every hash as it is.
 
 - **Moss** ([`moss.ts`](../../scripts/art/painted-grounds/moss.ts)). Flat
   greens in soft, ragged patches (a warped noise cut into the ramp), over

@@ -39,6 +39,7 @@ import {
   stoneHeight,
   sunVector,
   unitSpotDistance,
+  wrap,
   type Raster,
   type Rgb,
   type Spot,
@@ -121,7 +122,7 @@ export function findCraters(source: Raster, least: number): Crater[] {
       let n = 0;
       for (let j = -2; j <= 2; j += 1)
         for (let i = -2; i <= 2; i += 1) {
-          const v = L[modulo(y + j, S) * S + modulo(x + i, S)] ?? 0;
+          const v = L[wrap(y + j, S) * S + wrap(x + i, S)] ?? 0;
           if (v < ROCK) continue;
           sum += v;
           n += 1;
@@ -136,14 +137,14 @@ export function findCraters(source: Raster, least: number): Crater[] {
     for (let x = 0; x < S; x += 1) {
       let sum = 0;
       for (let i = -wide; i <= wide; i += 1)
-        sum += B[y * S + modulo(x + i, S)] ?? 0;
+        sum += B[y * S + wrap(x + i, S)] ?? 0;
       rows[y * S + x] = sum / (2 * wide + 1);
     }
   for (let y = 0; y < S; y += 1)
     for (let x = 0; x < S; x += 1) {
       let sum = 0;
       for (let j = -wide; j <= wide; j += 1)
-        sum += rows[modulo(y + j, S) * S + x] ?? 0;
+        sum += rows[wrap(y + j, S) * S + x] ?? 0;
       W[y * S + x] = sum / (2 * wide + 1);
     }
   const isDark = (at: number): boolean => (B[at] ?? 0) < (W[at] ?? 0) - 7;

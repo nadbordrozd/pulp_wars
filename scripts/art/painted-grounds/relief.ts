@@ -12,6 +12,7 @@ import {
   noiseField,
   read,
   unit,
+  wrap,
   type Field,
   type Rgb,
 } from "./paint";
@@ -29,11 +30,16 @@ function sample(f: Field, x: number, y: number): number {
   const y0 = Math.floor(y);
   const u = x - x0;
   const v = y - y0;
-  const at = (i: number, j: number): number =>
-    f.data[modulo(j, s) * s + modulo(i, s)] ?? 0;
+  const left = modulo(x0, s);
+  const right = wrap(left + 1, s);
+  const top = modulo(y0, s) * s;
+  const bottom = wrap(top + s, s * s);
   return (
-    (at(x0, y0) * (1 - u) + at(x0 + 1, y0) * u) * (1 - v) +
-    (at(x0, y0 + 1) * (1 - u) + at(x0 + 1, y0 + 1) * u) * v
+    ((f.data[top + left] ?? 0) * (1 - u) + (f.data[top + right] ?? 0) * u) *
+      (1 - v) +
+    ((f.data[bottom + left] ?? 0) * (1 - u) +
+      (f.data[bottom + right] ?? 0) * u) *
+      v
   );
 }
 
@@ -127,23 +133,60 @@ export function foldsAlong(
   const s = source.size;
   const out = field(s);
   const steps = Math.max(1, Math.round(length / step));
+  // A walk leaves the texture by less than its breadth (see `at`).
+  if (steps * step >= s) throw new Error(`folds of ${length} px on ${s} px`);
+  // What a point k steps away weighs.
+  const weights = Float64Array.from(
+    { length: steps + 1 },
+    (_, k) => 0.5 + 0.5 * Math.cos((Math.PI * k) / (steps + 1)),
+  );
+  let weight = 1;
+  for (let way = 0; way < 2; way += 1)
+    for (let k = 1; k <= steps; k += 1) weight += weights[k] ?? 0;
+  // The flow and the source side by side: a walk reads all three at once.
+  const ground = new Float32Array(s * s * 3);
+  for (let i = 0; i < s * s; i += 1) {
+    ground[i * 3] = flow.x.data[i] ?? 0;
+    ground[i * 3 + 1] = flow.y.data[i] ?? 0;
+    ground[i * 3 + 2] = source.data[i] ?? 0;
+  }
+  // Where the pixel nearest to (x, y) lies in `ground`. Whole numbers: `| 0`
+  // keeps the lookup off slow float arithmetic.
+  const size = s | 0;
+  const at = (x: number, y: number): number => {
+    let column = Math.round(x) | 0;
+    let row = Math.round(y) | 0;
+    if (column < 0) column += size;
+    else if (column >= size) column -= size;
+    if (row < 0) row += size;
+    else if (row >= size) row -= size;
+    return (row * size + column) * 3;
+  };
+  // Both walks at once, which is quicker; but the sum takes the points with
+  // the flow first and those against it after, since the order of a float
+  // sum shows in its last digits.
+  const against = new Float64Array(steps + 1);
   for (let y = 0; y < s; y += 1)
     for (let x = 0; x < s; x += 1) {
-      let sum = read(source, x, y);
-      let weight = 1;
-      for (const way of [1, -1]) {
-        let px = x;
-        let py = y;
-        for (let k = 1; k <= steps; k += 1) {
-          const vx = read(flow.x, px, py);
-          const vy = read(flow.y, px, py);
-          px += way * vx * step;
-          py += way * vy * step;
-          const w = 0.5 + 0.5 * Math.cos((Math.PI * k) / (steps + 1));
-          sum += w * read(source, px, py);
-          weight += w;
-        }
+      let a = (y * s + x) * 3;
+      let b = a;
+      let sum = ground[a + 2] ?? 0;
+      let ax = x;
+      let ay = y;
+      let bx = x;
+      let by = y;
+      for (let k = 1; k <= steps; k += 1) {
+        ax += (ground[a] ?? 0) * step;
+        ay += (ground[a + 1] ?? 0) * step;
+        bx -= (ground[b] ?? 0) * step;
+        by -= (ground[b + 1] ?? 0) * step;
+        a = at(ax, ay);
+        b = at(bx, by);
+        const w = weights[k] ?? 0;
+        sum += w * (ground[a + 2] ?? 0);
+        against[k] = w * (ground[b + 2] ?? 0);
       }
+      for (let k = 1; k <= steps; k += 1) sum += against[k] ?? 0;
       out.data[y * s + x] = sum / weight;
     }
   return standardise(out);
@@ -177,20 +220,32 @@ export function blur(source: Field, r: number): Field {
   const S = source.size;
   const across = field(S);
   for (let y = 0; y < S; y += 1) {
+    const row = y * S;
     let sum = 0;
-    for (let i = -r; i <= r; i += 1) sum += read(source, i, y);
+    for (let i = -r; i <= r; i += 1) sum += source.data[row + wrap(i, S)] ?? 0;
     for (let x = 0; x < S; x += 1) {
-      across.data[y * S + x] = sum / (2 * r + 1);
-      sum += read(source, x + r + 1, y) - read(source, x - r, y);
+      across.data[row + x] = sum / (2 * r + 1);
+      sum +=
+        (source.data[row + wrap(x + r + 1, S)] ?? 0) -
+        (source.data[row + wrap(x - r, S)] ?? 0);
     }
   }
+  // All columns side by side, row by row, each with its own sum.
   const out = field(S);
-  for (let x = 0; x < S; x += 1) {
-    let sum = 0;
-    for (let j = -r; j <= r; j += 1) sum += read(across, x, j);
-    for (let y = 0; y < S; y += 1) {
+  const sums = new Float64Array(S);
+  for (let j = -r; j <= r; j += 1) {
+    const row = wrap(j, S) * S;
+    for (let x = 0; x < S; x += 1)
+      sums[x] = (sums[x] ?? 0) + (across.data[row + x] ?? 0);
+  }
+  for (let y = 0; y < S; y += 1) {
+    const enters = wrap(y + r + 1, S) * S;
+    const leaves = wrap(y - r, S) * S;
+    for (let x = 0; x < S; x += 1) {
+      const sum = sums[x] ?? 0;
       out.data[y * S + x] = sum / (2 * r + 1);
-      sum += read(across, x, y + r + 1) - read(across, x, y - r);
+      sums[x] =
+        sum + ((across.data[enters + x] ?? 0) - (across.data[leaves + x] ?? 0));
     }
   }
   return out;
@@ -273,8 +328,11 @@ export function distanceInside(
   for (let y = 0; y < size; y += 1)
     for (let x = 0; x < size; x += 1) {
       let best = big;
-      for (let j = -reach; j <= reach; j += 1) {
-        const r = rows[modulo(y + j, size) * size + x] ?? 0;
+      // Outward, until the rows alone are farther than the nearest found.
+      for (let j = 0; j * j < best; j += 1) {
+        const above = rows[wrap(y - j, size) * size + x] ?? 0;
+        const below = rows[wrap(y + j, size) * size + x] ?? 0;
+        const r = Math.min(above, below);
         best = Math.min(best, r * r + j * j);
       }
       out.data[y * size + x] = Math.sqrt(best);

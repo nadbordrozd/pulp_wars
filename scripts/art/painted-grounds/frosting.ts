@@ -30,7 +30,7 @@ import {
   mix,
   noiseField,
   put,
-  quantile,
+  quantiles,
   read,
   scatter,
   settleMean,
@@ -174,8 +174,7 @@ function foldHeight(
     folds.length,
   );
   const reach = noiseField(size, { seed: seed + 5, period: 7, octaves: 2 });
-  const low = quantile(reach, folds.quiet);
-  const high = quantile(reach, folds.full);
+  const [low, high] = quantiles(reach, [folds.quiet, folds.full]);
   const height = field(size);
   for (let i = 0; i < height.data.length; i += 1)
     height.data[i] =
@@ -206,7 +205,7 @@ export function paintFrosting(recipe: FrostingRecipe): Raster {
     flow,
     coat.length,
   );
-  const cut = quantile(lie, 1 - coat.share);
+  const [cut] = quantiles(lie, [1 - coat.share]);
   const covered = (o: number): boolean => (lie.data[o] ?? 0) > cut;
   const reach = Math.ceil(Math.max(coat.edge, coat.melt)) + 1;
   const depth = distanceInside(S, covered, reach);

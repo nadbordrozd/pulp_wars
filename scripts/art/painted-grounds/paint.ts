@@ -33,6 +33,10 @@ export interface Field {
 export const modulo = (value: number, by: number): number =>
   ((value % by) + by) % by;
 
+/** `modulo` for a whole number less than one `by` outside 0..by. */
+export const wrap = (value: number, by: number): number =>
+  value < 0 ? value + by : value >= by ? value - by : value;
+
 export const clamp01 = (value: number): number =>
   Math.max(0, Math.min(1, value));
 
@@ -78,14 +82,36 @@ export function generator(seed: number): () => number {
 
 // ---------------------------------------------------------------- noise
 
+const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
+
+/** The gradients of a noise: a unit vector at each of its lattice points. */
+interface Lattice {
+  readonly period: number;
+  readonly cos: Float64Array;
+  readonly sin: Float64Array;
+}
+
+function lattice(period: number, seed: number): Lattice {
+  if (!Number.isInteger(period))
+    throw new Error(`a noise of ${period} lattice cells does not wrap`);
+  const cos = new Float64Array(period * period);
+  const sin = new Float64Array(period * period);
+  for (let j = 0; j < period; j += 1)
+    for (let i = 0; i < period; i += 1) {
+      const angle = unit(seed, i, j, 0x6e) * Math.PI * 2;
+      cos[j * period + i] = Math.cos(angle);
+      sin[j * period + i] = Math.sin(angle);
+    }
+  return { period, cos, sin };
+}
+
 /**
  * Gradient noise of `period` lattice cells across the texture, about -1
  * to 1, wrapping with it.
  */
 function gradientNoise(
   size: number,
-  period: number,
-  seed: number,
+  { period, cos, sin }: Lattice,
   x: number,
   y: number,
 ): number {
@@ -93,20 +119,20 @@ function gradientNoise(
   const v = (y / size) * period;
   const i0 = Math.floor(u);
   const j0 = Math.floor(v);
-  const fu = u - i0;
-  const fv = v - j0;
-  const corner = (i: number, j: number): number => {
-    const angle =
-      unit(seed, modulo(i, period), modulo(j, period), 0x6e) * Math.PI * 2;
-    return Math.cos(angle) * (u - i) + Math.sin(angle) * (v - j);
-  };
-  const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
-  const a = corner(i0, j0);
-  const b = corner(i0 + 1, j0);
-  const c = corner(i0, j0 + 1);
-  const d = corner(i0 + 1, j0 + 1);
-  const su = fade(fu);
-  const sv = fade(fv);
+  const u0 = u - i0;
+  const v0 = v - j0;
+  const u1 = u - (i0 + 1);
+  const v1 = v - (j0 + 1);
+  const left = modulo(i0, period);
+  const right = wrap(left + 1, period);
+  const top = modulo(j0, period) * period;
+  const bottom = wrap(top + period, period * period);
+  const a = (cos[top + left] ?? 0) * u0 + (sin[top + left] ?? 0) * v0;
+  const b = (cos[top + right] ?? 0) * u1 + (sin[top + right] ?? 0) * v0;
+  const c = (cos[bottom + left] ?? 0) * u0 + (sin[bottom + left] ?? 0) * v1;
+  const d = (cos[bottom + right] ?? 0) * u1 + (sin[bottom + right] ?? 0) * v1;
+  const su = fade(u0);
+  const sv = fade(v0);
   return (a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv) * 1.6;
 }
 
@@ -133,24 +159,32 @@ export function noiseField(
   const gain = options.gain ?? 0.5;
   const warp = options.warp ?? 0;
   const warpPeriod = options.warpPeriod ?? options.period;
+  const layers = Array.from({ length: octaves }, (_, o) =>
+    lattice(options.period * 2 ** o, options.seed + o * 17),
+  );
+  const warps =
+    warp > 0
+      ? ([
+          lattice(warpPeriod, options.seed + 101),
+          lattice(warpPeriod, options.seed + 202),
+        ] as const)
+      : null;
   let low = Infinity;
   let high = -Infinity;
   for (let y = 0; y < size; y += 1)
     for (let x = 0; x < size; x += 1) {
       let wx = x;
       let wy = y;
-      if (warp > 0) {
-        wx += warp * gradientNoise(size, warpPeriod, options.seed + 101, x, y);
-        wy += warp * gradientNoise(size, warpPeriod, options.seed + 202, x, y);
+      if (warps !== null) {
+        wx += warp * gradientNoise(size, warps[0], x, y);
+        wy += warp * gradientNoise(size, warps[1], x, y);
       }
       let sum = 0;
       let amplitude = 1;
-      let period = options.period;
-      for (let o = 0; o < octaves; o += 1) {
-        const n = gradientNoise(size, period, options.seed + o * 17, wx, wy);
+      for (const layer of layers) {
+        const n = gradientNoise(size, layer, wx, wy);
         sum += amplitude * (options.billow === true ? 1 - Math.abs(n) : n);
         amplitude *= gain;
-        period *= 2;
       }
       out.data[y * size + x] = sum;
       low = Math.min(low, sum);
@@ -161,12 +195,17 @@ export function noiseField(
   return out;
 }
 
-/** The value of `f` below which `share` of the texture lies. */
-export function quantile(f: Field, share: number): number {
+/** For each share, the value of `f` below which that share of it lies. */
+export function quantiles<const T extends readonly number[]>(
+  f: Field,
+  shares: T,
+): { [K in keyof T]: number } {
   const sorted = Float32Array.from(f.data).sort();
-  return (
-    sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? 0
-  );
+  return shares.map(
+    (share) =>
+      sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ??
+      0,
+  ) as { [K in keyof T]: number };
 }
 
 // ---------------------------------------------------------------- light
@@ -184,13 +223,21 @@ export function sunVector(elevation: number): Rgb {
 export function lambert(height: Field, sun: Rgb): Field {
   const out = field(height.size);
   const s = height.size;
-  for (let y = 0; y < s; y += 1)
+  const { data } = height;
+  for (let y = 0; y < s; y += 1) {
+    const row = y * s;
+    const above = wrap(y - 1, s) * s;
+    const below = wrap(y + 1, s) * s;
     for (let x = 0; x < s; x += 1) {
-      const dx = (read(height, x + 1, y) - read(height, x - 1, y)) / 2;
-      const dy = (read(height, x, y + 1) - read(height, x, y - 1)) / 2;
+      const dx =
+        ((data[row + wrap(x + 1, s)] ?? 0) -
+          (data[row + wrap(x - 1, s)] ?? 0)) /
+        2;
+      const dy = ((data[below + x] ?? 0) - (data[above + x] ?? 0)) / 2;
       const length = Math.hypot(dx, dy, 1);
-      out.data[y * s + x] = (-dx * sun[0] - dy * sun[1] + sun[2]) / length;
+      out.data[row + x] = (-dx * sun[0] - dy * sun[1] + sun[2]) / length;
     }
+  }
   return out;
 }
 
@@ -203,14 +250,22 @@ export function castShadow(height: Field, slope: number, reach = 24): Field {
   const out = field(height.size);
   const s = height.size;
   const step = Math.SQRT1_2;
+  // The column and the row each step of the ray meets, by where it starts.
+  const columns = new Int32Array((reach + 1) * s);
+  const rows = new Int32Array((reach + 1) * s);
+  for (let k = 1; k <= reach; k += 1)
+    for (let i = 0; i < s; i += 1) {
+      const along = k * step;
+      // Toward the sun: x down, y up the screen's south (y grows down).
+      columns[k * s + i] = modulo(Math.round(i - along), s);
+      rows[k * s + i] = modulo(Math.round(i + along), s) * s;
+    }
   for (let y = 0; y < s; y += 1)
     for (let x = 0; x < s; x += 1) {
       const h0 = height.data[y * s + x] ?? 0;
       for (let k = 1; k <= reach; k += 1) {
-        const along = k * step;
-        // Toward the sun: x down, y up the screen's south (y grows down).
-        const h = read(height, x - along, y + along);
-        if (h > h0 + k * slope) {
+        const o = (rows[k * s + y] ?? 0) + (columns[k * s + x] ?? 0);
+        if ((height.data[o] ?? 0) > h0 + k * slope) {
           out.data[y * s + x] = 1;
           break;
         }
