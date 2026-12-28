@@ -94,10 +94,12 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // of seeds 0-79 seeds 9, 11, and 13 do (seed 11: four Liches, 5
     // applications, over in round 30). With the search for villages near
     // home (`pulp_wars-r7sq`) seed 11 never plagues; of seeds 0-19 seeds 13
-    // and 19 do.
+    // and 19 do. With a giant sooner (`pulp_wars-kali.20`) seed 13 never
+    // plagues; of seeds 0-19 seeds 0 and 3 do (seed 3: six Liches, 6
+    // applications, over in round 34).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 13,
+      seed: 3,
       width: 11,
       height: 11,
       aiCount: 1,

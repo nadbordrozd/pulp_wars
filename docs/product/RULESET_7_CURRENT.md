@@ -10849,7 +10849,9 @@ Harbours from it.
   capturers), otherwise the
   Stockpile; at level 3 Walls for a threatened city, otherwise Scouts; at
   level 4 the Economic Miracle, unless the Boom takes the city to its next
-  level at once; at level 5 and later the giant for a threatened city, or
+  level at once or, for a Normal army seat outside missions, a hostile
+  center or land unit it knows can be reached on foot from the city
+  (`pulp_wars-kali.20`: a giant sooner); at level 5 and later the giant for a threatened city, or
   when the city has a free unit slot and the seat has fewer giants than
   cities, otherwise the Treasury. (The economy rejig, `7r54`, took the
   giant whenever it was offered while the seat had fewer giants than

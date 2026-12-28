@@ -782,10 +782,11 @@ describe("expansion and growth", () => {
 
   // The reward ladder rework (`pulp_wars-zypi`): level 4 offers the
   // Population Boom or the Economic Miracle (the Boom, the 6-Coin Treasury,
-  // or Barracks before, where the policy took the population). The policy
-  // takes the Miracle unless the Boom's +3 population reaches the next level
-  // at once.
-  it("takes the Economic Miracle at level 4, and the Boom when it reaches level 5 at once", () => {
+  // or Barracks before, where the policy took the population). An army
+  // seat whose giant can walk to an enemy takes the Boom since
+  // `pulp_wars-kali.20`; before, it took the Miracle unless the Boom's +3
+  // population reached the next level at once.
+  it("takes the Boom at level 4, whether or not it reaches level 5 at once", () => {
     // A level-2 capital (one Farm) takes its Militia, builds two Farms
     // (level 3, Walls) and two more: level 4.
     const fixture = rewardStateV7("MILITIA", "ORIGINAL");
@@ -828,7 +829,9 @@ describe("expansion and growth", () => {
     });
     const choice = (value: GameStateV7) =>
       chooseNormalCommandV7(viewForV7(value, own)).command;
-    // Population 1 of the 5 that level 5 takes: the Boom does not reach it.
+    // Population 1 of the 5 that level 5 takes: the Boom does not reach it,
+    // but an enemy is a walk away (it was the Economic Miracle before
+    // `pulp_wars-kali.20`).
     expect(state.cities.find((city) => city.id === capital.id)).toMatchObject({
       level: 4,
       population: 1,
@@ -837,7 +840,7 @@ describe("expansion and growth", () => {
       kind: "CHOOSE_CITY_REWARD",
       cityId: capital.id,
       reachedLevel: 4,
-      reward: "ECONOMIC_MIRACLE",
+      reward: "BOOM",
     });
     // With one more population (a view the policy reads; the ledger is not
     // the point here) the Boom's +3 makes level 5 at once.

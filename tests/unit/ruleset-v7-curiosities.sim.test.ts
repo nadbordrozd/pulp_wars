@@ -159,7 +159,9 @@ describe("headless parity and the CLI flag", () => {
           // ea0d5f…6e1b).
           // `pulp_wars-r7sq` (villages near home): recomputed (was
           // 14dace…b2b4).
-          "e31bd5a19001f6ef4b04898bb2779b9ba993984498ca5c920d17a160431db60f",
+          // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+          // e31bd5…b60f).
+          "d7b68ea02f841511b0568ddb50e0b582211f354b31321a5350b4ca753c49c939",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // bd5818…355f).
@@ -177,7 +179,9 @@ describe("headless parity and the CLI flag", () => {
           // a42d7e…3c14).
           // `pulp_wars-r7sq` (villages near home): recomputed (was
           // 4a1008…3b96).
-          "d2760355be044ad2155c6ca0580c76ca82c88ece5848826afbfb85065d05e577",
+          // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+          // d27603…e577).
+          "f90ce0b1c199370bdc80b712a0a0de04a161b65753dbadafd557c514967725c5",
         mapHash:
           "1f6ad08d476884229d6cb8a7319ea209b8667cf4e28e24cd07352ebafc3055de",
         finalPrngHash:
@@ -241,7 +245,9 @@ describe("headless parity and the CLI flag", () => {
           // ee15d5…f111).
           // `pulp_wars-r7sq` (villages near home): recomputed (was
           // 322588…50eb).
-          "c4db0cee83de6e774e8b64d62fb6dbf4a9a166bcd6e813554b5cf5491a0d4a50",
+          // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+          // c4db0c…4a50).
+          "eb013aa4e740bda487dca0f11fe8fafa363d7e0b4bb63facf8e576faeda801cf",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 6f55cd…6484).
@@ -259,7 +265,9 @@ describe("headless parity and the CLI flag", () => {
           // 5d52d2…fac5).
           // `pulp_wars-r7sq` (villages near home): recomputed (was
           // ebc10f…6988).
-          "0ec45cc685845ee3bf74d2798dc66695e14d3e57dd3c34b1f60d3830ce9d4726",
+          // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+          // 0ec45c…4726).
+          "6dc9cfd1e1699686ccdcda90eafcf8ab31236d1c497d76e7ed0415415ad088bb",
         mapHash:
           "5b286bbe8cdb2f8a339cd7a74ba219bc2b57a4322370548442b3c8f26bef4ad9",
         finalPrngHash:
@@ -525,10 +533,12 @@ describe("headless parity and the CLI flag", () => {
     while (curiosityTargetCountV7(11, curiosityRandomStateV7(seed)).count > 0)
       seed += 1;
     const on = generatedSetup(seed, "DRY_LAND", 11, 1, true);
-    const withOption = runAiMatchV7(on, { maxCommands: 200 });
+    // 150 commands (200 before `pulp_wars-kali.20`, a giant sooner: by then
+    // a giant holds a victim, which `normalizedInitialState` refuses).
+    const withOption = runAiMatchV7(on, { maxCommands: 150 });
     const without = runAiMatchV7(
       { ...on, curiosities: false },
-      { maxCommands: 200 },
+      { maxCommands: 150 },
     );
     expect(withOption.metrics.curiosityKinds).toEqual([]);
     expect(withOption.metrics.commandHash).toBe(without.metrics.commandHash);

@@ -65,7 +65,11 @@ describe("ruleset-7 revision-14 natural play and persistence", () => {
     // in round 28). With the relief of besieged centers (`pulp_wars-kali.6`)
     // no seed of 0-20 plagues; of seeds 21-65 seeds 37, 47, 49, and 53 do
     // (seed 47: 14 Liches, 21 Plague applications, 57 bites, 45 rounds).
-    const setup = setupWith(["UNDEAD", "ORIGINAL"], 47);
+    // With a giant sooner (`pulp_wars-kali.20`) neither seed 47 nor any of
+    // seeds 0-39 plagues on Dry Land; on Pangea seeds 0 and 3 of 0-19 do
+    // (seed 3: six Liches, 6 Plague applications, 49 bites, over in round
+    // 34).
+    const setup = setupWith(["UNDEAD", "ORIGINAL"], 3, { mapType: "PANGEA" });
     const match = runAiMatchV7(setup, { maxRounds: 45 });
     expect(match.errors).toEqual([]);
     expect(match.stalls).toEqual([]);

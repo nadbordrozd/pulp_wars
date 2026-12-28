@@ -24,7 +24,9 @@ The player judges the AI by the middle game: does it use what it has?
    turn from then on. Then the first unit technology, then units, then other
    cheap growth, then any later technology, and that at once when it takes no
    unit's Coins: a Fighter deals more damage a Coin than any dear unit but the
-   Marksman, and the slots are rarely full (`pulp_wars-kali.3`). Land no owned technology can use asks for its own
+   Marksman, and the slots are rarely full (`pulp_wars-kali.3`). At level 4 the
+   Boom comes before the Miracle's Coin a turn where the giant it brings can walk
+   to an enemy (`rewardGiantSoonerV7`, `pulp_wars-kali.20`). Land no owned technology can use asks for its own
    (Forestry, Mining, Farming) before the next unit's.
 6. **Cities early.** More cities are more Coins and more unit slots; a unit
    that cannot reach the enemy takes the free villages. In the opening a scout
@@ -178,7 +180,12 @@ The player judges the AI by the middle game: does it use what it has?
     matches put Scouts over Walls at 4 standard errors.
 13. **Ask where the loss goes.** Two of three cities the tested seats lose go to
     another tested seat, so a better defence for all moves their common share little.
-14. **Then a small hand-built test**, then the bench.
+14. **Split a null by the board before you drop it.** "The Boom at level 4" was
+    worth -0.2 +-1.3 points in ffa: +3 on land, -4 where the sea lies between.
+    A map is no rule, so ask what makes it differ (a giant walks and does not
+    swim), write that as a question to the board, and prove it on fresh seeds: a
+    split found afterwards is a guess (`pulp_wars-kali.20`: +1.4 +-0.7).
+15. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -310,4 +317,8 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | A larger home guard (3 or 4 tiles, up to 3 times the strength, 5 to 8 units)    | nothing changed                                                 | `kali.14` |
 | Hits the policy refuses, made at the end of the turn after all                  | units -5.1 +-2.2 Coins two rounds on (13)                       | `kali.14` |
 | Growth of level 2 cities before all else in the opening, for the Scouts         | -2.3 +-1.7 score share six rounds on (60)                       | `kali.14` |
-| The Boom at level 4, never the Miracle                                          | cities lost 0.0 +-0.1 (450), ffa share -0.2 +-1.3 (120)         | `kali.14` |
+| The Boom at level 4 always, also behind the water                               | ffa share -0.2 +-1.3 (120) and -2.1 +-2.4 (45); kept on foot    | `kali.14` |
+| ... only in the seat's first two cities of level 4 or more                      | user's setup as always (72); ffa -2.9 +-2.3 (45)                | `kali.20` |
+| ... only while not ahead in score, or only in a city under no threat            | +1.0 +-2.5 and +3.0 +-2.4 (36), always +3.2 +-2.6               | `kali.20` |
+| The giant at level 5 and later always, never the Treasury                       | -0.3 +-0.6 score share (45)                                     | `kali.20` |
+| Giants march instead of standing, are never sent back, never on a center        | under 4 turns a match change; nothing measurable (5)            | `kali.20` |

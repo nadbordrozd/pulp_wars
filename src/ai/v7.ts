@@ -31925,10 +31925,12 @@ function ladderRewardV7(
     return threatened ? "WALLS" : "SURVEY";
   // Level 4, Boom or the Economic Miracle: the Miracle, a Coin every turn
   // and worth more the earlier it is taken, unless the Boom's population
-  // takes the city to its next level (and its next reward) at once.
+  // takes the city to its next level (and its next reward) at once, or an
+  // army seat's giant can walk to the enemy (`rewardGiantSoonerV7`).
   if (offered.includes("BOOM") && offered.includes("ECONOMIC_MIRACLE")) {
     const city = context.view.cities.find((item) => item.id === command.cityId);
-    return city !== undefined && boomLevelsReached(city) > 0
+    return city !== undefined &&
+      (boomLevelsReached(city) > 0 || rewardGiantSoonerV7(context, city))
       ? "BOOM"
       : "ECONOMIC_MIRACLE";
   }
@@ -31956,6 +31958,50 @@ function ladderRewardV7(
       : "TREASURY";
   }
   return offered[0] ?? command.reward;
+}
+
+/**
+ * `pulp_wars-kali.20` (docs/architecture/NORMAL_AI.md "A giant sooner, where
+ * it can walk to the enemy"): a Normal army seat outside missions takes the
+ * Boom at level 4 when a hostile center or land unit it knows can be reached
+ * on foot from the city, over the land it has explored. The Boom's three
+ * people bring level 5 and its giant some ten rounds sooner; a giant walks a
+ * tile a turn and does not swim, so behind the water the Coin every turn is
+ * worth more.
+ */
+function rewardGiantSoonerV7(
+  context: PolicyContextV7,
+  city: PlayerViewV7["cities"][number],
+): boolean {
+  const view = context.view;
+  if (view.setup.mapType === "MISSION" || !armyAggressionForV7(context).enabled)
+    return false;
+  const grid = coastGridV7(view);
+  const steps = coastStepsV7(
+    grid,
+    [coastIndexV7(grid, city.at)],
+    grid.shoreLand,
+  );
+  // The tile itself may be a summit: a tile beside it is near enough.
+  const onFoot = (at: CoordV7): boolean =>
+    view.board.tiles.some(
+      (tile) =>
+        distance(tile.at, at) <= 1 &&
+        (steps[coastIndexV7(grid, tile.at)] as number) >= 0,
+    );
+  return (
+    view.cities.some(
+      (other) => isHostile(view, other.ownerId) && onFoot(other.at),
+    ) ||
+    view.units.some(
+      (unit) =>
+        unit.form === "LAND" &&
+        unit.hp > 0 &&
+        !isNeutralOwnerV7(unit.ownerId) &&
+        isHostile(view, unit.ownerId) &&
+        onFoot(unit.at),
+    )
+  );
 }
 
 /**

@@ -236,11 +236,13 @@ describe("ruleset-7 all-Human parity digests", () => {
       // `pulp_wars-e7wu`: 310 (443 before).
       // `pulp_wars-kali.6`: 265 (310 before).
       // `pulp_wars-r7sq`: 270 (265 before).
-      acceptedCommands: 270,
+      // `pulp_wars-kali.20`: 231 (270 before).
+      acceptedCommands: 231,
       // `pulp_wars-e7wu`: 25 (30 before).
       // `pulp_wars-kali.6`: 21 (25 before).
       // `pulp_wars-r7sq`: 22 (21 before).
-      rounds: 22,
+      // `pulp_wars-kali.20`: 19 (22 before).
+      rounds: 19,
       termination: "OUTCOME",
       mapHash:
         "251ae814b9c22679f8ed6b288c0a9ae2a06574b84b5b719521970f6f24a3e51c",
@@ -259,7 +261,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was 8c1a23…f908).
         // `pulp_wars-r7sq` (villages near home): recomputed (was
         // 827860…e903).
-        "c182cb99d6dc1fe785ebd82273edcbd27d529c2f8e4fe0c9128e4e1abb95e15f",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // c182cb…e15f).
+        "505abdb5ae07aec3f33b02eb0a7e74611f5cdfcdaae6be57fba413829f1d47b0",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 21337f…0b84).
@@ -273,7 +277,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was b9ec82…73b1).
         // `pulp_wars-r7sq` (villages near home): recomputed (was
         // 2a3fb6…1e82).
-        "f408a0133de4ec7b3ffc345546851ba434f6a91b6eda1ad97bc3776294028e4a",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // f408a0…8e4a).
+        "03130181f0d89bf038e4f30a3554146a2903bcad26c26c70891a4efb4f61e85f",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // d8241e…d3d1).
@@ -287,7 +293,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was 0d418c…6396).
         // `pulp_wars-r7sq` (villages near home): recomputed (was
         // 21c8c5…4b78).
-        "93c5db30803d258e7198c56de9a3be90151e1bfaec1e72b90bb5cede94f960f9",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // 93c5db…60f9).
+        "252a55aecfa493e65f4fb77a9079ba7baef365d402cd2d16c11313de8e6d9edd",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 0c4cbb…f9c2).
@@ -301,7 +309,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was c62b0d…5e9b).
         // `pulp_wars-r7sq` (villages near home): recomputed (was
         // e8a5be…6b06).
-        "3a3ea354668e43b292bc8044cf3101849e304a5f6194f9802dcc39cb78d8a4a0",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // 3a3ea3…a4a0).
+        "cdc2c6a2634d44c8401b66a7dfd788b2416aa2f1d4593dbe19ff3a323f51019f",
       normalizedHumanCommandsHash:
         "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     },
@@ -335,7 +345,8 @@ describe("ruleset-7 all-Human parity digests", () => {
       // unchanged).
       // `pulp_wars-e7wu`: 426 (388 before).
       // `pulp_wars-kali.6`: 428 (426 before).
-      acceptedCommands: 428,
+      // `pulp_wars-kali.20`: 422 (428 before).
+      acceptedCommands: 422,
       rounds: 19,
       termination: "ROUND_CAP",
       mapHash:
@@ -357,7 +368,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was 6d5ec8…ec41).
         // `pulp_wars-r7sq` (villages near home): recomputed (was
         // 1df3b8…f4c0).
-        "9556a4a30ce7400a45a6b98b8398ee9770b688ff8aa17e8b08ab13adcba6b32a",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // 9556a4…b32a).
+        "f2be04844d7f7f5985cd223353ad4244afb59076e7e625e7f80057c980a1de95",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6194fb…cc7c).
@@ -373,7 +386,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was c3a795…6530).
         // `pulp_wars-r7sq` (villages near home): recomputed (was
         // 7f1a30…b1bb).
-        "5377d96163e4d6ab108900ef1effbdaf8bf24f7f5b4dbb4e9ad003d962dad925",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // 5377d9…d925).
+        "f2feae7dd37f686143d1c43a7cca06fc06bc16337bbb943035551f222cb43c7b",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 1f799a…0828).
@@ -387,7 +402,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // d24b58…a8bb).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was b637a7…1591).
-        "8274b6755d29eb4a6422495c790e9e39a30ff1097d28edfffde92e594b1022ca",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // 8274b6…22ca).
+        "7804e3e158d73a80b26ea9940893fa560a3b3c1c14f0b90fdf52d4382b1faf21",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6111b8…5070).
@@ -401,7 +418,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // da4165…8a05).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was e9987d…f840).
-        "9d299c41d650129df534cb3570ee286ee90a9f9978cda2e163f2088387caaa16",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // 9d299c…aa16).
+        "2fb17e855665184b05171ce66a822a81168893c966a9ebed2fa5fc819ce124b9",
       normalizedHumanCommandsHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 75cd99…98bf).
@@ -415,7 +434,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // ef76e9…bd4e).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was e8da88…f566).
-        "6a4838ff72664ae051ace146d36c2cb6972a4f4f957c6c8cb9ff3bd6fa990387",
+        // `pulp_wars-kali.20` (a giant sooner): recomputed (was
+        // 6a4838…0387).
+        "cf7eff0917dade25ea6b592a3e9f6d2348f24cde0ab628f359e4f638094e5a12",
     },
   ] as const;
 

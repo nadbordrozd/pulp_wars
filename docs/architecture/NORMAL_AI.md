@@ -1,5 +1,136 @@
 # Greedy Normal AI
 
+## A giant sooner, where it can walk to the enemy (`pulp_wars-kali.20`)
+
+At level 4 an army seat now takes the Population Boom instead of the Economic Miracle
+where it knows an enemy its giant can walk to. Its cities reach level 5, and the
+giant, some ten rounds sooner. The question left by `pulp_wars-kali.14`, whether the
+gain of round 30 lasts, is answered: it does. On fresh seeds the final score share is up
+by 2.3 +-0.9 points in the user's setup (round 45) and by 1.4 +-0.7 in ffa (round 40), at the
+price of one to two Coins of income a seat a turn.
+
+**The rule** (`rewardGiantSoonerV7`). At level 4 a Normal army seat outside
+missions takes the Population Boom when a hostile center or land unit it knows
+can be reached on foot from the city, over the land it has explored (Mountains
+count with Engineering). Otherwise it takes the Economic Miracle, and as before
+the Boom where that reaches level 5 at once. Easy seats and missions choose as
+before.
+
+**Why it helps.** `main` (`4e848a3f`), the user's setup (Pangea 16, four Harder
+AIs, the strong Human seat), 36 tuning matches to round 45:
+
+| The city is its seat's ... | Rounds from level 4 to 5 with the Miracle (median) | with the Boom | Lost before level 5 with the Miracle |
+| -------------------------- | -------------------------------------------------- | ------------- | ------------------------------------ |
+| first of level 4           | 14                                                 | 2             | 34%                                  |
+| second                     | 11                                                 | 1             | 18%                                  |
+| third                      | 8                                                  | 2             | 9%                                   |
+| fourth                     | 7                                                  | 1             | 17%                                  |
+| fifth or later             | 5                                                  | 1             | 11%                                  |
+
+- **The land is used up.** On 82% of the turns that a city stood at level 4 (4
+  matches, 60 such turns each) no command that adds people to it was on offer
+  even with Coins to spare, and in four of five such cases up to round 20 the
+  land left asked for a technology the seat did not own. The Boom's
+  three of the five people to level 5 are not something the Coin a turn of the
+  Miracle can buy.
+- **More giants while it matters.** A seat has 0.88 giants in round 20 instead of
+  0.30, and 1.4 instead of 1.1 in round 30; by round 45 the numbers are nearly equal.
+- **The price** is 1.1 to 1.5 Coins of income a seat a turn.
+
+**What the giants do** (72 matches of the same setup to round 45, `main`). 10.0 giants
+a match, most from round 25 on. A giant hits on 40% of its turns, 70% of those
+with an enemy within 2 tiles; marches nearer on 26%; stands on its own center on 13% and elsewhere on 8%;
+moves away on 9%; heals on 4%. With the Boom always it hits on 46%.
+
+- _How they die._ 37% are dead by the end, after 7 rounds on average, 76% of them within 2 tiles of
+  an own city, among five enemies, and with two or more friends beside them in 70%. Four
+  in five began their last turn above a quarter of their HP and half of them above half: they
+  mostly fall to four hits or more within two rounds, not slowly. They are neither alone nor sent one at a time.
+- _What they are worth._ The hits a giant makes take 6.6 Coins' worth of enemies (its own value is 12);
+  a Martian Colossus, which reaches 2 tiles and walks 2, 10.4, a Gingerbread Giant 3.8, a Brass
+  Titan 4.6. (What it deals when it is hit is not in this.)
+- _Better use is not the lever._ Each turn with a giant was played again with one thing
+  changed and played on for three rounds (5 of 8 planned matches from 1000200, stopped for time, so the short ones): the
+  policy never refused a giant's hit that paid for itself, not even after a Move; no
+  giant onto an own center, no giant sent back, and no healing changed 1 turn a match
+  each and nothing measurable; marching the ones that stood
+  gave +3.1 +-2.9 points of share, marching first of all -4.3 +-2.8.
+
+**The rules compared** (score share against `main`; tuning seeds, so they
+flatter):
+
+| At level 4 the Boom ...                            | User's setup, round 45 | ffa, all factions, round 40 |
+| -------------------------------------------------- | ---------------------- | --------------------------- |
+| always                                             | +3.6 +-1.6 (72)        | -2.1 +-2.4 (45)             |
+| for the seat's first two cities of level 4 or more | +3.5 +-1.9 (72)        | -2.9 +-2.3 (45)             |
+| ... and the giant always, never the Treasury       |                        | -3.1 +-2.4 (45)             |
+| for a seat that is not ahead in score              | +1.0 +-2.5 (36)        |                             |
+| for a city no enemy threatens now                  | +3.0 +-2.4 (36)        |                             |
+| **where an enemy can be reached on foot**          | (as always)            | +2.3 +-2.0 (36)             |
+| ... within 8 steps                                 |                        | +1.7 +-1.4 (36)             |
+
+- _Near the front_ is no narrower rule: at 92% of the level 4 choices an enemy
+  stood within 5 tiles of the city.
+- _On foot_ came from the maps. The always-Boom of `kali.14` (120 ffa pairs) stood at
+  +3.6 +-2.4 on Pangea and +3.1 +-2.7 on Dry Land, but -3.4 +-2.0 on Lakes and -3.9 +-2.9 on
+  Continents. A giant walks a tile a turn and does not swim. The rule asks the board and not the map
+  type; it binds on Continents (2 Booms a match instead of 7) and hardly on Lakes,
+  where nearly every city had a dry way to some enemy.
+- _The Treasury_ is taken 4 times a match, from round 20 on, since the slots are full or
+  the seat has as many giants as cities. A giant instead of it changed nothing.
+
+**Confirmed on fresh seeds**, with seeds, sizes and gate written down before the first of
+these matches: the user's setup up by 2 standard errors at the end of round 45, ffa not
+below 0, h2h and coop not worse and the strong seat not alive more often by 2, think time
+within the limit. ffa was planned with 450 pairs and cut to 400, the least the gate asked
+for, before any result was looked at. Baseline `4e848a3f`:
+
+| Against `main`            | User's setup, 400 pairs from 1100000 | ffa, all factions, 400 from 1200000 | coop, 72 from 1400000 |
+| ------------------------- | ------------------------------------ | ----------------------------------- | --------------------- |
+| Rounds                    | 45                                   | 40                                  | 40                    |
+| Score share in round 20   | +1.47 +-0.30                         | +0.69 +-0.17                        | +0.55 +-0.25          |
+| ... in round 30           | +2.87 +-0.60                         | +0.87 +-0.42                        | +0.18 +-0.44          |
+| ... in round 40           | +2.23 +-0.85                         | +1.41 +-0.65                        | -0.19 +-0.64          |
+| **Final score share**     | **+2.34 +-0.88**                     | **+1.41 +-0.65**                    | -0.19 +-0.64          |
+| Strong seat alive, points | -2.5 +-2.0                           | -2.3 +-1.3                          | +2.8 +-2.0            |
+| Strong seat's cities      | -0.48 +-0.20                         | -0.44 +-0.13                        | +0.08 +-0.12          |
+| Tested seats alive        | +2.9 +-1.1                           | +1.3 +-0.9                          | -1.4 +-0.8            |
+| Cities lost a match       | -0.37 +-0.16                         | -0.03 +-0.12                        | +0.11 +-0.08          |
+| Cities taken a match      | +0.05 +-0.16                         | +0.44 +-0.09                        | +0.01 +-0.08          |
+| Giants taken a match      | 10.3 to 12.1                         | 8.6 to 10.5                         | 6.5 to 7.5            |
+| Giants a seat, round 20   | 0.31 to 0.77                         | 0.21 to 0.64                        | 0.51 to 1.18          |
+| Income a seat, round 20   | -1.47 +-0.10                         | -1.50 +-0.10                        | -2.12 +-0.25          |
+| ... in round 30           | -1.38 +-0.25                         | -1.47 +-0.22                        | -2.87 +-0.42          |
+| ... at the end            | -1.98 +-0.44                         | -0.82 +-0.35                        | -3.16 +-0.53          |
+
+In h2h it had 53.6 +-3.2% of the score (72 matches from 1300000; 50 is even).
+The coop matches of the table have the head start of ffa. With the bench's own, smaller one
+(`ai:bench --scenario coop`, 72 pairs from 1400100): score share +1.2 +-1.4, strong seat eliminated in
+49% instead of 43% (+5.6 +-3.4).
+
+- _By map_ (ffa, 100 pairs each): Pangea +4.2 +-1.4, Dry Land +1.6 +-1.4, Continents +1.2 +-1.1,
+  Lakes -1.4 +-1.3. On Lakes the rule still takes 8.7 Booms a match more, and income falls
+  most there (-2.7 +-0.4 in round 30).
+- _By faction_: in both setups Martians (+2.0 +-1.2, +1.9 +-1.3) and Ice Folk (+0.9 +-0.6,
+  +2.0 +-0.8) lead and the Undead are last or near it (-1.0 +-0.9, -0.3 +-0.6). No faction is worse by 2
+  standard errors.
+- _Think time_: CPU time a turn on all 24 `think` matches, side by side in one session: -22% mean and
+  -20% p95 against `1c318052` (`main` -13% and -8%); on the first twelve -1% and +3%.
+
+**Next, from the same traces.**
+
+1. _Cities stand still at level 4._ Their land is used up or waits for a technology. The first city
+   of a seat sits there for 14 rounds with the Miracle. Ask which technology or building
+   gives a level 4 city its next five people, and at what price.
+2. _Behind the water the Boom still costs_: on Lakes some enemy can nearly always be reached on foot. Ask
+   whether it is the enemy the army fights, and how long the way is.
+3. _Brass Titans and Gingerbread Giants_ deal less than half of what a Colossus does, with 23% and 47% of
+   their turns spent hitting. A Brontosaurus stands still on 42% of its turns, mostly on a center.
+4. _A quarter of a giant's turns is the walk to the front_, a tile a turn. Whether a city far
+   behind it should take the Miracle was not tried.
+5. _Income in rounds 20 to 45_ is what the Boom gives up. A Coin a turn was worth 4 to 5 points of share
+   (`pulp_wars-kali.13`), so anything that brings it back adds to this.
+
 ## Centers no garrison can hold: counts, one candidate held back (`pulp_wars-kali.14`, `pulp_wars-kali.18`)
 
 No policy change. Every way to save the centers that the stand cannot hold was
@@ -154,7 +285,7 @@ setup was played to round 30 only, so whether the gain there lasts is open.
    what it does (villages, chests, sight) and whether a trained one does the same.
 2. _The Boom instead of the Miracle_, held back above: it wins ground from a strong seat by
    round 30 and pays in income afterwards. Ask whether the gain lasts to round 45, and whether
-   only the cities near the front should take it.
+   only the cities near the front should take it. (Done: `pulp_wars-kali.20`, above.)
 3. _One garrison, one hit._ Four in ten fall to a single blow: the seats hold their centers with
    Cavemen, Toffee Troopers, Goblins, Yetis and Skeletons. Better units need the
    technology and Coins that `pulp_wars-kali.3` and `kali.13` did not find.
@@ -6637,7 +6768,8 @@ picks a reward the engine does not offer:
   fast unit (the faction passes had found that unit worth more than the
   Coins when it was a level-2 reward).
 - **Level 4:** the Economic Miracle, unless the Boom's +3 population takes
-  the city to its next level at once.
+  the city to its next level at once. (Since `pulp_wars-kali.20` an army
+  seat also takes the Boom where an enemy can be reached on foot.)
 - **Level 5 and later:** the giant for a threatened city, or when the city
   has a free unit slot and the seat fields fewer giants than it owns
   cities; otherwise the Treasury. The command score values the Economic
