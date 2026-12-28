@@ -1,5 +1,166 @@
 # Greedy Normal AI
 
+## Centers no garrison can hold: counts, one candidate held back (`pulp_wars-kali.14`, `pulp_wars-kali.18`)
+
+No policy change. Every way to save the centers that the stand cannot hold was
+played on the seats' own turns before a rule was written. None is worth a rule:
+killing the attackers first costs as much elsewhere as it saves, blocking stops
+a few sieges and wins a tenth of a city a match, and Walls would help only if they came on top of the
+Scouts, which are worth more. The Boom at level 4 made the seats stronger in the
+user's setup, but not by losing fewer cities, and not in ffa: it missed its gate.
+
+**Why centers fall.** `main` (`04531846`), the user's setup (Pangea 16, four
+Harder AIs, the strong Human seat), 45 matches to round 26, seeds from 800000;
+the four tested seats in rounds 6 to 25, a match:
+
+| Own centers at the end of the turn             | A match | Besieged or lost next turn |
+| ---------------------------------------------- | ------- | -------------------------- |
+| All                                            | 190     |                            |
+| An enemy on it already                         | 4.5     |                            |
+| Visible enemies can kill the garrison          | 23.0    | 7.7 (33%)                  |
+| ... danger 1 to 1.5 times its HP               |         | 24%                        |
+| ... 1.5 to 2.5 times                           |         | 36%                        |
+| ... more                                       |         | 57%                        |
+| All that are besieged or lost by the next turn | 10.4    |                            |
+| ... with no garrison                           | 0.4     |                            |
+
+- **One or two hits kill it.** Of the 7.7, 41% fell to one hit, 42% to two, 16% to three or
+  more; 6% of the hits came from units not seen before. In 93% one seat did it, and
+  the strong seat took part in 38%.
+- **Mostly several come at once.** In the centers that fell three
+  or more enemies had it in reach in 67%. Without the strongest one the
+  garrison would have held in 46%, without the two strongest in 66%.
+- **The units near are busy.** 2.1 own units within two Moves of a center that
+  fell: 0.8 hit another enemy, 0.2 one of the attackers, 0.3 left, 0.25 healed, 0.2 came
+  closer, 0.2 did nothing.
+- **Two of three cities go to another tested seat**, not to the strong one (3.4
+  and 1.7 of 5.1 a match). What one AI holds another does not get, so fewer
+  lost cities raise the AIs' common share little.
+- **New cities are not the weak ones.** Of the villages settled in rounds 5 to
+  13 (4 a match) 8% to 13% were lost again within six rounds, of all 7.7 about one in nine.
+  Not settling any of the weak ones could save half a city a match at most. Cities of level 3 and 4 are lost most.
+
+**The options, each played instead of the turn that was.** For every turn with an
+endangered center: the same turn with the option, and both played on for two
+rounds by `main`'s policy. Sums a match over the four seats:
+
+| Option                                                                     | Turns changed | Besieged next turn | Cities two rounds on | Units and Coins two rounds on |
+| -------------------------------------------------------------------------- | ------------- | ------------------ | -------------------- | ----------------------------- |
+| _26 matches, seeds from 800100_                                            |               |                    |                      |                               |
+| (a) Kill the one or two attackers that make the difference, cheapest first | 6.9           | -0.19 +-0.18       | -0.27 +-0.10         | -2.0 +-3.9                    |
+| ... or, where that is not enough, one that deals 40% of the danger         | 7.4           | -0.35 +-0.17       | -0.31 +-0.11         | -3.4 +-3.8                    |
+| (b) At the start, a unit to the tile beside the center that shuts out most | 8.6           | -0.38 +-0.20       | +0.12 +-0.16         | -0.6 +-4.6                    |
+| (c) A second body beside the center, from the units idle at the end        | 1.1           | -0.04 +-0.04       | +0.12 +-0.08         | -1.3 +-1.2                    |
+| (d) Walls for nothing where the city had taken Scouts                      | 11.9          | **-0.85 +-0.25**   | **+0.38 +-0.14**     | **+16.2 +-3.0**               |
+| (e) No unit trained into a center that would still fall                    | 15.5          | +2.77 +-0.57       | -1.46 +-0.48         | -36.1 +-6.7                   |
+| _100 matches, seeds from 800800_                                           |               |                    |                      |                               |
+| (b) At the end, an idle unit beside the center                             | 0.6           | -0.11 +-0.03       | +0.04 +-0.02         | -1.2 +-0.6                    |
+| **(b) A unit that would only march or do nothing, beside the center**      | 2.1           | **-0.31 +-0.06**   | **+0.12 +-0.04**     | -1.7 +-0.9                    |
+| ... or would hunt or go for a village                                      | 2.9           | -0.42 +-0.07       | +0.11 +-0.05         | -1.5 +-1.1                    |
+| ... only when the garrison then holds, within two tiles                    | 1.9           | -0.29 +-0.05       | +0.11 +-0.04         | -1.5 +-1.1                    |
+
+- **(b) Blocking is real and small.** A body in the way of the attackers stops a
+  third of a siege a match. By the same measure the stand of `pulp_wars-kali.10` stopped
+  1.4, held +0.67 cities and gained 22 Coins of units by the next turn, and became 0.55 cities a whole match; a fifth of that cannot
+  be told from nothing in 450 matches (standard error 0.11). The bar, written down before
+  the look at 100 matches, was +0.2 cities at 2.5 standard errors with units and share not down.
+- **(a) Strike first** loses more cities than it saves. Why was not traced; the likely
+  reason is that of `kali.10`, that the units are missed where they came from.
+- **Hits the policy refuses are rightly refused.** Made at the end of the turn
+  after all, they cost 5.1 +-2.2 Coins of units a match (13 matches, seeds
+  from 800600). Only hits that kill, and no others, leaned down as well (share -3.3 +-2.4, 15 matches from 800400).
+- **More units against the invaders** (the home guard answers enemies within 3 or 4 tiles
+  instead of 2, up to one and a half, two or three times their strength, 5 to 8
+  units): sieges +0.0 to +0.2, cities three rounds on -0.1 to -0.3 +-0.2 (15
+  matches from 800500; on 15 others from 800400 they had leaned up).
+- **No class of command is the fault** on these turns: without research, growth,
+  healing, or steps away from the center nothing was better after
+  three rounds (15 matches from 800400).
+
+**Walls or Scouts.** The gift of Walls was the one large number, so the choice of the
+level 3 reward was tried at its price, in whole matches to round 30 (90 pairs from
+800200; `main` takes Walls for a threatened city, else Scouts):
+
+| Against `main`             | Always Walls | Walls with an enemy within 6 tiles |
+| -------------------------- | ------------ | ---------------------------------- |
+| Walls, Scouts a match      | 10.6, 0.1    | 8.5, 2.3                           |
+| Centers besieged           | -1.8 +-0.7   | -1.0 +-0.6                         |
+| Cities lost                | -0.44 +-0.32 | -0.07 +-0.25                       |
+| Cities a seat in round 16  | -0.15 +-0.05 | -0.11 +-0.04                       |
+| Income in round 16         | -0.9 +-0.3   | -0.7 +-0.2                         |
+| Score share in round 16    | -3.0 +-1.0   | -2.5 +-0.8                         |
+| Score share after round 30 | -3.8 +-2.2   | -3.7 +-1.6                         |
+
+The free fast unit wins more cities than Walls save. Then every reward the tested seats
+chose was replaced by the other one, once each, and played on for 8 rounds
+against the match as it was (22 matches from 800300):
+
+| Taken, a match        | The other one instead: score share of the seat, cities 8 rounds on |
+| --------------------- | ------------------------------------------------------------------ |
+| Scouts, 7.2           | **-2.2 +-0.5**, **-0.34 +-0.09**                                   |
+| Walls, 4.0            | 0.0 +-0.7, 0.0 +-0.1                                               |
+| ... center endangered | +0.8 +-0.8, +0.15 +-0.16                                           |
+| Militia, 9.1          | +0.1 +-0.4, 0.0 +-0.1                                              |
+| Stockpile, 2.7        | -0.4 +-0.7, -0.1 +-0.1                                             |
+| Economic Miracle, 7.0 | +0.5 +-0.3, 0.0 +-0.0; its income -0.8 +-0.4                       |
+| Boom, 0.5             | -3.6 +-1.8, -0.8 +-0.3                                             |
+| Giant, 2.3            | -0.3 +-1.1, -0.3 +-0.2                                             |
+
+So Scouts before Walls stands. Going for the Scouts harder does not pay either: growth of
+the level 2 cities before anything else in rounds 1 to 9 left 0.40 +-0.28 cities and
+2.3 +-1.7 points of share fewer a match six rounds on (60 matches from 800700).
+
+The runs of 26, 22, 15, 13 and 60 matches were stopped before their planned size, when the
+picture was clear or for time, so matches that take long to play are missing from them.
+
+**The Boom at level 4: held back.** Of the rewards above only the Miracle had
+the other choice ahead, by 0.5 points at 1.5 standard errors, one of many
+comparisons. So "always the Boom at level 4" was played in whole matches (90 tuning pairs
+from 800200: final share +2.8 +-1.3, cities lost -0.24 +-0.24), made the
+candidate, and confirmed on fresh seeds with the gate written down first. The
+gate asked for fewer cities lost, by two standard errors, in the user's setup and a final
+score share up in ffa. **It failed both**, so the policy is unchanged, that of `04531846`:
+
+| The Boom against `main`   | User's setup, 450 pairs from 900000 | ffa, all factions, 120 from 910000 | coop, 48 from 930000 |
+| ------------------------- | ----------------------------------- | ---------------------------------- | -------------------- |
+| Rounds                    | 30                                  | 40                                 | 40                   |
+| Cities lost a match       | **-0.03 +-0.11**                    | +0.18 +-0.20                       | -0.06 +-0.21         |
+| ... to the strong seat    | -0.36 +-0.08                        | 0.00 +-0.20                        | -0.06 +-0.21         |
+| Cities taken a match      | +0.44 +-0.10                        | +0.36 +-0.18                       | -0.06 +-0.08         |
+| Cities a seat in round 16 | 0.00 +-0.01                         | +0.01 +-0.01                       | -0.04 +-0.03         |
+| Income a seat in round 16 | -1.09 +-0.06                        | -0.78 +-0.10                       | -1.98 +-0.27         |
+| ... in round 30           | -1.44 +-0.20                        | -1.73 +-0.40                       | -3.44 +-0.53         |
+| Score share in round 20   | +0.67 +-0.28                        | +1.05 +-0.37                       | +0.94 +-0.56         |
+| ... in round 30           | +2.07 +-0.54                        | +0.71 +-0.84                       | +0.30 +-0.71         |
+| Final score share         | +2.07 +-0.54                        | **-0.15 +-1.30**                   | +0.22 +-1.02         |
+| Strong seat alive, points | -0.4 +-1.7                          | -1.7 +-3.1                         |                      |
+
+In h2h it had 53.1 +-3.8% of the score (48 matches from 920000). The ffa run was planned with
+240 pairs and cut to 120 for time, after the first condition had failed and before any of
+its results were seen. Think time was not measured, as nothing changed.
+
+What it does is something else than what the beads asked for. The Boom's three people are
+most of the way to level 5, so the seats take more giants (8.6 a match instead of
+5.7 in the tuning matches), and in the user's setup they take more
+cities and lose fewer to the strong seat, which holds 0.48 +-0.10 fewer after round 30. They lose as many as before in all, since
+they take more from each other. The price is a Coin a turn for every such city,
+and it grows with the match: the lead of round 20 in ffa and coop is gone by round 40. The user's
+setup was played to round 30 only, so whether the gain there lasts is open.
+
+**Next, from the same counts.**
+
+1. _A free fast unit early is worth more than anything tried here_: 2 points of
+   the seat's share and a third of a city, 3.4 when it comes in rounds 1 to 7. Ask
+   what it does (villages, chests, sight) and whether a trained one does the same.
+2. _The Boom instead of the Miracle_, held back above: it wins ground from a strong seat by
+   round 30 and pays in income afterwards. Ask whether the gain lasts to round 45, and whether
+   only the cities near the front should take it.
+3. _One garrison, one hit._ Four in ten fall to a single blow: the seats hold their centers with
+   Cavemen, Toffee Troopers, Goblins, Yetis and Skeletons. Better units need the
+   technology and Coins that `pulp_wars-kali.3` and `kali.13` did not find.
+4. _4.5 centers a match have an enemy on them at the end of the turn_; 73%
+   are lost at once. The relief takes what can be killed.
+
 ## An Ankylosaurus stays on the center; Eggs lie where they lay (`pulp_wars-kali.15`, `pulp_wars-uw06`)
 
 A Dinosaur seat no longer counts a unit that hatches from an Egg as one its

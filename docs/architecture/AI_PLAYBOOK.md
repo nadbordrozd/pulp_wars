@@ -170,7 +170,15 @@ The player judges the AI by the middle game: does it use what it has?
     not laying Eggs of which three in four would have hatched. Compare the loss with
     everything the seat spends, and ask what the freed Coins buy, before
     building a rule against it (`pulp_wars-uw06`).
-12. **Then a small hand-built test**, then the bench.
+12. **A gift shows the most a thing is worth, not that it is worth its price.**
+    Free Walls at the endangered centers were the largest number of all options for
+    `pulp_wars-kali.14` (+0.38 +-0.14 cities), yet Walls at their price, the Scouts not
+    taken, cost 3 to 4 points of share. For a choice between two things, take the other one
+    wherever the seat chose, play on for 8 rounds and compare with the match as it was: 22
+    matches put Scouts over Walls at 4 standard errors.
+13. **Ask where the loss goes.** Two of three cities the tested seats lose go to
+    another tested seat, so a better defence for all moves their common share little.
+14. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -295,3 +303,11 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | No Egg where a Knight can ride through, or where the hits reach its HP once     | -6 +-3 and -6 +-6 units and Coins a match: most Eggs hatch      | `uw06`    |
 | The only Egg the Coins pay for goes to a city whose nest nobody reaches         | share of broken Eggs unchanged                                  | `uw06`    |
 | An Ankylosaurus walks to every Dinosaur center, threatened or not               | no better than only to the threatened ones                      | `kali.15` |
+| The one or two attackers that make the difference at a center die first         | sieges -0.2 +-0.2, cities -0.27 +-0.10 two rounds on (26)       | `kali.14` |
+| A unit on a routine Move or idle blocks the way to an endangered center         | cities +0.12 +-0.04 two rounds on, units -1.7 +-0.9 Coins (100) | `kali.14` |
+| No unit trained into a center that would still fall                             | cities -1.5 +-0.5 two rounds on (26)                            | `kali.14` |
+| Walls instead of Scouts at level 3, always or with an enemy within 6 tiles      | -3.8 +-2.2 and -3.7 +-1.6 score share (90)                      | `kali.14` |
+| A larger home guard (3 or 4 tiles, up to 3 times the strength, 5 to 8 units)    | nothing changed                                                 | `kali.14` |
+| Hits the policy refuses, made at the end of the turn after all                  | units -5.1 +-2.2 Coins two rounds on (13)                       | `kali.14` |
+| Growth of level 2 cities before all else in the opening, for the Scouts         | -2.3 +-1.7 score share six rounds on (60)                       | `kali.14` |
+| The Boom at level 4, never the Miracle                                          | cities lost 0.0 +-0.1 (450), ffa share -0.2 +-1.3 (120)         | `kali.14` |
