@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setArmyAggressionV7 } from "../../src/ai/v7-army";
 import {
   chooseNormalCommandV7,
   inspectNormalArmyV7,
@@ -273,7 +274,14 @@ describe("the plan hook", () => {
       ),
     }));
     expect(jobs(view).atWar).toBe(false);
-    expect(jobs(view)).toEqual(jobs(asSkirmish(view)));
+    // (The aggression rules, `pulp_wars-r7sq`'s search for villages with
+    // them, are not played in missions, so the skirmish plays without them.)
+    const previous = setArmyAggressionV7("CURRENT");
+    try {
+      expect(jobs(view)).toEqual(jobs(asSkirmish(view)));
+    } finally {
+      setArmyAggressionV7(previous);
+    }
   });
 
   it("HOLD: every job target lies in the zone; a unit outside returns", () => {

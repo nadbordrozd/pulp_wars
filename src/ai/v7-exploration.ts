@@ -7,6 +7,10 @@ import {
   unitRoleRuleV7,
 } from "../engine/rules/ruleset-v7";
 import { queryAlliedTileClosedV7 } from "../engine/v7/query";
+import {
+  SETTLEMENT_SPACING_V7,
+  VILLAGE_EDGE_MARGIN_V7,
+} from "../engine/v7/map-scale";
 import type { CoordV7 } from "../engine/v7/types";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
 import {
@@ -49,6 +53,9 @@ import {
  *    goal): nothing unexplored can be reached safely, or the enemy at an
  *    own center outweighs the units there.
  *
+ * And one before the others (`pulp_wars-r7sq`): **where a free village can
+ * still lie near home** ({@link villageRoomV7}, {@link villageSweepV7}).
+ *
  * An unexplored tile is counted, never read: the view carries no terrain,
  * site, or unit for it, so nothing here can depend on what the fog hides.
  * Nothing draws from the PRNG or depends on elapsed time.
@@ -70,6 +77,18 @@ export const EXPLORATION_SHARE_TWO_SCOUTS_V7 = 20;
 export const EXPLORATION_CAPTURERS_PER_SCOUT_V7 = 3;
 /** A stretch of frontier has at least this much unexplored land behind it. */
 export const EXPLORATION_STRETCH_TILES_V7 = 3;
+/** Villages this far from an own city center are looked for on purpose. */
+export const VILLAGE_ROOM_RADIUS_V7 = 6;
+/** How much likelier a village is on the grid of the villages known. */
+export const VILLAGE_ROOM_GRID_VALUE_V7 = 12;
+/** How much likelier it is right at the spacing, with no village known. */
+export const VILLAGE_ROOM_RING_VALUE_V7 = 2;
+/** What a turn's delay leaves of the room a scout sees, in percent. */
+export const VILLAGE_SWEEP_DELAY_PERCENT_V7 = 60;
+/** ... and of a stop on a tile nobody has seen: it may be no way at all. */
+export const VILLAGE_SWEEP_UNSURE_PERCENT_V7 = 80;
+/** A scout with no room beside it walks this many turns to some. */
+export const VILLAGE_SWEEP_TURNS_V7 = 6;
 /** The enemy and the own units this close to an own center are weighed. */
 export const EXPLORATION_HOME_DANGER_RADIUS_V7 = 3;
 
@@ -649,4 +668,285 @@ export function explorationHomeDangerV7(input: {
     const hostile = weight(input.hostiles, center);
     return hostile > 0 && hostile >= weight(input.own, center);
   });
+}
+
+/**
+ * `pulp_wars-r7sq`: what every unexplored tile is worth to a scout that looks
+ * for the free villages near home; 0 where none can stand. From the rules
+ * every player can read (docs/product/RULESET_7_MAP_SCALE.md section 5.3) and the
+ * settlements the seat has seen:
+ *
+ * - two settlements are at least `SETTLEMENT_SPACING_V7` tiles apart, and a
+ *   village stands at least `VILLAGE_EDGE_MARGIN_V7` from the edge, on land
+ *   with land beside it (none where more water than land is seen);
+ * - most villages stand on one grid three tiles wide, so a tile in step with
+ *   the villages known (and the cities that were villages) is worth
+ *   `VILLAGE_ROOM_GRID_VALUE_V7` times one that is not. With villages seen on
+ *   several grids the one with the most counts, all of them on a tie;
+ * - the nearer to an own city, the more: `VILLAGE_ROOM_RADIUS_V7` tiles away
+ *   1, one more for every tile nearer. With no village known yet the ring
+ *   right at the spacing counts `VILLAGE_ROOM_RING_VALUE_V7` times.
+ */
+export function villageRoomV7(
+  view: PlayerViewV7,
+  ownCenters: readonly CoordV7[],
+): Int32Array {
+  const { width, height, tiles } = view.board;
+  const room = new Int32Array(width * height);
+  const settled = new Uint8Array(width * height);
+  const pitch = SETTLEMENT_SPACING_V7;
+  const grids = new Int32Array(pitch * pitch);
+  const settle = (at: CoordV7, capital: boolean): void => {
+    for (let dy = 1 - pitch; dy < pitch; dy += 1)
+      for (let dx = 1 - pitch; dx < pitch; dx += 1) {
+        const x = at.x + dx;
+        const y = at.y + dy;
+        if (x >= 0 && y >= 0 && x < width && y < height)
+          settled[y * width + x] = 1;
+      }
+    if (!capital) {
+      const grid = (at.x % pitch) + pitch * (at.y % pitch);
+      grids[grid] = (grids[grid] as number) + 1;
+    }
+  };
+  for (const city of view.cities) settle(city.at, city.isCapital);
+  for (const tile of tiles)
+    if (
+      tile.explored &&
+      tile.site === "VILLAGE" &&
+      tile.territoryOwnerId === null
+    )
+      settle(tile.at, false);
+  const most = Math.max(...grids);
+  const margin = VILLAGE_EDGE_MARGIN_V7;
+  for (let y = margin; y < height - margin; y += 1)
+    for (let x = margin; x < width - margin; x += 1) {
+      const index = y * width + x;
+      const tile = tiles[index];
+      if (
+        settled[index] === 1 ||
+        tile === undefined ||
+        tile.explored ||
+        "diplomaticBlock" in tile
+      )
+        continue;
+      let far = Number.POSITIVE_INFINITY;
+      for (const center of ownCenters)
+        far = Math.min(far, chebyshev(center, { x, y }));
+      if (far > VILLAGE_ROOM_RADIUS_V7) continue;
+      const grid = grids[(x % pitch) + pitch * (y % pitch)] as number;
+      let land = 0;
+      let water = 0;
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const near = tiles[(y + dy) * width + x + dx];
+          if (near === undefined || !near.explored) continue;
+          if (near.terrain === "SHALLOW_WATER" || near.terrain === "DEEP_WATER")
+            water += 1;
+          else land += 1;
+        }
+      if (water > land) continue;
+      room[index] =
+        (VILLAGE_ROOM_RADIUS_V7 + 1 - far) *
+        (far === pitch && most === 0 ? VILLAGE_ROOM_RING_VALUE_V7 : 1) *
+        (most > 0 && grid === most ? VILLAGE_ROOM_GRID_VALUE_V7 : 1);
+    }
+  return room;
+}
+
+/** A scout's way round the own cities: its goal and what it sees there. */
+export interface VillageSweepV7 extends ExplorationGoalV7 {
+  readonly value: number;
+  /** The stops the plan counts on: no other scout looks there. */
+  readonly stops: readonly number[];
+}
+
+/**
+ * `pulp_wars-r7sq`: where `unit` goes to see the most `room` (`villageRoomV7`)
+ * soonest. It weighs every stop of this turn with the best stop after it, what
+ * is seen a turn later counting `VILLAGE_SWEEP_DELAY_PERCENT_V7`; with nothing
+ * to see in two turns it walks to the frontier tile worth the most within
+ * `VILLAGE_SWEEP_TURNS_V7` turns. Stops and routes keep out of every visible
+ * enemy's reach. Null when there is nothing left to look for.
+ *
+ * Two turns, no more: what the scout sees changes the plan, and longer plans
+ * found fewer villages (docs/architecture/NORMAL_AI.md).
+ */
+export function villageSweepV7(
+  view: PlayerViewV7,
+  survey: ExplorationSurveyV7,
+  unit: PublicUnitV7,
+  room: Int32Array,
+): VillageSweepV7 | null {
+  const { width, height } = survey;
+  const { tiles } = view.board;
+  const profile = explorationProfileV7(view, unit);
+  const enter = survey.enterable(profile.terrain);
+  const start = unit.at.y * width + unit.at.x;
+  const engineering = view.viewer.researchedTechs.includes("ENGINEERING");
+  const sightAt = (index: number): number => {
+    const tile = tiles[index];
+    return (
+      profile.sight +
+      Number(
+        engineering &&
+          tile !== undefined &&
+          tile.explored &&
+          tile.terrain === "MOUNTAIN",
+      )
+    );
+  };
+  /** The room seen from a stop, less what was seen from `before`. */
+  const seenAt = (index: number, before: number): number => {
+    const x = index % width;
+    const y = (index - x) / width;
+    const sight = sightAt(index);
+    const beforeX = before % width;
+    const beforeY = (before - beforeX) / width;
+    const beforeSight = before < 0 ? -1 : sightAt(before);
+    let total = 0;
+    for (
+      let ny = Math.max(0, y - sight);
+      ny <= Math.min(height - 1, y + sight);
+      ny += 1
+    )
+      for (
+        let nx = Math.max(0, x - sight);
+        nx <= Math.min(width - 1, x + sight);
+        nx += 1
+      )
+        if (
+          Math.max(Math.abs(nx - beforeX), Math.abs(ny - beforeY)) > beforeSight
+        )
+          total += room[ny * width + nx] as number;
+    return total;
+  };
+  /** The tiles one turn's Move from `from` ends on, over explored land only. */
+  const stopsFrom = (from: number, unseen: boolean): readonly number[] => {
+    const steps = new Map<number, number>([[from, 0]]);
+    const queue = [from];
+    for (let head = 0; head < queue.length; head += 1) {
+      const current = queue[head] as number;
+      const step = steps.get(current) as number;
+      if (step >= profile.move) continue;
+      const x = current % width;
+      const y = (current - x) / width;
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const index = ny * width + nx;
+          const tile = tiles[index];
+          if (
+            steps.has(index) ||
+            survey.threat[index] === 1 ||
+            // (A Barricade is broken only when there is no way round it.)
+            survey.barricades?.[index] === 1 ||
+            (enter[index] !== 1 &&
+              !(
+                unseen &&
+                tile !== undefined &&
+                !tile.explored &&
+                !("diplomaticBlock" in tile)
+              ))
+          )
+            continue;
+          steps.set(index, step + 1);
+          queue.push(index);
+        }
+    }
+    return queue.slice(1);
+  };
+  let value = 0;
+  let stops: readonly number[] = [];
+  for (const first of stopsFrom(start, false)) {
+    const now = 100 * seenAt(first, -1);
+    if (now > value) {
+      value = now;
+      stops = [first];
+    }
+    for (const second of stopsFrom(first, true)) {
+      const share =
+        enter[second] === 1
+          ? VILLAGE_SWEEP_DELAY_PERCENT_V7
+          : Math.floor(
+              (VILLAGE_SWEEP_DELAY_PERCENT_V7 *
+                VILLAGE_SWEEP_UNSURE_PERCENT_V7) /
+                100,
+            );
+      const both = now + share * seenAt(second, first);
+      if (both > value) {
+        value = both;
+        stops = [first, second];
+      }
+    }
+  }
+  if (stops.length === 0) {
+    const costs = costsFrom(
+      view,
+      enter,
+      survey.threat,
+      start,
+      profile.glides,
+      survey.barricades,
+    );
+    for (const index of survey.frontier(profile.terrain)) {
+      const cost = costs[index] as number;
+      if (cost <= 0 || survey.threat[index] === 1) continue;
+      const turns = Math.ceil(cost / (2 * profile.move));
+      if (turns > VILLAGE_SWEEP_TURNS_V7) continue;
+      let worth = 100 * seenAt(index, -1);
+      for (let turn = 1; turn < turns; turn += 1)
+        worth = Math.floor((worth * VILLAGE_SWEEP_DELAY_PERCENT_V7) / 100);
+      if (worth > value) {
+        value = worth;
+        stops = [index];
+      }
+    }
+  }
+  const goal = stops[0];
+  if (goal === undefined) return null;
+  return {
+    index: goal,
+    at: { x: goal % width, y: Math.floor(goal / width) },
+    safe: true,
+    steps: stepsTo(
+      width,
+      height,
+      enter,
+      survey.threat,
+      goal,
+      start,
+      survey.barricades,
+    ),
+    value,
+    stops,
+  };
+}
+
+/** Takes the room `unit` sees from the stops of its sweep off the map. */
+export function claimVillageRoomV7(
+  view: PlayerViewV7,
+  unit: PublicUnitV7,
+  room: Int32Array,
+  stops: readonly number[],
+): void {
+  const { width, height } = view.board;
+  const sight = explorationProfileV7(view, unit).sight;
+  for (const stop of stops) {
+    const x = stop % width;
+    const y = (stop - x) / width;
+    for (
+      let ny = Math.max(0, y - sight);
+      ny <= Math.min(height - 1, y + sight);
+      ny += 1
+    )
+      for (
+        let nx = Math.max(0, x - sight);
+        nx <= Math.min(width - 1, x + sight);
+        nx += 1
+      )
+        room[ny * width + nx] = 0;
+  }
 }

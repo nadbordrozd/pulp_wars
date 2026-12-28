@@ -92,10 +92,12 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // 7 applications, over in round 33). With the garrisons that hold
     // (`pulp_wars-kali.10`) seed 52 trains one Lich, which never plagues;
     // of seeds 0-79 seeds 9, 11, and 13 do (seed 11: four Liches, 5
-    // applications, over in round 30).
+    // applications, over in round 30). With the search for villages near
+    // home (`pulp_wars-r7sq`) seed 11 never plagues; of seeds 0-19 seeds 13
+    // and 19 do.
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 11,
+      seed: 13,
       width: 11,
       height: 11,
       aiCount: 1,

@@ -136,7 +136,8 @@ describe("headless parity and the CLI flag", () => {
         // state are unchanged, and so are the four pins below.
         // `pulp_wars-3s1c` (armies measure steps on foot): 17 rounds (18).
         // `pulp_wars-e7wu`: 14 (17 before).
-        rounds: 14,
+        // `pulp_wars-r7sq` (villages near home): 13 (14 before).
+        rounds: 13,
         // The Martian pass's correction (`pulp_wars-w49.14`: the Human
         // seat's economy-first opening, growth at war, and Knights):
         // recomputed, 15 rounds still.
@@ -156,7 +157,9 @@ describe("headless parity and the CLI flag", () => {
           // 8ce80d…9f1e).
           // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
           // ea0d5f…6e1b).
-          "14dace414d04e260cebb86d991e8b970b7dfc79edd912c3ee4e088fc2f2cb2b4",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // 14dace…b2b4).
+          "e31bd5a19001f6ef4b04898bb2779b9ba993984498ca5c920d17a160431db60f",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // bd5818…355f).
@@ -172,7 +175,9 @@ describe("headless parity and the CLI flag", () => {
           // 157cb9…4278).
           // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
           // a42d7e…3c14).
-          "4a100899c7ceede739430c7119c571dcce61afacd85c5ff58393970599893b96",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // 4a1008…3b96).
+          "d2760355be044ad2155c6ca0580c76ca82c88ece5848826afbfb85065d05e577",
         mapHash:
           "1f6ad08d476884229d6cb8a7319ea209b8667cf4e28e24cd07352ebafc3055de",
         finalPrngHash:
@@ -217,7 +222,8 @@ describe("headless parity and the CLI flag", () => {
         // unchanged, and so are the other four pins, which have no
         // Dinosaur seat.
         // `pulp_wars-e7wu`: 11 (12 before).
-        rounds: 11,
+        // `pulp_wars-r7sq` (villages near home): 10 (11 before).
+        rounds: 10,
         commandHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // b030da…af4c).
@@ -233,7 +239,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 600a5b…3373).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // ee15d5…f111).
-          "322588a304bc38fcc0684db19c73a18ce3daa8d77332ffe2375247658ce150eb",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // 322588…50eb).
+          "c4db0cee83de6e774e8b64d62fb6dbf4a9a166bcd6e813554b5cf5491a0d4a50",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 6f55cd…6484).
@@ -249,7 +257,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 11b11f…7cc1).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // 5d52d2…fac5).
-          "ebc10f8306e562482486357775d43ec14dc4006cead6daf8eb3537a351586988",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // ebc10f…6988).
+          "0ec45cc685845ee3bf74d2798dc66695e14d3e57dd3c34b1f60d3830ce9d4726",
         mapHash:
           "5b286bbe8cdb2f8a339cd7a74ba219bc2b57a4322370548442b3c8f26bef4ad9",
         finalPrngHash:
@@ -349,7 +359,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was b00168…72a2).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // b75798…d95f).
-          "d523c1509ae2d2ef92255a7ed393b15227471b086cd7eaeea804d619e7e01259",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // d523c1…1259).
+          "2cf6e47d8d2c8f386d9a4844117d1f941969f5c303c5353723be067840f26f2b",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // a2cb57…32ab).
@@ -361,7 +373,9 @@ describe("headless parity and the CLI flag", () => {
           // recomputed (was 30224e…ba2d).
           // `pulp_wars-e7wu` (city levels and growth at war): recomputed (was
           // 89812e…737f).
-          "a27d8bf6d11faff25da5e02039d7dcd2610c878679529b96cacfdeb5576316bb",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // a27d8b…16bb).
+          "1dc8315c31cce3691956ba729951dcab9227feb6079b1cc2856fe7372d3ea996",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was be112b…be5d).
@@ -397,7 +411,9 @@ describe("headless parity and the CLI flag", () => {
           // cb54c9…04fa).
           // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
           // dc213b…f79b).
-          "b475b11a25af32c22a7da1345d3e7f296f8c655ac3a968b739c5939d1ed3421b",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // b475b1…421b).
+          "f37badb350b4669f430e1c7fbae417444405081db2a42729089a9cf6dfc35e66",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // 263a85…a9e5).
@@ -413,7 +429,9 @@ describe("headless parity and the CLI flag", () => {
           // 87af23…8729).
           // `pulp_wars-kali.10` (the garrison that holds): recomputed (was
           // 9287f7…b080).
-          "ce801f7a4a94b7c20f7baa450ab5768082b97daf8b0002502a3bd9790664221b",
+          // `pulp_wars-r7sq` (villages near home): recomputed (was
+          // ce801f…221b).
+          "f47bf09ebcb97867ac6db912fe45fe537ca8f69dddf581288563587b3c746dcd",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 70ff33…d5ab).

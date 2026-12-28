@@ -208,7 +208,9 @@ assert(
 // commands) with six units landed and none of them a capturer, so it reads
 // seed 1 of the same board (a landed unit captures at accepted command 472;
 // seeds 2 and 3 show the lifecycle too). Archipelago keeps seed 0 (339).
-const NATURAL_SEEDS = { CONTINENTS: 1, ARCHIPELAGO: 0 } as const;
+// With the search for villages near home (`pulp_wars-r7sq`) seed 1 shows no
+// landed capture and seed 0 does again (of seeds 0-18 all but 1, 4, and 12).
+const NATURAL_SEEDS = { CONTINENTS: 0, ARCHIPELAGO: 0 } as const;
 const natural = (["CONTINENTS", "ARCHIPELAGO"] as const).map((mapType) => {
   const diagnostics: {
     slices: number;

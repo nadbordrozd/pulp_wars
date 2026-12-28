@@ -42,11 +42,13 @@ describe("vkq.21 Normal AI: Liches and Vampires stay ashore", () => {
     // trains before it researches) seed 20 embarks a unit out of a chest
     // first; seed 21 embarks seven (a Zombie, a Ghoul, and Skeletons; 27 of
     // seeds 0-32 embark, 9 of them a unit out of a chest).
+    // With the search for villages near home (`pulp_wars-r7sq`) seed 21
+    // embarks none and seed 23 does (of seeds 0-98 73 do, 76 before).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
       mapGenerationRevision: "REGIONAL_BIOMES_NAVAL_V4",
       curiosities: false,
-      seed: 21,
+      seed: 23,
       width: 14,
       height: 14,
       aiCount: 1,

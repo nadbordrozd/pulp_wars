@@ -22,13 +22,18 @@ import type {
 } from "../engine/v7/view";
 import { barricadeRouteMarksV7, landRouteStepsV7 } from "./v7-barricades";
 import {
+  claimVillageRoomV7,
   explorationGoalV7,
   explorationHomeDangerV7,
   explorationProfileV7,
   explorationScoutsWantedV7,
   explorationStretchesV7,
   explorationSurveyV7,
+  villageRoomV7,
+  villageSweepV7,
+  type ExplorationGoalV7,
   type ExplorationTerrainV7,
+  type VillageSweepV7,
 } from "./v7-exploration";
 
 /**
@@ -958,6 +963,56 @@ export function campaignPlanForPolicyV7(
   // others follow the first scout on foot (`main`).
   let mountainMain: CampaignAssignmentV7 | null = null;
   let scouted = false;
+  // `pulp_wars-r7sq`: a Normal army seat outside missions looks for the free
+  // villages near its own cities (`villageRoomV7`) before any other land, and
+  // before it reads the leads, while it plays its first rounds or still
+  // expands. (Not one that sails or owns Shorecraft: see `early`.)
+  const sweeps = readsLeads && survey !== null && early;
+  let room: Int32Array | null = null;
+  /** Gives up to `count` units a stretch of that land; how many got one. */
+  function sendVillageScouts(count: number): number {
+    if (survey === null) return 0;
+    room ??= villageRoomV7(view, ownCenters);
+    let sent = 0;
+    while (sent < count && room.some((worth) => worth > 0)) {
+      // The unit that sees the most soonest, not the fastest or the oldest.
+      let unit: PublicUnitV7 | null = null;
+      let sweep: VillageSweepV7 | null = null;
+      for (const candidate of scoutCandidates()) {
+        if (!captures(candidate)) continue;
+        const found = villageSweepV7(view, survey, candidate, room);
+        if (found !== null && found.value > (sweep?.value ?? 0)) {
+          unit = candidate;
+          sweep = found;
+        }
+      }
+      if (unit === null || sweep === null) break;
+      claimVillageRoomV7(view, unit, room, sweep.stops);
+      giveScoutV7(unit, sweep);
+      sent += 1;
+    }
+    return sent;
+  }
+  /** Sends `unit` to `goal`; no other scout goes near it. */
+  function giveScoutV7(unit: PublicUnitV7, goal: ExplorationGoalV7): void {
+    if (survey === null) return;
+    const terrain = terrainOf(unit);
+    for (const index of survey.frontier(terrain))
+      if (chebyshev(coordOf(index), goal.at) < CAMPAIGN_EXPLORER_SPACING_V7)
+        taken[index] = 1;
+    const assignment: CampaignAssignmentV7 = {
+      job: "EXPLORE",
+      at: goal.at,
+      field: new RouteFieldV7(width, height, goal.steps),
+      targetCityId: null,
+      ...(goal.safe ? { safe: true } : {}),
+    };
+    // The group follows a scout that moves as it does: never a flyer.
+    if (terrain === "GROUND") main ??= assignment;
+    else if (terrain === "MOUNTAIN") mountainMain ??= assignment;
+    scouted = true;
+    assignmentByUnitId.set(unit.id, assignment);
+  }
   const nearCenter = (index: number, radius: number): boolean => {
     const at = coordOf(index);
     return ownCenters.some((center) => chebyshev(center, at) <= radius);
@@ -981,7 +1036,8 @@ export function campaignPlanForPolicyV7(
    */
   function sendScouts(count: number, first = false): void {
     if (survey !== null) {
-      let sent = 0;
+      let sent =
+        sweeps && !(remoteScouting && first) ? sendVillageScouts(count) : 0;
       for (const unit of scoutCandidates()) {
         if (sent >= count) break;
         const homeTier = early
@@ -1021,22 +1077,7 @@ export function campaignPlanForPolicyV7(
           });
         }
         if (goal === null) continue;
-        const terrain = terrainOf(unit);
-        for (const index of survey.frontier(terrain))
-          if (chebyshev(coordOf(index), goal.at) < CAMPAIGN_EXPLORER_SPACING_V7)
-            taken[index] = 1;
-        const assignment: CampaignAssignmentV7 = {
-          job: "EXPLORE",
-          at: goal.at,
-          field: new RouteFieldV7(width, height, goal.steps),
-          targetCityId: null,
-          ...(goal.safe ? { safe: true } : {}),
-        };
-        // The group follows a scout that moves as it does: never a flyer.
-        if (terrain === "GROUND") main ??= assignment;
-        else if (terrain === "MOUNTAIN") mountainMain ??= assignment;
-        scouted = true;
-        assignmentByUnitId.set(unit.id, assignment);
+        giveScoutV7(unit, goal);
         sent += 1;
       }
       return;
@@ -1079,8 +1120,9 @@ export function campaignPlanForPolicyV7(
   }
   // While no enemy city is known the first scout goes before anything
   // else: with every unit fighting next to home the enemy city four tiles
-  // away stayed unseen for ten rounds.
-  if (targets.length === 0) sendScouts(1, true);
+  // away stayed unseen for ten rounds. (`pulp_wars-r7sq`: not one that sweeps
+  // for villages: a village next to the scout is the scout's to take.)
+  if (targets.length === 0 && (!sweeps || remoteScouting)) sendScouts(1, true);
 
   const seaTargetIndex =
     facts.seaTarget === null ? -1 : indexOf(facts.seaTarget);

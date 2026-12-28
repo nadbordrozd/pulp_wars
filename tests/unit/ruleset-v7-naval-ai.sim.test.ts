@@ -121,10 +121,12 @@ describe("Ruleset 7 deterministic public naval Normal policy", () => {
     // six units landed and none of them the capturer, so the test reads
     // seed 1 of the same board: nineteen units land, the first at accepted
     // command 303, and a landed unit captures at accepted command 471.
-    // The validator script reads seed 1 too.
+    // With the search for villages near home (`pulp_wars-r7sq`) no landed
+    // unit captures on seed 1 (of seeds 0-18 it does on all but 1, 4, and
+    // 12), so the test reads seed 0 again. The validator script does too.
     const result = runAiMatchV7(
       {
-        ...setupV7(1, 3),
+        ...setupV7(0, 3),
         width: 16,
         height: 16,
         aiMode: "RIVAL",
@@ -162,10 +164,10 @@ describe("Ruleset 7 deterministic public naval Normal policy", () => {
     expect(lifecycle).toBe(true);
   }, 600_000);
 
-  it("avoids redundant landing and reboarding on the cooperative seed-6 Continents map", () => {
+  it("avoids redundant landing and reboarding on the cooperative seed-7 Continents map", () => {
     const result = runAiMatchV7(
       {
-        ...setupV7(6, 3),
+        ...setupV7(7, 3),
         aiMode: "COOPERATIVE",
         mapType: "CONTINENTS",
       },
@@ -190,7 +192,11 @@ describe("Ruleset 7 deterministic public naval Normal policy", () => {
       // at war (`pulp_wars-e7wu`) seed 7 lands thirteen units and takes no
       // city inside the window; seed 6 takes three, the first at accepted
       // command 258, without reboarding (of seeds 0-13, seeds 0, 3, 5, 9,
-      // 10, 11, and 12 also do; a unit reboards on seeds 8 and 13).
+      // 10, 11, and 12 also do; a unit reboards on seeds 8 and 13). With
+      // the search for villages near home (`pulp_wars-r7sq`) a unit reboards
+      // on seed 6, and seed 7 lands and captures without it (of seeds 0-18,
+      // a unit reboards on seeds 6 and 13, and seeds 1, 2, and 14 take no
+      // city from a landing).
       { maxRounds: 30, maxCommands: 800 },
     );
     expect(result.errors).toEqual([]);

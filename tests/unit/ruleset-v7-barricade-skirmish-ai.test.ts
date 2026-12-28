@@ -389,6 +389,8 @@ describe("Barricades in skirmish: no Barricade, no change", () => {
   // FROST_BOLT, so the later ordinals move back and the fingerprints were
   // retaken (was d489301f, b461f449, 210f59c1, 94ca1ea5, and 93a900ca; with
   // the 7r132 kind order re-inserted they are reproduced exactly).
+  // `pulp_wars-r7sq`: "the fog" was retaken (was 4522e523): the scouts walk
+  // to land where a village may stand, another tile of the same frontier.
   const cases: Record<string, readonly [() => PlayerViewV7, string]> = {
     "the walled city": [
       () => viewOf(skirmish({ pieces: FIGHTERS, mountains: RING })),
@@ -406,7 +408,7 @@ describe("Barricades in skirmish: no Barricade, no change", () => {
             fog: WEST,
           }),
         ),
-      "4522e523",
+      "b8e00175",
     ],
     "the endgame": [
       () =>

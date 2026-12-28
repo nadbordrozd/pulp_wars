@@ -125,7 +125,9 @@ describe("ruleset-7 Normal AI exploration plan (pulp_wars-nc6)", () => {
     expect(first.job).toBe("EXPLORE");
     expect(second.job).toBe("EXPLORE");
     // One goes to the block in the north-east, the other to the south-east.
-    expect(Math.abs(first.at.y - second.at.y)).toBeGreaterThanOrEqual(4);
+    // (`pulp_wars-r7sq`: the goal is the next stop of the sweep, so the two
+    // goals may be three rows apart, not only four.)
+    expect(Math.abs(first.at.y - second.at.y)).toBeGreaterThanOrEqual(3);
     const decision = decide(state);
     const up = first.at.y < second.at.y ? north : south;
     const down = up === north ? south : north;

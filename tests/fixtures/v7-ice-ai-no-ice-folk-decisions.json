@@ -55,29 +55,8 @@
             "unitId": 4,
             "path": [
               {
-                "x": 6,
-                "y": 3
-              }
-            ]
-          },
-          "score": {
-            "priority": 1216,
-            "strategicValue": 1,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -3, -6, -4, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 4,
-            "path": [
-              {
-                "x": 6,
-                "y": 2
+                "x": 7,
+                "y": 1
               }
             ]
           },
@@ -88,7 +67,28 @@
             "futureValue": 0,
             "safetyValue": 0,
             "objectiveValue": 0,
-            "deterministicTieBreak": [0, -2, -6, -4, 0]
+            "deterministicTieBreak": [0, -1, -7, -4, 0]
+          }
+        },
+        {
+          "command": {
+            "kind": "MOVE",
+            "unitId": 4,
+            "path": [
+              {
+                "x": 8,
+                "y": 1
+              }
+            ]
+          },
+          "score": {
+            "priority": 1216,
+            "strategicValue": 1,
+            "immediateValue": 0,
+            "futureValue": 0,
+            "safetyValue": 0,
+            "objectiveValue": 0,
+            "deterministicTieBreak": [0, -1, -8, -4, 0]
           }
         },
         {
@@ -432,48 +432,6 @@
             "unitId": 4,
             "path": [
               {
-                "x": 3,
-                "y": 10
-              }
-            ]
-          },
-          "score": {
-            "priority": 1216,
-            "strategicValue": 1,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -10, -3, -4, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 4,
-            "path": [
-              {
-                "x": 4,
-                "y": 11
-              }
-            ]
-          },
-          "score": {
-            "priority": 1216,
-            "strategicValue": 1,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -11, -4, -4, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 4,
-            "path": [
-              {
                 "x": 2,
                 "y": 10
               }
@@ -485,8 +443,29 @@
             "immediateValue": 0,
             "futureValue": 0,
             "safetyValue": 0,
-            "objectiveValue": 0,
+            "objectiveValue": 1,
             "deterministicTieBreak": [0, -10, -2, -4, 0]
+          }
+        },
+        {
+          "command": {
+            "kind": "MOVE",
+            "unitId": 4,
+            "path": [
+              {
+                "x": 3,
+                "y": 10
+              }
+            ]
+          },
+          "score": {
+            "priority": 1216,
+            "strategicValue": 1,
+            "immediateValue": 0,
+            "futureValue": 0,
+            "safetyValue": 0,
+            "objectiveValue": 0,
+            "deterministicTieBreak": [0, -10, -3, -4, 0]
           }
         },
         {
@@ -509,6 +488,27 @@
             "objectiveValue": 0,
             "deterministicTieBreak": [0, -11, -2, -4, 0]
           }
+        },
+        {
+          "command": {
+            "kind": "MOVE",
+            "unitId": 4,
+            "path": [
+              {
+                "x": 4,
+                "y": 11
+              }
+            ]
+          },
+          "score": {
+            "priority": 1216,
+            "strategicValue": 1,
+            "immediateValue": 0,
+            "futureValue": 0,
+            "safetyValue": 0,
+            "objectiveValue": -1,
+            "deterministicTieBreak": [0, -11, -4, -4, 0]
+          }
         }
       ]
     },
@@ -520,7 +520,7 @@
           "y": 10
         }
       },
-      "candidates": 5,
+      "candidates": 4,
       "best": [
         {
           "command": {
@@ -564,7 +564,7 @@
             "unitId": 4,
             "path": [
               {
-                "x": 3,
+                "x": 2,
                 "y": 10
               }
             ]
@@ -576,28 +576,7 @@
             "futureValue": 0,
             "safetyValue": 0,
             "objectiveValue": 1,
-            "deterministicTieBreak": [0, -10, -3, -4, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 4,
-            "path": [
-              {
-                "x": 4,
-                "y": 11
-              }
-            ]
-          },
-          "score": {
-            "priority": 700,
-            "strategicValue": 0,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -11, -4, -4, 0]
+            "deterministicTieBreak": [0, -10, -2, -4, 0]
           }
         },
         {
@@ -624,7 +603,7 @@
           "y": 11
         }
       },
-      "candidates": 4,
+      "candidates": 3,
       "best": [
         {
           "command": {
@@ -650,7 +629,7 @@
             "unitId": 4,
             "path": [
               {
-                "x": 3,
+                "x": 2,
                 "y": 10
               }
             ]
@@ -662,28 +641,7 @@
             "futureValue": 0,
             "safetyValue": 0,
             "objectiveValue": 1,
-            "deterministicTieBreak": [0, -10, -3, -4, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 4,
-            "path": [
-              {
-                "x": 4,
-                "y": 11
-              }
-            ]
-          },
-          "score": {
-            "priority": 700,
-            "strategicValue": 0,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -11, -4, -4, 0]
+            "deterministicTieBreak": [0, -10, -2, -4, 0]
           }
         },
         {
@@ -736,7 +694,7 @@
         "unitId": 4,
         "path": [
           {
-            "x": 3,
+            "x": 2,
             "y": 9
           }
         ]
@@ -749,7 +707,7 @@
             "unitId": 4,
             "path": [
               {
-                "x": 3,
+                "x": 2,
                 "y": 9
               }
             ]
@@ -761,27 +719,6 @@
             "futureValue": 0,
             "safetyValue": 0,
             "objectiveValue": 1,
-            "deterministicTieBreak": [0, -9, -3, -4, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 4,
-            "path": [
-              {
-                "x": 2,
-                "y": 9
-              }
-            ]
-          },
-          "score": {
-            "priority": 600,
-            "strategicValue": 0,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 0,
             "deterministicTieBreak": [0, -9, -2, -4, 0]
           }
         },
@@ -802,8 +739,29 @@
             "immediateValue": 0,
             "futureValue": 0,
             "safetyValue": 0,
-            "objectiveValue": -1,
+            "objectiveValue": 0,
             "deterministicTieBreak": [0, -9, -1, -4, 0]
+          }
+        },
+        {
+          "command": {
+            "kind": "MOVE",
+            "unitId": 4,
+            "path": [
+              {
+                "x": 3,
+                "y": 9
+              }
+            ]
+          },
+          "score": {
+            "priority": 600,
+            "strategicValue": 0,
+            "immediateValue": 0,
+            "futureValue": 0,
+            "safetyValue": 0,
+            "objectiveValue": 0,
+            "deterministicTieBreak": [0, -9, -3, -4, 0]
           }
         },
         {
@@ -823,7 +781,7 @@
             "immediateValue": 0,
             "futureValue": 0,
             "safetyValue": 0,
-            "objectiveValue": -1,
+            "objectiveValue": 0,
             "deterministicTieBreak": [0, -10, -1, -4, 0]
           }
         },
@@ -1821,48 +1779,6 @@
             "unitId": 2,
             "path": [
               {
-                "x": 4,
-                "y": 9
-              }
-            ]
-          },
-          "score": {
-            "priority": 1216,
-            "strategicValue": 1,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -9, -4, -2, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 2,
-            "path": [
-              {
-                "x": 5,
-                "y": 9
-              }
-            ]
-          },
-          "score": {
-            "priority": 1216,
-            "strategicValue": 1,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -9, -5, -2, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 2,
-            "path": [
-              {
                 "x": 3,
                 "y": 10
               }
@@ -1874,7 +1790,7 @@
             "immediateValue": 0,
             "futureValue": 0,
             "safetyValue": 0,
-            "objectiveValue": 0,
+            "objectiveValue": 1,
             "deterministicTieBreak": [0, -10, -3, -2, 0]
           }
         },
@@ -1884,8 +1800,8 @@
             "unitId": 2,
             "path": [
               {
-                "x": 5,
-                "y": 10
+                "x": 4,
+                "y": 9
               }
             ]
           },
@@ -1896,7 +1812,49 @@
             "futureValue": 0,
             "safetyValue": 0,
             "objectiveValue": 0,
-            "deterministicTieBreak": [0, -10, -5, -2, 0]
+            "deterministicTieBreak": [0, -9, -4, -2, 0]
+          }
+        },
+        {
+          "command": {
+            "kind": "MOVE",
+            "unitId": 2,
+            "path": [
+              {
+                "x": 3,
+                "y": 11
+              }
+            ]
+          },
+          "score": {
+            "priority": 1216,
+            "strategicValue": 1,
+            "immediateValue": 0,
+            "futureValue": 0,
+            "safetyValue": 0,
+            "objectiveValue": 0,
+            "deterministicTieBreak": [0, -11, -3, -2, 0]
+          }
+        },
+        {
+          "command": {
+            "kind": "MOVE",
+            "unitId": 2,
+            "path": [
+              {
+                "x": 4,
+                "y": 11
+              }
+            ]
+          },
+          "score": {
+            "priority": 1216,
+            "strategicValue": 1,
+            "immediateValue": 0,
+            "futureValue": 0,
+            "safetyValue": 0,
+            "objectiveValue": 0,
+            "deterministicTieBreak": [0, -11, -4, -2, 0]
           }
         }
       ]
@@ -1909,7 +1867,7 @@
           "y": 10
         }
       },
-      "candidates": 7,
+      "candidates": 6,
       "best": [
         {
           "command": {
@@ -1986,8 +1944,8 @@
             "unitId": 2,
             "path": [
               {
-                "x": 4,
-                "y": 9
+                "x": 3,
+                "y": 10
               }
             ]
           },
@@ -1998,7 +1956,7 @@
             "futureValue": 0,
             "safetyValue": 0,
             "objectiveValue": 1,
-            "deterministicTieBreak": [0, -9, -4, -2, 0]
+            "deterministicTieBreak": [0, -10, -3, -2, 0]
           }
         }
       ]
@@ -2011,7 +1969,7 @@
           "y": 11
         }
       },
-      "candidates": 5,
+      "candidates": 4,
       "best": [
         {
           "command": {
@@ -2055,8 +2013,8 @@
             "unitId": 2,
             "path": [
               {
-                "x": 4,
-                "y": 9
+                "x": 3,
+                "y": 10
               }
             ]
           },
@@ -2067,28 +2025,7 @@
             "futureValue": 0,
             "safetyValue": 0,
             "objectiveValue": 1,
-            "deterministicTieBreak": [0, -9, -4, -2, 0]
-          }
-        },
-        {
-          "command": {
-            "kind": "MOVE",
-            "unitId": 2,
-            "path": [
-              {
-                "x": 5,
-                "y": 9
-              }
-            ]
-          },
-          "score": {
-            "priority": 700,
-            "strategicValue": 0,
-            "immediateValue": 0,
-            "futureValue": 0,
-            "safetyValue": 0,
-            "objectiveValue": 1,
-            "deterministicTieBreak": [0, -9, -5, -2, 0]
+            "deterministicTieBreak": [0, -10, -3, -2, 0]
           }
         },
         {

@@ -31,6 +31,10 @@ import { frozenArenaV7 } from "./v7-frozen-sea";
  * Economies that grow at war (`pulp_wars-e7wu`) re-recorded CONTINENTS: a
  * seat harvests the Fruit in its land before it researches Hunting. The
  * other five traces are unchanged.
+ * Villages near home (`pulp_wars-r7sq`) re-recorded DRY_LAND, PANGEA and
+ * LAKES: the scout heads for land where a village can stand. PANGEA walks to
+ * (2, 9) instead of (3, 9); in the other two only scores and the number of
+ * scout Moves on the list differ, the commands are the same.
  */
 
 export const ICE_AI_PIN_MAP_TYPES_V7: readonly MapTypeV7[] = [

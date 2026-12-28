@@ -1,5 +1,163 @@
 # Greedy Normal AI
 
+## Villages near home, where one can stand (`pulp_wars-r7sq`)
+
+In its first rounds a seat now sends its scouts where a free village can still
+stand near its own cities, and a scout takes the village it stands beside. On
+fresh seeds a seat has 0.21 more cities in round 8 and 0.14 more in round 12, and
+the ordinary seats' share of the score is 0.9 points higher in round 16 (3
+standard errors) and 2.1 points higher at the end (1.8).
+
+**Why a free village is not taken.** `main` (`c4bade59`, `7r157`), 108 matches of
+`ffa --all-factions`, seeds 400000 to 400107, 324 tested seats. Every free
+village within 4 tiles (and 5 or 6) of an own city, counted at the start of each
+turn of rounds 2 to 10; the figures are village-rounds a seat:
+
+| Cause                                      | Within 4 tiles | 5 or 6 tiles |
+| ------------------------------------------ | -------------- | ------------ |
+| **Never seen**                             | **11.66**      | **7.6**      |
+| A unit is sent and on its way              | 3.07           | 0.10         |
+| A unit stands on it and captures next turn | 1.93           | 0.04         |
+| Another seat's unit stands on it           | 1.00           | 1.48         |
+| No way there without a technology          | 0.51           | 0.65         |
+| Seen, and nobody sent                      | 0.27           | 0.01         |
+
+- **The scouts were there and looked the wrong way.** For three quarters of the
+  unseen villages the nearest unit was already exploring at home, in the median
+  2 steps from a tile that shows the village. For the others it was on its way to another
+  village (1.07 village-rounds), marching (0.74), defending (0.59), a garrison
+  (0.53), after a chest (0.35) or exploring far away (0.22).
+- **More units earlier do not come from the Coins.** A seat starts rounds 1 to 6
+  with 1.0, 2.3, 3.1, 3.4, 3.9 and 4.5 units. Training before research in rounds
+  1 to 5 changed nothing (unseen -0.09, cities in round 8 +0.01): two unit slots
+  a level 1 city and one unit a city a turn are the limit.
+- A scout next to a village it had just seen walked on, and another unit came
+  for it from the capital, because the first scout got its job before the
+  villages were given out.
+
+**Where a village can stand** is public: settlements at least 3 tiles apart,
+none on the edge, land around it, and on most maps all on one grid of 3 by 3
+([RULESET_7_MAP_SCALE.md](../product/RULESET_7_MAP_SCALE.md), section 5.3). Counted over
+108 maps: a tile in step with a known village holds one in 25% to 36% of the
+cases on Dry Land, Pangea and Lakes, one out of step in 2% to 6%. On Continents
+the grid says nothing (5.9% against 5.4%).
+
+**The rule** (`villageRoomV7`, `villageSweepV7` in `src/ai/v7-exploration.ts`;
+`sendVillageScouts` in `src/ai/v7-campaign.ts`). For a Normal army seat outside
+missions, in its first ten rounds or while it has fewer than three cities, and
+not when it sails or owns Shorecraft:
+
+1. Every unexplored tile within 6 of an own city gets a worth. None within 2 of
+   a settlement seen, on the edge, or with more water than land seen beside it.
+   Otherwise 6 tiles from the nearest own city 1, and one more for every tile
+   nearer. In step with the grid of the villages known: 12 times that. With no
+   village known: twice at exactly 3 tiles.
+2. A scout weighs each stop of this turn with the best stop after it: the worth
+   of what it sees now, and 60% of what it sees a turn later (48% on a tile
+   nobody has seen). With nothing to see in two turns it walks to the frontier
+   tile worth the most within 6 turns, 60% for each turn.
+3. The unit whose sweep is worth the most goes first, and what it will see
+   counts for nobody else. So two units take different sides.
+4. The villages seen are given out first, then the scouts: a unit beside a
+   village takes it. While its home is in danger (`explorationHomeDangerV7`)
+   the seat sends no scout, not even the first; garrisons of threatened centers
+   are not scouts, as before. Routes and stops keep out of every visible
+   enemy's reach and go round Barricades.
+5. When no such land is left the exploration plan of `pulp_wars-nc6` goes on as
+   before: leads, home frontier, the rest.
+
+**Tuning** (seeds 400000 to 400107 and 402000 to 402107, paired with `main`, 108
+matches a line unless it says 216):
+
+| Variant                                                         | Unseen village-rounds | Cities in round 8 | Cities in round 12 |
+| --------------------------------------------------------------- | --------------------- | ----------------- | ------------------ |
+| Every tile within 4 of an own city is shown (the most there is) | -11.66                | +0.28             | +0.18 +-0.05       |
+| Only the order: villages are given out before the first scout   | -0.10                 | +0.06             | 0.00               |
+| Only the sweep, five turns ahead                                | -0.21                 | -0.01             |                    |
+| Both, five turns ahead                                          | -0.73                 | +0.11             | -0.04              |
+| ... three turns ahead, the grid, the best unit first            | -1.37                 | +0.20             | -0.01              |
+| ... two turns ahead, 60% a turn, grid 12 times                  | -1.63                 | +0.23             | +0.11 +-0.05       |
+| ... the same on the other 108 seeds                             | -1.84                 | +0.27             | +0.17 +-0.04       |
+| ... without the grid                                            | -1.34                 | +0.20             | +0.02              |
+
+One, four and seven turns were worse than two or three; 40% to 90% a turn, a
+radius of 4 or 5, more scouts, and the leads first made no difference or a small
+loss. On 216 matches to round 16:
+
+| Variant                                             | Cities in round 12 | Score share in round 12 | ... in round 16 |
+| --------------------------------------------------- | ------------------ | ----------------------- | --------------- |
+| The ring at 3 tiles not weighted                    | +0.06 +-0.03       | +0.87 +-0.43            | +0.28 +-0.60    |
+| ... weighted                                        | +0.08 +-0.03       | +1.08 +-0.44            | +0.60 +-0.62    |
+| ... to round 16, seats that sail too, 2 more at war | +0.08 +-0.03       | +1.15 +-0.45            | +0.75 +-0.62    |
+| ... and no search where water prevails              | +0.09 +-0.03       | +1.37 +-0.43            | +0.99 +-0.63    |
+| **... first ten rounds or under three cities only** | +0.09 +-0.03       | +1.31 +-0.44            | +1.17 +-0.61    |
+
+**On fresh seeds, once.** The seeds, sizes and bar were written down first:
+450 matches from 500000 to round 40 and 450 from 501000 to round 16, the early
+measures read on all 900 together; score share in round 16 and cities in round
+12 up by 2 standard errors, the final share not down. One change came after that
+note and before any match of the new policy: hand-built tests showed that two
+more scouts at war broke older decisions (a front next door keeps its wave), so
+that variant was replaced by the one in bold.
+
+| `ffa`, the tested seats      | `main` | Now   | Difference       |
+| ---------------------------- | ------ | ----- | ---------------- |
+| Cities in round 8 (900)      | 2.93   | 3.14  | **+0.21 +-0.01** |
+| ... round 12                 | 3.22   | 3.36  | **+0.14 +-0.02** |
+| ... round 16                 | 3.28   | 3.38  | +0.10 +-0.02     |
+| Income in round 12           | 9.27   | 9.57  | +0.30 +-0.05     |
+| ... round 16                 | 12.00  | 12.40 | +0.40 +-0.09     |
+| Units in round 16            | 10.30  | 10.63 | +0.33 +-0.08     |
+| City levels in round 16      | 9.88   | 10.17 | +0.29 +-0.06     |
+| Score share in round 8, %    | 75.34  | 76.23 | +0.89 +-0.14     |
+| ... round 12                 | 69.59  | 70.38 | +0.79 +-0.20     |
+| ... round 16                 | 65.92  | 66.84 | **+0.92 +-0.29** |
+| Score share at the end (450) | 48.43  | 50.52 | **+2.09 +-1.14** |
+| Seats alive, %               | 42.2   | 45.1  | +2.9 +-1.5       |
+| Cities lost a match          | 8.03   | 7.89  | -0.14 +-0.18     |
+| Strong seat alive, %         | 87.1   | 85.3  | -1.8 +-1.8       |
+| Strong seat's cities         | 7.98   | 7.61  | -0.37 +-0.23     |
+
+- **What is proven is the start.** Cities, income, units and score share up to
+  round 16 are 3 to 15 standard errors up. The end leans the same way at 1.8.
+- **By map**, score share at the end (112 or 113 matches each): Dry Land +5.5
+  +-2.3, Lakes +4.5 +-1.7, Pangea +0.9 +-2.9, Continents -2.6 +-1.9. On
+  Continents the search finds nothing (cities in round 16 +0.01 +-0.02).
+- `h2h`, 72 matches from 510000: score share 52.4 +-3.0 (50 is even).
+  `coop`, 72 from 520000: score share +1.8 +-2.4, player eliminated 41.7% to 48.6% (+6.9 +-4.1), eliminated 1.5 +-0.6 rounds sooner.
+- **Think time**, CPU a turn, side by side on the 24 `think` matches: 186 ms
+  mean and 829 ms p95; `main` 190 and 822, iteration 1 (`1c318052`) 225 and 941:
+  -17% and -12%. In rounds 1 to 16, where the search runs, 48 ms; `main` 44,
+  iteration 1 50. On the first twelve matches -7% and +10%; `main` -3% and +16%.
+
+**After it**, the same count as above on the seeds of the first table: never
+seen 11.66 to 10.27 village-rounds within 4 tiles (rounds 4 and 5: 1.86 to 1.53
+and 1.42 to 1.12) and 7.6 to 7.1 at 5 or 6, on its way 3.07 to 3.03, another
+seat's unit on it 1.00 to 0.88. That is an eighth of the unseen, for about
+three quarters of the cities that seeing all of it gave (on other seeds).
+
+**Next, from the same traces.**
+
+1. _Still unseen._ It stays the largest cause by far: 10.3 village-rounds a seat,
+   8.7 of them with the nearest unit already searching. In 1.1 more the nearest unit is
+   after a chest (0.35 before): a chest beside a dark side could wait a turn.
+2. _Continents._ The search gains nothing there: the villages keep no grid, and
+   seats that sail are left out of it. Why no more are found is not counted yet.
+3. _Villages under an enemy's reach._ Of the villages still unseen in rounds 7 to
+   12 (3.6 village-rounds a seat), the largest group (0.96) has no safe way
+   within 6 turns, half of them because of a visible enemy; in 0.54 the best unit is attacking
+   and in 0.47 the home is in danger. A pair of units could go where one may not.
+4. _The gain fades._ +0.21 cities in round 8 are +0.10 in round 16: almost every
+   city the seats lose had a garrison and its enemy in sight, and part of the new
+   cities is taken from one ordinary seat by another.
+5. _Unit slots in the opening._ From round 2 to 5 a seat ends its turn with 0.1 to
+   1.4 free slots; a level 2 city a round sooner is one more scout.
+
+**Tests:** `tests/unit/ruleset-v7-village-sweep-ai.test.ts` (where a village can
+stand, the grid, no walk to the edge of the map, two units on two sides, the
+village beside the scout, the garrison of a threatened center, the enemy's reach, the walk
+to land further off).
+
 ## Income by round 16: counts, and a Market rule that was dropped (`pulp_wars-kali.13`)
 
 No policy change. This pass looked for the income that ordinary seats miss in
@@ -109,7 +267,7 @@ strong seat's cities -1.1 +-0.5, seats alive unchanged (0.0 +-3.2).
 
 **Next, from the same counts.**
 
-1. _Villages, first_ (`pulp_wars-r7sq`). Seeing the land round its own cities
+1. _Villages, first_ (`pulp_wars-r7sq`, done: the section above). Seeing the land round its own cities
    leans further than Markets (1.8 standard errors at the end, 3 in round 16),
    though it earns less. It is about the most a scouting rule can win, since the
    land is shown from round 1, and the matches are tuning seeds.
@@ -3873,6 +4031,11 @@ unexplored tile next to it. A scout takes the tile with the highest value:
 | The tile is within four tiles of an own city center (`CAMPAIGN_HOME_FRONTIER_RADIUS_V7`)            | 6 (`EXPLORATION_HOME_VALUE_V7`)      |
 | Every turn the scout needs to get there                                                             | minus 6 (`EXPLORATION_TURN_COST_V7`) |
 
+(Since `pulp_wars-r7sq` a seat in its first ten rounds or with fewer than three
+cities looks first for
+[the villages near home](#villages-near-home-where-one-can-stand-pulp_wars-r7sq);
+the values below are for what comes after that.)
+
 Ties go to the shorter way, then to the lower tile index. A single
 unexplored tile in a corner is worth less than a dark side of the map three
 turns farther away, and the land beside an own city comes first among equal
@@ -3956,7 +4119,8 @@ scout on foot), or the other one as far as that scout's route goes.
 Every explored free village still gets the nearest capturer. New: a village
 that no other capturer can walk to goes to the scout that can. (The first
 scout is chosen before the villages are handed out, so a seat with one unit
-explored past the village it had just revealed.)
+explored past the village it had just revealed. Since `pulp_wars-r7sq` a seat
+that looks for villages gives them out before its first scout.)
 
 ### When it stops
 

@@ -45,8 +45,10 @@ describe("ruleset-7 revision-13 Wail: events, projection, and persistence", () =
     // over in round 26 with one Wail; seed 8 has two by round 24 (of seeds
     // 0-19, so do 7, 11, 15, and 17). With the garrisons that hold
     // (`pulp_wars-kali.10`) the seed-8 match has one Wail; seed 1 has two
-    // by round 21 (of seeds 0-19, so do 10, 11, 15, and 17).
-    const setup = setupWith(["UNDEAD", "ORIGINAL"], 1);
+    // by round 21 (of seeds 0-19, so do 10, 11, 15, and 17). With the search
+    // for villages near home (`pulp_wars-r7sq`) seed 1 has none; seed 3 has
+    // two (of seeds 0-19, so do 5, 10, 17, and 18).
+    const setup = setupWith(["UNDEAD", "ORIGINAL"], 3);
     const created = createPlayableGameV7(setup);
     if (!created.ok) throw new Error(created.error.code);
     let state = created.state;

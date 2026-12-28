@@ -235,10 +235,12 @@ describe("ruleset-7 all-Human parity digests", () => {
       // commands (372) and 30 rounds (28).
       // `pulp_wars-e7wu`: 310 (443 before).
       // `pulp_wars-kali.6`: 265 (310 before).
-      acceptedCommands: 265,
+      // `pulp_wars-r7sq`: 270 (265 before).
+      acceptedCommands: 270,
       // `pulp_wars-e7wu`: 25 (30 before).
       // `pulp_wars-kali.6`: 21 (25 before).
-      rounds: 21,
+      // `pulp_wars-r7sq`: 22 (21 before).
+      rounds: 22,
       termination: "OUTCOME",
       mapHash:
         "251ae814b9c22679f8ed6b288c0a9ae2a06574b84b5b719521970f6f24a3e51c",
@@ -255,7 +257,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // fc3b42…0a3b).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was 8c1a23…f908).
-        "82786091a8f2bb1ad09b2687e6cc51ad2b680a7a68ac24e7de729855f278e903",
+        // `pulp_wars-r7sq` (villages near home): recomputed (was
+        // 827860…e903).
+        "c182cb99d6dc1fe785ebd82273edcbd27d529c2f8e4fe0c9128e4e1abb95e15f",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 21337f…0b84).
@@ -267,7 +271,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // b14b01…e354).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was b9ec82…73b1).
-        "2a3fb6aeb2099399e198cd42d82da6950c067e5977687758a5d3e427048e1e82",
+        // `pulp_wars-r7sq` (villages near home): recomputed (was
+        // 2a3fb6…1e82).
+        "f408a0133de4ec7b3ffc345546851ba434f6a91b6eda1ad97bc3776294028e4a",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // d8241e…d3d1).
@@ -279,7 +285,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // bddb41…5fe2).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was 0d418c…6396).
-        "21c8c5c3b7af4a93ce92ffb3b1258d1f79493298388c1105268a3dea994e4b78",
+        // `pulp_wars-r7sq` (villages near home): recomputed (was
+        // 21c8c5…4b78).
+        "93c5db30803d258e7198c56de9a3be90151e1bfaec1e72b90bb5cede94f960f9",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 0c4cbb…f9c2).
@@ -291,7 +299,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 95629f…aec5).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was c62b0d…5e9b).
-        "e8a5be510c7ebcd9540591984aafa5e084fa34ecadfae1aee1691230cf736b06",
+        // `pulp_wars-r7sq` (villages near home): recomputed (was
+        // e8a5be…6b06).
+        "3a3ea354668e43b292bc8044cf3101849e304a5f6194f9802dcc39cb78d8a4a0",
       normalizedHumanCommandsHash:
         "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     },
@@ -345,7 +355,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 466994…3f23).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was 6d5ec8…ec41).
-        "1df3b8b3f7388600155f76adf819ae0179a89f24339e9a7ed32f06aa9bedf4c0",
+        // `pulp_wars-r7sq` (villages near home): recomputed (was
+        // 1df3b8…f4c0).
+        "9556a4a30ce7400a45a6b98b8398ee9770b688ff8aa17e8b08ab13adcba6b32a",
       eventHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6194fb…cc7c).
@@ -359,7 +371,9 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 38d704…c065).
         // `pulp_wars-kali.6` (the relief of besieged centers): recomputed
         // (was c3a795…6530).
-        "7f1a301950561ee5c69305b198f116d110edb18f4f8d349adf32c4c29cfeb1bb",
+        // `pulp_wars-r7sq` (villages near home): recomputed (was
+        // 7f1a30…b1bb).
+        "5377d96163e4d6ab108900ef1effbdaf8bf24f7f5b4dbb4e9ad003d962dad925",
       normalizedFinalStateHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 1f799a…0828).

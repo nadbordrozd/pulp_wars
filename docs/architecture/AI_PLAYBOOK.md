@@ -27,7 +27,11 @@ The player judges the AI by the middle game: does it use what it has?
    Marksman, and the slots are rarely full (`pulp_wars-kali.3`). Land no owned technology can use asks for its own
    (Forestry, Mining, Farming) before the next unit's.
 6. **Cities early.** More cities are more Coins and more unit slots; a unit
-   that cannot reach the enemy takes the free villages.
+   that cannot reach the enemy takes the free villages. In the opening a scout
+   looks where a village can still stand, not where the map is darkest
+   (`villageSweepV7`, `pulp_wars-r7sq`): the spacing of the settlements and
+   their grid are public rules, and nine unexplored tiles on the edge hold
+   nothing.
 7. **Win while the numbers last.** Three allies outweigh a rich lone player to
    about round 18; after that his income tells.
 8. **Ride, and do not be ridden.** A Knight, a Scrap Buggy or a Tyrannosaurus
@@ -68,8 +72,8 @@ The player judges the AI by the middle game: does it use what it has?
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
   Stronger seats field more units, and each costs time.
-  `pulp_wars-kali.10` stands at -18% mean and -14% p95 on 24 matches, but at
-  -6% and +21% on the first twelve: take all 24, and spend what is left
+  `pulp_wars-r7sq` stands at -17% mean and -12% p95 on 24 matches, but at
+  -7% and +10% on the first twelve: take all 24, and spend what is left
   knowingly.
   Iteration 1 plays other matches, so compare with the last version too. The arms of the bench run one after the other, so any other load on
   the machine spoils the comparison; then run the policies side by side and
@@ -156,7 +160,12 @@ The player judges the AI by the middle game: does it use what it has?
    that wins is the most any rule can win, and the scale for its size: seeing
    the land within 4 tiles of the own cities gave +4.9 +-2.8 points with a
    third of the income that Markets brought.
-10. **Then a small hand-built test**, then the bench.
+10. **Ask why not, once for every case and round.** For each thing a seat should
+    have taken, write down one cause a turn (never seen, seen and nobody sent,
+    sent, guarded, no way) and what the nearest unit did instead. It turned
+    "send more scouts" into "the scouts are there and look at the wrong tiles"
+    (`pulp_wars-r7sq`).
+11. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -217,6 +226,11 @@ The engine is the working tree's for both; so it compares policies, not rules.
   the winner: 100 matches resolve a quarter of a Coin a turn. "Coins a turn"
   shows what the tested seats bought by rounds. `--rows FILE` writes the
   candidate's matches, one JSON line each, for counts of your own.
+- **Judge a rule for the opening by the opening.** Cities in rounds 8 and 12 and
+  score share in round 16 need matches of 16 rounds, a tenth of the price of 40:
+  900 of them put `pulp_wars-r7sq` at 3 to 9 standard errors, where the final
+  share of 450 whole matches (+2.1 +-1.1) alone would have proved nothing. Name
+  those measures before the run, and still ask the final share not to fall.
 - **Confirm on fresh seeds.** Seeds you tuned on flatter the rule you kept:
   in `pulp_wars-lklq` nearly the same rules went from +13.9 +-5.4 to 0.0
   +-5.2 on Lakes and from +6.9 +-4.6 to -11.1 +-5.1 on Continents. If the fresh run makes you pick another rule, that rule needs
@@ -268,3 +282,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | ... and no Market while an enemy is at an empty center, Stockpile for Militia   | income +3.1; +1.7 +-2.3 score share (108)                       | `kali.13` |
 | ... Markets after city levels, or after the units                               | less income, -0.4 and -0.7 +-1.1 score share in round 30        | `kali.13` |
 | The Stockpile where its Coins buy the Militia at once                           | income +0.2 +-0.3, nothing else changed                         | `kali.13` |
+| A scout plans its way to unseen villages 4 to 7 turns ahead                     | finds fewer than one that plans 2: what it sees changes it      | `r7sq`    |
+| Villages seen are given out before the first scout goes, with no other change   | cities in round 12 unchanged                                    | `r7sq`    |
+| Training before research in rounds 1 to 5, to have more scouts                  | unit slots are the limit, not Coins; nothing changed            | `r7sq`    |
+| Two more scouts for villages while at war                                       | no gain; a front next door lost its wave                        | `r7sq`    |
