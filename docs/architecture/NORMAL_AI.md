@@ -1,5 +1,108 @@
 # Greedy Normal AI
 
+## An Ankylosaurus stays on the center; Eggs lie where they lay (`pulp_wars-kali.15`, `pulp_wars-uw06`)
+
+A Dinosaur seat no longer counts a unit that hatches from an Egg as one its
+city can train onto a threatened center. An Ankylosaurus there keeps its place, and one beside
+the center takes the Caveman's. This is a repair, no measurable gain. A rule that kept
+Eggs out of the enemy's reach was built too: it saved a third of the broken
+Eggs, won nothing, and was dropped.
+
+**The Eggs on `main`** (`94b2a0f9`). One Dinosaur seat: `ffa`, 108 matches from
+seed 600000, and the setup of the user's game (Pangea 16, strong Human), 54
+from 603000.
+
+| A match                                  | `ffa` | User's setup |
+| ---------------------------------------- | ----- | ------------ |
+| Eggs laid                                | 14.6  | 11.1         |
+| Coins for them                           | 72    | 54           |
+| Broken or captured, of the finished Eggs | 6%    | 12%          |
+| Coins lost in them                       | 4.8   | 6.8          |
+
+- **Nine of ten hatch.** The game that started this (6 of 9 broken) was a bad
+  one. In the user's setup Knights broke 51 of 67. In 43 of 67 cases the enemy
+  was in sight when the Egg was laid. The Egg fell in the same round 25 times,
+  one round later 29 times, two later 13 times. Triceratops Eggs fell most, 29%.
+- **A safer tile is seldom on offer.** The same city had one in 3% of the cases.
+  Another city had a safe nest for half of the endangered Eggs, but moving the
+  Egg there when the Coins pay for one only did not lower the share broken.
+- **What predicts it:** one hit from every visible enemy that can be there
+  before the Egg hatches, added up. Of 2285 Eggs 2% were broken where that is
+  less than the Egg's HP, 8% up to three times its HP, 26% above. Three of four
+  hatch even there.
+- **Not laying costs more than the broken Eggs.** The turns with an Egg played
+  again without it, three rounds on: -12.6 +-7.1 in units and Coins a match (24
+  matches). No Egg where a Knight can ride: -6.3 +-2.7 (54).
+
+**The centers.** In `ffa` the one seat loses 3.1 cities a match. Of the 6.0 centers
+a match that are besieged or lost by its next turn, 4.2 were held by a Caveman and
+0.5 by an Ankylosaurus. The visible enemies could kill the garrison in
+85% of the cases with one. An Egg was bought in the same turn in a third of
+them; the median seat had 2 Coins left. The best unit such a city can train is a Caveman, so
+the stand of `pulp_wars-kali.10` has no better one to offer.
+
+**The fault.** `armyBestDefenderWorthV7` took the Ankylosaurus, which the city
+can only lay as an Egg, for a garrison it could train. So with 5 Coins and
+Nesting an Ankylosaurus stepped off its threatened center, a Caveman was
+trained onto it, and an Ankylosaurus next to a Caveman was never good enough to
+replace it. Only Dinosaurs lay Eggs, so no other faction decides differently;
+Easy seats and missions play as before.
+
+**The dropped rule.** No Egg where the added hits reach three times its HP, and
+the only Egg the Coins pay for goes to a city whose nest nobody reaches. All
+seeds, sizes and the gate (Eggs broken down and score share up, by 2 standard
+errors each) were written down first; the same seeds for all three.
+
+| Against `main`, one Dinosaur seat | `main` | Fix alone (kept) | Fix and Egg rule (dropped) |
+| --------------------------------- | ------ | ---------------- | -------------------------- |
+| `ffa`, 288 from 700000            |        |                  |                            |
+| Eggs broken, %                    | 5.8    | -0.1 +-0.6       | **-1.9 +-0.5**             |
+| Coins lost in Eggs                | 4.3    | +0.2 +-0.5       | -1.7 +-0.5                 |
+| Coins for Eggs                    | 69.5   | +4.8 +-1.8       | +0.5 +-2.1                 |
+| Score share at the end, %         | 11.76  | **+0.19 +-0.26** | **-0.12 +-0.31**           |
+| Units in round 20                 | 10.65  | -0.14 +-0.06     | -0.23 +-0.08               |
+| Income in round 30                | 12.9   | +0.4 +-0.3       | -0.4 +-0.3                 |
+| Garrisons in lethal reach         | 11.9   | -0.6 +-0.2       | -0.5 +-0.3                 |
+| Cities lost                       | 3.05   | -0.05 +-0.06     | +0.01 +-0.06               |
+| User's setup, 54 from 710000      |        |                  |                            |
+| Eggs broken, %                    | 7.7    | +3.0 +-2.0       | -0.7 +-1.6                 |
+| Score share at the end, %         | 8.20   | -0.7 +-0.9       | -0.8 +-0.9                 |
+| Centers besieged or lost          | 4.48   | -0.6 +-0.2       | -0.5 +-0.2                 |
+| Garrisons in lethal reach         | 9.2    | -1.0 +-0.4       | -0.8 +-0.5                 |
+
+- **Why the saved Eggs win nothing.** They are 1.7 Coins a match, of some 370
+  spent. To save them the seat lays fewer Eggs than with the fix alone (4.3
+  +-1.5 Coins), most of which would have hatched, and nothing else takes the Coins:
+  on the tuning seeds it spent 408 a match instead of 420.
+- **Tuning flattered both.** On 600000 and 603000 the fix alone stood at +0.7
+  +-0.4 score share over 162 matches, the Egg rule at +1.5 +-0.8 in the user's
+  setup and at +0.1 +-0.7 in `ffa`.
+- **The fix does no harm elsewhere**, in the matches with a tested Dinosaur
+  seat (all others are the same match): `ffa --all-factions` 36 of 108 from
+  720000, score share of the tested seats +2.6 +-1.0; `h2h` 24 of 96 from
+  721000, +0.1 +-1.4; `coop` 15 of 48 from 722000, 0.0.
+- **Think time**, CPU a turn, side by side on the 24 `think` matches: 182 ms
+  mean and 801 ms p95; `main` 186 and 813, iteration 1 (`1c318052`) 218 and 906:
+  -16% and -12%. The Dinosaur seats alone, 496 turns: 86 and 426 ms; `main` 83
+  and 396, iteration 1 76 and 286. Their p95 was a third above iteration 1 before.
+
+**Next, from the same counts.**
+
+1. _The Caveman on the center._ It holds half of the seat's center-turns and
+   seven of ten of the centers besieged or lost. An Ankylosaurus laid early, before the enemy
+   is in sight, hatches in time; one laid beside a threatened center does not
+   help this turn. Playing the turns again with an Ankylosaurus walking home to
+   every center gave nothing, so this needs the production, not the walk.
+2. _Hatched and dead._ One in seven of the hatched units is dead within two
+   rounds, a fifth to a quarter of those laid in reach: 8.7 Coins a match in `ffa`,
+   against 4.8 in broken Eggs. What a hatchling does in its first turn is worth
+   more than where its Egg lay.
+3. _Income._ The seat's 11 Coins in round 16 are the older and larger leak
+   (`pulp_wars-kali.13`).
+
+**Tests:** `tests/unit/ruleset-v7-dinosaur-stand-ai.test.ts` (an Ankylosaurus
+stays, one beside the center takes the Caveman's place, Easy plays as before).
+
 ## Villages near home, where one can stand (`pulp_wars-r7sq`)
 
 In its first rounds a seat now sends its scouts where a free village can still
@@ -419,8 +522,9 @@ against `main`.
    hatch. One in seven of the garrisons killed as fresh units was a Caveman.
 3. 3.6 endangered centers a match have no training on offer at all (no free
    slot, or the city has acted).
-4. `armyBestDefenderWorthV7` counts units that hatch from Eggs as trainable, so
-   a Dinosaur garrison may step aside for an Ankylosaurus that cannot come.
+4. `armyBestDefenderWorthV7` counted units that hatch from Eggs as trainable, so
+   a Dinosaur garrison stepped aside for an Ankylosaurus that could not come
+   (repaired in `pulp_wars-kali.15`, the section at the top).
 
 5. A Dinosaur garrison may step off for a Caveman and the Coins then go to an
    Egg elsewhere (the recorded position in `ruleset-v7-dinosaur-step2`): the

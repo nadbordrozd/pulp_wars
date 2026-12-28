@@ -165,7 +165,12 @@ The player judges the AI by the middle game: does it use what it has?
     sent, guarded, no way) and what the nearest unit did instead. It turned
     "send more scouts" into "the scouts are there and look at the wrong tiles"
     (`pulp_wars-r7sq`).
-11. **Then a small hand-built test**, then the bench.
+11. **Ask what a visible loss is worth, and what takes its place.** A third of
+    the broken Dinosaur Eggs could be saved, which is 1.7 of 370 Coins a match, and only by
+    not laying Eggs of which three in four would have hatched. Compare the loss with
+    everything the seat spends, and ask what the freed Coins buy, before
+    building a rule against it (`pulp_wars-uw06`).
+12. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -286,3 +291,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | Villages seen are given out before the first scout goes, with no other change   | cities in round 12 unchanged                                    | `r7sq`    |
 | Training before research in rounds 1 to 5, to have more scouts                  | unit slots are the limit, not Coins; nothing changed            | `r7sq`    |
 | Two more scouts for villages while at war                                       | no gain; a front next door lost its wave                        | `r7sq`    |
+| No Dinosaur Egg where the visible enemies could deal it three times its HP      | broken Eggs 5.8% to 3.9%; -0.1 +-0.3 score share (288)          | `uw06`    |
+| No Egg where a Knight can ride through, or where the hits reach its HP once     | -6 +-3 and -6 +-6 units and Coins a match: most Eggs hatch      | `uw06`    |
+| The only Egg the Coins pay for goes to a city whose nest nobody reaches         | share of broken Eggs unchanged                                  | `uw06`    |
+| An Ankylosaurus walks to every Dinosaur center, threatened or not               | no better than only to the threatened ones                      | `kali.15` |

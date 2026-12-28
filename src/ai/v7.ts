@@ -7706,6 +7706,9 @@ function armyBestDefenderWorthV7(
 ): number {
   const view = context.view;
   const faction = view.viewer.faction;
+  // Easy seats and the missions play as they were.
+  const eggsWait =
+    view.setup.mapType !== "MISSION" && armyAggressionForV7(context).enabled;
   let best = 0;
   for (const role of UNIT_ROLE_IDS_V7) {
     const rule = effectiveRoleRuleV7(role, faction);
@@ -7713,6 +7716,10 @@ function armyBestDefenderWorthV7(
       rule.cost === null ||
       rule.cost > view.viewer.coins ||
       armyClassV7(rule) === null ||
+      // An Egg lies beside the center and holds nothing until it hatches
+      // (`pulp_wars-kali.15`: an Ankylosaurus stepped off its center for the
+      // one its city could lay, and a Caveman was trained onto it).
+      (eggsWait && isEggLaidRoleV7(role, faction)) ||
       !factionUnlocksRoleV7(faction, role) ||
       (rule.technology !== null &&
         !view.viewer.researchedTechs.includes(rule.technology))
