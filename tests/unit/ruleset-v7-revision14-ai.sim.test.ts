@@ -96,10 +96,13 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // home (`pulp_wars-r7sq`) seed 11 never plagues; of seeds 0-19 seeds 13
     // and 19 do. With a giant sooner (`pulp_wars-kali.20`) seed 13 never
     // plagues; of seeds 0-19 seeds 0 and 3 do (seed 3: six Liches, 6
-    // applications, over in round 34).
+    // applications, over in round 34). With the land's technology
+    // (`pulp_wars-kali.22`) seed 3 still plagues but trains no Lich;
+    // of seeds 0-19 only seed 15 trains one and plagues
+    // (two Liches, 1 application, over in round 39).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 3,
+      seed: 15,
       width: 11,
       height: 11,
       aiCount: 1,

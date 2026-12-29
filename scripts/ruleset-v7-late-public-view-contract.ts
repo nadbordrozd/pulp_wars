@@ -130,6 +130,12 @@ export const RULESET7_LATE_PUBLIC_VIEW_COMMAND_INDEX = 150;
  * Marksmanship. A Workshop at (7, 6) for 4 Coins takes a city to its next
  * level, and a Normal seat buys a level it can pay for before the army's
  * technology. The candidate count is unchanged.
+ *
+ * The land chooses the next technology (`pulp_wars-kali.22`): the seat's next
+ * one is Farming (it was Marksmanship). At war a technology without a new
+ * unit waits for the growth and the units, so Research Marksmanship is no
+ * longer a candidate and Farming is not one yet. The command and every other
+ * candidate are unchanged.
  */
 export const RULESET7_LATE_PUBLIC_VIEW_NORMAL_DECISION = Object.freeze({
   /** `canonicalHash` of the retained fixture as read from disk. */
@@ -243,7 +249,9 @@ export const RULESET7_LATE_PUBLIC_VIEW_NORMAL_DECISION = Object.freeze({
     // 5e7f1f…d565).
     // Economies that grow at war (`pulp_wars-e7wu`): the command, see above
     // (was b8866a…05e8).
-    "e483f947e1d3aad34e2239c98f34802597c41ad3858a2f50122d7211ab6923d3",
+    // The land's technology (`pulp_wars-kali.22`): one candidate fewer, see
+    // above (was e483f9…23d3).
+    "d7d721725bc788ecf663baa208a87088d68b5358fc6ee8105eacdcbb58adaa73",
   command: Object.freeze({
     kind: "BUILD_WORKSHOP",
     at: Object.freeze({ x: 7, y: 6 }),
@@ -267,7 +275,8 @@ export const RULESET7_LATE_PUBLIC_VIEW_NORMAL_DECISION = Object.freeze({
   // longer blocks a building, so nine Forges and three Workshops on the
   // view's Fertile Ground are new, and the two Forges on Forest beside its
   // Mines are gone (the seat has no Forestry); the command is unchanged.
-  candidateCount: 38,
+  // The land's technology (`pulp_wars-kali.22`): 37 (38 before), see above.
+  candidateCount: 37,
 });
 
 /**

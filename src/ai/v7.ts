@@ -197,6 +197,10 @@ import {
   ARMY_BREAKTHROUGH_MOVE_PRIORITY_V7,
   ARMY_CHEAP_GROWTH_COINS_V7,
   ARMY_LAND_GROWTH_POPULATION_V7,
+  ARMY_LAND_GRANT_CITIES_V7,
+  ARMY_LAND_GRANT_TILES_V7,
+  ARMY_LAND_TECHNOLOGY_COINS_V7,
+  ARMY_LAND_TECHNOLOGY_PEOPLE_V7,
   ARMY_CLOCKED_TECHNOLOGIES_V7,
   ARMY_WAR_GROWTH_PRIORITY_V7,
   ARMY_SAFE_GROWTH_COINS_V7,
@@ -765,8 +769,11 @@ import {
 import { landfallV7, type LandfallV7 } from "./v7-landfall";
 import {
   bestLevelPlanV7,
+  landGrowthV7,
   levelPlansV7,
   type GrowthOfferV7,
+  type GrowthRulesV7,
+  type GrowthTileV7,
   type LevelPlanV7,
 } from "./v7-growth";
 import {
@@ -5813,9 +5820,47 @@ function armyResearchTargetV7(
         chosen = toward(technology);
       }
     }
+    // The land chooses once the seat owns its faction's signature
+    // technology, the first of its order (Humans have none).
+    if (
+      faction === "ORIGINAL" ||
+      firstTechnology === null ||
+      view.viewer.researchedTechs.includes(firstTechnology)
+    )
+      chosen = armyLandFirstV7(context, chosen);
   }
   context.armyResearch = chosen;
   return context.armyResearch;
+}
+
+/**
+ * `pulp_wars-kali.22`: what the seat would research next (`chosen`), or in
+ * its place the technology that lets its cities grow for the fewest Coins
+ * (`armyLandTechnologyV7`). Only the choice changes, not the time: it is
+ * bought when the other would have been, before or after the units, or not
+ * at all while the seat is outmatched. A dearer one waits until the Coins are
+ * there, so that nothing is held up for it. The urgent answers keep their
+ * place: the blocker, the way over the Mountains, and the cure. A seat that
+ * still lacks its faction's signature technology is not asked at all
+ * (`armyResearchTargetV7`): what makes the faction itself comes first.
+ */
+function armyLandFirstV7(
+  context: PolicyContextV7,
+  chosen: ArmyResearchTargetV7 | null,
+): ArmyResearchTargetV7 | null {
+  if (
+    chosen !== null &&
+    (armyBlockerResearchV7(context, chosen.tech) ||
+      armyCureResearchV7(context, chosen.tech))
+  )
+    return chosen;
+  const land = armyLandTechnologyV7(context);
+  return land === null ||
+    (chosen !== null &&
+      land.cost > chosen.cost &&
+      land.cost > context.view.viewer.coins)
+    ? chosen
+    : { ...land, unlocks: null, growth: chosen?.growth ?? false };
 }
 
 /**
@@ -11999,6 +12044,180 @@ function armyGrowthBeforeResearchV7(
     !armyBlockerResearchV7(context, target.tech) &&
     armyGrowthPlanV7(context).offered
   );
+}
+
+const ARMY_LAND_RULES_V7: GrowthRulesV7 = {
+  fruit: BASIC_ECONOMIC_ACTIONS_V7.HARVEST_FRUIT,
+  game: BASIC_ECONOMIC_ACTIONS_V7.HUNT_GAME,
+  fish: BASIC_ECONOMIC_ACTIONS_V7.HARVEST_FISH,
+  farm: BASIC_ECONOMIC_ACTIONS_V7.BUILD_FARM,
+  camp: BASIC_ECONOMIC_ACTIONS_V7.BUILD_LUMBER_CAMP,
+  mine: BASIC_ECONOMIC_ACTIONS_V7.BUILD_MINE,
+  hole: BASIC_ECONOMIC_ACTIONS_V7.BUILD_FISHING_HOLE,
+  mills: [
+    {
+      ...SPATIAL_ECONOMIC_ACTIONS_V7.BUILD_WINDMILL,
+      cap: 8,
+      fedBy: new Map([
+        ["FARM", "FARM"],
+        ["FISHING_HOLE", "FARM"],
+      ]),
+      byFamily: false,
+    },
+    {
+      ...SPATIAL_ECONOMIC_ACTIONS_V7.BUILD_SAWMILL,
+      cap: 8,
+      fedBy: new Map([["LUMBER_CAMP", "LUMBER_CAMP"]]),
+      byFamily: false,
+    },
+    {
+      ...SPATIAL_ECONOMIC_ACTIONS_V7.BUILD_FORGE,
+      cap: 6,
+      fedBy: new Map([["MINE", "MINE"]]),
+      byFamily: false,
+    },
+    {
+      ...SPATIAL_ECONOMIC_ACTIONS_V7.BUILD_WORKSHOP,
+      cap: 4,
+      fedBy: new Map([
+        ["FARM", "FARM"],
+        ["FISHING_HOLE", "FARM"],
+        ["LUMBER_CAMP", "LUMBER_CAMP"],
+        ["MINE", "MINE"],
+      ]),
+      byFamily: true,
+    },
+  ],
+};
+
+/** The technologies that open population on land, in the tree's order. */
+const ARMY_LAND_TECHNOLOGIES_V7: readonly TechnologyIdV7[] = Object.freeze([
+  "GATHERING",
+  "HUNTING",
+  "DRILL",
+  "SHORECRAFT",
+  "FARMING",
+  "FORESTRY",
+  "ENGINEERING",
+  "MILLING",
+  "SAWMILLING",
+  "METALLURGY",
+] as const);
+
+const ARMY_LAND_TECHNOLOGY_CACHE_V7 = new WeakMap<
+  PolicyContextV7,
+  { readonly tech: TechnologyIdV7; readonly cost: number } | null
+>();
+
+/**
+ * `pulp_wars-kali.22`: the technology that lets the seat's cities grow for
+ * the fewest Coins. For every growth technology it adds up the people that
+ * it, and what it needs, open over all own cities, the mills and Workshops
+ * included (`landGrowthV7`), and divides the price of the research and of
+ * the buildings by them. The next step to the cheapest is returned, if it
+ * costs at most `ARMY_LAND_TECHNOLOGY_COINS_V7` Coins a head. With none the
+ * land inside the borders is used up: then it is the next step to Planning,
+ * whose Land Grants claim the tiles round the cities and which gives every
+ * city a unit slot, once `ARMY_LAND_GRANT_CITIES_V7` cities can take one.
+ */
+function armyLandTechnologyV7(
+  context: PolicyContextV7,
+): { readonly tech: TechnologyIdV7; readonly cost: number } | null {
+  if (!armyProductionRulesV7(context)) return null;
+  const cached = ARMY_LAND_TECHNOLOGY_CACHE_V7.get(context);
+  if (cached !== undefined) return cached;
+  const view = context.view;
+  let result: { readonly tech: TechnologyIdV7; readonly cost: number } | null =
+    null;
+  if (!normalOpeningResearchPendingV7(view)) {
+    const tiles = armyLandTilesV7(view);
+    const researched = new Set<string>(view.viewer.researchedTechs);
+    const now = landGrowthV7(tiles, ARMY_LAND_RULES_V7, researched);
+    const forbidden = forbiddenTechnologiesV7(view.setup, view.viewer.seat);
+    let bestPeople = 0;
+    let bestCoins = 0;
+    for (const technology of ARMY_LAND_TECHNOLOGIES_V7) {
+      if (researched.has(technology)) continue;
+      const chain = researchChain(view, technology);
+      const first = chain[0];
+      if (first === undefined || chain.some((tech) => forbidden.has(tech)))
+        continue;
+      const then = landGrowthV7(
+        tiles,
+        ARMY_LAND_RULES_V7,
+        new Set<string>([...researched, ...chain]),
+      );
+      const people = then.people - now.people;
+      if (people < ARMY_LAND_TECHNOLOGY_PEOPLE_V7) continue;
+      const coins = then.coins - now.coins + totalResearchCost(view, chain);
+      if (
+        coins > ARMY_LAND_TECHNOLOGY_COINS_V7 * people ||
+        (result !== null && coins * bestPeople >= bestCoins * people)
+      )
+        continue;
+      result = { tech: first, cost: totalResearchCost(view, [first]) };
+      bestPeople = people;
+      bestCoins = coins;
+    }
+    // The land is used up: the tiles round the cities, and a unit slot each.
+    if (result === null) {
+      const chain = researchChain(view, "PLANNING");
+      const first = chain[0];
+      if (
+        first !== undefined &&
+        !chain.some((tech) => forbidden.has(tech)) &&
+        armyGrantCitiesV7(view) >= ARMY_LAND_GRANT_CITIES_V7
+      )
+        result = { tech: first, cost: totalResearchCost(view, [first]) };
+    }
+  }
+  ARMY_LAND_TECHNOLOGY_CACHE_V7.set(context, result);
+  return result;
+}
+
+/**
+ * `pulp_wars-kali.22`: the own cities of level 3 and more that could still
+ * take a Land Grant of `ARMY_LAND_GRANT_TILES_V7` tiles or more.
+ */
+function armyGrantCitiesV7(view: PlayerViewV7): number {
+  return view.cities.filter(
+    (city) =>
+      city.ownerId === view.viewer.id &&
+      city.level >= 3 &&
+      !city.landGrantUsed &&
+      !city.expanded &&
+      view.board.tiles.filter(
+        (tile) => distance(tile.at, city.at) <= 2 && landGrantMayClaimV7(tile),
+      ).length >= ARMY_LAND_GRANT_TILES_V7,
+  ).length;
+}
+
+/** The land of the viewer's cities as `landGrowthV7` reads it. */
+function armyLandTilesV7(view: PlayerViewV7): readonly GrowthTileV7[] {
+  const tiles: GrowthTileV7[] = [];
+  const chests = new Set(view.treasureChests.map((at) => coordKey(at)));
+  const ice = new Set(
+    view.viewer.faction === "ICE_FOLK"
+      ? view.ice.map((item) => coordKey(item.at))
+      : [],
+  );
+  for (const tile of view.board.tiles)
+    if (
+      tile.explored &&
+      tile.territoryOwnerId === view.viewer.id &&
+      tile.territoryCityId !== null
+    )
+      tiles.push({
+        x: tile.at.x,
+        y: tile.at.y,
+        cityId: tile.territoryCityId,
+        terrain: tile.terrain,
+        resource: tile.resource,
+        improvement: tile.improvement,
+        closed: tile.site !== null || chests.has(coordKey(tile.at)),
+        ownIce: ice.has(coordKey(tile.at)),
+      });
+  return tiles;
 }
 
 const ARMY_LAND_GROWTH_CACHE_V7 = new WeakMap<PolicyContextV7, boolean>();

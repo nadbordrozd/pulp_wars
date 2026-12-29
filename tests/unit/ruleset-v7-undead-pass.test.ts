@@ -2037,7 +2037,7 @@ describe("the correction: the Undead Normal AI's economy", () => {
         .research,
     ).toMatchObject({ tech: "FORTIFICATION", growth: false, unlocks: "GUARD" });
     // With the growth technology owned it goes on to the Banshee, and then
-    // to the Lich.
+    // to Sawmilling: the Lich's, and since `pulp_wars-kali.22` the land's.
     expect(
       inspectNormalArmyV7(
         land(
@@ -2062,7 +2062,7 @@ describe("the correction: the Undead Normal AI's economy", () => {
           "FOREST",
         ),
       ).research,
-    ).toMatchObject({ tech: "SAWMILLING", unlocks: "CATAPULT" });
+    ).toMatchObject({ tech: "SAWMILLING", unlocks: null });
     // A Human seat with its first unit kept its own order; since the
     // Martian pass's correction (`pulp_wars-w49.14`) it takes its economy
     // technology too. A Goblin seat still keeps its order.

@@ -1,5 +1,140 @@
 # Greedy Normal AI
 
+## The land chooses the next technology (`pulp_wars-kali.22`)
+
+AI cities stood still at level 4 because the land inside their borders was used up or waited for
+a technology, while the seat researched others. An army seat now lets its land choose which
+technology comes next. When it researches, and with how many Coins, stays as it was.
+
+**The rule** (`armyLandFirstV7`, `armyLandTechnologyV7`, `landGrowthV7`). When a Normal army
+seat outside missions would research, it adds up for every growth technology, with what that one
+needs, the people it opens over all its cities: Farms, Camps, Mines, Fishing Holes, the best site for
+every mill and Workshop. It takes the next step to the one with the fewest Coins a head (research and
+buildings together), at most 6, for two people or more. With none left it takes the next
+step to Planning (Land Grants, and a unit slot in every city), once two cities of level 3 or more could
+claim four tiles each. A technology dearer than the one the seat had chosen waits until the seat
+holds its price, so nothing is held up for it. An urgent blocker of fast enemies (a Knight in sight, not two Raiders), the way
+over Mountains and the cure keep their place in front.
+
+**The faction's signature first.** A seat is asked only once it owns the technology of the first unit in its
+own order (`ARMY_RESEARCH_ROLES_V7`): Marksmanship for Goblins, Fortification for the Undead, Martians, Dinosaurs
+(with Nesting) and Dwarfs, Scouting for the Ice Folk and Candy. Until then it chooses as before, which can still
+be growth when its land has nothing else on offer (`armyLandGrowthDueV7`). Humans have no signature, and the Cult
+starts with its own (Administration), so for these two the land chooses from the start.
+
+**The counts** (`main` = `253976c3`; ffa with all factions, 40 matches to round 30 from 1500100;
+the user's setup, 18 matches to round 35 from 1500300; three and four tested seats each):
+
+| City-turns at level 4 and more, rounds ...                         | 11-15   | 16-20   | 21-25   | 26 on   |
+| ------------------------------------------------------------------ | ------- | ------- | ------- | ------- |
+| Nothing on offer at any price, ffa / user's setup                  | 82, 86% | 92, 91% | 86, 91% | 86, 81% |
+| Level 4 only: one technology and what it needs open the next level | 78, 91% | 68, 86% | 62, 75% | 54, 45% |
+| All of a seat's cities have nothing on offer                       | 43, 61% | 67, 71% | 70, 80% | 62, 58% |
+| Coins a seat a turn for growth, ffa                                | 4.2     | 4.4     | 4.6     | 4.6     |
+| ... for research                                                   | 2.8     | 4.6     | 8.2     | 9.5     |
+| ... for units                                                      | 2.7     | 3.8     | 4.2     | 6.0     |
+
+- _It is the technology, then the land._ In rounds 6 to 10 the cheapest one is Drill (a Workshop: 5
+  people for 7 Coins, owned by 11% of the seats) or Engineering (10 people for 16 Coins); from round 16
+  on Forestry, Sawmilling and Milling. At level 5 one technology opens the next level for only 1 to 9% of the cities.
+- _The land outside._ Nearly every such city has 8 to 11 unowned tiles in its 5 by 5. With the technology
+  already owned a Land Grant would give it 5 to 7 people. 2 of 120 ffa seats owned Planning by
+  round 30; 6 grants were taken in 40 matches.
+- _What is bought instead._ From round 16 on research takes 36 to 48% of what a seat spends, and 60 to 70% of
+  the technologies bought open no growth (Fortification, Marksmanship, Scouting, Administration ...).
+- _By faction_ (rounds 11 to 25, ffa) it is the same everywhere: 82% (Ice Folk) to 92% (Dinosaurs, Cult).
+
+**The prize, and its price** (ffa, all factions; score share against `main` on tuning seeds, so
+the numbers flatter; pairs in brackets):
+
+| What                                                                      | Final share                            |
+| ------------------------------------------------------------------------- | -------------------------------------- |
+| The best growth technology free once 2 people or fewer are left, round 30 | **+18.4 +-4.7** (13)                   |
+| The same at its price, at once, before the units: 4.2, 3.3 Coins a head   | -2.2 +-3.9, +0.5 +-4.5 (13)            |
+| ... 5.2 Coins a head, also under threat                                   | -5.1 +-4.5 (13)                        |
+| ... 4.2 and Planning; Planning alone                                      | -5.9 +-4.1, -2.2 +-3.4 (13)            |
+| In place of what the seat would buy: up to 3.3, 4.2, 6 Coins a head       | 0.0 +-0.8, +3.2 +-1.4, +3.6 +-2.8 (20) |
+| ... 4.2 and Planning; Planning alone                                      | +1.9 +-1.8, -2.4 +-3.0 (20)            |
+| In the policy, round 40, the seat saves for it: 4, 5.2 Coins a head       | -2.9 +-2.7, +0.4 +-2.2 (27)            |
+| ... 4.5 and Planning; bought at once                                      | +4.4 +-3.3, +1.0 +-4.5 (13)            |
+| In the policy, a dearer one waits for its price: 4.2 Coins a head         | +1.9 +-3.1 (11)                        |
+| ... 6 Coins a head                                                        | +4.5 +-3.1 (23)                        |
+| **... 6 Coins a head, then Planning**                                     | +4.9 +-3.6 (23)                        |
+
+- _The gift is worth its Coins._ The free technologies are some 35 Coins a seat; bought before the
+  units the same technology wins nothing. Growth against units is close to an even trade.
+- _Growth against the other technologies is not._ What pays is the choice between technologies, and it did better where
+  the seat does not save for the dearer one: with saving, seats had 0.6 units fewer in round 16; without it
+  they have no fewer on the fresh seeds below. (The tuning pairs alone do not tell the two apart.)
+- _More variants than planned were tried_ (17 instead of about five), and the last one was only
+  1.4 standard errors up when it was chosen, on ffa seeds alone. Only the fresh seeds below count.
+
+**The first version, without the signature condition**, was confirmed too and then not published: ffa +3.14 +-0.91 (400 pairs from
+2000000), the user's setup +1.51 +-1.39 (300 from 2100000), coop +1.0 +-1.2 (72 from 2300000), h2h 44.4 +-3.3 where `main` on the same
+seats had 43.2 +-3.4 (72 from 2200000). But the factions' own units came 5 to 8 rounds later and many seats never got them:
+Goblins' Marksmanship from 85% of seats in round 15 to 64% in round 23, Dinosaurs' Fortification from 87%, round 17, to 62%, round 22.
+The scores do not show that; a player would.
+
+**The screen of the second version** (tuning seeds, before any confirming match). The signature technology: 79% of the
+seats, round 17.5, against 79% and 17.6 on `main` (the first version 66% and 24.0; 27 ffa matches): passed. Eggs in 20 two-seat
+matches on Pangea to round 25 (Dinosaurs against Undead, seeds 0 to 19): **91 against 116, where at least 99 were asked for:
+missed.** The root waived it before the confirming runs: Nesting came in the same round (12.1) and Ankylosaurus Eggs were 87 against
+84; the shortfall was Spitter and Raptor Eggs after round 20.
+
+**Confirmed on fresh seeds**, with seeds, sizes and gate written down before the first of these matches: ffa up by 2
+standard errors at the end of round 40; the user's setup (round 45), coop and h2h not worse by 2; the strong seat not alive more often by 2.
+One look at ffa after 200 pairs, for giving up only (+1.5 +-0.9 there). Baseline `253976c3`:
+
+| Against `main`            | ffa, all factions, 400 pairs from 2400000 | User's setup, 300 from 2500000 | h2h, 72 from 2700000 |
+| ------------------------- | ----------------------------------------- | ------------------------------ | -------------------- |
+| Score share in round 20   | +0.32 +-0.20                              | +1.21 +-0.34                   | +1.78 +-0.51         |
+| ... in round 30           | +1.47 +-0.40                              | +1.19 +-0.71                   | +3.07 +-0.91         |
+| **Final score share**     | **+2.02 +-0.70**                          | +0.61 +-1.08                   | +3.06 +-1.46         |
+| Strong seat alive, points | +2.8 +-1.4                                | -2.3 +-2.6                     | 0.0 +-4.4            |
+| Tested seats alive        | +2.3 +-1.0                                | +1.5 +-1.3                     | 0.0 +-2.2            |
+| Cities taken a match      | +0.28 +-0.09                              | +0.21 +-0.18                   | +0.11 +-0.19         |
+| Cities lost a match       | -0.06 +-0.12                              | +0.07 +-0.18                   | -0.24 +-0.16         |
+| Giants taken a match      | 10.2 to 12.4                              | 12.1 to 15.3                   | 8.1 to 10.0          |
+| Income a seat, round 16   | +0.19 +-0.04                              | +0.32 +-0.07                   | +0.29 +-0.10         |
+| ... in round 30           | +0.48 +-0.19                              | +0.74 +-0.23                   | +1.24 +-0.59         |
+| City levels, round 20     | +0.46 +-0.06                              | +0.79 +-0.07                   | +1.14 +-0.23         |
+| Units a seat, round 20    | +0.24 +-0.07                              | +0.34 +-0.09                   | +0.67 +-0.20         |
+| Technologies, round 20    | -0.18 +-0.03                              | -0.33 +-0.04                   | -0.25 +-0.08         |
+| Planning owned, round 30  | 5% to 35%                                 | 3% to 42%                      |                      |
+
+coop (`ai:bench --scenario coop`, 72 pairs from 2600000): the tested seats' score share +1.8 +-1.5, the strong player eliminated in 34.7%
+instead of 40.3% of the matches (-5.6 +-3.4 points), income +0.3 +-0.2 in round 16. In h2h every match was also played with `main` on all
+seats; the tested seats had 49.8 +-3.1% there and 52.9 +-2.9% with the rule.
+
+_The strong seat is not beaten more often._ It lived more often in ffa by 1.98 and in coop by 1.7 standard errors, both just inside the
+gate, and less often in the user's setup; all four together +2.0 +-1.1 points. The gain is score, cities and survivors of the tested seats.
+
+- _By map_ (ffa, 100 pairs each): Continents +3.5 +-1.5, Lakes +2.4 +-1.3, Dry Land +1.1 +-1.5, Pangea +1.0 +-1.3.
+- _By faction_ (its own score share, ffa and the user's setup): Martians +2.3 +-0.8 and +2.6 +-1.6, Ice Folk +1.4 +-0.8 and
+  +0.8 +-0.9, Goblins +1.4 +-0.8 and -0.2 +-1.0. The Cult no longer loses (+0.3 +-0.8 and -0.1 +-0.9), though for it the rule is that of the
+  first version. Candy loses in ffa, -0.9 +-0.4 (-0.2 +-0.7 in the user's setup).
+- _The signature technology_ comes when it did (ffa: 83% of the seats, round 17.0, against 84% and 17.0; for the Undead 67% against 74%, both round 20). _What still comes later is
+  the second unit technology_: Marksmanship (where it is not the signature) and Fortification (likewise) by 3 to 9 rounds, for 3 to 29 points fewer seats
+  (Humans' Marksmanship from 86%, round 18, to 66%, round 26; Candy's from 68% to 39%).
+- _Dinosaurs lay fewer Eggs_: 10.5 a seat instead of 12.7 to round 40 in ffa (-2.2 +-0.7 over 134 seats, -17%), 13.6 instead of 15.4
+  in the user's setup (-1.8 +-1.3, -12%). As many seats lay one (73%), and up to round 20 they lay as many (2.7 against 2.8); the gap opens
+  in rounds 21 to 30, when the Spitter's and the Raptor's technologies come later or not at all. Their units, cities and
+  score are not fewer (+0.1 +-0.4 share).
+- _Land Grants are used_: of the ffa seats that own Planning 95% take one (507 of 536; `main` 244 of 269), the first one round after the
+  technology on the average, and four a seat.
+- _Think time_: CPU time a turn on all 24 `think` matches, side by side in one session without a sleep, -16% mean and -14% p95
+  against `1c318052` (`main` -25% and -28%, so +11% and +20% against `main`); on the first twelve +8% and +25%
+  (`main` +2% and +12%), up to round 16 as on `main`. The seats have more units (14.3 against 13.4 in these matches).
+
+**Next, from the same traces.**
+
+1. _The Spitter's and the Raptor's Eggs._ A Dinosaur seat with Nesting now puts Forestry, Mills and Planning before Marksmanship and
+   Scouting. Ask whether its second unit technology should also stay in front; a third rule would need its own fresh seeds.
+2. _Candy_ is the one faction that loses share in ffa. Its signature here is Scouting, but its Marksmanship falls from 68% to 39% of the seats.
+3. _Dry Land and Pangea gain least._ In the first version Dry Land gained 1.4 levels a seat by round 20 and no share. Ask what the levels fail to buy.
+4. _Research from round 16 on_ took 36 to 48% of the Coins before the rule, and at level 5 one technology opens
+   the next level for only 1 to 9% of the cities. Ask what a seat's tenth technology is worth against units.
+
 ## A giant sooner, where it can walk to the enemy (`pulp_wars-kali.20`)
 
 At level 4 an army seat now takes the Population Boom instead of the Economic Miracle
@@ -119,7 +254,7 @@ The coop matches of the table have the head start of ffa. With the bench's own, 
 
 **Next, from the same traces.**
 
-1. _Cities stand still at level 4._ Their land is used up or waits for a technology. The first city
+1. _Cities stand still at level 4_ (done: `pulp_wars-kali.22`). Their land is used up or waits for a technology. The first city
    of a seat sits there for 14 rounds with the Miracle. Ask which technology or building
    gives a level 4 city its next five people, and at what price.
 2. _Behind the water the Boom still costs_: on Lakes some enemy can nearly always be reached on foot. Ask

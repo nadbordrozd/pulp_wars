@@ -273,6 +273,20 @@ export const ARMY_WAR_GROWTH_PRIORITY_V7 = ARMY_RESEARCH_PRIORITY_V7 + 1;
 export const ARMY_CLOCKED_TECHNOLOGIES_V7 = 1;
 /** `pulp_wars-e7wu`: population on idle land that is worth a technology. */
 export const ARMY_LAND_GROWTH_POPULATION_V7 = 4;
+/**
+ * `pulp_wars-kali.22`: the most Coins a head, research and buildings
+ * together, for which a technology that lets the cities grow is the next one
+ * (`armyLandTechnologyV7`), and the fewest people it must open.
+ */
+export const ARMY_LAND_TECHNOLOGY_COINS_V7 = 6;
+export const ARMY_LAND_TECHNOLOGY_PEOPLE_V7 = 2;
+/**
+ * `pulp_wars-kali.22`: with no such technology left, the cities that must be
+ * able to take a Land Grant for the way to Planning to be the next one, and
+ * the tiles that make a grant worth its city action.
+ */
+export const ARMY_LAND_GRANT_CITIES_V7 = 2;
+export const ARMY_LAND_GRANT_TILES_V7 = 4;
 /** The due research, bought before training: above cheap growth. */
 export const ARMY_DUE_RESEARCH_PRIORITY_V7 = 1219;
 /**

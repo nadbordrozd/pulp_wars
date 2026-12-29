@@ -10921,6 +10921,22 @@ Harbours from it.
   it can pay for it, ahead of an economic technology (it does not save
   for it).
   [Normal AI, the Industry reshuffle](../architecture/NORMAL_AI.md#the-industry-reshuffle-pulp_wars-w4921).
+- **The land chooses the next technology** (`pulp_wars-kali.22`; not its
+  time). When a Normal army seat would research, it takes the technology that
+  lets its cities grow for the fewest Coins: the price of the research and of
+  the buildings against the people they bring over all its cities, Workshops and
+  mills included, at most 6 Coins a head and for two people or more. With none
+  left it takes the way to Planning (Land Grants, a unit slot in every city)
+  once two of its cities of level 3 or more could claim four tiles each. One
+  that is dearer than the seat's own next technology waits until the seat holds
+  its price. An urgent blocker of fast enemies, the way over Mountains and the
+  cure for Bitten units come first. A seat is asked only once it owns its
+  faction's signature technology, that of the first unit of its own order
+  (Goblins Marksmanship; Undead, Martians, Dinosaurs and Dwarfs Fortification;
+  Ice Folk and Candy Scouting); Humans have none and the Cult starts with its
+  own. Easy seats, missions and seats whose war is
+  overseas choose as before.
+  [Normal AI, the land chooses the technology](../architecture/NORMAL_AI.md#the-land-chooses-the-next-technology-pulp_wars-kali22).
 - **The Goblin hand pass** (`pulp_wars-w49.19`, `7r55`, no rule and no
   identity change). A Goblin seat's unit that can step back and kill with
   its attack does not use Kaboom for that kill: when the blast would kill

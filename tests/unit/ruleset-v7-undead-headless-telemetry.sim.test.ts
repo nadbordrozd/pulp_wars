@@ -37,8 +37,10 @@ describe("ruleset-7 revision-13 headless Undead telemetry", () => {
     // hold (`pulp_wars-kali.10`: seed 8 trains no Lich; seeds 17, 23, and
     // 37 of 0-39 splash). Seed 15 since a giant sooner
     // (`pulp_wars-kali.20`: the Lich of seed 17 never splashes; seeds 15 and
-    // 23 of 0-39 splash).
-    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 15), {
+    // 23 of 0-39 splash). Seed 18 since the land's technology
+    // (`pulp_wars-kali.22`: seed 15 trains no Lich; seeds 5 and 18 of
+    // 0-39 splash).
+    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 18), {
       maxRounds: 45,
     });
     expect(match.errors).toEqual([]);

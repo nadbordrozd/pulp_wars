@@ -50,8 +50,11 @@ describe("ruleset-7 revision-13 Infect and Lifesteal: events, fog, and persisten
     // 6 is over in round 21 with one rising and no heal; seed 7 shows 26
     // risings and seven heals (seed 2 of 0-8 heals too). With the search
     // for villages near home (`pulp_wars-r7sq`) seed 7 shows no rising; seed
-    // 3 shows both (of seeds 0-19, so do 5 and 15).
-    const setup = setupWith(["UNDEAD", "UNDEAD"], 3);
+    // 3 shows both (of seeds 0-19, so do 5 and 15). With the land's
+    // technology (`pulp_wars-kali.22`) seed 3 shows 74 risings and no heal;
+    // seed 6 shows 54 risings and two heals (of seeds 0-19, 10, 11, and 15
+    // show both too).
+    const setup = setupWith(["UNDEAD", "UNDEAD"], 6);
     const match = runAiMatchV7(setup, { maxRounds: 40 });
     expect(match.errors).toEqual([]);
     expect(match.metrics.eventsByKind.UNIT_INFECTED).toBeGreaterThan(0);

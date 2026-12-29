@@ -743,7 +743,16 @@ describe("step two of the Undead pass: a unit stays on its Field Defense", () =>
     // Round 8 of a hand-played game of the Goblin pass: the Undead seat
     // built a Field Defense under the Zombie on a village center, walked
     // the Zombie off it in the same turn, and a Skeleton stepped on.
-    const start = recorded("ruleset-v7-undead-field-defense");
+    // (`pulp_wars-kali.22`: with its 10 Coins the seat now buys Engineering
+    // for its land, not Hunting for 7 and the Field Defense for 3, so it
+    // holds the 3 as well here.)
+    const position = recorded("ruleset-v7-undead-field-defense");
+    const start: GameStateV7 = {
+      ...position,
+      players: position.players.map((player) =>
+        player.faction === "UNDEAD" ? { ...player, coins: 13 } : player,
+      ),
+    };
     const seat = start.players.find((player) => player.faction === "UNDEAD");
     expect(start.turnOrder[start.activeSeatIndex]).toBe(seat?.id);
     const turn = policyTurn(start);

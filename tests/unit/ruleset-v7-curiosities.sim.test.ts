@@ -161,7 +161,9 @@ describe("headless parity and the CLI flag", () => {
           // 14dace…b2b4).
           // `pulp_wars-kali.20` (a giant sooner): recomputed (was
           // e31bd5…b60f).
-          "d7b68ea02f841511b0568ddb50e0b582211f354b31321a5350b4ca753c49c939",
+          // `pulp_wars-kali.22` (the land's technology): recomputed (was
+          // d7b68e…c939).
+          "d833adfac76fb244ca4ee3fa6f9560185dff04e93cc20ca08547ebfe8052a1f6",
         eventHash:
           // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
           // bd5818…355f).
@@ -181,7 +183,9 @@ describe("headless parity and the CLI flag", () => {
           // 4a1008…3b96).
           // `pulp_wars-kali.20` (a giant sooner): recomputed (was
           // d27603…e577).
-          "f90ce0b1c199370bdc80b712a0a0de04a161b65753dbadafd557c514967725c5",
+          // `pulp_wars-kali.22` (the land's technology): recomputed (was
+          // f90ce0…25c5).
+          "1e454b0dda3fac3aee6f8a4f124f2d97cc80e647c36fa1ffe50207af229c01a5",
         mapHash:
           "1f6ad08d476884229d6cb8a7319ea209b8667cf4e28e24cd07352ebafc3055de",
         finalPrngHash:
@@ -312,7 +316,9 @@ describe("headless parity and the CLI flag", () => {
           // c7d30c…6875).
           // `pulp_wars-kali.3` (units before the later technologies): recomputed
           // (was 5ab5ed…e42b).
-          "4e880ee937c44705f84eaf9f5d9c465097298104dc28111477cfce2438a9e44f",
+          // `pulp_wars-kali.22` (the land's technology): recomputed (was
+          // 4e880e…e44f).
+          "8633620ffb6a60b893310d1f0fdc47a3ca1c7737ca23190f6fcf391c8081773b",
         eventHash:
           // The ninth unit (`pulp_wars-w49.17`, 7r55): recomputed (was
           // b0de91…c9cf).
@@ -333,7 +339,9 @@ describe("headless parity and the CLI flag", () => {
           // 68b2df…7a4f).
           // `pulp_wars-kali.3` (units before the later technologies): recomputed
           // (was d0451e…499b).
-          "a73c5075740e7948d9c75203237318d442ca8335b847b1f75d6ee14917de5e77",
+          // `pulp_wars-kali.22` (the land's technology): recomputed (was
+          // a73c50…5e77).
+          "78107f249d1d0c43a57e2100dba4ea0456eb56d19b28ea19e4ab174a81ed75a3",
         mapHash:
           // `pulp_wars-am51` (the boards changed, not the policy):
           // recomputed (was 2cbf36…c9be).

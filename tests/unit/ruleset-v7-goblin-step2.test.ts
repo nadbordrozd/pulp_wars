@@ -8,6 +8,7 @@ import {
 import {
   ARMY_RESEARCH_ROLES_V7,
   armyGarrisonYieldsToRangedV7,
+  setArmyAggressionV7,
   type ArmyCountsV7,
 } from "../../src/ai/v7-army";
 import {
@@ -56,6 +57,16 @@ function arena(
   const actor = state.turnOrder[state.activeSeatIndex];
   if (actor === undefined) throw new Error("active player missing");
   return { state, view: viewForV7(state, actor) };
+}
+
+/** Easy's and the missions' play: the army rules of a Normal seat off. */
+function withoutArmyRules<T>(run: () => T): T {
+  const previous = setArmyAggressionV7("CURRENT");
+  try {
+    return run();
+  } finally {
+    setArmyAggressionV7(previous);
+  }
 }
 
 interface PlayedV7 {
@@ -354,10 +365,17 @@ describe("step two of the Goblin pass: research", () => {
       ],
       { techs: { 0: owned }, coins: 30 },
     );
+  // `pulp_wars-kali.22`: this seat owns the Bomb Chucker's technology, so
+  // the capital's Forests choose Forestry in place of the order's next, and
+  // of a blocker that is wanted but not urgent (two
+  // Raiders; a Knight makes it urgent, below). With the army rules off (Easy,
+  // missions) the order holds.
+  const next = (view: PlayerViewV7) => inspectNormalArmyV7(view).research?.tech;
 
   it("keeps its order with one Raider in sight", () => {
     const { view } = seat([{ seat: 1, role: "RAIDER", at: at(5, 2) }]);
-    expect(inspectNormalArmyV7(view).research?.tech).toBe("SCOUTING");
+    expect(withoutArmyRules(() => next(view))).toBe("SCOUTING");
+    expect(next(view)).toBe("FORESTRY");
   });
 
   it("goes for the Orc Brute with two Raiders in sight", () => {
@@ -366,7 +384,8 @@ describe("step two of the Goblin pass: research", () => {
       { seat: 1, role: "RAIDER", at: at(4, 2) },
     ]);
     // The root of Industry is the first step to Fortification.
-    expect(inspectNormalArmyV7(view).research?.tech).toBe("DRILL");
+    expect(withoutArmyRules(() => next(view))).toBe("DRILL");
+    expect(next(view)).toBe("FORESTRY");
   });
 
   it("buys it before anything else with a Knight in sight", () => {

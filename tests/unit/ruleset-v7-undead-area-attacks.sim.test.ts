@@ -49,8 +49,10 @@ describe("ruleset-7 revision-13 Wail: events, projection, and persistence", () =
     // for villages near home (`pulp_wars-r7sq`) seed 1 has none; seed 3 has
     // two (of seeds 0-19, so do 5, 10, 17, and 18). With a giant sooner
     // (`pulp_wars-kali.20`) seed 3 has none; seed 10 has two by round 19
-    // (of seeds 0-19, so do 15, 17, and 18).
-    const setup = setupWith(["UNDEAD", "ORIGINAL"], 10);
+    // (of seeds 0-19, so do 15, 17, and 18). With the land's technology
+    // (`pulp_wars-kali.22`) seed 10 has none; seed 0 has two by round 28 (of
+    // seeds 0-19, so do 5 and 18).
+    const setup = setupWith(["UNDEAD", "ORIGINAL"], 0);
     const created = createPlayableGameV7(setup);
     if (!created.ok) throw new Error(created.error.code);
     let state = created.state;
@@ -130,8 +132,10 @@ describe("ruleset-7 revision-13 Wail: events, projection, and persistence", () =
     // fields none; the six of seed 17 splash (of seeds 0-39, splashes also
     // show on 23 and 37). With a giant sooner (`pulp_wars-kali.20`) the one
     // Lich of seed 17 never splashes; that of seed 15 does (of seeds 0-39,
-    // splashes also show on 23).
-    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 15), {
+    // splashes also show on 23). With the land's technology
+    // (`pulp_wars-kali.22`) seed 15 fields none; the ten of seed 18 splash
+    // (of seeds 0-39, splashes also show on 5).
+    const match = runAiMatchV7(setupWith(["UNDEAD", "ORIGINAL"], 18), {
       maxRounds: 45,
     });
     expect(match.errors).toEqual([]);

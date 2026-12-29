@@ -22,9 +22,12 @@ describe("ruleset-7 revision-19 Normal AI: legal play with Eggs", () => {
       // win in ten rounds, before any Egg is laid. Seed 6 (was 4) since
       // `pulp_wars-am51`: the outmatched Dinosaur seat of seed 4 trains
       // Cavemen before its technology and falls to the Humans in round 14
-      // without an Egg; seed 6 lays 15 and 7.
+      // without an Egg; seed 6 lays 15 and 7. Seed 3 (was 6) since the
+      // land's technology (`pulp_wars-kali.22`): the Dinosaur seat of seed 6
+      // falls to the Humans in round 18 without an Egg; seed 3 lays 20 and 6
+      // (of seeds 0-19 both lay on 0, 4, 8, 9, 11, 14, and 15 too).
       const setup = {
-        ...goblinSetupV7(factions, 6),
+        ...goblinSetupV7(factions, 3),
         mapType: "PANGEA" as const,
       };
       const match = runAiMatchV7(setup, { maxRounds: 60 });

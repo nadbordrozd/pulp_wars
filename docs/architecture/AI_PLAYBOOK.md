@@ -26,8 +26,10 @@ The player judges the AI by the middle game: does it use what it has?
    unit's Coins: a Fighter deals more damage a Coin than any dear unit but the
    Marksman, and the slots are rarely full (`pulp_wars-kali.3`). At level 4 the
    Boom comes before the Miracle's Coin a turn where the giant it brings can walk
-   to an enemy (`rewardGiantSoonerV7`, `pulp_wars-kali.20`). Land no owned technology can use asks for its own
-   (Forestry, Mining, Farming) before the next unit's.
+   to an enemy (`rewardGiantSoonerV7`, `pulp_wars-kali.20`). Which technology comes
+   next is the land's choice: the one that opens the most people for its Coins,
+   then Planning (`armyLandFirstV7`, `pulp_wars-kali.22`); when it is bought is not. The faction's
+   signature technology keeps its place in front.
 6. **Cities early.** More cities are more Coins and more unit slots; a unit
    that cannot reach the enemy takes the free villages. In the opening a scout
    looks where a village can still stand, not where the map is darkest
@@ -185,7 +187,13 @@ The player judges the AI by the middle game: does it use what it has?
     A map is no rule, so ask what makes it differ (a giant walks and does not
     swim), write that as a question to the board, and prove it on fresh seeds: a
     split found afterwards is a guess (`pulp_wars-kali.20`: +1.4 +-0.7).
-15. **Then a small hand-built test**, then the bench.
+15. **Ask what the Coins are taken from.** Growth technology at its price won nothing when
+    it was bought before units, and nothing when the seat saved for it. In place of another
+    technology, for Coins that research would have had, it was worth 2 to 3 points of
+    share in ffa (`pulp_wars-kali.22`). Before dropping an idea for its price, try it as a swap
+    within the same purse. And look at what the score does not show: the first version won 3 points
+    and took their own units from a quarter of the faction seats.
+16. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -322,3 +330,6 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | ... only while not ahead in score, or only in a city under no threat            | +1.0 +-2.5 and +3.0 +-2.4 (36), always +3.2 +-2.6               | `kali.20` |
 | The giant at level 5 and later always, never the Treasury                       | -0.3 +-0.6 score share (45)                                     | `kali.20` |
 | Giants march instead of standing, are never sent back, never on a center        | under 4 turns a match change; nothing measurable (5)            | `kali.20` |
+| The best growth technology at once, before the units                            | -5.1 to +0.5 +-4.5 score share (13), free it was worth +18      | `kali.22` |
+| ... in place of another technology, the seat saving for a dearer one            | -2.9 +-2.7 and +0.4 +-2.2 (27), 0.6 units fewer in round 16     | `kali.22` |
+| Planning alone, before or in place of what the seat buys                        | -2.2 +-3.4 (13) and -2.4 +-3.0 (20)                             | `kali.22` |

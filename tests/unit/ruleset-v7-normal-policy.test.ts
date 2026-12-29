@@ -1256,7 +1256,10 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       // (was a8214c…ae82e).
       // Economies that grow at war (`pulp_wars-e7wu`): the cause is in the
       // pin's comment (was e0633a…cd0d).
-      "02e5e62248285250d463d07de1b96c4b4af286dc82674f8327ed89d7e456f1e3",
+      // The land's technology (`pulp_wars-kali.22`): Research Marksmanship is
+      // gone from the candidates; the cause is in the pin's comment (was
+      // 02e5e6…f1e3).
+      "2935964a19c60fc8ca788a1f2d47b22498a1bc1fb2caad47cd1d934ee56796eb",
     );
     const revision4Commands = new Set([
       '{"kind":"ATTACK","unitId":19,"targetUnitId":34}',

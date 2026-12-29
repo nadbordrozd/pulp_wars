@@ -337,7 +337,15 @@ describe("step two of the Dinosaur pass: the price of a due technology is kept",
     const seat = start.players.find((player) => player.faction === "DINOSAUR");
     expect(start.turnOrder[start.activeSeatIndex]).toBe(seat?.id);
     expect(seat?.coins).toBe(16);
+    // `pulp_wars-kali.22`: its Forests come before the Spitters now, at the
+    // same price; with the army rules off (Easy, missions) as before.
     expect(inspectNormalArmyV7(viewOf(start))).toMatchObject({
+      war: true,
+      research: { tech: "FORESTRY", cost: 14, unlocks: null },
+    });
+    expect(
+      withoutArmyRules(() => inspectNormalArmyV7(viewOf(start))),
+    ).toMatchObject({
       war: true,
       research: { tech: "MARKSMANSHIP", cost: 14, unlocks: "MARKSMAN" },
     });
