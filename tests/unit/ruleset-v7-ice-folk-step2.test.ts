@@ -164,7 +164,7 @@ describe("step two of the Ice Folk pass: the identity", () => {
       "pulp-wars-poc-7r59",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-99, -97)).toEqual([
       "pulpWars.save.v7r58.current",
       "pulpWars.save.v7r59.current",

@@ -2817,9 +2817,16 @@ the screens it opens (new game, campaign, Settings, save recovery). Ruleset
   with a saved game (it deletes at once, as before). Without a saved game
   the menu has no foot. There is no link to an earlier ruleset
   (`pulp_wars-lky5`).
-- **Save can't be loaded.** One panel with the sentence, the diagnostic
-  under Details and Delete save; no Menu button (there is nothing else to
-  do until the save is deleted).
+- **Save can't be loaded.** One panel with the reason in one or two
+  sentences (a newer version of the game, rules that changed too much, an
+  updated mission, damage), the line that campaign progress, stars and
+  settings are kept, the diagnostic under Details, and Delete save; no Menu
+  button (there is nothing else to do until the save is deleted). The words
+  are in `src/render/save-recovery-presentation-v7.ts`, the cases in
+  [SAVES.md](../architecture/SAVES.md#a-save-that-cannot-be-opened).
+- **The rules have changed.** Under Continue, for a match saved under an
+  earlier ruleset, until its next move: "The rules have changed since. This
+  game goes on under the new ones." (`pulp_wars-ckkt.2`).
 - **Title scene: the front line** (`pulp_wars-2yc.4`, rebuilt with the
   board's current art in `pulp_wars-3bfe`). A diorama behind every front
   screen, made only of the game's own art. Two camps face each other over an

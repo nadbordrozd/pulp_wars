@@ -9,7 +9,10 @@ export const RULESET_7_ID = "pulp-wars-poc-7r157" as const;
 /**
  * Every earlier Ruleset 7 identity, oldest first. Readers report these as
  * incompatible (never invalid). An identity bump must append the outgoing
- * `RULESET_7_ID` here; a unit test pins that this list is gap-free.
+ * `RULESET_7_ID` here; a unit test pins that this list is gap-free. It must
+ * also say what becomes of the matches in progress: one entry in
+ * `RULESET_STEPS_V7` (`src/persistence/ruleset-steps-v7.ts`,
+ * docs/architecture/SAVES.md).
  */
 export const PRIOR_RULESET_7_IDS = Object.freeze([
   "pulp-wars-poc-7",
@@ -169,7 +172,12 @@ export const PRIOR_RULESET_7_IDS = Object.freeze([
   "pulp-wars-poc-7r155",
   "pulp-wars-poc-7r156",
 ] as const);
-export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7r157.current" as const;
+/**
+ * The autosave's key. It names no ruleset (since `pulp_wars-ckkt.2`): a
+ * match goes on after a ruleset change, and a build finds a save that a
+ * newer one wrote. Never change it.
+ */
+export const SAVE_STORAGE_KEY_V7 = "pulpWars.save.v7.match" as const;
 /**
  * The map generator a setup names (docs/product/RULESET_7_MAP_SCALE.md
  * section 8.8): `V4` is the many-seats generator of `pulp_wars-ykw.3`

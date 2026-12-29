@@ -317,19 +317,21 @@ export function forbiddenTechnologiesV7(
   failing their replay check (exploration after placement,
   `pulp_wars-hmyk.17`, bumped 57 missions).
 - **Ruleset identity.** `68k.2` changes the identity once (new map type, new
-  setup key, new refusal code), with the ordinary consequences: the autosave
-  key becomes `pulpWars.save.v7rNN.current`, the previous key joins
-  `OBSOLETE_SAVE_STORAGE_KEYS_V7`, and the headless CLI accepts only `7rNN`.
+  setup key, new refusal code), with the ordinary consequence that the
+  headless CLI accepts only `7rNN`.
   **Adding a mission or bumping a mission's revision does not change the
   ruleset identity**: the mission registry is versioned by
   `(id, revision)`, so skirmish saves survive campaign content work. Any rule
-  change still bumps the identity as always, and that does delete an
-  in-progress mission autosave; campaign progress lives under its own key
-  and survives ([section 4.1](#41-storage)).
+  change still bumps the identity as always. Since `pulp_wars-ckkt.2` a
+  mission in progress is carried over to the new ruleset like any match
+  ([SAVES.md](../architecture/SAVES.md); before, the bump deleted it).
+  Campaign progress lives under its own key and survives either way
+  ([section 4.1](#41-storage)).
 - **Loading a stale mission save.** `parseSaveV7` maps `UNKNOWN_MISSION` to
   `INCOMPATIBLE` with the diagnostic "This mission was updated since the game
-  was saved. Start it again from the campaign." The save-recovery screen
-  shows it with the usual Delete action.
+  was saved. Start it again from the campaign." and the reason
+  `MISSION_CHANGED`. The save-recovery screen says it with the usual Delete
+  action.
 - **Headless.** `--map-type mission --mission <ID>` on the CLI (the faction of
   a choice seat from `--factions`), and `runAiMatchV7` / `runAiBatchV7`
   accept a mission setup unchanged. Hidden fixture missions are runnable
@@ -7542,7 +7544,8 @@ names the draft's position, the objection, and what this redraft does.
 1. **Mission content under the ruleset identity.** Draft: every mission
    change bumps `7rNN`, the project's rule for "the set of legal setups
    changes". Objection: content iteration (tuning a mission is many small
-   edits) would wipe every autosave, skirmish included, again and again.
+   edits) would wipe every autosave, skirmish included, again and again
+   (an identity bump no longer does that since `pulp_wars-ckkt.2`).
    Redraft: missions carry their own `(id, revision)`; the identity bumps
    once for the mechanism; a pinned hash makes a forgotten revision bump a
    test failure ([section 2.4](#24-identity-saves-and-replays)).

@@ -278,7 +278,7 @@ describe("rituals: identity", () => {
   // Gibbering Mass (`pulp_wars-mch9.37`) 7r91.
   it("was 7r88 for Star-fall alone and the daemons' advance, 7r87 refused", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.slice(-70, -68)).toEqual([
       "pulp-wars-poc-7r87",
       "pulp-wars-poc-7r88",
@@ -298,7 +298,7 @@ describe("rituals: identity", () => {
     expect(revision).toBeGreaterThanOrEqual(77);
     expect(PRIOR_RULESET_7_IDS).toContain("pulp-wars-poc-7r76");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe(`pulpWars.save.v7r${revision}.current`);
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).toContain(
       "pulpWars.save.v7r76.current",
     );

@@ -95,7 +95,7 @@ describe("the identity (pulp_wars-ecnj)", () => {
   // The Ice Folk stat pass (`pulp_wars-px48`) took 7r136 after it.
   it("was 7r135 after 7r134, both save keys obsolete now", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.at(-23)).toBe("pulp-wars-poc-7r134");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-23)).toBe(

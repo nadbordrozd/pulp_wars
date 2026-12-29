@@ -136,7 +136,7 @@ describe("the identity (pulp_wars-w49.35)", () => {
       "pulp-wars-poc-7r61",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-97, -95)).toEqual([
       "pulpWars.save.v7r60.current",
       "pulpWars.save.v7r61.current",

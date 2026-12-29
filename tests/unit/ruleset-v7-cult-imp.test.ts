@@ -135,7 +135,7 @@ describe("the Imp: the identity (7r90)", () => {
   // Gibbering Mass (`pulp_wars-mch9.37`) took 7r91 after it.
   it("was 7r90 after 7r89, both save keys obsolete now, a 7r89 state refused", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.slice(-68, -66)).toEqual([
       "pulp-wars-poc-7r89",
       "pulp-wars-poc-7r90",

@@ -87,7 +87,7 @@ describe("the Candy revision identity (section 2.2)", () => {
         (_, index) => `pulp-wars-poc-7r${index + 2}`,
       ),
     ]);
-    expect(SAVE_STORAGE_KEY_V7).toBe(`pulpWars.save.v7r${REVISION}.current`);
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-1)).toBe(
       `pulpWars.save.v7r${REVISION - 1}.current`,
     );

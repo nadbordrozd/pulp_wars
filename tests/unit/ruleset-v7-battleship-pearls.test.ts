@@ -48,7 +48,7 @@ describe("the identity", () => {
   // keys.
   it("was 7r86 after 7r85 and 7r84, all their save keys obsolete now", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.slice(-73, -69)).toEqual([
       "pulp-wars-poc-7r84",
       "pulp-wars-poc-7r85",

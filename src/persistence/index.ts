@@ -2,6 +2,7 @@ import type { UiSettings } from "../app/types";
 
 export * from "./v7";
 export * from "./browser-v7";
+export * from "./ruleset-steps-v7";
 export * from "./campaign-v7";
 export * from "./tribe-stars-v7";
 

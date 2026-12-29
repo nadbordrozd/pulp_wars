@@ -1161,7 +1161,7 @@ describe("Ruleset 7 revision 11 city logistics", () => {
 
   it("publishes the exact revision-11 identity", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
   });
 });
 

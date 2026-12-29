@@ -7,6 +7,7 @@ import {
 } from "../../src/engine/index";
 import {
   BrowserPersistenceV7,
+  LAST_RULESET_SAVE_STORAGE_KEY_V7,
   OBSOLETE_SAVE_STORAGE_KEYS_V7,
   RETIRED_RULESET_SAVE_STORAGE_KEYS_V7,
   SAVE_STORAGE_KEY_V7,
@@ -468,7 +469,10 @@ describe("Ruleset 7 browser persistence", () => {
     ]);
     const repository = new BrowserPersistenceV7(storage);
     expect(repository.loadSave()).toMatchObject({ kind: "INCOMPATIBLE" });
-    expect(storage.readKeys).toEqual([SAVE_STORAGE_KEY_V7]);
+    expect(storage.readKeys).toEqual([
+      SAVE_STORAGE_KEY_V7,
+      LAST_RULESET_SAVE_STORAGE_KEY_V7,
+    ]);
     expect(storage.getItem(SAVE_STORAGE_KEY_V7)).toBe(r1);
     expect(storage.getItem(OLD_V7_KEY)).toBe("unparsed old development bytes");
     expect(storage.getItem(SAVE_STORAGE_KEY)).toBe("untouched v6 bytes");

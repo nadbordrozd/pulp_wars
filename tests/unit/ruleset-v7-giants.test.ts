@@ -168,7 +168,7 @@ describe("the giants' signatures: the identity", () => {
       "pulp-wars-poc-7r62",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-96, -94)).toEqual([
       "pulpWars.save.v7r61.current",
       "pulpWars.save.v7r62.current",

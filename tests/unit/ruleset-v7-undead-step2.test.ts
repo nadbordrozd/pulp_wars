@@ -197,7 +197,7 @@ describe("step two of the Undead pass: the identity", () => {
     // (Step two of the Martian pass, `pulp_wars-w49.25`, took 7r58, and
     // step two of the Ice Folk pass, `pulp_wars-w49.27`, 7r59.)
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.slice(-101, -99)).toEqual([
       "pulp-wars-poc-7r56",
       "pulp-wars-poc-7r57",

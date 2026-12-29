@@ -94,7 +94,7 @@ describe("ruleset-7 revision-20 identity", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
     expect(RULESET_7.id).toBe("pulp-wars-poc-7r157");
     expect(RULESET_7.version).toBe(7);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.slice(-138, -136)).toEqual([
       "pulp-wars-poc-7r19",
       "pulp-wars-poc-7r20",

@@ -177,6 +177,11 @@ one.
 
 ## A new version
 
+Players get it on their own, also in the middle of a match, which goes on
+under the new rules ([SAVES.md](architecture/SAVES.md)). If the ruleset went
+up since the last version, `npm run test:unit` has checked that its step is
+there.
+
 1. Raise `versionCode`, and `versionName` if players should see it.
 2. `npm run android:bundle`.
 3. Upload the `.aab` to the internal test track and try it on a phone.

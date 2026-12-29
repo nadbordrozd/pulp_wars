@@ -69,7 +69,7 @@ describe("the early trim: the identity", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
     expect(PRIOR_RULESET_7_IDS.at(-4)).toBe("pulp-wars-poc-7r153");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-4)).toBe(
       "pulpWars.save.v7r153.current",
     );

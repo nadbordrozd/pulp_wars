@@ -79,7 +79,7 @@ describe("siege rules: the identity", () => {
       "pulp-wars-poc-7r79",
       "pulp-wars-poc-7r80",
     ]);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-78, -76)).toEqual([
       "pulpWars.save.v7r79.current",
       "pulpWars.save.v7r80.current",

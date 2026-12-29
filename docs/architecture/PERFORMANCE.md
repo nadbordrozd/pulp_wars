@@ -292,6 +292,16 @@ command), which needs a new envelope field and a loader for both forms.
 save of a nine-seat 25 x 25 game with 120 KB more state and 20,000 commands
 stays under the cap.
 
+**After a ruleset change** (`pulp_wars-ckkt.2`, [SAVES.md](SAVES.md)) a save
+holds its board twice, as it stands and as it was when the rules changed,
+and the commands since then: at most two states of 275 KB plus the log of
+the rest of the match, which starts empty. The first board's text is made
+once and kept, so writing takes no longer. Measured in Node on a hand-built
+nine-seat 25 x 25 board (169 units, everything explored, state 267 KB),
+median of a save after a command: 6,000 commands, 601 KB: 2.2 to 2.6 ms
+before the bead and 2.2 to 2.5 ms with it; the same match just carried over,
+538 KB: 1.6 ms.
+
 ## AI turns with big armies (bead `pulp_wars-2yc.99`)
 
 User, 2026-10-25: on an iPad, a 1:1 Dry Land 16 x 16 match whose AI had

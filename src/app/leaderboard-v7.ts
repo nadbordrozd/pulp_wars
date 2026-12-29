@@ -1,6 +1,7 @@
 import { localHostV7, type AnalyticsEnvironmentV7 } from "./analytics-v7";
 import { matchDifficultyV7 } from "../engine/v7/difficulty";
 import { isRegularGameV7 } from "../engine/v7/game-kind";
+import type { RulesetChangeV7 } from "../engine/v7/replay";
 import { queryStarGradeV7 } from "../engine/v7/score-query";
 import {
   FACTION_IDS_V7,
@@ -264,6 +265,23 @@ export interface LeaderboardClaimV7 {
   readonly players: number;
 }
 
+/** The ruleset the match was played under, or the first and the last one. */
+function rulesetsPlayedV7(
+  view: PlayerViewV7,
+  changes: readonly RulesetChangeV7[],
+): string {
+  // Nothing was played after a change the finished match was only opened in,
+  // so a match sent before that change is still known as the same one.
+  const played = changes.filter(
+    (change) => change.commandIndex < view.commandIndex,
+  );
+  const last = changes[played.length]?.fromRulesetId ?? view.setup.rulesetId;
+  const first = played[0]?.fromRulesetId ?? last;
+  return first === last
+    ? last
+    : `${first}-${last.slice(last.lastIndexOf("-") + 1)}`;
+}
+
 /** FNV-1a, 32 bits, as eight hex digits. */
 function hashV7(text: string): string {
   let hash = 0x811c9dc5;
@@ -278,10 +296,15 @@ function hashV7(text: string): string {
  * The claim of a finished match, or null when it may not be submitted: a
  * Regular game the human won (Domination: every rival out; Perfection:
  * ranked first, or every rival out early), with a score in range.
+ *
+ * A match that crossed a ruleset change (`pulp_wars-ckkt.2`) may be sent
+ * too; its `version` then names the first and the last ruleset it was
+ * played under, `pulp-wars-poc-7r157-7r158`.
  */
 export function leaderboardClaimV7(
   view: PlayerViewV7,
   regular: (setup: MatchSetupV7) => boolean = leaderboardRegularGameV7,
+  rulesetChanges: readonly RulesetChangeV7[] = [],
 ): LeaderboardClaimV7 | null {
   const outcome = view.outcome;
   const summary = view.score.summary;
@@ -305,7 +328,7 @@ export function leaderboardClaimV7(
     score,
     mode,
     rounds,
-    version: view.setup.rulesetId,
+    version: rulesetsPlayedV7(view, rulesetChanges),
     players: view.setup.aiCount + 1,
   };
   if (leaderboardFieldProblemsV7({ ...claim, name: "x" }).length > 0)
@@ -313,7 +336,7 @@ export function leaderboardClaimV7(
   const setup = view.setup;
   const matchKey = `m${hashV7(
     JSON.stringify([
-      setup.rulesetId,
+      claim.version,
       setup.seed,
       setup.mapType,
       setup.width,

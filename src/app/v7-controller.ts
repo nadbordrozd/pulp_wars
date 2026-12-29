@@ -26,6 +26,7 @@ import {
   type PlayerEventEnvelopeV7,
   type PlayerViewV7,
   type ReplayFileV7,
+  type RulesetChangeV7,
   type RuleErrorV7,
 } from "../engine/index";
 import { factionsNewlyUnlockedV7 } from "../campaign/faction-locks-v7";
@@ -48,6 +49,7 @@ import {
   type TribeStarsV7,
   type PersistenceScheduler,
   type SaveEnvelopeV7,
+  type SaveRefusalV7,
   type SaveReplayVerificationV7,
   type StorageAdapter,
 } from "../persistence/index";
@@ -59,6 +61,7 @@ import {
 } from "./save-history-v7";
 import {
   createRuleset7DebugBundle,
+  replayHistoryV7,
   ruleset7DebugBundleFilename,
   ruleset7SafeLogFilename,
   type Ruleset7AiRefusalV7,
@@ -72,6 +75,7 @@ export type Ruleset7BrowserPhase =
 export interface Ruleset7SaveRecovery {
   readonly kind: "CORRUPT" | "INCOMPATIBLE" | "STORAGE_ERROR";
   readonly diagnostic: string;
+  readonly reason?: SaveRefusalV7;
 }
 
 export interface Ruleset7AiPresentationState {
@@ -91,6 +95,11 @@ export interface Ruleset7BrowserSnapshot {
   readonly savedAt: string | null;
   readonly hasStoredSave: boolean;
   readonly recovery: Ruleset7SaveRecovery | null;
+  /**
+   * The changes of rules this match went through, oldest first
+   * (`pulp_wars-ckkt.2`). Absent in a match of one ruleset.
+   */
+  readonly rulesetChanges?: readonly RulesetChangeV7[];
   readonly saveWarning: string | null;
   readonly diagnostic: string | null;
   readonly transitioning: boolean;
@@ -528,6 +537,9 @@ export class Ruleset7BrowserController {
       savedAt: this.#savedAt,
       hasStoredSave: this.#storedSavePresent,
       recovery: this.#recovery,
+      ...(this.#replay?.start === undefined
+        ? {}
+        : { rulesetChanges: this.#replay.start.rulesetChanges }),
       saveWarning:
         this.#saveWarning ??
         (this.#savedHistory.status === "MISMATCH"
@@ -810,6 +822,7 @@ export class Ruleset7BrowserController {
           version: 1,
           exportedAt,
           rulesetId: view.rulesetId,
+          history: replayHistoryV7(this.#replay),
           log: createSafeLiveLogV7(view, [...this.#safeEventBatches]),
           diagnostics: {
             phase: this.#phase,
@@ -881,7 +894,11 @@ export class Ruleset7BrowserController {
     this.#storedSavePresent = true;
     if (loaded.kind !== "VALID") {
       this.#phase = "RECOVERY";
-      this.#recovery = { kind: loaded.kind, diagnostic: loaded.diagnostic };
+      this.#recovery = {
+        kind: loaded.kind,
+        diagnostic: loaded.diagnostic,
+        ...(loaded.reason === undefined ? {} : { reason: loaded.reason }),
+      };
       return;
     }
     // The headless and test only mirror option never reaches the browser
@@ -1495,6 +1512,7 @@ function replayFromSaveV7(save: SaveEnvelopeV7): ReplayFileV7 {
     format: "pulp-wars-replay",
     version: 7,
     setup: save.setup,
+    ...(save.start === undefined ? {} : { start: save.start }),
     commands: [...save.acceptedCommands],
     checkpoints:
       save.commandIndex === 0

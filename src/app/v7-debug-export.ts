@@ -3,11 +3,13 @@ import {
   RULESET_7_ID,
   authorizeOmniscientArtifactV7,
   packageOmniscientArtifactV7,
+  replayStartIndexV7,
   type CommandV7,
   type GameStateV7,
   type OmniscientArtifactV7,
   type PlayerId,
   type ReplayFileV7,
+  type RulesetChangeV7,
 } from "../engine/index";
 import { createSaveEnvelopeV7, type SaveEnvelopeV7 } from "../persistence/v7";
 
@@ -45,6 +47,28 @@ export interface Ruleset7AiRefusalV7 {
   readonly code: string;
 }
 
+/**
+ * What an export can be replayed from (`pulp_wars-ckkt.2`). In a match that
+ * crossed a ruleset change the commands before the last one are gone: they
+ * were played under other rules, and the log begins at `replay.start`.
+ */
+export interface Ruleset7ReplayHistoryV7 {
+  /** 0, or the command index of the last change of rules. */
+  readonly replayableFromCommandIndex: number;
+  /** Oldest first; empty in a match of one ruleset. */
+  readonly rulesetChanges: readonly RulesetChangeV7[];
+}
+
+export function replayHistoryV7(
+  replay: ReplayFileV7 | null,
+): Ruleset7ReplayHistoryV7 {
+  return {
+    replayableFromCommandIndex:
+      replay === null ? 0 : replayStartIndexV7(replay),
+    rulesetChanges: replay?.start?.rulesetChanges ?? [],
+  };
+}
+
 export type Ruleset7DiagnosticPhase =
   "EMPTY" | "RESUMABLE" | "ACTIVE" | "COMPLETE" | "RECOVERY" | "ERROR";
 
@@ -71,6 +95,7 @@ export interface Ruleset7DebugPayloadV1 {
     readonly diagnostic: string | null;
     readonly transitioning: boolean;
   };
+  readonly history: Ruleset7ReplayHistoryV7;
   /** The last few presentation failures survived this session. */
   readonly presentationFailures: readonly Ruleset7PresentationFailureV7[];
   /** The last few AI commands the reducer refused this session. */
@@ -137,6 +162,7 @@ export function createRuleset7DebugBundle(
       diagnostic: input.diagnostic,
       transitioning: input.transitioning,
     },
+    history: replayHistoryV7(input.replay),
     presentationFailures: (input.presentationFailures ?? []).map((failure) => ({
       ...failure,
       recent: [...failure.recent],

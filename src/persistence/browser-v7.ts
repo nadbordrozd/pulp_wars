@@ -4,8 +4,9 @@ import {
   SAVE_STORAGE_KEY_V7,
   createSaveEnvelopeV7,
   parseSaveV7,
+  serializeSaveV7,
   type SaveEnvelopeV7,
-  type SaveLoadResultV7,
+  type SaveRefusalV7,
 } from "./v7";
 import type {
   PersistenceScheduler,
@@ -29,8 +30,22 @@ export type BrowserSaveLoadResultV7 =
   | {
       readonly kind: "CORRUPT" | "INCOMPATIBLE" | "STORAGE_ERROR";
       readonly diagnostic: string;
+      readonly reason?: SaveRefusalV7;
     };
 
+/**
+ * Where the autosave was while its key still named the ruleset, `7r157`
+ * being the last. A match found there is read, and moves to
+ * `SAVE_STORAGE_KEY_V7` with the next save. A ruleset bump leaves this key
+ * as it is.
+ */
+export const LAST_RULESET_SAVE_STORAGE_KEY_V7 =
+  "pulpWars.save.v7r157.current" as const;
+
+/**
+ * The autosaves of the rulesets before saves were carried over
+ * (`pulp_wars-ckkt.2`). The list is complete: a ruleset bump adds nothing.
+ */
 export const OBSOLETE_SAVE_STORAGE_KEYS_V7 = Object.freeze([
   "pulpWars.save.v7.current",
   "pulpWars.save.v7r2.current",
@@ -256,7 +271,10 @@ export function clearRetiredRulesetSavesV7(
   }
 }
 
-/** Browser-only current-revision repository. It owns exactly the v7r157 save key. */
+/**
+ * The browser's one saved match, under `SAVE_STORAGE_KEY_V7` (and, until it
+ * is written again, under `LAST_RULESET_SAVE_STORAGE_KEY_V7`).
+ */
 export class BrowserPersistenceV7 {
   readonly #storage: StorageAdapter;
   readonly #now: () => string;
@@ -265,6 +283,7 @@ export class BrowserPersistenceV7 {
   #pendingSave: SaveEnvelopeV7 | null = null;
   #cancelScheduled: (() => void) | null = null;
   #generation = 0;
+  #earlierKeyCleared = false;
 
   constructor(
     storage: StorageAdapter,
@@ -282,8 +301,10 @@ export class BrowserPersistenceV7 {
 
   loadSave(): BrowserSaveLoadResultV7 {
     let source: string | null;
+    let earlier: string | null;
     try {
       source = this.#storage.getItem(SAVE_STORAGE_KEY_V7);
+      earlier = this.#storage.getItem(LAST_RULESET_SAVE_STORAGE_KEY_V7);
     } catch (error) {
       return {
         kind: "STORAGE_ERROR",
@@ -293,13 +314,24 @@ export class BrowserPersistenceV7 {
         ),
       };
     }
-    if (source === null) return { kind: "NONE" };
     // The command log is not replayed here (bead pulp_wars-2yc.95): the
     // stored state is checked in full and resumed at once, and the browser
     // controller checks the history afterwards, off the main thread
-    // (`verifySaveReplayV7`).
-    const parsed: SaveLoadResultV7 = parseSaveV7(source, { replay: "DEFER" });
-    return parsed;
+    // (`verifySaveReplayV7`). Nothing is written either: a save of an
+    // earlier ruleset stays as it is until the match is saved again.
+    const options = { replay: "DEFER" } as const;
+    if (source === null)
+      return earlier === null
+        ? { kind: "NONE" }
+        : parseSaveV7(earlier, options);
+    const saved = parseSaveV7(source, options);
+    if (earlier === null || saved.kind !== "VALID") return saved;
+    // Both: a tab with the game as it was before the key changed was still
+    // open. The match that was played last goes on.
+    const other = parseSaveV7(earlier, options);
+    return other.kind === "VALID" && other.save.savedAt > saved.save.savedAt
+      ? other
+      : saved;
   }
 
   queueSave(input: BrowserSaveInputV7): string {
@@ -322,7 +354,7 @@ export class BrowserPersistenceV7 {
     const pending = this.#pendingSave;
     if (pending === null) return { ok: true };
     try {
-      const serialized = JSON.stringify(pending);
+      const serialized = serializeSaveV7(pending);
       if (new TextEncoder().encode(serialized).byteLength > MAX_SAVE_BYTES_V7) {
         return {
           ok: false,
@@ -331,7 +363,6 @@ export class BrowserPersistenceV7 {
       }
       this.#storage.setItem(SAVE_STORAGE_KEY_V7, serialized);
       this.#pendingSave = null;
-      return { ok: true };
     } catch (error) {
       return {
         ok: false,
@@ -341,6 +372,15 @@ export class BrowserPersistenceV7 {
         ),
       };
     }
+    // Only now that the match is safe under its own key.
+    if (!this.#earlierKeyCleared)
+      try {
+        this.#storage.removeItem(LAST_RULESET_SAVE_STORAGE_KEY_V7);
+        this.#earlierKeyCleared = true;
+      } catch {
+        // The older copy loses against the newer one when both are read.
+      }
+    return { ok: true };
   }
 
   /** Cancels a queued write before a replacement installs another match. */
@@ -355,6 +395,7 @@ export class BrowserPersistenceV7 {
     this.discardPendingSave();
     try {
       this.#storage.removeItem(SAVE_STORAGE_KEY_V7);
+      this.#storage.removeItem(LAST_RULESET_SAVE_STORAGE_KEY_V7);
       return { ok: true };
     } catch (error) {
       return {

@@ -160,7 +160,7 @@ describe("natural water: the identity (7r87)", () => {
   // Gibbering Mass (`mch9.37`) 7r91.
   it("was 7r87 after 7r86, both save keys obsolete now", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.slice(-71, -69)).toEqual([
       "pulp-wars-poc-7r86",
       "pulp-wars-poc-7r87",

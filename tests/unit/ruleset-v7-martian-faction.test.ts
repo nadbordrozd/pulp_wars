@@ -128,7 +128,7 @@ describe("the Martian revision identity", () => {
   it("is the next identity, with a gap-free prior list ending in the previous one, and its save key", () => {
     expect(RULESET_7_ID).toBe(ID);
     expect(RULESET_7.id).toBe(ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe(`pulpWars.save.v7r${REVISION}.current`);
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect([...PRIOR_RULESET_7_IDS]).toEqual([
       "pulp-wars-poc-7",
       ...Array.from(

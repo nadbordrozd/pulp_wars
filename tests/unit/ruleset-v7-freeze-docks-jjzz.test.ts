@@ -99,7 +99,7 @@ describe("the identity (pulp_wars-jjzz)", () => {
   // the Heal button (`pulp_wars-6y2r`) 7r143.
   it("was 7r141 after 7r140, both save keys obsolete now", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.at(-16)).toBe("pulp-wars-poc-7r141");
     expect(PRIOR_RULESET_7_IDS.at(-17)).toBe("pulp-wars-poc-7r140");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);

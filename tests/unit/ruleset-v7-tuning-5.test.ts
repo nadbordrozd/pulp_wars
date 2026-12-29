@@ -168,7 +168,7 @@ describe("tuning 5 identity", () => {
       "pulp-wars-poc-7r47",
       "pulp-wars-poc-7r48",
     ]);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-110, -108)).toEqual([
       "pulpWars.save.v7r47.current",
       "pulpWars.save.v7r48.current",

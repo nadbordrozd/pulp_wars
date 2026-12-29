@@ -4,3 +4,4 @@ android/*
 !android/app-identity.json
 node_modules
 .beads
+tests/fixtures/saves/*.json

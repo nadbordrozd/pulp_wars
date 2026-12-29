@@ -734,6 +734,10 @@ these steps in the check:
 
 ## 11. Existing saves
 
+(Superseded by `pulp_wars-ckkt.2` for every bump after `7r157`: a match in
+progress is carried over, and the save key stays. See
+[SAVES.md](../architecture/SAVES.md).)
+
 Every engine bead below changes rules, so each bumps the ruleset identity
 once, by the established pattern: the previous identity joins the prior
 list (rejected, never migrated), the autosave key is renamed

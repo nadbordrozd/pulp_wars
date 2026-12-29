@@ -2,9 +2,8 @@
 
 ## Ruleset-7 revision-12 current boundary
 
-The current client runs `pulp-wars-poc-7r47` (autosave
-`pulpWars.save.v7r47.current`; startup removes the obsolete Ruleset 7 keys
-through `pulpWars.save.v7r46.current`;
+The current client runs `pulp-wars-poc-7r47` (at the
+time of writing; how matches are saved now is in [SAVES.md](SAVES.md);
 [mission setups](#mission-setups-pulp_wars-68k2),
 [map curiosities](#map-curiosities-pulp_wars-7372),
 [the Giant Spider](#the-giant-spider-pulp_wars-7373),
@@ -2451,6 +2450,10 @@ latest accepted command without trying to recreate animation progress.
 
 ## 10. Persistence and versioning
 
+(The saved match, its key, and how it is carried over to a newer ruleset:
+[SAVES.md](SAVES.md), `pulp_wars-ckkt.2`. Where this section says otherwise,
+SAVES.md counts.)
+
 The retired prototypes kept their autosave in `pulpWars.save.current`.
 Ruleset 7 never reads that key: its autosave is `SAVE_STORAGE_KEY_V7`
 (`src/engine/v7/replay.ts`), and at startup it removes
@@ -2473,8 +2476,8 @@ durable guarantee.
 
 Loading follows parse -> schema validation -> version selection -> invariant
 validation -> canonical hash check -> atomic install. Version mismatch has no
-implicit best-effort conversion. Explicit pure migrations may be added later
-and must have fixture tests. Corrupt/incompatible saves remain untouched until
+implicit best-effort conversion: an explicit pure step per ruleset carries a
+match over, tested on stored saves. Corrupt/incompatible saves remain untouched until
 the user confirms Delete Save; New Match does not silently overwrite a save
 until final setup confirmation.
 

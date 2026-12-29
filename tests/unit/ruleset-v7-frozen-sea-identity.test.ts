@@ -77,7 +77,7 @@ describe("the frozen sea identity (7r44, then 7r45 for the ice fortification fix
     ]);
     expect(PRIOR_RULESET_7_IDS).toHaveLength(156);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-113, -110)).toEqual([
       "pulpWars.save.v7r44.current",
       "pulpWars.save.v7r45.current",

@@ -201,7 +201,7 @@ describe("Ports join the Road network (pulp_wars-5ti.12, 7r76)", () => {
     expect(revision).toBeGreaterThanOrEqual(76);
     expect(PRIOR_RULESET_7_IDS).toContain("pulp-wars-poc-7r75");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe(`pulpWars.save.v7r${revision}.current`);
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).toContain(
       "pulpWars.save.v7r75.current",
     );

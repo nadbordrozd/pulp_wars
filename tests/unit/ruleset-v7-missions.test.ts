@@ -1712,6 +1712,7 @@ describe("mission saves and replays", () => {
       };
       expect(parseSaveV7(JSON.stringify(stale))).toEqual({
         kind: "INCOMPATIBLE",
+        reason: "MISSION_CHANGED",
         diagnostic,
       });
       const staleReplay = JSON.parse(

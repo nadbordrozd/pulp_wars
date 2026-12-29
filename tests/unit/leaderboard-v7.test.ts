@@ -280,6 +280,31 @@ describe("the claim of a finished match", () => {
     ).not.toBe(claim?.matchKey);
   });
 
+  it("names the first and the last ruleset of a match that crossed a change", () => {
+    const won = view({ ...scoreDominationVictoryV7(), commandIndex: 40 });
+    const [first, middle] = ["pulp-wars-poc-7r1", "pulp-wars-poc-7r2"];
+    const last = RULESET_7_ID.slice("pulp-wars-poc-".length);
+    const change = (
+      fromRulesetId: string,
+      toRulesetId: string,
+      commandIndex: number,
+    ) => ({ fromRulesetId, toRulesetId, commandIndex });
+    const claim = (...changes: ReturnType<typeof change>[]) =>
+      leaderboardClaimV7(won, undefined, changes);
+    expect(
+      claim(change(first, middle, 10), change(middle, RULESET_7_ID, 20))
+        ?.version,
+    ).toBe(`${first}-${last}`);
+    // Won before the change and only opened after it: the score, and the key
+    // it may have been sent under, stay those of the old ruleset.
+    const opened = claim(change(first, RULESET_7_ID, 40));
+    expect(opened?.version).toBe(first);
+    expect(opened).toEqual(
+      claim(change(first, middle, 40), change(middle, RULESET_7_ID, 40)),
+    );
+    expect(claim()?.version).toBe(RULESET_7_ID);
+  });
+
   it("a Perfection win ranked first submits; a defeat and a running match do not", () => {
     const claim = leaderboardClaimV7(view(scorePerfectionEndV7(true)));
     expect(claim?.mode).toBe("PERFECTION");

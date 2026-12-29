@@ -62,16 +62,16 @@ bead `pulp_wars-2yc.105`), Cloud Firestore database `(default)`, collection
 20-character id and these fields (the seven always, `players` since bead
 `pulp_wars-2yc.112`):
 
-| Field       | Type      | Value                                                                                                                         |
-| ----------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `name`      | string    | 1 to 16 characters: letters, digits, spaces and `. , ! ? ' - _`, no space at either end. Inner spaces collapsed to one.       |
-| `faction`   | string    | The player's faction id: `ORIGINAL` (Humans), `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT` |
-| `score`     | integer   | 0 to 100000                                                                                                                   |
-| `mode`      | string    | `DOMINATION` or `PERFECTION`                                                                                                  |
-| `rounds`    | integer   | Rounds played, 1 to 1000 (at most 30 in Perfection)                                                                           |
-| `version`   | string    | The ruleset id, such as `pulp-wars-poc-7r100`                                                                                 |
-| `timestamp` | timestamp | The server's time of the write                                                                                                |
-| `players`   | integer   | Optional. The players of the match, the human included, 2 to 16. Absent on older scores.                                      |
+| Field       | Type      | Value                                                                                                                                                                     |
+| ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`      | string    | 1 to 16 characters: letters, digits, spaces and `. , ! ? ' - _`, no space at either end. Inner spaces collapsed to one.                                                   |
+| `faction`   | string    | The player's faction id: `ORIGINAL` (Humans), `UNDEAD`, `GOBLIN`, `DINOSAUR`, `MARTIAN`, `ICE_FOLK`, `DWARF`, `CANDY`, `CULT`                                             |
+| `score`     | integer   | 0 to 100000                                                                                                                                                               |
+| `mode`      | string    | `DOMINATION` or `PERFECTION`                                                                                                                                              |
+| `rounds`    | integer   | Rounds played, 1 to 1000 (at most 30 in Perfection)                                                                                                                       |
+| `version`   | string    | The ruleset id, such as `pulp-wars-poc-7r100`; both ends, `pulp-wars-poc-7r157-7r158`, for a match that went on over a ruleset change ([SAVES.md](architecture/SAVES.md)) |
+| `timestamp` | timestamp | The server's time of the write                                                                                                                                            |
+| `players`   | integer   | Optional. The players of the match, the human included, 2 to 16. Absent on older scores.                                                                                  |
 
 Nothing else: no account, no id of the player or the browser, no save data.
 The name is whatever the player types; a small built-in filter in the game

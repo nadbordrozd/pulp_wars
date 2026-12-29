@@ -170,7 +170,7 @@ describe("Unbound: identity", () => {
     expect(revision).toBeGreaterThanOrEqual(75);
     expect(PRIOR_RULESET_7_IDS).toContain("pulp-wars-poc-7r74");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe(`pulpWars.save.v7r${revision}.current`);
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).toContain(
       "pulpWars.save.v7r74.current",
     );

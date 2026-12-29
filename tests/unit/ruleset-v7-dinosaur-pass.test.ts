@@ -208,7 +208,7 @@ describe("the Dinosaur pass: identity", () => {
   // 7r54, so 7r53 is the last prior identity.
   it("was 7r53 after 7r52, with both save keys obsolete now", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     // The ninth unit (`pulp_wars-w49.17`) took 7r55, so 7r54 is prior too.
     expect(PRIOR_RULESET_7_IDS.slice(-105, -102)).toEqual([
       "pulp-wars-poc-7r52",

@@ -154,7 +154,7 @@ describe("the Cult registration: identity", () => {
       "pulp-wars-poc-7r71",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-87, -85)).toEqual([
       "pulpWars.save.v7r70.current",
       "pulpWars.save.v7r71.current",

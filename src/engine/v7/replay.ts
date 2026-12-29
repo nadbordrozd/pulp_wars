@@ -15,18 +15,40 @@ import { validateMatchSetupV7 } from "./setup";
 import { parseGameStateV7 } from "./state-schema";
 import {
   PRIOR_RULESET_7_IDS,
+  RULESET_7_ID,
   type GameStateV7,
   type MatchSetupV7,
 } from "./types";
 
 export interface ReplayCheckpointV7 {
+  /** The match's command index (`GameStateV7.commandIndex`). */
   readonly index: number;
   readonly stateHash: string;
+}
+/** The rules of a match changed under it, before its command `commandIndex + 1`. */
+export interface RulesetChangeV7 {
+  readonly fromRulesetId: string;
+  readonly toRulesetId: string;
+  readonly commandIndex: number;
+}
+/**
+ * Where the log of a match that crossed a ruleset change begins
+ * (`pulp_wars-ckkt.2`): the board as it was carried over to the current
+ * rules. What was played before it cannot be replayed under these rules, so
+ * its commands are not kept.
+ */
+export interface ReplayStartV7 {
+  readonly state: GameStateV7;
+  /** Every change so far, oldest first; the last one is where `state` is. */
+  readonly rulesetChanges: readonly RulesetChangeV7[];
 }
 export interface ReplayFileV7 {
   readonly format: "pulp-wars-replay";
   readonly version: 7;
   readonly setup: MatchSetupV7;
+  /** Absent for a match played under one ruleset: it starts at the setup. */
+  readonly start?: ReplayStartV7;
+  /** The commands since the start. */
   readonly commands: readonly CommandV7[];
   readonly checkpoints: readonly ReplayCheckpointV7[];
 }
@@ -82,6 +104,13 @@ export function cachedAcceptedReplayStateHashV7(
   return certificate?.state === state ? certificate.stateHash : null;
 }
 
+/** The command index the log of `replay` begins at: 0 without a `start`. */
+export function replayStartIndexV7(replay: {
+  readonly start?: ReplayStartV7;
+}): number {
+  return replay.start?.state.commandIndex ?? 0;
+}
+
 export function createReplayV7(input: unknown): ReplayFileV7 {
   // INVALID_SETUP, or DUPLICATE_FACTION (RULESET_7_UNIQUE_FACTIONS.md).
   const validated = validateMatchSetupV7(input);
@@ -121,7 +150,8 @@ export function appendReplayCommandV7(
     replay === null ||
     !command.ok ||
     state === null ||
-    state.commandIndex !== replay.commands.length + 1 ||
+    state.commandIndex !==
+      replayStartIndexV7(replay) + replay.commands.length + 1 ||
     canonicalJson(state.setup) !== canonicalJson(replay.setup)
   )
     throw new RangeError("INVALID_REPLAY");
@@ -148,12 +178,14 @@ export function parseReplayFileV7(input: unknown): ReplayParseResultV7 {
     PRIOR_RULESET_7_IDS.some((rulesetId) => hasRulesetSetup(input, rulesetId))
   )
     return { kind: "INCOMPATIBLE_REPLAY" };
+  const started = isObject(input) && Object.hasOwn(input, "start");
   if (
     !hasExactKeysV7(input, [
       "checkpoints",
       "commands",
       "format",
       "setup",
+      ...(started ? ["start"] : []),
       "version",
     ]) ||
     input.format !== "pulp-wars-replay" ||
@@ -169,6 +201,8 @@ export function parseReplayFileV7(input: unknown): ReplayParseResultV7 {
     return { kind: "INCOMPATIBLE_REPLAY" };
   if (!validated.ok) return { kind: "INVALID_REPLAY" };
   const setup = validated.setup;
+  const start = started ? parseReplayStartV7(input.start, setup) : undefined;
+  if (start === null) return { kind: "INVALID_REPLAY" };
   const commands: CommandV7[] = [];
   for (const item of input.commands) {
     const parsed = parseCommandV7(item);
@@ -176,12 +210,13 @@ export function parseReplayFileV7(input: unknown): ReplayParseResultV7 {
     commands.push(parsed.value);
   }
   const checkpoints: ReplayCheckpointV7[] = [];
-  let prior = -1;
+  const first = start?.state.commandIndex ?? 0;
+  let prior = first - 1;
   for (const item of input.checkpoints) {
     if (
       !hasExactKeysV7(item, ["index", "stateHash"]) ||
       !isNonNegativeSafeIntegerV7(item.index) ||
-      item.index > commands.length ||
+      item.index > first + commands.length ||
       item.index <= prior ||
       typeof item.stateHash !== "string" ||
       !/^[0-9a-f]{64}$/.test(item.stateHash)
@@ -196,10 +231,59 @@ export function parseReplayFileV7(input: unknown): ReplayParseResultV7 {
       format: "pulp-wars-replay",
       version: 7,
       setup,
+      ...(start === undefined ? {} : { start }),
       commands,
       checkpoints,
     },
   };
+}
+
+/** A log's `start`, checked in full, or null. */
+export function parseReplayStartV7(
+  input: unknown,
+  setup: MatchSetupV7,
+): ReplayStartV7 | null {
+  if (!hasExactKeysV7(input, ["rulesetChanges", "state"])) return null;
+  const state = parseGameStateV7(input.state);
+  const rulesetChanges = parseRulesetChangesV7(input.rulesetChanges);
+  const last = rulesetChanges?.at(-1);
+  if (
+    state === null ||
+    rulesetChanges === null ||
+    last === undefined ||
+    last.toRulesetId !== RULESET_7_ID ||
+    last.commandIndex !== state.commandIndex ||
+    canonicalJson(state.setup) !== canonicalJson(setup)
+  )
+    return null;
+  return { state, rulesetChanges };
+}
+
+/** One or more changes in order, each from where the last one led; or null. */
+export function parseRulesetChangesV7(
+  input: unknown,
+): readonly RulesetChangeV7[] | null {
+  if (!isDenseArrayV7(input) || input.length === 0) return null;
+  const changes: RulesetChangeV7[] = [];
+  for (const item of input) {
+    const prior = changes.at(-1);
+    if (
+      !hasExactKeysV7(item, ["commandIndex", "fromRulesetId", "toRulesetId"]) ||
+      typeof item.fromRulesetId !== "string" ||
+      typeof item.toRulesetId !== "string" ||
+      !isNonNegativeSafeIntegerV7(item.commandIndex) ||
+      (prior !== undefined &&
+        (item.fromRulesetId !== prior.toRulesetId ||
+          item.commandIndex < prior.commandIndex))
+    )
+      return null;
+    changes.push({
+      fromRulesetId: item.fromRulesetId,
+      toRulesetId: item.toRulesetId,
+      commandIndex: item.commandIndex,
+    });
+  }
+  return changes;
 }
 
 export function parseReplayJsonV7(source: string): ReplayParseResultV7 {
@@ -218,8 +302,14 @@ export function runReplayV7(input: unknown): ReplayRunResultV7 {
   // Replay begins at the canonical playable boundary: raw setup gives every
   // seat five Coins, then exactly one command-index-zero Start Turn awards the
   // first active seat's income. Hydration never runs that boundary again.
-  const created = createPlayableGameV7(parsed.replay.setup);
+  // A match that crossed a ruleset change begins at the board carried over.
+  const start = parsed.replay.start;
+  const created =
+    start === undefined
+      ? createPlayableGameV7(parsed.replay.setup)
+      : ({ ok: true, state: start.state } as const);
   if (!created.ok) throw new ReplayErrorV7("CREATE_REJECTED");
+  const first = replayStartIndexV7(parsed.replay);
   // A state is hashed only where a checkpoint names it, and the last one
   // (bead pulp_wars-2yc.95): the hash of every intermediate state was about
   // a third of a long replay and nothing read it.
@@ -229,27 +319,28 @@ export function runReplayV7(input: unknown): ReplayRunResultV7 {
   let state = created.state;
   /** The hash of `state` once computed, else null. */
   let hash: string | null = null;
-  const checkpoint = checkpoints.get(0);
+  const checkpoint = checkpoints.get(first);
   if (checkpoint !== undefined) {
     hash = canonicalHash(state);
-    if (checkpoint !== hash) throw new ReplayErrorV7("CHECKPOINT_MISMATCH", 0);
+    if (checkpoint !== hash)
+      throw new ReplayErrorV7("CHECKPOINT_MISMATCH", first);
   }
   for (let index = 0; index < parsed.replay.commands.length; index += 1) {
     const command = parsed.replay.commands[index];
     if (command === undefined) throw new ReplayErrorV7("INVALID_REPLAY");
     const actor = state.turnOrder[state.activeSeatIndex];
     if (actor === undefined)
-      throw new ReplayErrorV7("COMMAND_REJECTED", index + 1);
+      throw new ReplayErrorV7("COMMAND_REJECTED", first + index + 1);
     const result = applyCommandV7(state, actor, command);
     if (!result.accepted)
-      throw new ReplayErrorV7("COMMAND_REJECTED", index + 1);
+      throw new ReplayErrorV7("COMMAND_REJECTED", first + index + 1);
     state = result.state;
     hash = null;
-    const expected = checkpoints.get(index + 1);
+    const expected = checkpoints.get(first + index + 1);
     if (expected !== undefined) {
       hash = canonicalHash(state);
       if (expected !== hash)
-        throw new ReplayErrorV7("CHECKPOINT_MISMATCH", index + 1);
+        throw new ReplayErrorV7("CHECKPOINT_MISMATCH", first + index + 1);
     }
   }
   return {
@@ -259,6 +350,9 @@ export function runReplayV7(input: unknown): ReplayRunResultV7 {
   };
 }
 
+function isObject(input: unknown): input is Record<string, unknown> {
+  return typeof input === "object" && input !== null && !Array.isArray(input);
+}
 function hasFormatVersion(
   input: unknown,
   format: string,

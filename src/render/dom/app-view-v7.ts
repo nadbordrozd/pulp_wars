@@ -282,6 +282,7 @@ import {
   idleRecoveryChipV7,
   idleRecoveryExplanationV7,
 } from "../recovery-presentation-v7";
+import { saveRecoveryLinesV7 } from "../save-recovery-presentation-v7";
 import { ANDROID_APP_V7, ANDROID_APP_VERSION_V7 } from "../../app/app-build-v7";
 import { downloadJsonFile } from "../../app/browser-download";
 import {
@@ -3446,6 +3447,20 @@ export class Ruleset7DomAppView {
         if (mission !== null)
           summary.dataset.missionId = mission.entry.missionId;
         resume.append(summary);
+        // Said until the next move is made (pulp_wars-ckkt.2).
+        if (
+          this.#snapshot.rulesetChanges?.at(-1)?.commandIndex ===
+          view.commandIndex
+        ) {
+          const carried = text(
+            this.#document,
+            "span",
+            "The rules have changed since. This game goes on under the new ones.",
+            "v7-resume-summary",
+          );
+          carried.dataset.v7Region = "rules-changed";
+          resume.append(carried);
+        }
       }
       resume.onclick = () => void this.#resumeMatch();
       nav.append(resume);
@@ -6795,15 +6810,12 @@ export class Ruleset7DomAppView {
       "recovery",
       "Save can't be loaded",
     );
-    panel.append(
-      text(
-        this.#document,
-        "p",
-        "This saved game can't be opened by this version.",
-        "v7-recovery-summary",
-      ),
-    );
-    const diagnostic = this.#snapshot.recovery?.diagnostic;
+    const recovery = this.#snapshot.recovery;
+    for (const line of recovery === null
+      ? []
+      : saveRecoveryLinesV7(recovery, ANDROID_APP_V7))
+      panel.append(text(this.#document, "p", line, "v7-recovery-summary"));
+    const diagnostic = recovery?.diagnostic;
     if (diagnostic !== undefined) {
       const details = this.#document.createElement("details");
       details.className = "v7-recovery-details";
@@ -13711,7 +13723,11 @@ export class Ruleset7DomAppView {
   #boardSubmitPanel(view: PlayerViewV7): HTMLElement | null {
     // Developer mode (pulp_wars-5xki): testing never reaches the board.
     if (!this.#publicBoard.available || this.#devMode) return null;
-    const claim = leaderboardClaimV7(view);
+    const claim = leaderboardClaimV7(
+      view,
+      undefined,
+      this.#snapshot.rulesetChanges,
+    );
     if (claim === null) return null;
     let state = this.#boardSubmit;
     if (state === null || state.claim.matchKey !== claim.matchKey) {

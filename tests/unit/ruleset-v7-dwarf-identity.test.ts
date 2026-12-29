@@ -42,7 +42,7 @@ describe("the Dwarf revision identity", () => {
     expect(RULESET_7_ID).toBe(ID);
     expect(PRIOR_RULESET_7_IDS.at(-1)).toBe(PREVIOUS_ID);
     expect(PRIOR_RULESET_7_IDS).toHaveLength(REVISION - 1);
-    expect(SAVE_STORAGE_KEY_V7).toBe(`pulpWars.save.v7r${REVISION}.current`);
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-1)).toBe(
       `pulpWars.save.v7r${REVISION - 1}.current`,
     );
@@ -105,7 +105,7 @@ describe("the Dwarf revision identity", () => {
     );
     const reads = [
       ...text.matchAll(
-        /(\w+:\s*)?localStorage\.(?:getItem|removeItem)\('(pulpWars\.save\.v7r\d+\.current)'\)/g,
+        /(\w+:\s*)?localStorage\.(?:getItem|removeItem)\('(pulpWars\.save\.v7[^']*)'\)/g,
       ),
     ].filter((match) => !/^oldV7/.test(match[1] ?? ""));
     expect(reads.length).toBeGreaterThan(1);

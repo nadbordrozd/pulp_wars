@@ -192,7 +192,7 @@ describe("the Undead pass: identity", () => {
   // prior identity.
   it("was 7r51 after 7r50, with both save keys obsolete now", () => {
     expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(PRIOR_RULESET_7_IDS.slice(-107, -105)).toEqual([
       "pulp-wars-poc-7r50",
       "pulp-wars-poc-7r51",

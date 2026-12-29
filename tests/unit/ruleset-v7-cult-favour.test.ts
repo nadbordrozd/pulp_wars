@@ -159,7 +159,7 @@ describe("the Cult's Favour: identity", () => {
       "pulp-wars-poc-7r72",
     ]);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-86, -84)).toEqual([
       "pulpWars.save.v7r71.current",
       "pulpWars.save.v7r72.current",

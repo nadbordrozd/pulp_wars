@@ -193,7 +193,7 @@ describe("tuning 6 identity and the research price", () => {
       "pulp-wars-poc-7r48",
       "pulp-wars-poc-7r49",
     ]);
-    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7r157.current");
+    expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-109, -107)).toEqual([
       "pulpWars.save.v7r48.current",
       "pulpWars.save.v7r49.current",
