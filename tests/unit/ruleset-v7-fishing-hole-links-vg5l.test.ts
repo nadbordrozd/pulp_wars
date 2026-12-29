@@ -112,7 +112,7 @@ describe("the identity", () => {
   // The Mammoth's 2- or 3-tile Stampede (`pulp_wars-57lq`) took 7r128
   // after it.
   it("was 7r127 after 7r126, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     const at = PRIOR_RULESET_7_IDS.indexOf("pulp-wars-poc-7r127");
     expect(at).toBeGreaterThan(0);

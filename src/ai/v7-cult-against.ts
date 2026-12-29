@@ -1342,7 +1342,6 @@ export function cultAgainstCuresV7(
       facts.frogs.has(unit.id) &&
       unit.id !== actor.id &&
       unit.form === "LAND" &&
-      !unit.activation.tendedThisTurn &&
       gap(unit.at, actor.at) === 1
     )
       cured += 1;

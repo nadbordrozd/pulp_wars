@@ -23,13 +23,12 @@ import {
   cityRewardCandidatesV7,
   cityRewardRecordMatchesLevelV7,
   landGrantCostV7,
-  REPAIR_MACHINE_V7,
+  HEALER_HEAL_V7,
   SHIELD_CAP_V7,
   SNOW_COVER_V7,
   PEPPERMINT_DAMAGE_V7,
   SUGAR_TOSS_HEAL_V7,
   THUMP_DAMAGE_V7,
-  TOP_UP_HEAL_V7,
   REBAKE_REACH_V7,
   effectiveRoleRuleV7,
   rebakeHpV7,
@@ -1331,7 +1330,7 @@ function validPayload(
         id(e.unitId) &&
         parseCoordV7(e.at) !== null &&
         pos(e.amount) &&
-        Number(e.amount) <= REPAIR_MACHINE_V7 &&
+        Number(e.amount) <= HEALER_HEAL_V7 &&
         pos(e.hpAfter) &&
         Number(e.hpAfter) <= BARRICADE_HP_V7 &&
         Number(e.amount) < Number(e.hpAfter)
@@ -1469,7 +1468,7 @@ function validPayload(
         e.hp === rebakeHpV7(e.role as UnitRoleIdV7)
       );
     case "UNIT_TOPPED_UP":
-      // The Candy redesign (section 8.2): a heal of 0 to `TOP_UP_HEAL_V7`,
+      // The Candy redesign (section 8.2): a heal of 0 to `HEALER_HEAL_V7`,
       // and something done (a Crash ended, a heal, or a cure).
       return (
         id(e.playerId) &&
@@ -1479,7 +1478,7 @@ function validPayload(
         typeof e.crashEnded === "boolean" &&
         typeof e.cured === "boolean" &&
         nn(e.amount) &&
-        Number(e.amount) <= TOP_UP_HEAL_V7 &&
+        Number(e.amount) <= HEALER_HEAL_V7 &&
         pos(e.hpAfter) &&
         Number(e.amount) < Number(e.hpAfter) &&
         (e.crashEnded === true || e.cured === true || Number(e.amount) > 0)
@@ -3589,8 +3588,7 @@ function tendResults(input: unknown): boolean {
       (frog && result.curedFrog !== true) ||
       !id(result.unitId) ||
       !nn(result.amount) ||
-      // The Dwarf revision (section 9.1): Repair heals a machine 4.
-      Number(result.amount) > REPAIR_MACHINE_V7 ||
+      Number(result.amount) > HEALER_HEAL_V7 ||
       typeof result.curedPlague !== "boolean" ||
       typeof result.curedBitten !== "boolean" ||
       // Ice Folk Freeze (`pulp_wars-w49.37`): Tend Wounded thaws a unit.

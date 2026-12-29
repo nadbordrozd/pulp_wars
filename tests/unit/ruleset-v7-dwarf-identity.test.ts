@@ -33,9 +33,11 @@ import { goblinSetupV7 } from "../fixtures/v7-goblin-arena";
 // 3 starting Coins and tier 3 technology base cost 9) 7r41.
 
 /** The revision number of the current identity (`pulp-wars-poc-7rNN`). */
-const REVISION = 157;
+const REVISION = 158;
 const ID = `pulp-wars-poc-7r${REVISION}`;
 const PREVIOUS_ID = `pulp-wars-poc-7r${REVISION - 1}`;
+/** The last ruleset whose saves are not carried over (docs/architecture/SAVES.md). */
+const REFUSED_ID = "pulp-wars-poc-7r156";
 
 describe("the Dwarf revision identity", () => {
   it("is the current identity with the previous one last in the gap-free prior list and its save key obsolete", () => {
@@ -44,7 +46,7 @@ describe("the Dwarf revision identity", () => {
     expect(PRIOR_RULESET_7_IDS).toHaveLength(REVISION - 1);
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-1)).toBe(
-      `pulpWars.save.v7r${REVISION - 1}.current`,
+      "pulpWars.save.v7r156.current",
     );
   });
 
@@ -87,9 +89,9 @@ describe("the Dwarf revision identity", () => {
       parseSaveV7(
         JSON.stringify({
           ...save,
-          rulesetId: PREVIOUS_ID,
-          setup: oldSetup,
-          state: { ...save.state, rulesetId: PREVIOUS_ID },
+          rulesetId: REFUSED_ID,
+          setup: { ...setup, rulesetId: REFUSED_ID },
+          state: { ...save.state, rulesetId: REFUSED_ID },
         }),
       ),
     ).toMatchObject({ kind: "INCOMPATIBLE" });

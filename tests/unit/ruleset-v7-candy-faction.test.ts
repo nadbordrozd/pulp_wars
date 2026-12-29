@@ -21,7 +21,7 @@ import {
   GLAZE_STEP_COST_V7,
   THUMP_DAMAGE_V7,
   TOOTHACHE_ATTACK2_V7,
-  TOP_UP_HEAL_V7,
+  HEALER_HEAL_V7,
   SUGAR_RUSH_ATTACK2_V7,
   SUGAR_RUSH_MOVE_BONUS_V7,
   SUGAR_TOSS_HEAL_V7,
@@ -237,7 +237,7 @@ describe("Candy registration (sections 2 and 13)", () => {
       RICOCHET_DIVISOR_V7,
       REBAKE_REACH_V7,
       REBAKE_OVER_CAPACITY_V7,
-      TOP_UP_HEAL_V7,
+      HEALER_HEAL_V7,
       STUCK_MAX_STEPS_V7,
       GLAZE_STEP_COST_V7,
     ]).toEqual([2, 8, 2, 2, 1, 4, 1, 1]);
@@ -375,12 +375,11 @@ describe("Candy registration (sections 2 and 13)", () => {
       "CANDY",
       "ORIGINAL",
     ]);
-    expect([
-      view.sugarRush,
-      view.crumbs,
-      view.splattedThisTurn,
-      view.tossedThisTurn,
-    ]).toEqual([[], [], [], []]);
+    expect([view.sugarRush, view.crumbs, view.splattedThisTurn]).toEqual([
+      [],
+      [],
+      [],
+    ]);
   });
 });
 
@@ -839,7 +838,7 @@ describe("Candy public unit stats (section 13)", () => {
       [
         { seat: 0, role: "FIGHTER", at: at(4, 3), rush: "RUSHED" },
         { seat: 0, role: "RAIDER", at: at(5, 3), rush: "CRASHED" },
-        { seat: 0, role: "MARKSMAN", at: at(6, 3), hp: 5, tossed: true },
+        { seat: 0, role: "MARKSMAN", at: at(6, 3), hp: 5 },
         { seat: 0, role: "GUARD", at: at(4, 4) },
         { seat: 0, role: "CAPTAIN", at: at(5, 4) },
         { seat: 0, role: "CATAPULT", at: at(6, 4) },
@@ -865,7 +864,6 @@ describe("Candy public unit stats (section 13)", () => {
       rushed: true,
       crashed: false,
       splatted: false,
-      tossedThisTurn: false,
       stuck: false,
       toothache: false,
       candy: {
@@ -888,7 +886,6 @@ describe("Candy public unit stats (section 13)", () => {
       crashed: true,
       candy: { glazeTrail: true, rebake: { cost: 2, hp: 5 } },
     });
-    expect(stats(at(6, 3))).toMatchObject({ tossedThisTurn: true });
     expect(stats(at(4, 4)).candy).toMatchObject({
       bounces: true,
       rebake: { cost: 2, hp: 9 },
@@ -915,7 +912,6 @@ describe("Candy public unit stats (section 13)", () => {
       "rushed",
       "crashed",
       "splatted",
-      "tossedThisTurn",
       "stuck",
       "toothache",
       "candy",

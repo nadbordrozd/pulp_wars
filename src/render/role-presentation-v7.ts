@@ -5,6 +5,7 @@ import {
   roleMechanicsV7,
   technologyDisplayNameV7,
   type UnitRoleIdV7,
+  HEALER_HEAL_V7,
 } from "../engine/index";
 import {
   RAIDER_SLIPS_TEXT_V7,
@@ -245,7 +246,7 @@ export function roleAbilityDescriptionV7(
     case "RALLY":
       return "Inspires adjacent friendly land troops except Captains and Catapults.";
     case "TEND_WOUNDED":
-      return "Heals nearby wounded troops by 2.";
+      return `Heals the wounded units next to it by ${HEALER_HEAL_V7}.`;
     case "OVERRUN":
       return "After a kill, advances and can attack another adjacent enemy.";
     case "ESCAPE":

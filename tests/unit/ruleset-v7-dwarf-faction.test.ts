@@ -23,7 +23,7 @@ import {
   ORIGINAL_ROLE_RULES_V7,
   PLATED_CAP_V7,
   PLAYER_EVENT_KIND_ORDER_V7,
-  REPAIR_MACHINE_V7,
+  HEALER_HEAL_V7,
   RULESET_7,
   SHOWCASE_UNIT_TEMPLATES_V7,
   showcaseUnitRoleV7,
@@ -149,7 +149,7 @@ describe("Dwarf faction registration (sections 2 and 14)", () => {
       DIVE_BOMB_DAMAGE_V7,
       GUNNER_UNMOVED_SHOTS_V7,
       DIG_IN_RADIUS_V7,
-      REPAIR_MACHINE_V7,
+      HEALER_HEAL_V7,
       ASSEMBLE_COST_V7,
       PLATED_CAP_V7,
       // The coarse balance (`pulp_wars-78i.7`): the bomb 5, Dive 6; the
@@ -813,15 +813,6 @@ describe("Dwarf roster (section 3)", () => {
       "KNIGHT",
       "JUGGERNAUT",
     ]);
-    expect(roles((role) => mechanics(role).repairsAsMachine)).toEqual([
-      "RAIDER",
-      "MARKSMAN",
-      "GUARD",
-      "CATAPULT",
-      "KNIGHT",
-      "JUGGERNAUT",
-      "SWORDSMAN",
-    ]);
     // Dwarf crowd control (`pulp_wars-w49.33`): the Whirligig Whirls.
     expect(roles((role) => mechanics(role).whirl)).toEqual(["KNIGHT"]);
     expect(roles((role) => mechanics(role).digsIn)).toEqual([
@@ -835,7 +826,9 @@ describe("Dwarf roster (section 3)", () => {
     expect(mechanics("GUARD").tunnelRange).toBe(3);
     expect(mechanics("MARKSMAN").unmovedShots).toBe(2);
     expect(mechanics("SWORDSMAN").plated).toBe(4);
-    expect(mechanics("CAPTAIN").repairMachineHeal).toBe(4);
+    expect(roles((role) => mechanics(role).mendsBarricades)).toEqual([
+      "CAPTAIN",
+    ]);
     expect(mechanics("RAIDER").movementMode).toBe("FLY");
     expect(
       roles(
@@ -885,8 +878,7 @@ describe("Dwarf roster (section 3)", () => {
         ).toMatchObject({
           construct: false,
           unflinchingAttack: false,
-          repairsAsMachine: false,
-          repairMachineHeal: null,
+          mendsBarricades: false,
           digsIn: false,
           tunnelRange: 0,
           ridesTunnel: false,
@@ -1470,7 +1462,6 @@ describe("Dwarf Showcase (section 2.4)", () => {
     });
     expect(publicUnitStatsV7(state, own("RAIDER")).dwarf).toMatchObject({
       bombDamage: 7,
-      machine: true,
       construct: false,
     });
     const cannon = own("CATAPULT");
@@ -1499,7 +1490,6 @@ describe("Dwarf public unit stats (section 14)", () => {
       publicUnitStatsV7(state, unitAtV7(state, where));
     expect(stats(at(8, 7)).dwarf).toEqual({
       construct: false,
-      machine: false,
       dugIn: true,
       digsIn: true,
       shotsLeft: null,
@@ -1514,11 +1504,10 @@ describe("Dwarf public unit stats (section 14)", () => {
     });
     expect(stats(at(4, 3)).dwarf).toMatchObject({
       construct: true,
-      machine: true,
       dugIn: false,
       shotsLeft: 2,
     });
-    expect(stats(at(6, 3)).dwarf).toMatchObject({ plated: 4, machine: true });
+    expect(stats(at(6, 3)).dwarf).toMatchObject({ plated: 4 });
     expect(stats(at(6, 5)).dwarf).toMatchObject({ construct: true });
     expect(stats(at(1, 1)).dwarf).toBeUndefined();
     expect(stats(at(1, 1))).toMatchObject({

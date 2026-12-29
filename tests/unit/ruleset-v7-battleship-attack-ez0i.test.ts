@@ -33,7 +33,7 @@ import {
 describe("the identity", () => {
   // Dwarf oomph (`pulp_wars-o2g8`) took 7r122 after it.
   it("was 7r121 after 7r120, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     const at = PRIOR_RULESET_7_IDS.indexOf("pulp-wars-poc-7r121");
     expect(at).toBeGreaterThan(0);

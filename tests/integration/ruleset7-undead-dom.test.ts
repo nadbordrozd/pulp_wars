@@ -523,10 +523,10 @@ describe("Revision 13 Undead DOM", () => {
     requiredButton("close-unit-help").click();
     const tend = requiredButton("command-tend_wounded");
     expect(tend.getAttribute("aria-label")).toBe(
-      "Tend wounded · Tends 2 units: Fighter: cures Plague; Marksman: +2 HP, cures bite",
+      "Tend wounded · Tends 2 units: Fighter: cures Plague; Marksman: +4 HP, cures bite",
     );
     expect(tend.querySelector(".v7-undead-preview-chip")?.textContent).toBe(
-      "+2 HP · 2 cures",
+      "+4 HP · 2 cures",
     );
     tend.click();
     await waitUntil(() => controller.accepted.length === 1);

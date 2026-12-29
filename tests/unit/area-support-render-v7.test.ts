@@ -394,7 +394,7 @@ describe("area support marks on the canvas", () => {
     );
     for (const log of [quiet, hovered]) {
       expect(brokenRings(log)).toBe(2);
-      expect(texts(log).filter((text) => text === "+2 HP")).toHaveLength(2);
+      expect(texts(log).filter((text) => text === "+4 HP")).toHaveLength(2);
     }
     expect(fills(quiet)).toBe(0);
     expect(fills(hovered)).toBe(2);
@@ -411,14 +411,14 @@ describe("area support marks on the canvas", () => {
       planOf(afflictionHumanFixtureV7(), AFFLICTION_SHOWCASE_V7.human.captain)
         .plan,
     );
-    expect(texts(cures)).toEqual(expect.arrayContaining(["Cure", "+2 · Cure"]));
+    expect(texts(cures)).toEqual(expect.arrayContaining(["Cure", "+4 · Cure"]));
     const rest = draw(planOf(humanTendFixtureV7(), HUMAN_TEND_V7.captain).plan);
     const rally = draw(
       planOf(humanTendFixtureV7(), HUMAN_TEND_V7.captain, "RALLY").plan,
     );
     expect(brokenRings(rally)).toBeGreaterThan(0);
     expect(fills(rally)).toBe(brokenRings(rally));
-    expect(texts(rally).filter((text) => text === "+2 HP")).toEqual([]);
-    expect(texts(rest).filter((text) => text === "+2 HP")).toHaveLength(2);
+    expect(texts(rally).filter((text) => text === "+4 HP")).toEqual([]);
+    expect(texts(rest).filter((text) => text === "+4 HP")).toHaveLength(2);
   });
 });

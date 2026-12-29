@@ -42,16 +42,13 @@ import { goblinSetupV7 } from "../fixtures/v7-goblin-arena";
 // tier 3 technology base cost 9) 7r41.
 
 /** The revision number of the current identity (`pulp-wars-poc-7rNN`). */
-const REVISION = 157;
+const REVISION = 158;
 const ID = `pulp-wars-poc-7r${REVISION}`;
 const PREVIOUS_ID = `pulp-wars-poc-7r${REVISION - 1}`;
+/** The last ruleset whose saves are not carried over (docs/architecture/SAVES.md). */
+const REFUSED_ID = "pulp-wars-poc-7r156";
 
-const CANDY_LISTS = [
-  "sugarRush",
-  "crumbs",
-  "splattedThisTurn",
-  "tossedThisTurn",
-] as const;
+const CANDY_LISTS = ["sugarRush", "crumbs", "splattedThisTurn"] as const;
 
 class MemoryStorage {
   readonly values: Map<string, string>;
@@ -89,14 +86,14 @@ describe("the Candy revision identity (section 2.2)", () => {
     ]);
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-1)).toBe(
-      `pulpWars.save.v7r${REVISION - 1}.current`,
+      "pulpWars.save.v7r156.current",
     );
-    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).toHaveLength(REVISION - 1);
+    expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).toHaveLength(156);
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7).not.toContain(SAVE_STORAGE_KEY_V7);
   });
 
   it("cleans the previous identity's save key and preserves the current save, the Ruleset 6 save, and unrelated storage", () => {
-    const previousKey = `pulpWars.save.v7r${REVISION - 1}.current`;
+    const previousKey = "pulpWars.save.v7r156.current";
     const storage = new MemoryStorage([
       [previousKey, "old"],
       [SAVE_STORAGE_KEY_V7, "current"],
@@ -153,9 +150,9 @@ describe("the Candy revision identity (section 2.2)", () => {
       parseSaveV7(
         JSON.stringify({
           ...save,
-          rulesetId: PREVIOUS_ID,
-          setup: oldSetup,
-          state: { ...save.state, rulesetId: PREVIOUS_ID },
+          rulesetId: REFUSED_ID,
+          setup: { ...setup, rulesetId: REFUSED_ID },
+          state: { ...save.state, rulesetId: REFUSED_ID },
         }),
       ),
     ).toMatchObject({ kind: "INCOMPATIBLE" });

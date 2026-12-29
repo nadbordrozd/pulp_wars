@@ -335,7 +335,6 @@ const FRESH_ACTIVATION_V7: UnitActivationV7 = Object.freeze({
   movedPathLength: 0,
   attacked: false,
   attacksUsed: 0,
-  tendedThisTurn: false,
   recovered: false,
   captured: false,
   specialActed: false,

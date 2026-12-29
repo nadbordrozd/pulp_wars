@@ -1,7 +1,7 @@
 # Pulp Wars Ruleset 7: current rules
 
 **Status:** authoritative description of the current Ruleset 7 runtime,
-`pulp-wars-poc-7r157`, for all nine offered factions, Human (`ORIGINAL`),
+`pulp-wars-poc-7r158`, for all nine offered factions, Human (`ORIGINAL`),
 Undead (`UNDEAD`), Goblin (`GOBLIN`), Dinosaur (`DINOSAUR`), Martian
 (`MARTIAN`), Ice Folk (`ICE_FOLK`), Dwarf (`DWARF`), Candy (`CANDY`), and
 the Cultists (`CULT`). The ninth faction, the Cultists of the Ancient Ones,
@@ -446,6 +446,29 @@ links to another, by Road or by Port. A sea link needs only **Shorecraft**
 the Roads technology, and unexplored water no longer breaks a link. A save,
 replay, or setup of `7r75` is rejected, and the browser autosave has a new
 key.
+
+`pulp-wars-poc-7r158` (`pulp_wars-moh3`, **one healing for every healer**;
+the user, 2026-12-28: "human healers should heal the same amount as all
+healers which is I think 4. also 2 healers (captains) should be able to heal
+the same unit"). (1) The Captain's and the Shaman's Tend Wounded, the
+Engineer's Repair, the Ice Witch's Snow Balm, and the Confectioner's Top-Up
+all heal **4** (`HEALER_HEAL_V7`), whoever the target is; before, the Captain
+healed 2, Repair 2 or 4 on a machine, and the Balm 3. Sugar Toss stays 2.
+(2) **Any number of healers may heal the same unit in a turn**, each with its
+own action, up to its maximum HP. Before, a unit was tended once a turn and
+tossed to once a turn; the activation flag `tendedThisTurn`, the state list
+`tossedThisTurn`, the rejection `SUGAR_TOSS_NOT_LEGAL { reason:
+"ALREADY_TOSSED" }`, and the "Tended" chip are gone, and so are the role
+mechanics `tendHeal`, `repairMachineHeal`, and `repairsAsMachine` (nothing
+tells a machine from another Dwarf unit any more; `mendsBarricades` marks the
+Engineer). What a healer cures and whom it may heal are unchanged
+([section 10](#10-recovery-and-support)). (3) The technologies are audited
+([section 6.2](#62-technology-tree)): Harbours gives a Human Port and
+Shipyard the same +1 as everyone's, as before. **Where another passage or an
+older design document still says that a healer heals 2 or 3, that a unit is
+healed once a turn, or that Repair heals machines better, this paragraph and
+section 10 are the rule.** Setups and replays of `7r157` are rejected; a
+saved match is carried over ([SAVES.md](../architecture/SAVES.md)).
 
 `pulp-wars-poc-7r157` (`pulp_wars-vt9k`, **Leadership only**; the user:
 "Let's have them start with just leadership without gathering"). A Cult
@@ -2891,10 +2914,7 @@ of any faction is **Frozen** while it has a `frozen` entry; **Snow**
 is a derived property of land tiles
 ([section 21](#21-ice-folk-faction-rules)). **Dwarf units** are the land
 roles of a Dwarf seat in land form (never a boat or an embarked unit);
-**constructs** are its Clockwork Gunner and Brass Titan; **Dwarf machines**
-(for Repair only) are its Gyrocopter, Clockwork Gunner, Steam Mole, Steam
-Cannon, Steam Tank, and Brass Titan, which is not the Martian meaning of
-"machine" (a movement mode); a **burrowed** unit is one in the `burrowed`
+**constructs** are its Clockwork Gunner and Brass Titan; a **burrowed** unit is one in the `burrowed`
 list, off the board, shown as a **mound** on its tile
 ([section 22](#22-dwarf-faction-rules)). **Candy units** are the land roles
 of the Candy kind in land form (never a boat or an embarked unit, except
@@ -2947,7 +2967,7 @@ sections here cite.
 
 | Boundary                                   | Current value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ruleset                                    | `pulp-wars-poc-7r157`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Ruleset                                    | `pulp-wars-poc-7r158`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Game-state schema                          | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Command/event/save/replay numeric versions | `7`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Browser autosave                           | `pulpWars.save.v7.match`, whatever the ruleset ([SAVES.md](../architecture/SAVES.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -5721,8 +5741,7 @@ Online multiplayer (`pulp_wars-eqc6.1`, `pulp-wars-poc-7r120`;
   player's ice ([section 21.16](#2116-the-frozen-sea)); empty
   `surfacedThisTurn` and `bombedThisTurn`
   ([section 22](#22-dwarf-faction-rules), no event); run the Crash step,
-  count down the player's Crumbs, and empty `splattedThisTurn` and
-  `tossedThisTurn` ([section 23.8](#238-resolution-order)); `huntedThisTurn`
+  count down the player's Crumbs, and empty `splattedThisTurn` ([section 23.8](#238-resolution-order)); `huntedThisTurn`
   and `berserkThisTurn` are emptied with the Dwarf and Martian per-turn
   lists ([sections 19.14](#1914-pack-hunt) and
   [18.10](#1810-berserk-ram-and-troll-regeneration)); preview next income;
@@ -6698,11 +6717,22 @@ There are 25 technologies. Since `pulp-wars-poc-7r43` the Naval branch has
 the shape of every other branch: one tier-1 root (Shorecraft), two tier-2
 children (Navigation and Seamanship), and one tier-3 child under each
 (Naval Engineering and Submersibles). `SEAMANSHIP` and `SUBMERSIBLES` are
-the last two entries of `TECHNOLOGY_IDS_V7`. Seamanship and Submersibles
-read the same for the Human, Undead, Goblin, Dinosaur, Martian, Dwarf,
-Candy, and Cult trees (the **seafaring** factions: same unlocks, numbers, and names;
-[section 14](#14-naval-rules)); the Ice Folk tree replaces the whole branch
-(below).
+the last two entries of `TECHNOLOGY_IDS_V7`. **Submersibles** gives every seafaring faction (all but the Ice Folk) the
+same: its underwater ship and Harbours, +1 population from every active Port
+and Shipyard, the Humans included ([section 14.4](#144-harbours)). In
+**Seamanship** each faction keeps the Ram and has its own second unlock in
+place of Board, except the Humans and the Dinosaurs, who board
+([themed branches](RULESET_7_NAVAL_FACTIONS.md)); the unlock differences
+counted for each tree below leave Seamanship out. The Ice Folk tree replaces
+the whole branch (below).
+
+**A technology does the same for every faction unless a reason is recorded**
+(`pulp_wars-moh3`; the user, 2026-12-28: "this should be consistent. unless
+there is a specific reason to deviate techs should work the same"). Tiers,
+prerequisites, and prices never differ. The differences in effect are those
+below, each the faction's own theme; `tests/unit/ruleset-v7-shared-technologies.test.ts`
+lists every one, and a new one fails it until its reason is written here and
+there.
 
 The table uses Human (`ORIGINAL_BASELINE_V5`) names. The Undead tree
 (`UNDEAD_BASELINE_V1`) has the same graph, tiers, prerequisites, costs, free
@@ -6882,9 +6912,8 @@ resolved by `technologyNameV7`. Engineering's Mountain entry matters only
 to the Sled, Snow Hunter, Mammoth, Ice Witch, and Sabretooth (the three
 Mountain-born roles need none), Raiding's Pillage reaches every Ice Folk
 land role but the Frost Giant, and every technology still has a live unlock
-for an Ice Folk seat (two parts are dead for it: Navigation's Deep Water
-movement of ships, and Naval Engineering's `NAVAL_TRAINING_DISCOUNT`, which
-its tree keeps and which does nothing). The Ice Folk unlocks that read
+for an Ice Folk seat (one part is dead for it: Navigation's Deep Water
+movement of ships). The Ice Folk unlocks that read
 differently from the Human table are:
 
 | Technology        | Ice Folk name | Ice Folk unlocks                                                                                                                                                                                                                                                     |
@@ -7672,12 +7701,18 @@ benefit of a Port connection.)
 | Embarked unit                                     | none                                                                                                                                                                           | —                                                                             |
 | Windmill (Milling)                                | up to 6, every own unit (a Dwarf construct too, since `7r118`); never an Egg or a daemon                                                                                       | Start Turn, once per unit                                                     |
 | Troll regeneration (Goblin)                       | up to 4, any tile and form; cures nothing                                                                                                                                      | Start Turn, after Windmill healing                                            |
-| Tend Wounded (Captain, Shaman, Engineer's Repair) | up to 2 (the Engineer: 4 on a Dwarf machine; the Shaman: 4 on every target, `7r148`), and cures Plague, Bitten, and Frozen                                                     | Captain, Shaman, or Engineer action, once per unit per owner turn             |
-| Sugar Toss (Gumball Gunner)                       | up to 2 on one own land-form unit within 2 tiles; cures nothing ([section 23.7](#237-the-redesign-abilities))                                                                  | Gunner action, once per target per owner turn                                 |
+| Tend Wounded (Captain, Shaman, Engineer's Repair) | up to 4 on every adjacent own land-form unit (`7r158`), and cures Plague, Bitten, and Frozen                                                                                   | Captain, Shaman, or Engineer action                                           |
+| Snow Balm (Ice Witch)                             | up to 4 on every adjacent own land-form unit but a daemon (3 until `7r157`); thaws Frozen, cures nothing else ([section 21.6](#216-the-blizzard-and-cold-snap))                | Ice Witch action                                                              |
+| Sugar Toss (Gumball Gunner)                       | up to 2 on one own land-form unit within 2 tiles; cures nothing ([section 23.7](#237-the-redesign-abilities))                                                                  | Gunner action                                                                 |
 | Top-Up (Confectioner)                             | up to 4 on one adjacent own land-form unit (2 until `7r149`); ends its Crash; cures Plague, Bitten, Frozen, Stuck, and Toothache ([section 23.7](#237-the-redesign-abilities)) | Confectioner action                                                           |
 | Promotion, growth stage                           | full heal to the new maximum HP; cures nothing (a Dwarf construct's only full heal)                                                                                            | `PROMOTE` (non-growing units); a kill that reaches Big or Alpha (dinosaurs)   |
 | Egg                                               | none: no healing source ever heals an Egg                                                                                                                                      | —                                                                             |
 
+- **Healers stack** (`pulp_wars-moh3`, `7r158`): any number of healers may
+  heal the same unit in a turn, each with its own action, never above its
+  maximum HP. A unit at full HP with nothing to cure is no target. Tend
+  Wounded, Repair, the Snow Balm, and the Top-Up heal the same 4
+  (`HEALER_HEAL_V7`).
 - **Windmill healing:** at the owner's Start Turn, each Windmill in the
   owner's territory heals damaged own units (any form) on its eight
   neighbors. A unit next to several Windmills heals once, assigned to the first
@@ -7737,13 +7772,7 @@ benefit of a Port connection.)
   ([section 18.3](#183-discipline-field-defense-and-no-healers)); beyond
   recovery and Windmills it heals only by Troll regeneration.
 - **Dinosaur recovery** is the Human rule (Dinosaurs are not Restless), and
-  the Shaman's Tend Wounded cures exactly like the Captain's but **heals
-  every target 4**, capped at its maximum HP (`pulp_wars-9nyy`, `7r148`;
-  role mechanic `tendHeal`, `SHAMAN_TEND_HEAL_V7`, the Dinosaur `CAPTAIN`
-  only, so a Shaman a Brain controls heals 4 too;
-  `previewTendWoundedV7` reports the amount). From the Dinosaur pass's
-  correction (`7r53`) to `7r147` only a hatched dinosaur got 4 and a Caveman
-  or a Shaman 2. A grown dinosaur heals toward its grown maximum HP. Eggs never heal: idle
+  the Shaman's Tend Wounded heals and cures exactly like the Captain's. A grown dinosaur heals toward its grown maximum HP. Eggs never heal: idle
   recovery, Windmill healing, and Tend Wounded skip them.
 - **Martian recovery** is the Human rule (Martians are not Restless). A
   Martian seat has no healer and no cure for Plague or Bitten (the Brain has
@@ -7753,8 +7782,7 @@ benefit of a Port connection.)
 - **Ice Folk recovery** is the Human rule (the Ice Folk are not Restless),
   except that with Deep Winter idle recovery heals a land-form
   Ice Folk unit 6 in its owner's territory (`DEEP_WINTER_RECOVER_V7`);
-  elsewhere 2, Snow or not. An Ice Folk seat has no healer and no cure for
-  Plague, Bitten, or Frozen (the Ice Witch has no Tend Wounded).
+  elsewhere 2, Snow or not. Its healer is the Ice Witch, whose Snow Balm heals 4 and thaws; an Ice Folk seat has no cure for Plague or Bitten (she has no Tend Wounded).
 - **Dwarf recovery** is the Human rule (the Dwarves are not Restless), except
   that the two **constructs**, the Clockwork Gunner and the Brass Titan,
   never mend themselves: idle recovery skips them. They heal by an
@@ -7771,8 +7799,7 @@ benefit of a Port connection.)
   ([section 18.10](#1810-berserk-ram-and-troll-regeneration)), and the
   Martian Brain has Psychic Command and Mind Control and no attack (since
   `7r129`; [section 20.8](#208-mind-control)), and the Ice Folk Ice Witch has
-  Attack and Cold Snap and no Rally
-  ([section 21.6](#216-the-blizzard-and-cold-snap)); none of these four has
+  Attack, Cold Snap, and Snow Balm and no Rally ([section 21.6](#216-the-blizzard-and-cold-snap)); none of these four has
   Tend Wounded (`TEND_WOUNDED` is never offered and is rejected with
   `UNIT_ROLE_INVALID`). The Dwarf Engineer has Attack, **Repair** (its
   Tend Wounded), and Assemble, and no Rally (`RALLY` is never offered and
@@ -7804,19 +7831,14 @@ benefit of a Port connection.)
   target the command rejects with `HEAL_TARGET_NOT_FOUND`.
 - **Tend Wounded** (Human Captain, Dinosaur Shaman, Dwarf Engineer as
   **Repair**): targets every adjacent
-  own land-form unit (other than the tender, not yet tended this turn) that
-  is damaged, plagued, bitten, or Frozen; such a unit is a target even at
-  full HP. Each target heals `min(2, maxHp - hp)` (possibly 0; a Shaman's
-  Tend `min(4, maxHp - hp)`, `7r148`), loses both
+  own land-form unit (other than the tender) that is damaged, plagued, bitten, or Frozen; such a unit is a target even at
+  full HP. Each target heals `min(HEALER_HEAL_V7 (4), maxHp - hp)` (possibly 0), loses both
   Plague and Bitten, and a Frozen target thaws (its entry is removed,
   [section 21.2](#212-frozen)): it may move and act this turn
   (`WOUNDED_TENDED` results carry `curedPlague`, `curedBitten`, and
   `curedFrozen`). It does not use the
   target's action. The tender cannot
-  tend itself, and an Egg is never a target. An Engineer's Repair heals a
-  Dwarf machine `min(4, maxHp - hp)` instead (role mechanic
-  `repairMachineHeal`, `REPAIR_MACHINE_V7`); `WOUNDED_TENDED` keeps its
-  shape.
+  tend itself, and an Egg is never a target. An Engineer's Repair also mends Barricades ([section 22.8](#228-engineer-repair-and-assemble)).
 - **Disband** (Administration): an own land-form trainable unit that has not
   used a primary action (it may have moved) removes itself for
   `floor(printed cost / 2)` Coins (a Goblin refunds 0 and is still offered
@@ -8480,8 +8502,7 @@ had no ship.
   primary actions are Attack, Cold Snap
   ([section 21.6](#216-the-blizzard-and-cold-snap)), which freezes the
   ring of eight tiles round her (since `7r133`; her Frost Bolt is gone),
-  and Snow Balm (since `7r140`), which heals each own unit round her 3 and
-  thaws it.
+  and Snow Balm (since `7r140`), which heals each own unit round her 4 (3 until `7r157`) and thaws it.
 - **Snow Golem** (since `7r134`) has the Catapult's Attack 3, range 2–3
   with minimum range 2, Move 1, and no attack after moving; like it, it
   captures, never advances, keeps the `SIEGE` label, and every attack it
@@ -8543,9 +8564,7 @@ had no ship.
 
 The Dwarf (`DWARF`) roster, by mechanical role, with the
 `pulp-wars-poc-7r31` values (`DWARF_ROLE_RULES_V7` and
-`DWARF_ROLE_MECHANICS_V7`). Every role uses one slot; "Kind" marks the two
-**constructs** and the **machines** Repair heals by 4
-([section 22.1](#221-roles-constructs-machines-and-labels)):
+`DWARF_ROLE_MECHANICS_V7`). Every role uses one slot; "Kind" marks the two **constructs** and the units that are **machines** (a word of the look only since `7r158`) ([section 22.1](#221-roles-constructs-machines-and-labels)):
 
 | Unit             | Role          | Tech              | Cost |   HP |    Attack | Defense | Move | Range | Sight | Kind               | Attack after Move    | Capture | Abilities                                                                                                                                                                    |
 | ---------------- | ------------- | ----------------- | ---: | ---: | --------: | ------: | ---: | ----: | ----: | ------------------ | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -8642,11 +8661,9 @@ always walks one tile ([section 22.2](#222-the-tunnel-and-burrowed-units)).
   `WHIRL` before); Steam Tank `ATTACK`, `CAPTURE`, `PLATED`;
   Brass Titan `ATTACK`, `CAPTURE`, `CLOCKWORK`, `SIEGE_HAMMER`; Patrol Boat `ATTACK`, `RAM`; Battleship `ATTACK`; Submarine `ATTACK`,
   `SUBMERGED`, `TORPEDO`.
-  Constructs, Unflinching,
-  machines, the Repair amount, Dig In, the tunnel range, the ride, the
+  Constructs, Unflinching, the mending of Barricades, Dig In, the tunnel range, the ride, the
   bombing run, the Gunner's shots, Knockback, Plated, and the advance are
-  role mechanics (`construct`, `unflinchingAttack`, `repairsAsMachine`,
-  `repairMachineHeal`, `digsIn`, `tunnelRange`, `ridesTunnel`, `bombs`,
+  role mechanics (`construct`, `unflinchingAttack`, `mendsBarricades`, `digsIn`, `tunnelRange`, `ridesTunnel`, `bombs`,
   `unmovedShots`, `knockback`, `plated`, `advancesAfterKill`, with
   `movementMode` `FLY` for the Gyrocopter), exposed through the `dwarf`
   block of the public unit stats
@@ -9661,7 +9678,7 @@ The audit of every command (`7r107`):
 | Tend Wounded and Repair (`TEND_WOUNDED`)                                                                                                                                                                                         | a full-HP unit with no Plague, Bitten, Frozen, or frog; a Barricade at full HP                                                                       | already no target (`HEAL_TARGET_NOT_FOUND` with none); a full-HP afflicted unit stays a target: it is cured                                                                      |
 | Rally: Inspire, Frenzy, War Drums, Psychic Command (`RALLY`, area)                                                                                                                                                               | the unit is Inspired already (it does not stack or refresh)                                                                                          | already no target; with none, `HEAL_TARGET_NOT_FOUND`. A unit that has attacked stays a target (an Overrun, a twin shot, a Feast, or a thaw by Tend Wounded may still use it)    |
 | Berserk (`RALLY` of the Orc Warboss, area)                                                                                                                                                                                       | the unit has moved or is Berserk already                                                                                                             | already no target ([section 18.10](#1810-berserk-ram-and-troll-regeneration))                                                                                                    |
-| Sugar Toss (`SUGAR_TOSS`) and Top-Up (`TOP_UP`)                                                                                                                                                                                  | a full-HP target (Toss); a full-HP target with nothing to cure and no Crash (Top-Up)                                                                 | already refused (`HEAL_TARGET_FULL`, `ALREADY_TOSSED`; `NOTHING_TO_DO`)                                                                                                          |
+| Sugar Toss (`SUGAR_TOSS`) and Top-Up (`TOP_UP`)                                                                                                                                                                                  | a full-HP target (Toss); a full-HP target with nothing to cure and no Crash (Top-Up)                                                                 | already refused (`HEAL_TARGET_FULL`; `NOTHING_TO_DO`)                                                                                                                            |
 | Heal (`HEAL`, `7r143`; `RECOVER` until `7r131`)                                                                                                                                                                                  | full HP, or no healing (Restless, a construct, a daemon, a ship away from a dock)                                                                    | refused (`HEAL_NOT_LEGAL`)                                                                                                                                                       |
 | Sugar Rush (`SUGAR_RUSH`)                                                                                                                                                                                                        | the unit is Rushed already                                                                                                                           | already refused (`RUSHED`)                                                                                                                                                       |
 | Mind Control (`MIND_CONTROL`)                                                                                                                                                                                                    | the target is mind-controlled already (by any Brain)                                                                                                 | already refused (`TARGET_IMMUNE`)                                                                                                                                                |
@@ -10619,8 +10636,7 @@ The capability `harbourPopulation` (`HARBOUR_POPULATION_V7` 1,
 Submersibles; for the Ice Folk, Under the Ice since `7r137`, Glacier
 before, which also adds 1 to every Fishing Hole and Ice Fortress:
 [section 21.16](#2116-the-frozen-sea)) adds 1 live population to every
-active Port and Shipyard of the owner; a blockaded dock still gives 0. It
-is read through the capability, never through a raw `SUBMERSIBLES` test.
+active Port and Shipyard of the owner; a blockaded dock still gives 0, and that is the only way a Port gives 0: its panel shows "Blockaded", "+0", and "An enemy afloat on it: no population and no ships until it leaves". (A dock shut by ice keeps its population; a dock not joined to its city gives its population but no link.) It is read through the capability, never through a raw `SUBMERSIBLES` test.
 `PORT_BUILT.populationAdded` is 1 or 2 and
 `SHIPYARD_BUILT.livePopulationTotal` 2 or 3, and the public preview of
 `BUILD_PORT` reports 2 with the viewer's Harbours. A foreign city's
@@ -10796,8 +10812,7 @@ Harbours from it.
 - **Candy lists and Crumbs.** Crumbs are shown to a Candy seat on every
   tile it has explored, with their owner, role, turns left, and whether
   they bite, and to nobody else ([section 22.17](#2217-hidden-markers));
-  the `sugarRush`, `splattedThisTurn`, and `tossedThisTurn` entries of
-  visible units are public, and so are a visible Candy unit's Home Sweet
+  the `sugarRush` and `splattedThisTurn` entries of visible units are public, and so are a visible Candy unit's Home Sweet
   Home and Peppermint Surprise (they tell an opponent what the seat has
   researched). A Candy viewer that cannot see the eater (the Crumbs' owner,
   or one that explored the tile) learns that Crumbs were eaten but not by
@@ -14750,8 +14765,7 @@ the [Ice Folk overlay](RULESET_7_ICE_FOLK.md) and the
   Rally).
 - **No Field Defense, no Tend Wounded:** no Ice Folk unit builds Field
   Defense, and the Witch has no Tend Wounded, so an Ice Folk seat cures
-  neither Plague nor Bitten. Since `7r140` her **Snow Balm** heals the own
-  units round her 3 and thaws them
+  neither Plague nor Bitten. Since `7r140` her **Snow Balm** heals the own units round her 4 and thaws them
   ([section 21.6](#216-the-blizzard-and-cold-snap)); otherwise it heals by
   idle recovery, Windmills, and Promotion. City Walls are unchanged: an Ice Folk city may choose the Walls
   reward, and Walls fortify an Ice Folk unit on its own center, which then
@@ -15154,9 +15168,7 @@ a cast round her, like the Cold Snap, with no tile to choose.
 
 - **The Balm.** Every unit of her owner (her controller, for a
   mind-controlled Witch) on the eight tiles around her, in land form, that
-  is not a summoned daemon (a daemon never heals), has not been tended
-  this turn, and is wounded or Frozen, **heals 3** (`SNOW_BALM_HEAL_V7`,
-  capped at its maximum HP) and **thaws** (its Frozen entry is removed).
+  is not a summoned daemon (a daemon never heals), and is wounded or Frozen, **heals 4** (`HEALER_HEAL_V7`, 3 until `7r157`; capped at its maximum HP) and **thaws** (its Frozen entry is removed).
   She does not heal herself. It cures no Plague or bite, and it is no
   Tend Wounded: Ice Folk seats still have neither Rally nor Tend Wounded.
 - **Legality.** An own land-form Witch with `SNOW_BALM` that has not used a
@@ -15169,8 +15181,7 @@ a cast round her, like the Cold Snap, with no tile to choose.
 - **One or the other.** The Balm and the Cold Snap are both her primary
   action, so she casts one of them a turn (or attacks): freeze the enemy
   line, or patch up her own.
-- **Result.** Each unit healed or thawed is marked tended this turn; the
-  Witch has used her primary action and is handled. One `WOUNDED_TENDED`
+- **Result.** The Witch has used her primary action and is handled. One `WOUNDED_TENDED`
   with the Witch as `captainId` and a result per unit (`amount`,
   `hpAfter`, `curedFrozen`; `curedPlague` and `curedBitten` false), so the
   heal ring, the cure sparkle, the thaw toast another seat sees, and the
@@ -15180,7 +15191,7 @@ a cast round her, like the Cold Snap, with no tile to choose.
 hpAfter, curedFrozen }] }` in unit-ID order; it reads the viewer's own
   units, so it equals the result. The dock shows **Snow Balm** beside
   **Cold Snap** (the heal action icon; its chip "+5 HP · thaws 1"), and
-  the board marks each unit it helps ("+3 HP", "Thaw") quietly while she
+  the board marks each unit it helps ("+4 HP", "Thaw") quietly while she
   is selected and prominently while the button is hovered.
 
 ### 21.7 Deep Winter and Brittle
@@ -15514,8 +15525,7 @@ tail.
   ring of the Cold Snap and the Cold Wake), `STAMPEDE_RANGE_V7` 3,
   `STAMPEDE_DAMAGE_V7` 3, `BLIZZARD_RADIUS_V7` 1,
   `DEEP_WINTER_RADIUS_V7` 2, `DEEP_WINTER_RECOVER_V7` 6,
-  `ROCKFALL_ATTACK2_V7` 3, `COLD_BLOOD_BONUS2_V7` 1, and (`7r140`)
-  `SNOW_BALM_HEAL_V7` 3 and `FROST_BREATH_FREEZE_RADIUS_V7` 1
+  `ROCKFALL_ATTACK2_V7` 3, `COLD_BLOOD_BONUS2_V7` 1, and (`7r140`) `FROST_BREATH_FREEZE_RADIUS_V7` 1
   (`SWEEP_DAMAGE_V7` 2 and `PLANTED_BONUS2_V7` 2 went with `7r134`).
 - **Derived queries** for a state and a view: `isSnowV7` and `isBlizzardV7`
   (on a view, the public `snow` and `blizzard` tile flags, which the UI
@@ -16349,10 +16359,7 @@ coarse pass on Dry Land).
   `UNDEAD` **and** the role is not a construct under the owner's
   registration. Plague, Bitten, Infect, Wail, and their previews read it;
   in a match without a Dwarf seat it equals the per-owner test.
-- **Machines** (role mechanic `repairsAsMachine`, for Repair only,
-  [section 22.8](#228-engineer-repair-and-assemble)) are every Dwarf land
-  role but the Hammerer and the Engineer. This is not the Martian meaning
-  of "machine" ([section 20.1](#201-roles-machines-and-labels)), which is a
+- **Machines** (every Dwarf land role but the Hammerer and the Engineer) are a word of the look: until `7r157` Repair healed them 4 and the others 2. This is not the Martian meaning of "machine" ([section 20.1](#201-roles-machines-and-labels)), which is a
   movement mode: of the Dwarf units only the Gyrocopter has a non-ground
   movement mode (`FLY`), and only it gets the flyer rules (no cover or
   fortification, no Port needed, self-launch on water).
@@ -16720,7 +16727,7 @@ a Dive; 2 and 1 before).
   Titan), Push, the Tractor Beam, Knockback, Kaboom and blasts, splash,
   Pierce, Sweep, Acid, and Lifesteal.
 - **Never mends itself:** no idle recovery (and, until `7r131`, no
-  explicit Recover: `RECOVER_NOT_LEGAL { reason: "CONSTRUCT" }`). It heals by an Engineer's Repair (+4, it is a machine), by its
+  explicit Recover: `RECOVER_NOT_LEGAL { reason: "CONSTRUCT" }`). It heals by an Engineer's Repair (+4), by its
   owner's Windmill (a Steam Pump; up to 6 at Start Turn, since `7r118`;
   before, Windmill healing skipped it), and by a Promotion (a full heal to
   the new maximum). A
@@ -16798,12 +16805,7 @@ can use neither.
 
 - **Repair** is `TEND_WOUNDED` under the Dwarf label, with the Tend Wounded
   rules of [section 10](#10-recovery-and-support) (every adjacent own
-  land-form unit other than the Engineer, not yet tended this turn, that is
-  damaged, plagued, bitten, or Frozen; it cures Plague and bites and thaws
-  a Frozen unit), except that a **machine** heals
-  `min(REPAIR_MACHINE_V7 (4), maxHp − hp)` instead of 2 (role mechanic
-  `repairMachineHeal` on the Engineer). `WOUNDED_TENDED` keeps its shape,
-  and `previewTendWoundedV7` previews the 4.
+  land-form unit other than the Engineer that is damaged, plagued, bitten, or Frozen heals 4; it cures Plague and bites and thaws a Frozen unit). Until `7r157` only a machine healed 4 and the others 2.
 
 `ASSEMBLE { kind, unitId, to }` is a primary action of the Engineer: it
 builds a Clockwork Gunner on a free tile next to itself. Legality, in this
@@ -16906,7 +16908,7 @@ unitId, at, ownerId, damage, hpAfter, destroyed }`. Bombs, eruptions,
   blasts, splash, Wail, and the Whirl never touch a Barricade.
 - **Repair, no regeneration.** It never heals by itself. An Engineer's
   Repair (`TEND_WOUNDED`) also mends every damaged own Barricade within 1
-  by `min(4, 10 − hp)`, like a machine, with no once-a-turn limit (one
+  by `min(4, 10 − hp)` (role mechanic `mendsBarricades`; one
   `BARRICADE_REPAIRED { playerId, unitId, at, amount, hpAfter }` each,
   after `WOUNDED_TENDED`, which is left out when no unit was tended); Repair
   is offered when only a Barricade needs it.
@@ -17125,16 +17127,14 @@ empty surfacedThisTurn and bombedThisTurn → income preview → next seat's Sta
   `RIDES_TUNNEL`, `DIG_IN`, `BOMB_RUN`, `CLOCKWORK`, `TWIN_SHOT`, `TUNNEL`,
   `ERUPTION`, `ASSEMBLE`, `KNOCKBACK`, `PLATED`, `WHIRL`, and `BARRICADE`
   (Repair keeps the `TEND_WOUNDED` literal); role mechanics `construct`,
-  `unflinchingAttack`, `repairsAsMachine`, `repairMachineHeal`, `digsIn`,
-  `tunnelRange`, `ridesTunnel`, `bombs`, `unmovedShots`, `knockback`,
-  `plated`, and `whirl`, with
+  `unflinchingAttack`, `mendsBarricades` (`7r158`), `digsIn`, `tunnelRange`, `ridesTunnel`, `bombs`, `unmovedShots`, `knockback`, `plated`, and `whirl`, with
   `buildsFieldDefense` false for the Hammerer and the Mole and
   `advancesAfterKill` false for the Gyrocopter, the Gunner, and the Cannon;
   faction rules `snow` false and `treasureUnitRole` `RAIDER`; constants
   `TUNNEL_RANGE_V7` 3, `ERUPTION_DAMAGE_V7` 2, `BLASTING_ERUPTION_DAMAGE_V7`
   3, `BOMB_RANGE_V7` 2, `BOMB_LANDING_RANGE_V7` 2, `BOMB_DAMAGE_V7` 5,
   `DIVE_BOMB_DAMAGE_V7` 6, `GUNNER_UNMOVED_SHOTS_V7` 2, `DIG_IN_RADIUS_V7`
-  1, `REPAIR_MACHINE_V7` 4, `ASSEMBLE_COST_V7` 2 (4 until `pulp_wars-o2g8`), `PLATED_CAP_V7` 4,
+  1, `ASSEMBLE_COST_V7` 2 (4 until `pulp_wars-o2g8`), `PLATED_CAP_V7` 4,
   `BARRICADE_COST_V7` 1 (3 until `pulp_wars-cln2`), `BARRICADE_HP_V7` 10,
   `BARRICADE_DEFENSE2_V7` 4
   (Defense 2), and `BARRICADE_CAP_V7` 4.
@@ -17417,8 +17417,7 @@ units of the Candy kind or to a Candy seat, except where a rule names its
 target (Splat marks other players' units, Bounce moves them, Stuck and
 Toothache stick to them, Ricochet and Thump hit them, and Crumbs are eaten
 by them); in a match without a Candy seat the lists `sugarRush`, `crumbs`,
-`splattedThisTurn`, `tossedThisTurn`, `stuck`, `toothache`, and
-`glazedThisTurn` are empty, no `SUGAR_RUSH`, `REBAKE`, `SUGAR_TOSS`, or
+`splattedThisTurn`, `stuck`, `toothache`, and `glazedThisTurn` are empty, no `SUGAR_RUSH`, `REBAKE`, `SUGAR_TOSS`, or
 `TOP_UP` is offered or accepted, the six per-unit stat flags and the
 `candy` stat block are absent, and the ten Candy combat-preview fields are
 neutral. Each rule resolves through the unit's kind's registration
@@ -17815,7 +17814,7 @@ the Jawbreaker's owner); the preview carries `toothacheApplied`.
 | 9   | The target is Crashed, damaged, plagued, bitten, Frozen, Stuck, or has Toothache.                               | `TOP_UP_NOT_LEGAL { reason: "NOTHING_TO_DO" }` |
 
 The target's `CRASHED` entry is removed; it heals
-`min(TOP_UP_HEAL_V7, maxHp − hp)` (4 since `7r149`, 2 before); Plague and Bitten are cured, a
+`min(HEALER_HEAL_V7, maxHp − hp)` (4 since `7r149`, 2 before); Plague and Bitten are cured, a
 Frozen unit thaws (its entry is removed), and Stuck and Toothache are
 removed. A Frozen Confectioner cannot Top Up (`UNIT_FROZEN`). Its activation
 is untouched. The Confectioner has used its primary action and is handled.
@@ -17825,22 +17824,19 @@ There is no per-target limit. `previewTopUpV7(view, unitId)` →
 `{ unitId, targets: [{ unitId, crashEnded, amount, hpAfter, cured }] }`.
 
 **`SUGAR_TOSS { kind, unitId, targetUnitId }`** is a primary action of the
-Gumball Gunner. `tossedThisTurn` holds the units healed by a Sugar Toss
-during the active seat's turn; it is emptied at that seat's End Turn.
-Legality, in order (all rejections atomic):
+Gumball Gunner. A unit may be tossed to by any number of Gunners in a turn (once a turn until `7r157`). Legality, in order (all rejections atomic):
 
-| #   | Requirement                                                                                               | Rejection                                           |
-| --- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| 1   | `unitId` is the actor's own unit on the board.                                                            | the ordinary unit errors                            |
-| 2   | Its role, under its kind, has `SUGAR_TOSS`.                                                               | `UNIT_ROLE_INVALID { role }`                        |
-| 3   | It is not Crashed.                                                                                        | `UNIT_CRASHED { unitId }`                           |
-| 4   | It has not used a primary action and has not landed this turn.                                            | `UNIT_ALREADY_ACTED`                                |
-| 5   | It is in land form.                                                                                       | `SUGAR_TOSS_NOT_LEGAL { reason: "EMBARKED" }`       |
-| 6   | `targetUnitId` is a unit on the board the actor sees, other than the Gunner, in land form (never an Egg). | `HEAL_TARGET_NOT_FOUND`                             |
-| 7   | The target is the actor's own unit.                                                                       | `HEAL_TARGET_NOT_OWNED`                             |
-| 8   | The target is within Chebyshev distance `SUGAR_TOSS_RANGE_V7` (2).                                        | `SUGAR_TOSS_NOT_LEGAL { reason: "OUT_OF_RANGE" }`   |
-| 9   | The target is not in `tossedThisTurn`.                                                                    | `SUGAR_TOSS_NOT_LEGAL { reason: "ALREADY_TOSSED" }` |
-| 10  | The target is damaged.                                                                                    | `HEAL_TARGET_FULL`                                  |
+| #   | Requirement                                                                                               | Rejection                                         |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 1   | `unitId` is the actor's own unit on the board.                                                            | the ordinary unit errors                          |
+| 2   | Its role, under its kind, has `SUGAR_TOSS`.                                                               | `UNIT_ROLE_INVALID { role }`                      |
+| 3   | It is not Crashed.                                                                                        | `UNIT_CRASHED { unitId }`                         |
+| 4   | It has not used a primary action and has not landed this turn.                                            | `UNIT_ALREADY_ACTED`                              |
+| 5   | It is in land form.                                                                                       | `SUGAR_TOSS_NOT_LEGAL { reason: "EMBARKED" }`     |
+| 6   | `targetUnitId` is a unit on the board the actor sees, other than the Gunner, in land form (never an Egg). | `HEAL_TARGET_NOT_FOUND`                           |
+| 7   | The target is the actor's own unit.                                                                       | `HEAL_TARGET_NOT_OWNED`                           |
+| 8   | The target is within Chebyshev distance `SUGAR_TOSS_RANGE_V7` (2).                                        | `SUGAR_TOSS_NOT_LEGAL { reason: "OUT_OF_RANGE" }` |
+| 9   | The target is damaged.                                                                                    | `HEAL_TARGET_FULL`                                |
 
 The target heals `min(SUGAR_TOSS_HEAL_V7 (2), maxHp − hp)` and joins the
 list; nothing is cured, the target's action is not used, and a Shield is
@@ -17869,8 +17865,7 @@ Ricochet and Thump before the death-blast chains; see
 **End Turn**, for the active seat, after the Dwarf per-turn lists are
 emptied ([section 3](#3-players-turns-and-victory)): the Crash step
 (`UNITS_CRASHED`), the Crumbs countdown (`CRUMBS_STALE`), the Stuck and
-Toothache countdown of the active seat's units (no event), then
-`splattedThisTurn`, `tossedThisTurn`, and `glazedThisTurn` are emptied. The
+Toothache countdown of the active seat's units (no event), then `splattedThisTurn` and `glazedThisTurn` are emptied. The
 two events come after the idle-recovery events and before
 `INCOME_PREVIEWED`. Start Turn has no Candy step.
 
@@ -17915,14 +17910,11 @@ two events come after the idle-recovery events and before
   Splat, Stuck, Toothache given, Bounce, Ricochet, and Thump; and
   `TEND_WOUNDED`, `RALLY`, and `BUILD_FIELD_DEFENSE` are never offered to a
   Candy unit or seat.
-- **State.** `sugarRush`, `crumbs`, `splattedThisTurn`, and
-  `tossedThisTurn` follow `tractorUsedThisTurn`, and the redesign's
-  `stuck`, `toothache`, and `glazedThisTurn` follow `tossedThisTurn`. State parsing rejects an unsorted list or a duplicate
+- **State.** `sugarRush`, `crumbs`, and `splattedThisTurn` follow `tractorUsedThisTurn`, and the redesign's `stuck`, `toothache`, and `glazedThisTurn` follow them (`tossedThisTurn` stood between them until `7r157`). State parsing rejects an unsorted list or a duplicate
   entry and any entry in a match without a Candy seat; a `sugarRush` entry
   whose unit is not on the board, is not of kind `CANDY`, or is not in land
   or embarked form; a `splattedThisTurn` entry whose unit is not on the
-  board or is neutral; a `tossedThisTurn` entry whose unit is not on the
-  board or not in land form; a `stuck` or `toothache` entry whose unit is
+  board or is neutral; a `stuck` or `toothache` entry whose unit is
   not on the board, is an Egg, or is neutral, or whose `endsLeft` is not 1
   or 2; a `glazedThisTurn` tile that is not land; and a `crumbs` entry
   whose tile is not land or is a Rift, a chest tile, or a curiosity tile
@@ -17949,14 +17941,12 @@ two events come after the idle-recovery events and before
   `ignoreToothache` (the Whirl).
 - **Errors.** `UNIT_CRASHED { unitId }`, `SUGAR_RUSH_NOT_LEGAL` (`EMBARKED`,
   `RUSHED`), `REBAKE_NOT_LEGAL` (`EMBARKED`, `NO_HOME`, `NO_CRUMBS`,
-  `TILE`), `SUGAR_TOSS_NOT_LEGAL` (`EMBARKED`, `OUT_OF_RANGE`,
-  `ALREADY_TOSSED`), `TOP_UP_NOT_LEGAL` (`EMBARKED`, `OUT_OF_RANGE`,
+  `TILE`), `SUGAR_TOSS_NOT_LEGAL` (`EMBARKED`, `OUT_OF_RANGE`), `TOP_UP_NOT_LEGAL` (`EMBARKED`, `OUT_OF_RANGE`,
   `NOTHING_TO_DO`), and the movement reasons `STUCK` and `HOP_ILLEGAL`.
 - **Fog.** Crumbs are shown to a Candy seat on every tile it has explored,
   with their owner's `bite`, and to nobody else
   ([section 22.17](#2217-hidden-markers)); `CRUMBS_LEFT` and `CRUMBS_STALE`
-  (its tiles filtered) go to Candy viewers who explored the tile. The `sugarRush`, `splattedThisTurn`,
-  `tossedThisTurn`, `stuck`, and `toothache` entries are public for
+  (its tiles filtered) go to Candy viewers who explored the tile. The `sugarRush`, `splattedThisTurn`, `stuck`, and `toothache` entries are public for
   visible units, and `glazedThisTurn` for explored tiles.
   `TILES_GLAZED` goes to the Racer's owner and to viewers who see the
   Racer, with its tiles filtered to those the viewer sees (none when no
@@ -18001,8 +17991,7 @@ two events come after the idle-recovery events and before
   a Crashed one, or a Rushed one that Home Sweet Home will not spare where
   it stands, no attack reach for the next turn.
 - **Public unit stats** carry, for every unit when the match has a Candy
-  seat, `rushed`, `crashed`, `splatted`, `tossedThisTurn`, `stuck`, and
-  `toothache` (booleans), and for Candy units the `candy` block:
+  seat, `rushed`, `crashed`, `splatted`, `stuck`, and `toothache` (booleans), and for Candy units the `candy` block:
   `sugarRush`, `sticky`, `glazeTrail`, `ricochet`, `hop`, `thumpDamage`,
   `givesToothache`, `bounces`, `splats`, `rebake` (`{ cost, hp }` or
   null), and the owner's `homeSweetHome` and `crumbsBite`. A Rushed unit's Attack stat carries the
@@ -18020,9 +18009,7 @@ two events come after the idle-recovery events and before
   Thump damage and kills, hops, Top-Ups (and Crashes they ended), Re-bakes
   by distance, and stale Crumbs by reason.
 - **Pruning.** Every accepted command drops the `sugarRush`,
-  `splattedThisTurn`, `tossedThisTurn`, `stuck`, and `toothache` entries of
-  units that left the board, the `tossedThisTurn` entries of units that
-  left land form, the `stuck` and `toothache` entries of Eggs, and the
+  `splattedThisTurn`, `stuck`, and `toothache` entries of units that left the board, the `stuck` and `toothache` entries of Eggs, and the
   Crumbs of a Candy seat that is no longer active.
 - **Text harness.** `scripts/play-text-v7.ts` offers a Re-bake as
   `u<id>.rebake.<x>,<y>><x>,<y>` (from, then at) and a Top-Up as
@@ -19157,7 +19144,7 @@ the code's behavior):
   [section 22.14](#2214-commands-events-errors-and-queries); `landingThreat`
   sums one full-strength hit of each visible hostile unit that threatens the
   landing, capped at the Gyrocopter's HP. The UI bead's Repair preview
-  correction (`previewTendWoundedV7` previews 4 on a machine) is stated in
+  correction (`previewTendWoundedV7` previews 4) is stated in
   [section 22.8](#228-engineer-repair-and-assemble).
 - **Superseded overlay text:** its status line ("over the Ice Folk overlay
   (`7r24` to `7r27`, not yet folded), over current rules (five factions)"),

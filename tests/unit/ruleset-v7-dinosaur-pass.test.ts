@@ -52,7 +52,7 @@ import {
   RUN_UP_BASE_TILES_V7,
   RUN_UP_MAXIMUM_TILES_V7,
   SAVE_STORAGE_KEY_V7,
-  SHAMAN_TEND_HEAL_V7,
+  HEALER_HEAL_V7,
   SURVEY_RAIDERS_V7,
   TECHNOLOGY_IDS_V7,
   applyCommandV7,
@@ -87,14 +87,13 @@ import {
   HATCH_TOOLTIP_V7,
   WALLBREAKER_UNLOCK_TEXT_V7,
   chargePreviewLinesV7,
-  dinosaurAbilityDescriptionV7,
   dinosaurRecruitNotesV7,
   nestingUnlockTextV7,
   packHuntPreviewLineV7,
   packHuntTextV7,
-  shamanTendTextV7,
 } from "../../src/render/dinosaur-presentation-v7";
 import { technologyEffectGroupsV7 } from "../../src/render/dom/app-view-v7";
+import { roleAbilityDescriptionV7 } from "../../src/render/role-presentation-v7";
 import { technologyNameV7 } from "../../src/render/goblin-presentation-v7";
 import { recruitmentRolePresentationV7 } from "../../src/render/role-presentation-v7";
 import {
@@ -207,10 +206,10 @@ describe("the Dinosaur pass: identity", () => {
   // The economy rejig (tests/unit/ruleset-v7-economy-rejig.test.ts) took
   // 7r54, so 7r53 is the last prior identity.
   it("was 7r53 after 7r52, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     // The ninth unit (`pulp_wars-w49.17`) took 7r55, so 7r54 is prior too.
-    expect(PRIOR_RULESET_7_IDS.slice(-105, -102)).toEqual([
+    expect(PRIOR_RULESET_7_IDS.slice(51, 54)).toEqual([
       "pulp-wars-poc-7r52",
       "pulp-wars-poc-7r53",
       "pulp-wars-poc-7r54",
@@ -1898,13 +1897,7 @@ describe("the Dinosaur pass, correction: Nesting takes no turn off", () => {
 
 describe("the Shaman's Tend Wounded heals 4 (pulp_wars-9nyy)", () => {
   it("heals a Triceratops and a Caveman 4, as previewed", () => {
-    expect(SHAMAN_TEND_HEAL_V7).toBe(4);
-    expect(roleMechanicsV7("CAPTAIN", "DINOSAUR").tendHeal).toBe(4);
-    for (const faction of FACTION_IDS_V7)
-      if (faction !== "DINOSAUR")
-        expect(roleMechanicsV7("CAPTAIN", faction).tendHeal, faction).toBe(
-          null,
-        );
+    expect(HEALER_HEAL_V7).toBe(4);
     const state = asDinosaur([
       own("CAPTAIN", 5, 3),
       own("SWORDSMAN", 4, 3, { hp: 10 }),
@@ -1926,11 +1919,10 @@ describe("the Shaman's Tend Wounded heals 4 (pulp_wars-9nyy)", () => {
     expect(unitAtV7(tended, at(6, 3)).hp).toBe(9);
     // Never above the maximum.
     expect(unitAtV7(tended, at(5, 2)).hp).toBe(20);
-    expect(shamanTendTextV7()).toBe("Heals nearby wounded troops by 4.");
-    expect(dinosaurAbilityDescriptionV7("TEND_WOUNDED", "DINOSAUR")).toBe(
-      shamanTendTextV7(),
-    );
-    // A Human Captain heals 2 as before.
+    expect(
+      roleAbilityDescriptionV7("TEND_WOUNDED", 1, 1, "DINOSAUR", null),
+    ).toBe("Heals the wounded units next to it by 4.");
+    // A Human Captain heals the same (`pulp_wars-moh3`; it healed 2).
     const human = againstDinosaur([
       own("CAPTAIN", 5, 3),
       own("KNIGHT", 4, 3, { hp: 5 }),
@@ -1939,7 +1931,7 @@ describe("the Shaman's Tend Wounded heals 4 (pulp_wars-9nyy)", () => {
     expect(
       previewTendWoundedV7(viewOf(human), unitAtV7(human, at(5, 3)).id)
         ?.results[0]?.amount,
-    ).toBe(2);
+    ).toBe(4);
   });
 });
 

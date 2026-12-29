@@ -13,6 +13,12 @@ centers). Boats, Eggs, embarked and burrowed units, and neutral
 curiosities still never capture. See
 [current rules section 4.7](RULESET_7_CURRENT.md#47-siege-and-capture).
 
+**One healing for every healer** (`pulp_wars-moh3`, `pulp-wars-poc-7r158`, user
+direction 2026-12-28): an Engineer's Repair heals **every** unit 4. Wherever
+this document says machines 4 and others 2, or that a unit is tended once a
+turn, read 4 for all and no limit; `repairsAsMachine` and `repairMachineHeal`
+are gone. See [current rules section 10](RULESET_7_CURRENT.md#10-recovery-and-support).
+
 **A freer Bomb Run** (`pulp_wars-0c5f`, `pulp-wars-poc-7r149`, user
 direction 2026-12-05): wherever this document says a unit is bombed at most
 once a turn (`bombedThisTurn` as a limit, `ALREADY_BOMBED`), read that any

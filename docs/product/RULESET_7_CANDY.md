@@ -13,6 +13,13 @@ centers). Boats, Eggs, embarked and burrowed units, and neutral
 curiosities still never capture. See
 [current rules section 4.7](RULESET_7_CURRENT.md#47-siege-and-capture).
 
+**One healing for every healer** (`pulp_wars-moh3`, `pulp-wars-poc-7r158`, user
+direction 2026-12-28): any number of healers may heal the same unit in a turn.
+Wherever this document limits a Sugar Toss or a heal to once per target per
+turn (`tossedThisTurn`, `ALREADY_TOSSED`), read that there is no such limit,
+and that a Confectioner heals 4. Sugar Toss stays 2. See
+[current rules section 10](RULESET_7_CURRENT.md#10-recovery-and-support).
+
 **Hidden markers** (`pulp_wars-nvoz`, `pulp-wars-poc-7r156`): only a Candy
 seat sees Crumbs. Wherever this document calls Crumbs, their bite, or the
 preview of eating them public, read that a Candy seat is told, and that any

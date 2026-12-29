@@ -758,7 +758,7 @@ describe("Mind Control revision: faction rules under control (section 5)", () =>
       kind: "WOUNDED_TENDED",
       captainId: engineer,
     });
-    expect(unitAtV7(run.state, at(6, 3)).hp).toBe(7);
+    expect(unitAtV7(run.state, at(6, 3)).hp).toBe(8);
   });
 
   it("Charge follows the controller's research; Overrun stays with the Knight", () => {

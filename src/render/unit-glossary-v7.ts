@@ -102,15 +102,11 @@ const ENTRIES = {
   ],
   TEND: [
     "Tend",
-    "Heals the wounded friendly units next to it and cures their ailments.",
-  ],
-  TEND_SHAMAN: [
-    "Tend",
-    "Heals the wounded friendly units next to it, more than most healers do, and cures their ailments.",
+    "Heals the wounded friendly units next to it and cures their ailments. Several healers can help the same unit in one turn.",
   ],
   REPAIR: [
     "Repair",
-    "Heals the wounded friendly units next to it, machines most of all, and cures their ailments. It also mends your Barricades.",
+    "Heals the units next to it, cures their ailments, and mends your Barricades. Several healers can help the same unit in one turn.",
   ],
   OVERRUN: [
     "Overrun",
@@ -615,7 +611,7 @@ const ENTRIES = {
   // The Witch and the Wyrm (`pulp_wars-xt9c`, 7r140): her other action.
   SNOW_BALM: [
     "Snow Balm",
-    "Heals each of your units around the Witch 3 and thaws it.",
+    "Heals each of your units around the Witch and thaws it. Several healers can help the same unit in one turn.",
   ],
   // Ice Folk Freeze (`pulp_wars-w49.37`): the Mammoth's Stampede. (The
   // Witch's and the Sled's Frost Bolt went with `pulp_wars-xv0t`, 7r133.)
@@ -712,7 +708,6 @@ const ENTRIES = {
     "Shoves a target that survives its shot one tile back, unless it is a giant or a big unit.",
   ],
   PLATED: ["Plated", "Thick plating: one hit never takes much of its health."],
-  MACHINE: ["Machine", "An Engineer's Repair heals it more than other units."],
   // Dwarf crowd control (`pulp_wars-w49.33`); its attack since
   // `pulp_wars-befg`.
   WHIRL: [
@@ -729,7 +724,10 @@ const ENTRIES = {
     "Sugar Rush",
     "Before it moves: it goes farther and hits harder this turn, then Crashes and cannot act next turn.",
   ],
-  SUGAR_TOSS: ["Sugar Toss", "Heals one of your units within 2 tiles."],
+  SUGAR_TOSS: [
+    "Sugar Toss",
+    "Heals one of your units within 2 tiles a little. Several can help the same unit in one turn.",
+  ],
   // The Candy redesign (`pulp_wars-jdb.12`,
   // docs/product/RULESET_7_CANDY_REDESIGN.md section 7).
   STICKY: [
@@ -758,7 +756,7 @@ const ENTRIES = {
   ],
   TOP_UP: [
     "Top-Up",
-    "One of your units next to it stops being Crashed, heals a good deal, and is cured.",
+    "One of your units next to it stops being Crashed, heals, and is cured. Several healers can help the same unit in one turn.",
   ],
   BOUNCY: [
     "Bouncy",
@@ -912,7 +910,6 @@ const ENTRIES = {
     "It goes one tile farther this turn, and enemies next to its path do not stop it.",
   ],
   STATUS_RUN_UP: ["Gore", "It moved this turn, so its attack hits harder."],
-  STATUS_TENDED: ["Tended", "A healer has already tended it this turn."],
   STATUS_ATTACK_AGAIN: ["Attack again", "It just killed: it may attack again."],
   STATUS_ESCAPE: ["Escape", "It may move once more this turn."],
   STATUS_BAT_ESCAPE: [
@@ -1063,11 +1060,7 @@ export function abilityGlossaryIdV7(
           ? "PSYCHIC_COMMAND"
           : "RALLY";
     case "TEND_WOUNDED":
-      return faction === "DWARF"
-        ? "REPAIR"
-        : mechanics.tendHeal !== null
-          ? "TEND_SHAMAN"
-          : "TEND";
+      return mechanics.mendsBarricades ? "REPAIR" : "TEND";
     // Zones of control do not stop it: the Raider's trait by another name.
     case "ETHEREAL":
       return "SLIPS_PAST";
@@ -1174,8 +1167,6 @@ export function roleTraitGlossaryIdsV7(
     traits.push("FREEZE");
   // `pulp_wars-befg`: the Whirligig's Whirl is its attack, not an ability.
   if (mechanics.whirl && attacks) traits.push("WHIRL");
-  if (mechanics.repairsAsMachine && !mechanics.construct)
-    traits.push("MACHINE");
   if (mechanics.leavesCrumbs) traits.push("CRUMBS");
   if (mechanics.immovable) traits.push("ROCK_HARD");
   if (mechanics.capacitySlots > 1) traits.push("BIG_BODY");
@@ -1316,7 +1307,6 @@ const STATUS_IDS: Readonly<Record<string, GlossaryIdV7>> = {
   inspired: "STATUS_INSPIRED",
   berserk: "STATUS_BERSERK",
   gore: "STATUS_RUN_UP",
-  tended: "STATUS_TENDED",
   overrun: "STATUS_ATTACK_AGAIN",
   escape: "STATUS_ESCAPE",
   "bat-escape": "STATUS_BAT_ESCAPE",
@@ -1404,11 +1394,9 @@ const INSPIRED_LINES: readonly string[] = [
 export function unitStatusLineChipV7(status: string): UnitStatusLineChipV7 {
   if (status.startsWith("Charge!"))
     return { label: status.replace(/^Charge!/, "Gore"), id: "gore" };
-  const head = status.startsWith("Tended")
-    ? "Tended"
-    : status.startsWith("Escape: may fly")
-      ? "Bat Escape"
-      : (status.split(":", 1)[0] ?? status);
+  const head = status.startsWith("Escape: may fly")
+    ? "Bat Escape"
+    : (status.split(":", 1)[0] ?? status);
   const label = INSPIRED_LINES.includes(head)
     ? "Inspired"
     : head === "Ram" || head === "Rampage"

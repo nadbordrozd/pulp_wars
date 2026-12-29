@@ -110,6 +110,7 @@ import {
   GATHER_PEARLS_GAIN_V7,
   RICOCHET_DIVISOR_V7,
   unitKindWalksIceV7,
+  HEALER_HEAL_V7,
 } from "../rules/ruleset-v7";
 import { hasExactKeysV7 } from "./schema";
 import { rewardArrivalV7, rewardUnitRoleV7 } from "./reward-arrival";
@@ -309,7 +310,7 @@ import {
   barricadeRepairsV7,
   withBarricadesRepairedV7,
 } from "./dwarf-crowd-control";
-import { twinShotReadyV7, unitIsMachineV7 } from "./dwarf";
+import { twinShotReadyV7 } from "./dwarf";
 import {
   feastReadyV7,
   wailTerrifiedIdsV7,
@@ -560,7 +561,7 @@ export type RuleErrorCodeV7 =
   // The Candy revision: a primary action or a Sugar Rush of a Crashed unit
   // (`UNIT_CRASHED { unitId }`), an illegal Sugar Rush (`EMBARKED`,
   // `RUSHED`), Re-bake (`EMBARKED`, `NO_HOME`, `NO_CRUMBS`, `TILE`), or
-  // Sugar Toss (`EMBARKED`, `OUT_OF_RANGE`, `ALREADY_TOSSED`).
+  // Sugar Toss (`EMBARKED`, `OUT_OF_RANGE`).
   | "UNIT_CRASHED"
   | "SUGAR_RUSH_NOT_LEGAL"
   | "REBAKE_NOT_LEGAL"
@@ -5302,9 +5303,8 @@ function applyColdSnap(
 /**
  * The Witch and the Wyrm (`pulp_wars-xt9c`, 7r140, section 21.6): an Ice
  * Witch's `SNOW_BALM`, her other primary action beside Cold Snap. Every own
- * land-form unit on the eight tiles around her (not herself, not a daemon,
- * not one tended this turn) that is wounded or Frozen heals
- * `SNOW_BALM_HEAL_V7` (capped at its maximum) and thaws
+ * land-form unit on the eight tiles around her (not herself, not a daemon)
+ * that is wounded or Frozen heals `HEALER_HEAL_V7` (capped at its maximum) and thaws
  * (`snowBalmResultsV7`); she has used her primary action. Legal only when
  * it heals or thaws someone (`HEAL_TARGET_NOT_FOUND` otherwise, like Tend
  * Wounded). One `WOUNDED_TENDED` (the Witch as `captainId`; it cures no
@@ -5355,13 +5355,7 @@ function applySnowBalm(
             },
           };
         const result = byId.get(unit.id);
-        return result === undefined
-          ? unit
-          : {
-              ...unit,
-              hp: result.hpAfter,
-              activation: { ...unit.activation, tendedThisTurn: true },
-            };
+        return result === undefined ? unit : { ...unit, hp: result.hpAfter };
       }),
     }),
     [
@@ -7751,7 +7745,6 @@ function applyTendWounded(
           isFrozenV7(state.frozen, unit.id) ||
           // The Cultists (`pulp_wars-mch9.8`, section 9.1): and a frog.
           unitIsFrogV7(state, unit)) &&
-        !unit.activation.tendedThisTurn &&
         chebyshev(result.captain.at, unit.at) === 1,
     )
     .sort((a, b) => a.id - b.id);
@@ -7764,25 +7757,12 @@ function applyTendWounded(
   );
   if (targets.length === 0 && repairs.length === 0)
     return rejected(original, "HEAL_TARGET_NOT_FOUND");
-  // The Dwarf revision section 9.1: an Engineer's Repair heals a machine 4.
-  const machineHeal = unitRoleMechanicsV7(
-    state,
-    result.captain,
-  ).repairMachineHeal;
-  // A Shaman heals every target 4 (`pulp_wars-9nyy`, 7r148).
-  const tendHeal = unitRoleMechanicsV7(state, result.captain).tendHeal;
+  // Every healer heals the same, and any number of them may heal one unit
+  // in a turn (`pulp_wars-moh3`, 7r158).
   const amounts = new Map(
     targets.map(
       (unit) =>
-        [
-          unit.id,
-          Math.min(
-            machineHeal !== null && unitIsMachineV7(state, unit)
-              ? machineHeal
-              : (tendHeal ?? 2),
-            unit.maxHp - unit.hp,
-          ),
-        ] as const,
+        [unit.id, Math.min(HEALER_HEAL_V7, unit.maxHp - unit.hp)] as const,
     ),
   );
   return accepted(
@@ -7810,11 +7790,7 @@ function applyTendWounded(
               },
             }
           : amounts.has(unit.id)
-            ? {
-                ...unit,
-                hp: unit.hp + (amounts.get(unit.id) ?? 0),
-                activation: { ...unit.activation, tendedThisTurn: true },
-              }
+            ? { ...unit, hp: unit.hp + (amounts.get(unit.id) ?? 0) }
             : unit,
       ),
       barricades: withBarricadesRepairedV7(barricadesOfV7(state), repairs),
@@ -9760,7 +9736,6 @@ function freshActivationV7(): UnitStateV7["activation"] {
     movedPathLength: 0,
     attacked: false,
     attacksUsed: 0,
-    tendedThisTurn: false,
     inspired: false,
     overrunActive: false,
     escapeAvailable: false,
@@ -10570,7 +10545,6 @@ function resetTurnUnits(state: GameStateV7, playerId: PlayerId): GameStateV7 {
           movedPathLength: 0,
           attacked: false,
           attacksUsed: 0,
-          tendedThisTurn: false,
           inspired: false,
           overrunActive: false,
           escapeAvailable: false,
@@ -11132,7 +11106,6 @@ function exhaustedActivation(): UnitStateV7["activation"] {
     movedPathLength: 0,
     attacked: true,
     attacksUsed: 1,
-    tendedThisTurn: false,
     inspired: false,
     overrunActive: false,
     escapeAvailable: false,

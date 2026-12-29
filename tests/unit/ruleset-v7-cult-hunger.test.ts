@@ -114,9 +114,9 @@ describe("the Cult redesign E-R2 and E-R3: the identity (7r89)", () => {
   // the Imp (`pulp_wars-mch9.36`) took 7r90 after it, and the Gibbering
   // Mass (`pulp_wars-mch9.37`) 7r91.
   it("was 7r89 after 7r88, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
-    expect(PRIOR_RULESET_7_IDS.slice(-69, -67)).toEqual([
+    expect(PRIOR_RULESET_7_IDS.slice(87, 89)).toEqual([
       "pulp-wars-poc-7r88",
       "pulp-wars-poc-7r89",
     ]);

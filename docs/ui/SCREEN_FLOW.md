@@ -1287,8 +1287,7 @@ sections below were written for is retired (`pulp_wars-lky5`).
 - The current Original tree has five visible branches and 23 technologies.
   Dry Land keeps all three Naval cards visible in a disabled state; their
   detail says `Unavailable on Dry Land maps` and offers no research action.
-- Unit docks show a short tactical role and compact Inspired, Tended, and
-  Overrun cues. Rally, Tend wounded, Land grant, Cultivate, Blast, and
+- Unit docks show a short tactical role and compact Inspired and Overrun cues (a Tended one until `7r157`). Rally, Tend wounded, Land grant, Cultivate, Blast, and
   Shipyard use icon-first contextual actions; their explanations remain in the
   `?` or technology detail.
 - Training buttons show the actual offered cost after an active same-city Forge
@@ -1459,7 +1458,7 @@ the two economy texts below.
   rises as the biter's Zombie on death unless a Captain tends it. The `?`
   details repeat each sentence. Undead Lich, Zombie and Vampire details list
   Plague, Bite and Unanswered; in an Undead match a Captain's Tend reads
-  "Heals nearby wounded troops by 2 and cures their Plague and bites." Help
+  "Heals the wounded units next to it by 4." and names the cures. Help
   adds the Plague, bite and Vampire tips for every non-Undead viewer (Human
   or Goblin) in a match with an Undead seat; Undead viewers get the Undead
   tips instead.
@@ -1467,9 +1466,8 @@ the two economy texts below.
   Disband shows an `aria-disabled` Disband action whose name explains
   "Plagued units can't Disband." or "Bitten units can't Disband." (Plague
   first when both apply).
-- **Previews.** In Undead matches Tend Wounded carries a chip (`+2 HP · 2
-cures`) and a full `aria-label` of its exact heals and cures, and selecting
-  the Captain labels each target on the board (`+2 HP`, `Cure`, `+2 · Cure`).
+- **Previews.** In Undead matches Tend Wounded carries a chip (`+4 HP · 2 cures`) and a full `aria-label` of its exact heals and cures, and selecting
+  the Captain labels each target on the board (`+4 HP`, `Cure`, `+4 · Cure`).
   An attack preview's second line adds "No retaliation" (Vampire), "Plagues
   target" or "Plagues N targets" (Lich), "Bites", "You get bitten",
   "Rises as Zombie (bitten)" and "You rise as enemy Zombie (bitten)"; the
@@ -2260,7 +2258,7 @@ apart from the extra faction option.
   Steam Cannon (Knockback)", "Train Clockwork Gunner (two shots standing
   still)", "Train Steam Mole (Tunnel)", "Train Gyrocopter (Bomb Run)",
   "Train Steam Tank (Plated)", "Train Engineer (Repair)", and the effects
-  "Engineers Repair adjacent units: +4 machines, +2 others", "Engineers
+  "Engineers Repair adjacent units: +4 HP", "Engineers
   Assemble Clockwork Gunners", "Dive: bombs deal 6", "Hammerers and Moles
   that stand still on or next to your city centers are dug in", "Eruptions
   deal 3; Steam Cannons ignore Walls and Field Defense", all from the
@@ -2412,7 +2410,7 @@ apart from the extra faction option.
 - **Log.** "Your Steam Mole tunnelled (with a Hammerer)", "Your Steam Mole
   erupted: 2 units hit" (toast), "Your Gyrocopter bombed a Marksman for 5"
   (toast), "Your Engineer assembled a Clockwork Gunner", "Your Engineer
-  repaired 2 units (+6 HP)", "Your Steam Cannon knocked back a Guard",
+  repaired 2 units (+8 HP)", "Your Steam Cannon knocked back a Guard",
   "Field Defense undermined".
 - **City panel.** A Dwarf viewer's city counts slots ("5/7 slots"; every
   Dwarf unit takes one, and an Engineer's Assemble uses one of its home

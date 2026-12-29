@@ -9,6 +9,7 @@ import {
   unitRoleMechanicsV7,
   unitRoleRuleV7,
   type FactionRosterV7,
+  HEALER_HEAL_V7,
 } from "../rules/ruleset-v7";
 import { biteOfV7, recordBittenRisingV7 } from "./afflictions";
 import { unitIsCrashedV7 } from "./candy";
@@ -691,11 +692,10 @@ function twinShotLeftAfterV7(
 }
 
 /**
- * Repair (an Engineer's `TEND_WOUNDED`, role mechanic `repairMachineHeal`):
+ * Repair (an Engineer's `TEND_WOUNDED`, role mechanic `mendsBarricades`):
  * every damaged own Barricade within 1 of the Engineer heals
- * `min(REPAIR_MACHINE_V7, BARRICADE_HP_V7 - hp)`, like a machine, in
- * (y, x) order. A Barricade has no once-a-turn limit (it stores nothing).
- * Empty for every healer without `repairMachineHeal` and for a healer that
+ * `min(HEALER_HEAL_V7, BARRICADE_HP_V7 - hp)`, like a unit, in (y, x)
+ * order. Empty for every healer without `mendsBarricades` and for a healer that
  * is not in land form.
  */
 export function barricadeRepairsV7(
@@ -708,8 +708,7 @@ export function barricadeRepairsV7(
   readonly hpAfter: number;
 }[] {
   if (engineer.form !== "LAND" || barricades.length === 0) return [];
-  const heal = unitRoleMechanicsV7(roster, engineer).repairMachineHeal;
-  if (heal === null) return [];
+  if (!unitRoleMechanicsV7(roster, engineer).mendsBarricades) return [];
   return barricades
     .filter(
       (entry) =>
@@ -718,7 +717,7 @@ export function barricadeRepairsV7(
         chebyshev(entry.at, engineer.at) <= 1,
     )
     .map((entry) => {
-      const amount = Math.min(heal, BARRICADE_HP_V7 - entry.hp);
+      const amount = Math.min(HEALER_HEAL_V7, BARRICADE_HP_V7 - entry.hp);
       return {
         at: { x: entry.at.x, y: entry.at.y },
         amount,

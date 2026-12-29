@@ -99,9 +99,11 @@ import { at, kindsV7, movedV7 } from "../fixtures/v7-revision20";
 // (docs/product/RULESET_7_MARTIANS.md sections 2 to 4, 10.9, 10.10, and 11).
 
 /** The revision number of this identity (`pulp-wars-poc-7rNN`). */
-const REVISION = 157;
+const REVISION = 158;
 const ID = `pulp-wars-poc-7r${REVISION}`;
 const PREVIOUS_ID = `pulp-wars-poc-7r${REVISION - 1}`;
+/** The last ruleset whose saves are not carried over (docs/architecture/SAVES.md). */
+const REFUSED_ID = "pulp-wars-poc-7r156";
 
 function must<T>(value: T | undefined, what = "value"): T {
   if (value === undefined) throw new Error(`${what} missing`);
@@ -141,7 +143,7 @@ describe("the Martian revision identity", () => {
     expect([...OBSOLETE_SAVE_STORAGE_KEYS_V7]).toEqual([
       "pulpWars.save.v7.current",
       ...Array.from(
-        { length: REVISION - 2 },
+        { length: 155 },
         (_, index) => `pulpWars.save.v7r${index + 2}.current`,
       ),
     ]);
@@ -149,7 +151,7 @@ describe("the Martian revision identity", () => {
   });
 
   it("cleans the obsolete keys through the previous identity's and preserves everything else", () => {
-    const previousKey = `pulpWars.save.v7r${REVISION - 1}.current`;
+    const previousKey = "pulpWars.save.v7r156.current";
     const storage = new MemoryStorage([
       ["pulpWars.save.v7r19.current", "r19"],
       [previousKey, "previous"],
@@ -206,9 +208,9 @@ describe("the Martian revision identity", () => {
       parseSaveV7(
         JSON.stringify({
           ...save,
-          rulesetId: PREVIOUS_ID,
-          setup: oldSetup,
-          state: { ...save.state, rulesetId: PREVIOUS_ID },
+          rulesetId: REFUSED_ID,
+          setup: { ...setup, rulesetId: REFUSED_ID },
+          state: { ...save.state, rulesetId: REFUSED_ID },
         }),
       ),
     ).toMatchObject({ kind: "INCOMPATIBLE" });

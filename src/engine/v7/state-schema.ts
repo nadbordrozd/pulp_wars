@@ -219,7 +219,6 @@ const STATE_KEYS = [
   "mindControlled",
   "terrorThisTurn",
   "toothache",
-  "tossedThisTurn",
   "tractorUsedThisTurn",
   "treasureChests",
   "turnOrder",
@@ -364,7 +363,6 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
   const sugarRush = parseSugarRush(input.sugarRush);
   const crumbs = parseCrumbs(input.crumbs);
   const splattedThisTurn = parseSortedUnitIds(input.splattedThisTurn);
-  const tossedThisTurn = parseSortedUnitIds(input.tossedThisTurn);
   // The Candy redesign (docs/product/RULESET_7_CANDY_REDESIGN.md section
   // 12): Stuck, Toothache, and the Glaze; the cross references are checked
   // below.
@@ -435,7 +433,6 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
     sugarRush === null ||
     crumbs === null ||
     splattedThisTurn === null ||
-    tossedThisTurn === null ||
     stuck === null ||
     toothache === null ||
     glazedThisTurn === null ||
@@ -511,7 +508,6 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
       sugarRush,
       crumbs,
       splattedThisTurn,
-      tossedThisTurn,
       stuck,
       toothache,
       glazedThisTurn,
@@ -574,7 +570,6 @@ export function parseGameStateV7(input: unknown): GameStateV7 | null {
     sugarRush,
     crumbs,
     splattedThisTurn,
-    tossedThisTurn,
     stuck,
     toothache,
     glazedThisTurn,
@@ -1693,7 +1688,6 @@ function parseActivation(input: unknown): UnitActivationV7 | null {
       "overrunActive",
       "recovered",
       "specialActed",
-      "tendedThisTurn",
     ]) ||
     !isNonNegativeSafeIntegerV7(input.movedPathLength) ||
     !isNonNegativeSafeIntegerV7(input.attacksUsed) ||
@@ -1705,7 +1699,6 @@ function parseActivation(input: unknown): UnitActivationV7 | null {
       input.moved,
       input.recovered,
       input.specialActed,
-      input.tendedThisTurn,
       input.overrunActive,
       input.escapeAvailable,
     ].every((value) => typeof value === "boolean") ||
@@ -1717,7 +1710,6 @@ function parseActivation(input: unknown): UnitActivationV7 | null {
     movedPathLength: input.movedPathLength,
     attacked: input.attacked as boolean,
     attacksUsed: input.attacksUsed,
-    tendedThisTurn: input.tendedThisTurn as boolean,
     inspired: input.inspired as boolean,
     overrunActive: input.overrunActive as boolean,
     escapeAvailable: input.escapeAvailable as boolean,
@@ -2829,7 +2821,6 @@ function isExhaustedActivationV7(activation: UnitActivationV7): boolean {
     activation.movedPathLength === 0 &&
     activation.attacked &&
     activation.attacksUsed === 1 &&
-    !activation.tendedThisTurn &&
     !activation.inspired &&
     !activation.overrunActive &&
     !activation.escapeAvailable &&
@@ -3187,7 +3178,6 @@ interface CrossInput {
   sugarRush: readonly SugarRushStatusV7[];
   crumbs: readonly CrumbsV7[];
   splattedThisTurn: readonly UnitId[];
-  tossedThisTurn: readonly UnitId[];
   stuck: readonly CandyStatusEntryV7[];
   toothache: readonly CandyStatusEntryV7[];
   glazedThisTurn: readonly CoordV7[];
@@ -4174,7 +4164,7 @@ function parseMothershipBeams(
  * names a unit on the board of kind `CANDY` in land, embarked, or (themed
  * naval branches, `pulp_wars-5ti.21`) naval form; a
  * `splattedThisTurn` entry a unit on the board that is not a neutral
- * Monster; a `tossedThisTurn` entry a unit on the board in land form; a
+ * Monster; a
  * `crumbs` entry lies on a land tile that is not a Rift, a chest tile, or a
  * curiosity tile (the Candy redesign: a settlement site holds Crumbs), is
  * owned by an active Candy seat, and has a role that leaves Crumbs under the
@@ -4191,7 +4181,6 @@ function candyListsValid(
     sugarRush,
     crumbs,
     splattedThisTurn,
-    tossedThisTurn,
     stuck,
     toothache,
     glazedThisTurn,
@@ -4200,7 +4189,6 @@ function candyListsValid(
     sugarRush.length === 0 &&
     crumbs.length === 0 &&
     splattedThisTurn.length === 0 &&
-    tossedThisTurn.length === 0 &&
     stuck.length === 0 &&
     toothache.length === 0 &&
     glazedThisTurn.length === 0
@@ -4226,11 +4214,6 @@ function candyListsValid(
   for (const unitId of splattedThisTurn) {
     const unit = unitById.get(unitId);
     if (unit === undefined || unit.hp <= 0 || isNeutralOwnerV7(unit.ownerId))
-      return false;
-  }
-  for (const unitId of tossedThisTurn) {
-    const unit = unitById.get(unitId);
-    if (unit === undefined || unit.hp <= 0 || unit.form !== "LAND")
       return false;
   }
   for (const entry of [...stuck, ...toothache]) {

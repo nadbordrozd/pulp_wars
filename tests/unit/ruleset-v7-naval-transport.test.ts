@@ -118,7 +118,6 @@ describe("ruleset-7 naval transport", () => {
                 movedPathLength: 0,
                 attacked: false,
                 attacksUsed: 0,
-                tendedThisTurn: false,
                 inspired: false,
                 overrunActive: false,
                 escapeAvailable: false,
@@ -485,7 +484,6 @@ describe("ruleset-7 naval transport", () => {
         expect(spawned?.activation).toMatchObject({
           moved: true,
           attacked: true,
-          tendedThisTurn: false,
           inspired: false,
           overrunActive: false,
           escapeAvailable: false,

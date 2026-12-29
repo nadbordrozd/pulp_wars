@@ -103,12 +103,11 @@ describe("Candy Showcase (section 2.6)", () => {
         effectiveRoleRuleV7(unit.role, "CANDY").maxHp,
         0,
       ]);
-    expect([
-      state.sugarRush,
-      state.crumbs,
-      state.splattedThisTurn,
-      state.tossedThisTurn,
-    ]).toEqual([[], [], [], []]);
+    expect([state.sugarRush, state.crumbs, state.splattedThisTurn]).toEqual([
+      [],
+      [],
+      [],
+    ]);
     const player = state.players.find((entry) => entry.id === candy);
     expect(
       technologyCapabilitiesV7(player?.researchedTechs ?? [], "CANDY"),
@@ -144,7 +143,7 @@ describe("Candy persistence (section 13)", () => {
       [
         { seat: 0, role: "FIGHTER", at: at(5, 3), rush: "RUSHED" },
         { seat: 0, role: "KNIGHT", at: at(6, 3), rush: "CRASHED" },
-        { seat: 0, role: "MARKSMAN", at: at(4, 3), hp: 6, tossed: true },
+        { seat: 0, role: "MARKSMAN", at: at(4, 3), hp: 6 },
         { seat: 1, role: "GUARD", at: at(5, 1), splatted: true, stuck: 1 },
         { seat: 1, role: "FIGHTER", at: at(7, 1), toothache: 2 },
       ],
@@ -165,7 +164,6 @@ describe("Candy persistence (section 13)", () => {
       "sugarRush",
       "crumbs",
       "splattedThisTurn",
-      "tossedThisTurn",
       "stuck",
       "toothache",
       "glazedThisTurn",
@@ -180,7 +178,6 @@ describe("Candy persistence (section 13)", () => {
     const view = viewForV7(state, seatIdV7(state, 1));
     expect(view.sugarRush).toEqual(state.sugarRush);
     expect(view.splattedThisTurn).toEqual(state.splattedThisTurn);
-    expect(view.tossedThisTurn).toEqual(state.tossedThisTurn);
     expect(view.stuck).toEqual(state.stuck);
     expect(view.toothache).toEqual(state.toothache);
     expect(view.glazedThisTurn).toEqual(state.glazedThisTurn);

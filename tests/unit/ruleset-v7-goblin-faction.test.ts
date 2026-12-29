@@ -77,10 +77,10 @@ import {
 
 describe("ruleset-7 revision-17 identity", () => {
   it("keeps r16 among the prior identities after the r55 identity and cleans the r16 key", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
-    expect(PRIOR_RULESET_7_IDS.at(-141)).toBe("pulp-wars-poc-7r16");
-    expect(PRIOR_RULESET_7_IDS).toHaveLength(156);
+    expect(PRIOR_RULESET_7_IDS.at(15)).toBe("pulp-wars-poc-7r16");
+    expect(PRIOR_RULESET_7_IDS).toHaveLength(157);
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-141)).toBe(
       "pulpWars.save.v7r16.current",
     );
@@ -1045,7 +1045,6 @@ describe("ruleset-7 Goblin starting units", () => {
         movedPathLength: 0,
         attacked: false,
         attacksUsed: 0,
-        tendedThisTurn: false,
         inspired: false,
         overrunActive: false,
         escapeAvailable: false,

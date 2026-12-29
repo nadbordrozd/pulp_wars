@@ -148,8 +148,8 @@ describe("the Cult registration: identity", () => {
   // 7r74, and the Cult's Unbound (`pulp_wars-mch9.6`) 7r75, so 7r71 is a
   // prior identity.
   it("was 7r71 after 7r70, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(PRIOR_RULESET_7_IDS.slice(-87, -85)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
+    expect(PRIOR_RULESET_7_IDS.slice(69, 71)).toEqual([
       "pulp-wars-poc-7r70",
       "pulp-wars-poc-7r71",
     ]);

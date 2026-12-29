@@ -65,6 +65,16 @@ export const ICE_SWIMMER_RULE_V7 =
   "Swims on ice as on water, never on land; it cannot be boarded.";
 export const HARBOURS_RULE_V7 = `Every active Port and Shipyard gives ${HARBOUR_POPULATION_V7} more population.`;
 
+/**
+ * Bead pulp_wars-moh3: why an own dock gives nothing, and what ends it. A
+ * Port gives 0 population only while it is blockaded.
+ */
+export const DOCK_BLOCKADED_TEXT_V7 =
+  "An enemy afloat on it: no population and no ships until it leaves";
+/** The same for a dock under ice, which keeps its population. */
+export const DOCK_ICED_TEXT_V7 =
+  "Shut by ice: no ships until the ice is cracked";
+
 /** The Help screen's naval rules, in reading order. */
 export const NAVAL_HELP_RULES_V7: readonly (readonly [string, string])[] = [
   [NAVAL_RAM_LABEL_V7, NAVAL_RAM_RULE_V7],

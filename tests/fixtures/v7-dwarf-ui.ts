@@ -49,7 +49,6 @@ const EXHAUSTED: UnitStateV7["activation"] = {
   movedPathLength: 0,
   attacked: true,
   attacksUsed: 1,
-  tendedThisTurn: false,
   inspired: false,
   overrunActive: false,
   escapeAvailable: false,

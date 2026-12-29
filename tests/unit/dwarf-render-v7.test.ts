@@ -734,12 +734,12 @@ describe("Dwarf targets and previews on the board (section 16.1)", () => {
     expect(plan.entries.some((entry) => entry.abilityStyle === "TEND")).toBe(
       false,
     );
-    // Selected, not aiming: the Repair targets show +4 and +2.
+    // Selected, not aiming: the Repair targets show +4.
     const repair = planFor(view, AT.engineer).entries.filter(
       (entry) => entry.abilityStyle === "TEND",
     );
     expect(repair.map((entry) => entry.label).sort()).toEqual([
-      "+2 HP",
+      "+4 HP",
       "+4 HP",
     ]);
   });

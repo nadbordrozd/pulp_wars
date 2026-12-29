@@ -8,6 +8,7 @@ import {
   unitIsFrozenV7,
   unitMovementModeV7,
   unitRoleRuleV7,
+  HEALER_HEAL_V7,
 } from "../engine/rules/ruleset-v7";
 import type { CommandV7 } from "../engine/v7/commands";
 import { publicBloodDebtV7 } from "../engine/v7/ledger";
@@ -113,8 +114,8 @@ export const BOMB_FINISH_PRIORITY_V7 = 895;
 export const BOMB_PRIORITY_V7 = 880;
 /** A Gunner's chip goes after the bombs and before the melee chips (900). */
 export const GUNNER_CHIP_OFFSET_V7 = 2;
-/** Repair of machines comes before the chips (the healed units fight). */
-export const MACHINE_REPAIR_PRIORITY_V7 = 905;
+/** A Repair worth it comes before the chips (the healed units fight). */
+export const REPAIR_PRIORITY_V7 = 905;
 /**
  * Against the Dwarves: a unit the next eruption kills where it stands steps
  * out of every eruption ring (the Shatter-escape tier).
@@ -192,8 +193,8 @@ export const ASSEMBLE_FRONT_RADIUS_V7 = 3;
 export const ASSEMBLE_FAR_HOME_V7 = 4;
 /** Repair: HP on a construct counts double. */
 export const CONSTRUCT_REPAIR_FACTOR_V7 = 2;
-/** Repair: below this many machine HP the Repair keeps its routine tier. */
-export const MACHINE_REPAIR_MINIMUM_V7 = 3;
+/** Repair: below this many HP in all the Repair keeps its routine tier. */
+export const REPAIR_MINIMUM_V7 = 3;
 /** The Engineer: per missing HP of an adjacent own construct at its tile. */
 export const ENGINEER_ESCORT_VALUE_V7 = 1;
 /** The Engineer: a Move that ends next to a visible hostile melee unit. */
@@ -1371,37 +1372,32 @@ export function planAssemblesV7(tools: DwarfPolicyToolsV7): ReadonlyMap<
 }
 
 /**
- * Repair (section 15): the HP an own Engineer's `TEND_WOUNDED` restores,
- * machines 4 and others 2 (the public `dwarf.machine` flag), with HP on a
- * construct counting double. `machineHeal` is the HP restored on machines.
+ * Repair (section 15): the HP an own Engineer's `TEND_WOUNDED` restores
+ * (`heal`), and what it is worth: HP on a construct counts double.
  */
 export function repairValueV7(
   view: PlayerViewV7,
   facts: DwarfFactsV7,
   engineer: PublicUnitV7,
-): { readonly value: number; readonly machineHeal: number } {
+): { readonly value: number; readonly heal: number } {
   let value = 0;
-  let machineHeal = 0;
+  let heal = 0;
   for (const unit of view.units) {
     if (
       unit.ownerId !== view.viewer.id ||
       unit.id === engineer.id ||
       unit.form !== "LAND" ||
       unit.hp >= unit.maxHp ||
-      unit.activation.tendedThisTurn ||
       chebyshev(unit.at, engineer.at) !== 1
     )
       continue;
     const dwarf = facts.statsById.get(unit.id)?.dwarf;
-    const heal = Math.min(
-      dwarf?.machine === true ? 4 : 2,
-      unit.maxHp - unit.hp,
-    );
+    const amount = Math.min(HEALER_HEAL_V7, unit.maxHp - unit.hp);
     value +=
-      heal * (dwarf?.construct === true ? CONSTRUCT_REPAIR_FACTOR_V7 : 1);
-    if (dwarf?.machine === true) machineHeal += heal;
+      amount * (dwarf?.construct === true ? CONSTRUCT_REPAIR_FACTOR_V7 : 1);
+    heal += amount;
   }
-  return { value, machineHeal };
+  return { value, heal };
 }
 
 /**

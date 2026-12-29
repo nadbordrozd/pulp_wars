@@ -29,7 +29,7 @@ import {
 
 describe("Ruleset 7 inherited Industry and shared adjacency", () => {
   it("uses the current identity and the two exact Industry branches", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(TECHNOLOGY_IDS_V7).toEqual(
       expect.arrayContaining([
@@ -435,7 +435,6 @@ function sharedCampState(): {
               movedPathLength: 0,
               attacked: false,
               attacksUsed: 0,
-              tendedThisTurn: false,
               inspired: false,
               overrunActive: false,
               escapeAvailable: false,

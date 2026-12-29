@@ -515,8 +515,8 @@ describe("ruleset-7 revision-19 form audit: source", () => {
   // Toss, and a Toss target ("never an Egg"); the eater of Crumbs
   // (candy-reducer.ts: an Egg never moves, and an embarked unit that ends a
   // Move afloat is not on Crumbs); and the state schema's `sugarRush` entry
-  // (land or embarked, never an Egg or a boat) and `tossedThisTurn` entry
-  // (land form). The Candy redesign (`pulp_wars-jdb.12`) removes the
+  // (land or embarked, never an Egg or a boat; its `tossedThisTurn` entry,
+  // land form, went with `pulp_wars-moh3`). The Candy redesign (`pulp_wars-jdb.12`) removes the
   // Escape perk's gate (candy.ts) and adds the Top-Up target's
   // (candy-abilities.ts: an Egg, an embarked unit, and a boat are never
   // topped up). Themed naval branches, Sugar Sails (`pulp_wars-5ti.21`):
@@ -628,7 +628,7 @@ describe("ruleset-7 revision-19 form audit: source", () => {
     // Bolder abilities (`pulp_wars-w49.42`): a mind-controlled unit may be
     // in any form but an Egg (named), so its land-or-embarked test went (15
     // before).
-    "src/engine/v7/state-schema.ts": 14,
+    "src/engine/v7/state-schema.ts": 13,
     // The Vampire and Banshee rework: only a land-form unit's Escape Move
     // is a Bat Escape (`batEscapeTilesV7`; the state check allows
     // `escapeAvailable` in land form only, so an Egg, an embarked unit, and

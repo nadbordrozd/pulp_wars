@@ -527,8 +527,6 @@ export interface PlayerViewV7 {
   readonly crumbs: readonly PublicCrumbsV7[];
   /** The Candy revision: `splattedThisTurn` of visible units. */
   readonly splattedThisTurn: readonly UnitId[];
-  /** The Candy revision: `tossedThisTurn` of visible units. */
-  readonly tossedThisTurn: readonly UnitId[];
   /**
    * The Candy redesign (docs/product/RULESET_7_CANDY_REDESIGN.md section
    * 6.2): the Stuck and Toothache entries of visible units (public, like
@@ -944,10 +942,7 @@ export function viewForV7(
       kills: unit.kills,
       veteran: unit.veteran,
       captureEligible: unit.captureEligible,
-      activation:
-        unit.ownerId === viewerId
-          ? unit.activation
-          : { ...unit.activation, tendedThisTurn: false },
+      activation: unit.activation,
       ...(unit.variant === undefined ? {} : { variant: unit.variant }),
       ...(unit.summoned === undefined ? {} : { summoned: unit.summoned }),
       ...(unit.assembled === undefined ? {} : { assembled: unit.assembled }),
@@ -1334,9 +1329,6 @@ export function viewForV7(
         bite: crumbsBiteV7(state, entry.ownerId),
       })),
     splattedThisTurn: state.splattedThisTurn.filter((unitId) =>
-      visibleUnitIds.has(unitId),
-    ),
-    tossedThisTurn: state.tossedThisTurn.filter((unitId) =>
       visibleUnitIds.has(unitId),
     ),
     // The Candy redesign (section 6.2): Stuck and Toothache are public on

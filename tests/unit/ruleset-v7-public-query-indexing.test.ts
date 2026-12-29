@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { unitsWithTendedFlagV7 } from "../fixtures/v7-tended-flag";
 import { upgradeRetainedPublicViewV7 } from "../../scripts/ruleset-v7-late-public-view-contract";
 import {
   canonicalHash,
@@ -87,7 +88,14 @@ describe("ruleset-7 exact public query indexing", () => {
     // `REGIONAL_BIOMES_NAVAL_V4` since many seats (`pulp_wars-ykw.3`; was
     // 36d712…00db with `V3` since the village density, `pulp_wars-ykw.2`,
     // and 2fe0de…7670 with `V2`, the same view otherwise).
-    expect(canonicalHash(measured.view)).toBe(
+    // One healing (`pulp_wars-moh3`, 7r158): hashed with the retired
+    // `tendedThisTurn` flag put back, the same view otherwise.
+    expect(
+      canonicalHash({
+        ...measured.view,
+        units: unitsWithTendedFlagV7(measured.view.units as never),
+      }),
+    ).toBe(
       // The frozen sea (`pulp_wars-5ti.3`) adds the empty `ice` list (was
       // c84363…6692, the same view otherwise).
       // Tuning 1 (`pulp_wars-w49.3`, 7r46): the captured view's level-4 Treasury

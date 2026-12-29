@@ -158,8 +158,8 @@ describe("step two of the Ice Folk pass: the identity", () => {
   it("was 7r59 after 7r58, with both save keys obsolete now", () => {
     // (Dwarf crowd control, `pulp_wars-w49.33`, took 7r60, and Goblin
     // explosions and Berserk, `pulp_wars-w49.35`, 7r61.)
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(PRIOR_RULESET_7_IDS.slice(-99, -97)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
+    expect(PRIOR_RULESET_7_IDS.slice(57, 59)).toEqual([
       "pulp-wars-poc-7r58",
       "pulp-wars-poc-7r59",
     ]);

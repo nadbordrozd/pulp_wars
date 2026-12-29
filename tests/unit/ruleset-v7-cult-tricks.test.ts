@@ -168,8 +168,8 @@ describe("tricks: identity and registration", () => {
   // The spread villages (`pulp_wars-9s0.12`) took 7r79, so 7r78 is a prior
   // identity.
   it("was 7r78 after 7r77, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(PRIOR_RULESET_7_IDS.slice(-80, -78)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
+    expect(PRIOR_RULESET_7_IDS.slice(76, 78)).toEqual([
       "pulp-wars-poc-7r77",
       "pulp-wars-poc-7r78",
     ]);

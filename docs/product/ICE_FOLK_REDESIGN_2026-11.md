@@ -61,7 +61,7 @@
 >   square"). (1) **Snow Balm**: the Ice Witch's second primary action
 >   (`SNOW_BALM`, appended last to the command order), a cast round her
 >   like the Cold Snap: every own unit on the eight tiles round her (not
->   herself, not a daemon) that is wounded or Frozen heals 3 and thaws;
+>   herself, not a daemon) that is wounded or Frozen heals 4 (3 until `7r157`) and thaws;
 >   offered only when it heals or thaws someone; one `WOUNDED_TENDED`. She
 >   casts one of the two a turn: freeze the enemy line or patch up her
 >   own. Her Attack is unchanged (a support unit). (2) **The Frost Wyrm**
@@ -516,15 +516,15 @@ the Yeti, Sled, Snow Hunter and Mammoth do not.
 
 Glossary lines:
 
-| Entry        | Line                                                                       |
-| ------------ | -------------------------------------------------------------------------- |
-| Cold Wake    | "After each Move, it freezes every tile around it."                        |
-| Frostbite    | "A unit that strikes it up close is Frozen."                               |
-| Cold Snap    | "Freezes every tile around the Witch."                                     |
-| Snowball     | "Its shot freezes the tile it hits."                                       |
-| Frost Breath | "Its attack freezes the target's tile and every tile around it." (`7r140`) |
-| Snow Balm    | "Heals each of your units around the Witch 3 and thaws it." (`7r140`)      |
-| Blizzard     | "Ranged hits on your units next to her are halved."                        |
+| Entry        | Line                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------- |
+| Cold Wake    | "After each Move, it freezes every tile around it."                                    |
+| Frostbite    | "A unit that strikes it up close is Frozen."                                           |
+| Cold Snap    | "Freezes every tile around the Witch."                                                 |
+| Snowball     | "Its shot freezes the tile it hits."                                                   |
+| Frost Breath | "Its attack freezes the target's tile and every tile around it." (`7r140`)             |
+| Snow Balm    | "Heals each of your units around the Witch 4 and thaws it." (`7r140`; 3 until `7r157`) |
+| Blizzard     | "Ranged hits on your units next to her are halved."                                    |
 
 ### 3.4 The naval branch rebuilt
 

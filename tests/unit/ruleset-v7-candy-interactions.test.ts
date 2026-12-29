@@ -134,11 +134,10 @@ describe("no Candy rule exists without a Candy seat (section 17)", () => {
         ended.state.sugarRush,
         ended.state.crumbs,
         ended.state.splattedThisTurn,
-        ended.state.tossedThisTurn,
         ended.state.stuck,
         ended.state.toothache,
         ended.state.glazedThisTurn,
-      ]).toEqual([[], [], [], [], [], [], []]);
+      ]).toEqual([[], [], [], [], [], []]);
       const kindsOf = kindsV7([...run.events, ...ended.events]);
       for (const kind of [
         "UNITS_CRASHED",
@@ -435,12 +434,11 @@ describe("setups (sections 2.4, 12.10, and 12.17)", () => {
       const created = createPlayableGameV7(goblinSetupV7(factions));
       if (!created.ok) throw new Error(created.error.code);
       const { state } = created;
-      expect([
-        state.sugarRush,
-        state.crumbs,
-        state.splattedThisTurn,
-        state.tossedThisTurn,
-      ]).toEqual([[], [], [], []]);
+      expect([state.sugarRush, state.crumbs, state.splattedThisTurn]).toEqual([
+        [],
+        [],
+        [],
+      ]);
       // The first turn of every seat offers only accepted commands.
       const actor = activeIdV7(state);
       for (const command of queryPlayerCommandsV7(viewForV7(state, actor)))

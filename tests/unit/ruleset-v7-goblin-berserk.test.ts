@@ -130,8 +130,8 @@ describe("the identity (pulp_wars-w49.35)", () => {
   // (`pulp_wars-eu3r.3`) 7r69, and the Vampire and Banshee rework
   // (`pulp_wars-ty6i`) 7r70.
   it("was 7r61 after 7r60, whose save keys are obsolete", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(PRIOR_RULESET_7_IDS.slice(-97, -95)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
+    expect(PRIOR_RULESET_7_IDS.slice(59, 61)).toEqual([
       "pulp-wars-poc-7r60",
       "pulp-wars-poc-7r61",
     ]);

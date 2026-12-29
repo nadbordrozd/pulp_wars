@@ -174,7 +174,6 @@ describe("the board's turn states of the viewer's units", () => {
       movedPathLength: 1,
       attacked: true,
       attacksUsed: 1,
-      tendedThisTurn: false,
       inspired: false,
       overrunActive: true,
       escapeAvailable: false,

@@ -4,6 +4,7 @@ import {
   factionTreeV7,
   unitRoleMechanicsV7,
   unitRoleRuleV7,
+  HEALER_HEAL_V7,
 } from "../engine/rules/ruleset-v7";
 import {
   knownZombieRisingHpV7,
@@ -747,8 +748,8 @@ export interface TendValueV7 {
 /**
  * Public Tend Wounded results of an own Captain standing on `at`, exactly as
  * `previewTendWoundedV7` computes them for the offered command (without
- * regenerating commands): adjacent own land units, other than the Captain
- * and not tended this turn, that are damaged, plagued, or bitten.
+ * regenerating commands): adjacent own land units, other than the Captain,
+ * that are damaged, plagued, or bitten.
  */
 export function publicTendValueV7(
   view: PlayerViewV7,
@@ -765,17 +766,13 @@ export function publicTendValueV7(
       target.ownerId !== captain.ownerId ||
       target.form !== "LAND" ||
       target.id === captain.id ||
-      target.activation.tendedThisTurn ||
       chebyshev(target.at, at) !== 1
     )
       continue;
     const plagued = afflictions.plagued.has(target.id);
     const bitten = afflictions.bitten.has(target.id);
     if (target.hp >= target.maxHp && !plagued && !bitten) continue;
-    heal += Math.min(
-      unitRoleMechanicsV7(view, captain).tendHeal ?? 2,
-      target.maxHp - target.hp,
-    );
+    heal += Math.min(HEALER_HEAL_V7, target.maxHp - target.hp);
     plagueCures += Number(plagued);
     plagueTurns += afflictions.turnsRemaining.get(target.id) ?? 0;
     bittenCures += Number(bitten);

@@ -13,6 +13,11 @@ centers). Boats, Eggs, embarked and burrowed units, and neutral
 curiosities still never capture. See
 [current rules section 4.7](RULESET_7_CURRENT.md#47-siege-and-capture).
 
+**One healing for every healer** (`pulp_wars-moh3`, `pulp-wars-poc-7r158`, user
+direction 2026-12-28): a Shaman's Tend Wounded heals every unit 4, as every
+healer's does, and two Shamans may tend the same unit in a turn. See
+[current rules section 10](RULESET_7_CURRENT.md#10-recovery-and-support).
+
 **The Dinosaur pass** (`pulp_wars-w49.15`, `pulp-wars-poc-7r53`,
 [its record](RULESET_7_TUNING_DINOSAUR.md)) changed rules of this
 document; the current rules win where this text differs. **The Caveman

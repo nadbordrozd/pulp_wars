@@ -331,6 +331,74 @@ describe("a match saved under older rules", () => {
   });
 });
 
+describe("the step from 7r157 to 7r158 (pulp_wars-moh3)", () => {
+  interface Stored {
+    readonly id: number;
+    readonly at: unknown;
+    activation: Record<string, unknown>;
+  }
+  /** The three places a stored state has units in. */
+  const everyUnit = (state: Record<string, unknown>) => ({
+    units: state.units as Stored[],
+    swallowed: (state.giants as { swallowed: { unit: Stored }[] }).swallowed,
+    burrowed: state.burrowed as { unit: Stored }[],
+  });
+
+  it("takes the healing flags off every unit, also a swallowed and a burrowed one", () => {
+    // A real save of the 7r157 game. Its Dwarf Mole is under the ground, a
+    // Mecha was healed this turn and a Gumdrop tossed to; the Abomination 107
+    // now holds the Fighter 138, and both units off the board were healed too.
+    const source = savedUnderV7(
+      storedSaveV7("7r157-skirmish-a.json"),
+      ["pulp-wars-poc-7r", 157].join(""),
+      (state) => {
+        const { units, swallowed, burrowed } = everyUnit(state);
+        const holder = units.find((unit) => unit.id === 107);
+        const index = units.findIndex((unit) => unit.id === 138);
+        const [victim] = units.splice(index, 1);
+        const [mole] = burrowed;
+        if (!holder || !victim || !mole) throw new Error("another save");
+        mole.unit.activation.tendedThisTurn = true;
+        swallowed.push({
+          holderUnitId: holder.id,
+          unit: {
+            ...victim,
+            at: holder.at,
+            activation: { ...mole.unit.activation },
+          },
+        } as { unit: Stored });
+      },
+    );
+    const before = JSON.parse(source) as StoredSaveV7;
+    expect(before.state.tossedThisTurn).toHaveLength(1);
+    expect(source.match(/"tendedThisTurn":true/g)).toHaveLength(3);
+
+    const loaded = parseSaveV7(source);
+    if (loaded.kind !== "VALID") throw new Error(loaded.diagnostic);
+    const { save } = loaded;
+    // Nothing else changed.
+    const wanted = structuredClone(before.state);
+    delete wanted.tossedThisTurn;
+    const { units, swallowed, burrowed } = everyUnit(wanted);
+    for (const unit of [
+      ...units,
+      ...[...swallowed, ...burrowed].map((entry) => entry.unit),
+    ])
+      delete unit.activation.tendedThisTurn;
+    wanted.rulesetId = RULESET_7_ID;
+    wanted.setup.rulesetId = RULESET_7_ID;
+    expect(save.state).toEqual(wanted);
+    expect(save.state.giants.swallowed).toHaveLength(1);
+    expect(save.state.burrowed).toHaveLength(1);
+
+    const next = playedOn(save, 1);
+    expect(parseSaveV7(serializeSaveV7(next))).toEqual({
+      kind: "VALID",
+      save: next,
+    });
+  });
+});
+
 describe("a replay file that starts at a board", () => {
   const save = carried(savedUnderV7(CURRENT, OLD), [
     unchanged(OLD, RULESET_7_ID),

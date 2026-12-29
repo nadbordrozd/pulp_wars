@@ -117,6 +117,7 @@ import {
   GATHER_PEARLS_V7,
   unitKindWalksIceV7,
   unitWalksOnIceV7,
+  HEALER_HEAL_V7,
 } from "../rules/ruleset-v7";
 import {
   attackGrantsEscapeV7,
@@ -3961,11 +3962,7 @@ function publicSugarTossTargetsV7(
   gunner: PublicUnitV7,
 ): readonly PublicUnitV7[] {
   return view.units
-    .filter(
-      (target) =>
-        sugarTossTargetRejectionV7(gunner, target, view.tossedThisTurn) ===
-        null,
-    )
+    .filter((target) => sugarTossTargetRejectionV7(gunner, target) === null)
     .sort((left, right) => left.id - right.id);
 }
 
@@ -4641,7 +4638,6 @@ function publicTendTargetsV7(
           isFrozenV7(view.frozen, target.id) ||
           // The Cultists (`pulp_wars-mch9.8`): and cures a frog.
           unitIsFrogV7(view, target)) &&
-        !target.activation.tendedThisTurn &&
         chebyshev(captain.at, target.at) === 1,
     )
     .sort((left, right) => left.id - right.id);
@@ -4707,20 +4703,9 @@ export function previewTendWoundedV7(
   if (captain === undefined) return null;
   const plagued = new Set(view.plagued.map((entry) => entry.unitId));
   const bitten = new Set(view.bitten.map((entry) => entry.unitId));
-  // The Dwarf revision section 9.1: an Engineer's Repair heals a machine
-  // by its `repairMachineHeal` (4), as the reducer does; a Shaman heals
-  // every target its `tendHeal` (4); otherwise 2.
-  const machineHeal = unitRoleMechanicsV7(view, captain).repairMachineHeal;
-  const tendHeal = unitRoleMechanicsV7(view, captain).tendHeal;
   return {
     results: publicTendTargetsV7(view, captain).map((target) => {
-      const amount = Math.min(
-        machineHeal !== null &&
-          unitRoleMechanicsV7(view, target).repairsAsMachine
-          ? machineHeal
-          : (tendHeal ?? 2),
-        target.maxHp - target.hp,
-      );
+      const amount = Math.min(HEALER_HEAL_V7, target.maxHp - target.hp);
       return {
         unitId: target.id,
         amount,
@@ -4779,7 +4764,7 @@ export function previewColdSnapV7(
 /**
  * The Witch and the Wyrm (`pulp_wars-xt9c`, 7r140): the exact result of an
  * offered `SNOW_BALM`: each own unit around the Witch it heals (the HP
- * restored, up to `SNOW_BALM_HEAL_V7`) or thaws, in unit-ID order.
+ * restored, up to `HEALER_HEAL_V7`) or thaws, in unit-ID order.
  */
 export interface SnowBalmPreviewV7 {
   readonly unitId: UnitId;

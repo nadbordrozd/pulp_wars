@@ -1,5 +1,16 @@
 # Greedy Normal AI
 
+## One healing for every healer (`pulp_wars-moh3`, `7r158`)
+
+Every healer restores 4, and any number of them may heal the same unit in a turn
+([current rules section 10](../product/RULESET_7_CURRENT.md#10-recovery-and-support)). The policy
+values each heal at the HP the unit still misses when it is cast (`src/ai/v7-healing.ts`,
+`HEALER_HEAL_V7`), so healers stack on a badly hurt unit without a rule of their own and turn to the next
+one once it is whole. A heal of less than 2 HP in all (`WORTHWHILE_HEAL_HP_V7`) that cures and thaws nothing
+is a scratch: it goes last (290, `SCRATCH_HEAL_PRIORITY_V7`), after the healer's own Heal, and never
+hurries for a threatened city. This holds for Tend Wounded, Repair, the Snow Balm, the Top-Up and the
+Sugar Toss. There is no new search. Not measured in matches (no simulation was run for this bead).
+
 ## The land chooses the next technology (`pulp_wars-kali.22`)
 
 AI cities stood still at level 4 because the land inside their borders was used up or waited for
@@ -4283,7 +4294,7 @@ knows (`landGrantMayClaimV7`): unexplored ones count, so a city at the edge
 of the fog is worth more than before. The Ice Folk ice count
 (`landGrantIceTilesV7`) still reads explored water only (an unexplored
 tile's terrain is unknown). A Dinosaur Shaman's Tend Wounded is valued at 4
-HP a target (role mechanic `tendHeal`; 2 for the other healers it scores).
+HP a target (every healer's is since `7r158`, [above](#one-healing-for-every-healer-pulp_wars-moh3-7r158)).
 Not measured in matches (no simulation was run for this bead).
 
 ## The coast war (Fjords) (`pulp_wars-b4go`)
@@ -6249,8 +6260,7 @@ heuristics (the crossing, a Land Grant's ice count) still pass over docks. Not m
 
 ## The Witch and the Wyrm (`pulp_wars-xt9c`, `7r140`)
 
-The Ice Witch has a second primary action, Snow Balm (heal each own unit
-round her 3 and thaw it), and the Frost Wyrm's breath reaches 2 tiles and
+The Ice Witch has a second primary action, Snow Balm (heal each own unit round her 4, 3 until `7r157`, and thaw it), and the Frost Wyrm's breath reaches 2 tiles and
 freezes the 3x3 square round its target
 ([the rules, section 21](../product/RULESET_7_CURRENT.md#21-ice-folk-faction-rules)).
 The policy reads only the public previews:
@@ -10881,9 +10891,7 @@ As the Dwarves:
   the nearest hostile unit) that is not next to a visible hostile melee
   unit, at the land-production priority (1205 at war while units are
   short, otherwise 1080), one higher when the home city is more than 4
-  tiles from the target; the savings plan holds it like training. Repair
-  restores machines 4 and others 2 and values HP on a construct double; with
-  3 or more HP on machines it goes at 905, before the chips. Its Moves gain
+  tiles from the target; the savings plan holds it like training. Repair restores 4 (machines 4 and others 2 until `7r157`) and values HP on a construct double; with 3 or more HP in all it goes at 905, before the chips. Its Moves gain
   1 per missing HP of an adjacent own construct and pay 6 next to a visible
   hostile melee unit.
 - **Dig In:** a dug-in Hammerer or Mole with a visible hostile land unit
@@ -11079,8 +11087,7 @@ As the Candy (an own unit of Candy kind):
 - **Pie first** (`pieFirst`). A Pie Launcher's chip that Splats a target an
   own unit has an offered adjacent attack on goes 3 above its tier and is
   worth the retaliation those attacks would take.
-- **Sugar Toss** (`sugarToss`). The one best target per Gunner (the highest
-  role cost, a Golem counts 12; the lowest HP; the lowest ID): at 905 when
+- **Sugar Toss** (`sugarToss`). The one best target per Gunner (the one it heals most; the highest role cost, a Golem counts 12; the lowest HP; the lowest ID): at 905 when
   every offered attack of the Gunner neither kills nor deals 3 and none is
   on a unit that threatens an own city, at 650 when it has no offered
   attack.

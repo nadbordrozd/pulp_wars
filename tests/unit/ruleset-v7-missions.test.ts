@@ -1,3 +1,4 @@
+import { unitsWithTendedFlagV7 } from "../fixtures/v7-tended-flag";
 import { describe, expect, it } from "vitest";
 import {
   MISSION_REGISTRY_V7,
@@ -432,7 +433,6 @@ function missionStateHash(state: GameStateV7): string {
     sugarRush,
     crumbs,
     splattedThisTurn,
-    tossedThisTurn,
     // The Candy redesign (`pulp_wars-jdb.12`, 7r68) added three more lists,
     // empty in every initial state and left out too (was hashed with them
     // in, so every pin failed).
@@ -505,18 +505,16 @@ function missionStateHash(state: GameStateV7): string {
   expect(
     ice.every((entry) => Object.keys(entry).sort().join() === "at,ownerId"),
   ).toBe(true);
-  expect([sugarRush, crumbs, splattedThisTurn, tossedThisTurn]).toEqual([
-    [],
-    [],
-    [],
-    [],
-  ]);
+  expect([sugarRush, crumbs, splattedThisTurn]).toEqual([[], [], []]);
   expect([stuck, toothache, glazedThisTurn]).toEqual([[], [], []]);
   return canonicalHash({
     ...rest,
     ...(monsters.length === 0 ? {} : { monsters }),
     ...(ice.length === 0 ? {} : { ice }),
     ...(snow.length === 0 ? {} : { snow }),
+    // The heal of 4 (`pulp_wars-moh3`, 7r158) retired `tendedThisTurn`,
+    // false in every initial state; the pins were taken with it.
+    units: unitsWithTendedFlagV7(rest.units),
     // The Martian strength pass (`pulp_wars-bxpj`, 7r145) retired the
     // `cooling` and `mindControlCooldowns` lists, empty in every initial
     // state; the pins were taken with them, so no pin moves.
@@ -803,7 +801,6 @@ function preCuriosityMissionStateHash(state: GameStateV7): string {
     sugarRush,
     crumbs,
     splattedThisTurn,
-    tossedThisTurn,
     // The Candy redesign (`pulp_wars-jdb.12`, 7r68): left out too.
     stuck,
     toothache,
@@ -854,17 +851,15 @@ function preCuriosityMissionStateHash(state: GameStateV7): string {
   expect(
     ice.every((entry) => Object.keys(entry).sort().join() === "at,ownerId"),
   ).toBe(true);
-  expect([sugarRush, crumbs, splattedThisTurn, tossedThisTurn]).toEqual([
-    [],
-    [],
-    [],
-    [],
-  ]);
+  expect([sugarRush, crumbs, splattedThisTurn]).toEqual([[], [], []]);
   expect([stuck, toothache, glazedThisTurn]).toEqual([[], [], []]);
   return canonicalHash({
     ...rest,
     ...(ice.length === 0 ? {} : { ice }),
     ...(snow.length === 0 ? {} : { snow }),
+    // The heal of 4 (`pulp_wars-moh3`, 7r158) retired `tendedThisTurn`,
+    // false in every initial state; the pins were taken with it.
+    units: unitsWithTendedFlagV7(rest.units),
     // The Martian strength pass (`pulp_wars-bxpj`, 7r145) retired the
     // `cooling` and `mindControlCooldowns` lists, empty in every initial
     // state; the pins were taken with them, so no pin moves.

@@ -19,6 +19,12 @@ document says Thump 2 or Top-Up 2, read 8 and 4. Thump's shape, targets
 and fixed-damage rules are unchanged. See
 [current rules section 23.7](RULESET_7_CURRENT.md#237-the-redesign-abilities).
 
+**One healing for every healer** (`pulp_wars-moh3`, `pulp-wars-poc-7r158`, user
+direction 2026-12-28): the Confectioner's 4 is now every healer's
+(`HEALER_HEAL_V7`, which replaces `TOP_UP_HEAL_V7`), and any number of
+Gunners may Sugar Toss to the same unit in a turn. See
+[current rules section 10](RULESET_7_CURRENT.md#10-recovery-and-support).
+
 **Ruleset ID:** the engine bead takes the next free identity when it lands
 (written `7rNN` below; `7r59` is current). Identity work is serial: the
 Dwarf step two (`pulp_wars-w49.28`), the giant reward level

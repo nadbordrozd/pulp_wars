@@ -117,8 +117,7 @@ describe("headless Normal matches with Candy seats", () => {
       match.state.sugarRush,
       match.state.crumbs,
       match.state.splattedThisTurn,
-      match.state.tossedThisTurn,
-    ]).toEqual([[], [], [], []]);
+    ]).toEqual([[], [], []]);
   }, 120_000);
 
   it("is deterministic and replays command by command with valid events", () => {

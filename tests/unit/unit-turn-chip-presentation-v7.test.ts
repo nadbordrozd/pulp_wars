@@ -141,7 +141,6 @@ describe("the dock's turn chip of a handled unit", () => {
       movedPathLength: 1,
       attacked: true,
       attacksUsed: 1,
-      tendedThisTurn: false,
       inspired: false,
       overrunActive: false,
       escapeAvailable: false,

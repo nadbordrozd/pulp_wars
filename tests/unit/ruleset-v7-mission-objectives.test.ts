@@ -147,7 +147,7 @@ describe("the identity", () => {
   // seat may be forbidden technologies of its own, a mission may bring
   // reinforcements (a new event kind) and name teams: 7r82.
   it("was 7r82 after 7r81, both save keys obsolete now", () => {
-    expect(PRIOR_RULESET_7_IDS.slice(-76, -74)).toEqual([
+    expect(PRIOR_RULESET_7_IDS.slice(80, 82)).toEqual([
       "pulp-wars-poc-7r81",
       "pulp-wars-poc-7r82",
     ]);
@@ -162,11 +162,11 @@ describe("the identity", () => {
   // (`pulp_wars-v642.5`): 7r83, a prior identity since 7r84
   // (`pulp_wars-5ti.13`).
   it("was 7r83 after 7r82, its save key obsolete now", () => {
-    expect(PRIOR_RULESET_7_IDS.at(-74)).toBe("pulp-wars-poc-7r83");
+    expect(PRIOR_RULESET_7_IDS.at(82)).toBe("pulp-wars-poc-7r83");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-74)).toBe(
       "pulpWars.save.v7r83.current",
     );
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
   });
 });

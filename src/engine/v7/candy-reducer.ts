@@ -24,7 +24,6 @@ import {
   unitEatsCrumbsV7,
   withCrumbsV7,
   withSugarRushV7,
-  withUnitIdV7,
   withoutCrumbsAtV7,
 } from "./candy";
 import {
@@ -402,12 +401,8 @@ export function applySugarTossV7(
     named !== undefined && isUnitVisibleToPlayerV7(state, actor, named)
       ? named
       : undefined;
-  const rejection = sugarTossTargetRejectionV7(
-    gunner,
-    target,
-    state.tossedThisTurn,
-  );
-  if (rejection === "OUT_OF_RANGE" || rejection === "ALREADY_TOSSED")
+  const rejection = sugarTossTargetRejectionV7(gunner, target);
+  if (rejection === "OUT_OF_RANGE")
     return kit.rejected(original, "SUGAR_TOSS_NOT_LEGAL", {
       reason: rejection,
     });
@@ -423,7 +418,6 @@ export function applySugarTossV7(
       kit.checked({
         ...state,
         commandIndex: kit.nextSafe(state.commandIndex),
-        tossedThisTurn: withUnitIdV7(state.tossedThisTurn, target.id),
         units: state.units.map((unit) =>
           unit.id === gunner.id
             ? {
@@ -460,7 +454,7 @@ export function applySugarTossV7(
 /**
  * The Candy redesign (docs/product/RULESET_7_CANDY_REDESIGN.md section 8.2):
  * `TOP_UP`, a primary action of the Confectioner (it may follow a Move): one
- * own adjacent unit stops being Crashed, heals `TOP_UP_HEAL_V7`, and is
+ * own adjacent unit stops being Crashed, heals `HEALER_HEAL_V7`, and is
  * cured (Plague and Bitten removed, a Frozen unit thawed, Stuck and
  * Toothache removed). Its activation is untouched.
  */
@@ -749,8 +743,8 @@ export function resolveCrumbsEatingV7(
  * order: the Crash (the Crashes of its units end; every `RUSHED` entry
  * becomes `CRASHED`, or is removed when Home Sweet Home spares its unit;
  * `UNITS_CRASHED`), the Crumbs countdown (its Crumbs lose one turn;
- * `CRUMBS_STALE`), and the emptying of `splattedThisTurn` and
- * `tossedThisTurn`. Returns `state` itself when nothing changes.
+ * `CRUMBS_STALE`), and the emptying of `splattedThisTurn`. Returns `state`
+ * itself when nothing changes.
  */
 export function resolveCandyEndTurnV7(
   state: GameStateV7,
@@ -760,7 +754,6 @@ export function resolveCandyEndTurnV7(
     state.sugarRush.length === 0 &&
     state.crumbs.length === 0 &&
     state.splattedThisTurn.length === 0 &&
-    state.tossedThisTurn.length === 0 &&
     state.stuck.length === 0 &&
     state.toothache.length === 0 &&
     state.glazedThisTurn.length === 0
@@ -832,8 +825,6 @@ export function resolveCandyEndTurnV7(
       toothache: countedDownCandyStatusV7(state.toothache, playerId, ownerOf),
       splattedThisTurn:
         state.splattedThisTurn.length === 0 ? state.splattedThisTurn : [],
-      tossedThisTurn:
-        state.tossedThisTurn.length === 0 ? state.tossedThisTurn : [],
       glazedThisTurn:
         state.glazedThisTurn.length === 0 ? state.glazedThisTurn : [],
     },
@@ -863,10 +854,8 @@ export function withCrumbsLeftV7(
 }
 
 /**
- * The Candy revision: drops the `sugarRush`, `splattedThisTurn`, and
- * `tossedThisTurn` entries of units that left the board (and the
- * `tossedThisTurn` entries of units that left land form), and the Crumbs of
- * a Candy seat that is no longer in the game. Every reducer output runs
+ * The Candy revision: drops the `sugarRush` and `splattedThisTurn`
+ * entries of units that left the board, and the Crumbs of a Candy seat that is no longer in the game. Every reducer output runs
  * through this before validation.
  */
 export function prunedCandyV7(state: GameStateV7): GameStateV7 {
@@ -874,7 +863,6 @@ export function prunedCandyV7(state: GameStateV7): GameStateV7 {
     state.sugarRush.length === 0 &&
     state.crumbs.length === 0 &&
     state.splattedThisTurn.length === 0 &&
-    state.tossedThisTurn.length === 0 &&
     state.stuck.length === 0 &&
     state.toothache.length === 0
   )
@@ -888,9 +876,6 @@ export function prunedCandyV7(state: GameStateV7): GameStateV7 {
   );
   const splattedThisTurn = state.splattedThisTurn.filter((unitId) =>
     onBoard.has(unitId),
-  );
-  const tossedThisTurn = state.tossedThisTurn.filter(
-    (unitId) => onBoard.get(unitId)?.form === "LAND",
   );
   const active = new Set(
     state.players
@@ -909,7 +894,6 @@ export function prunedCandyV7(state: GameStateV7): GameStateV7 {
   const toothache = state.toothache.filter(carries);
   return sugarRush.length === state.sugarRush.length &&
     splattedThisTurn.length === state.splattedThisTurn.length &&
-    tossedThisTurn.length === state.tossedThisTurn.length &&
     crumbs.length === state.crumbs.length &&
     stuck.length === state.stuck.length &&
     toothache.length === state.toothache.length
@@ -918,7 +902,6 @@ export function prunedCandyV7(state: GameStateV7): GameStateV7 {
         ...state,
         sugarRush,
         splattedThisTurn,
-        tossedThisTurn,
         crumbs,
         stuck,
         toothache,

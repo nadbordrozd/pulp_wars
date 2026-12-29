@@ -3,7 +3,7 @@ import {
   BLIZZARD_RADIUS_V7,
   DEEP_WINTER_RADIUS_V7,
   ICE_FORTRESS_RANGE_BONUS_V7,
-  SNOW_BALM_HEAL_V7,
+  HEALER_HEAL_V7,
   factionRulesV7,
   ownerResearchedTechsV7,
   technologyCapabilitiesV7,
@@ -103,7 +103,7 @@ export function isFrozenV7(
  */
 export interface SnowBalmResultV7 {
   readonly unitId: UnitId;
-  /** `min(SNOW_BALM_HEAL_V7, maxHp - hp)`; 0 for a unthawed unit at full HP. */
+  /** `min(HEALER_HEAL_V7, maxHp - hp)`; 0 for a unthawed unit at full HP. */
   readonly amount: number;
   readonly hpAfter: number;
   /** The unit was Frozen and thaws. */
@@ -115,8 +115,8 @@ export interface SnowBalmResultV7 {
  * Snow Balm does, read from the canonical state or a view (an own unit's
  * facts are exact there): every unit of `actor` on the eight tiles around
  * the Witch (never herself), in land form (no Egg, no embarked unit), not a
- * summoned daemon (a daemon never heals), not tended this turn already, that
- * is wounded or Frozen. Each heals `SNOW_BALM_HEAL_V7` (capped at its
+ * summoned daemon (a daemon never heals), that
+ * is wounded or Frozen. Each heals `HEALER_HEAL_V7` (capped at its
  * maximum) and thaws. In unit-ID order; empty when the Balm changes
  * nothing (then it is neither offered nor accepted).
  */
@@ -126,9 +126,7 @@ export function snowBalmResultsV7(
       UnitStateV7,
       "id" | "ownerId" | "form" | "hp" | "maxHp" | "at"
     > &
-      SummonedUnitRefV7 & {
-        readonly activation: { readonly tendedThisTurn: boolean };
-      })[];
+      SummonedUnitRefV7)[];
     readonly frozen: readonly FrozenStatusV7[];
   },
   actor: PlayerId,
@@ -142,7 +140,6 @@ export function snowBalmResultsV7(
       unit.ownerId !== actor ||
       unit.form !== "LAND" ||
       unitIsSummonedV7(unit) ||
-      unit.activation.tendedThisTurn ||
       Math.max(
         Math.abs(unit.at.x - witch.at.x),
         Math.abs(unit.at.y - witch.at.y),
@@ -150,10 +147,7 @@ export function snowBalmResultsV7(
     )
       continue;
     const curedFrozen = isFrozenV7(input.frozen, unit.id);
-    const amount = Math.max(
-      0,
-      Math.min(SNOW_BALM_HEAL_V7, unit.maxHp - unit.hp),
-    );
+    const amount = Math.max(0, Math.min(HEALER_HEAL_V7, unit.maxHp - unit.hp));
     if (amount === 0 && !curedFrozen) continue;
     results.push({
       unitId: unit.id,

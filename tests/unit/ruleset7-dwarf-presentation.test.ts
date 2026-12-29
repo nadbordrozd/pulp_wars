@@ -9,7 +9,7 @@ import {
   DIVE_BOMB_DAMAGE_V7,
   ERUPTION_DAMAGE_V7,
   PLATED_CAP_V7,
-  REPAIR_MACHINE_V7,
+  HEALER_HEAL_V7,
   TUNNEL_MIN_RANGE_V7,
   TUNNEL_RANGE_V7,
   applyCommandV7,
@@ -185,7 +185,7 @@ describe("Dwarf texts (RULESET_7_DWARVES.md section 16)", () => {
       `${label("MARKSMAN")}s, ${label("KNIGHT")}s, and ${label("JUGGERNAUT")}s hit at full strength`,
     );
     expect(rules.get("Repair")).toBe(
-      `an ${label("CAPTAIN")} heals adjacent machines by ${REPAIR_MACHINE_V7} and other units by 2.`,
+      `an ${label("CAPTAIN")} heals each wounded unit next to it by ${HEALER_HEAL_V7}.`,
     );
     expect(rules.get("Assemble")).toContain(`for ${ASSEMBLE_COST_V7} Coins`);
     // The Gyrocopter pass (`pulp_wars-w49.44`): it may fly back home.
@@ -227,7 +227,7 @@ describe("Dwarf texts (RULESET_7_DWARVES.md section 16)", () => {
       `Train ${label("GUARD")} (Tunnel)`,
     );
     expect(ENGINEER_SUPPORT_UNLOCK_TEXT_V7).toBe(
-      `Engineers Repair adjacent units: +${REPAIR_MACHINE_V7} machines, +2 others`,
+      `Engineers Repair adjacent units: +${HEALER_HEAL_V7} HP`,
     );
     expect(ASSEMBLE_UNLOCK_TEXT_V7).toBe(
       "Engineers Assemble Clockwork Gunners",
@@ -486,7 +486,7 @@ describe("Dwarf previews (section 16.1)", () => {
     expect(dwarfCombatLinesV7(victim, dug).notes).toEqual(["Dug in"]);
   });
 
-  it("previews an Engineer's Repair as it resolves: +4 on machines, +2 on the others", () => {
+  it("previews an Engineer's Repair as it resolves: +4 on every unit", () => {
     const state = dwarfUiFixtureV7();
     const view = viewOf(state);
     const engineer = unitAt(view, AT.engineer);
@@ -494,10 +494,10 @@ describe("Dwarf previews (section 16.1)", () => {
     const amounts = new Map(
       preview?.results.map((result) => [result.unitId, result.amount]) ?? [],
     );
-    expect(amounts.get(unitAt(view, AT.woundedTank).id)).toBe(
-      REPAIR_MACHINE_V7,
+    expect(amounts.get(unitAt(view, AT.woundedTank).id)).toBe(HEALER_HEAL_V7);
+    expect(amounts.get(unitAt(view, AT.woundedHammerer).id)).toBe(
+      HEALER_HEAL_V7,
     );
-    expect(amounts.get(unitAt(view, AT.woundedHammerer).id)).toBe(2);
     const repaired = apply(
       state,
       (command) =>
@@ -594,7 +594,7 @@ describe("Dwarf log lines (section 16.2)", () => {
     );
     expect(
       notice(apply(state, (command) => command.kind === "TEND_WOUNDED")),
-    ).toBe(`Your Engineer repaired 2 units (+${REPAIR_MACHINE_V7 + 2} HP)`);
+    ).toBe(`Your Engineer repaired 2 units (+${2 * HEALER_HEAL_V7} HP)`);
     expect(
       notice(
         apply(

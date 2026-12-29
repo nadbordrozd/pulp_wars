@@ -40,8 +40,31 @@ export type RulesetStepV7 = {
  */
 export const FIRST_CARRIED_RULESET_V7 = "pulp-wars-poc-7r157";
 
+/** 7r158: a unit no longer notes that it was healed this turn. */
+function withoutHealedFlagsV7(state: SavedStateV7): SavedStateV7 {
+  delete state.tossedThisTurn;
+  const { units, giants, burrowed } = state as unknown as {
+    units: SavedStateV7[];
+    giants: { swallowed: { unit: SavedStateV7 }[] };
+    burrowed: { unit: SavedStateV7 }[];
+  };
+  const offTheBoard = [...giants.swallowed, ...burrowed];
+  for (const unit of [...units, ...offTheBoard.map((held) => held.unit)])
+    delete (unit.activation as SavedStateV7).tendedThisTurn;
+  return state;
+}
+
 /** One step per ruleset, oldest first. Steps are never edited or removed. */
-export const RULESET_STEPS_V7: readonly RulesetStepV7[] = Object.freeze([]);
+export const RULESET_STEPS_V7: readonly RulesetStepV7[] = Object.freeze([
+  {
+    // `pulp_wars-moh3`: several healers may heal one unit in a turn, so
+    // nothing notes any longer who was healed.
+    from: "pulp-wars-poc-7r157",
+    to: "pulp-wars-poc-7r158",
+    change: "STATE_CHANGED",
+    migrate: withoutHealedFlagsV7,
+  },
+]);
 
 /** The steps from ruleset `from` to `to`, or null when a step is missing. */
 export function rulesetRouteV7(

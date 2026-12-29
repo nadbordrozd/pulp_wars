@@ -36,8 +36,6 @@ export interface CandyPieceV7 extends IcePieceV7 {
   readonly rush?: SugarRushStatusV7["phase"];
   /** The unit is in `splattedThisTurn`. */
   readonly splatted?: boolean;
-  /** The unit is in `tossedThisTurn`. */
-  readonly tossed?: boolean;
   /** The Candy redesign: a `stuck` entry with this `endsLeft`. */
   readonly stuck?: 1 | 2;
   /** The Candy redesign: a `toothache` entry with this `endsLeft`. */
@@ -91,7 +89,6 @@ export function candyFieldV7(
       }))
       .sort((left, right) => left.unitId - right.unitId),
     splattedThisTurn: ids((piece) => piece.splatted === true),
-    tossedThisTurn: ids((piece) => piece.tossed === true),
     stuck: statusEntries((piece) => piece.stuck),
     toothache: statusEntries((piece) => piece.toothache),
     glazedThisTurn: [...(options.glazed ?? [])].sort(

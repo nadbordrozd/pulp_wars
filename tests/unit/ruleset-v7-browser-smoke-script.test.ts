@@ -1169,7 +1169,7 @@ function preview(maximumSliceMilliseconds = 20): PreviewEvidenceV7 {
     },
     persisted: {
       version: 7,
-      rulesetId: "pulp-wars-poc-7r157",
+      rulesetId: "pulp-wars-poc-7r158",
       commandIndex: 3,
     },
     ordinaryBoundary: {

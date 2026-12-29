@@ -16,6 +16,11 @@ reasoning and the record, in the shape of
 [the Goblin pass](RULESET_7_TUNING_GOBLIN.md), and
 [the Human pass](RULESET_7_TUNING_HUMAN.md).
 
+**One healing for every healer** (`pulp_wars-moh3`, `pulp-wars-poc-7r158`, user
+direction 2026-12-28): every healer heals 4 (a Human Captain too, which this
+document gives 2), and several may heal the same unit in a turn. See
+[current rules section 10](RULESET_7_CURRENT.md#10-recovery-and-support).
+
 **Superseded in part by [the ninth unit](RULESET_7_NINTH_UNIT.md) (`pulp-wars-poc-7r55`, `pulp_wars-w49.17`).** The **Triceratops is the heavy
 line role** (`SWORDSMAN`, a `LINE` unit, at **Metallurgy**), not the
 `CATAPULT` role at Sawmilling; its numbers and Charge! are unchanged. The

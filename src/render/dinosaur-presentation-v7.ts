@@ -28,6 +28,7 @@ import {
   type PublicDinosaurMechanicsV7,
   isNavalRoleV7,
   type UnitRoleIdV7,
+  HEALER_HEAL_V7,
 } from "../engine/index";
 import { ninthUnitHelpRulesV7 } from "./ninth-unit-presentation-v7";
 import { GINGERBREAD_MAN_LABEL_V7 } from "./giant-presentation-v7";
@@ -189,15 +190,6 @@ export function packHuntTextV7(packHuntBonus2: number): string {
 /** The correction: the attack preview's line for a Pack Hunt attack. */
 export function packHuntPreviewLineV7(): string {
   return `Pack Hunt +${packHuntBonusV7()}`;
-}
-
-/** HP a Shaman's Tend Wounded restores to every target. */
-export function shamanTendHealV7(): number {
-  return roleMechanicsV7("CAPTAIN", "DINOSAUR").tendHeal ?? 2;
-}
-/** The Shaman's Tend Wounded in one sentence (card, harness, Help). */
-export function shamanTendTextV7(): string {
-  return `Heals nearby wounded troops by ${shamanTendHealV7()}.`;
 }
 
 /** The Dinosaur pass: what a Dinosaur Market's hire adds to the Hire line. */
@@ -399,7 +391,7 @@ export function dinosaurHelpRulesV7(): readonly (readonly [string, string])[] {
     ],
     [
       "Tend Wounded",
-      `a ${dinosaurLabel("CAPTAIN")} heals each wounded unit next to it by ${shamanTendHealV7()}.`,
+      `a ${dinosaurLabel("CAPTAIN")} heals each wounded unit next to it by ${HEALER_HEAL_V7}.`,
     ],
     ["Wild", "Dinosaurs cannot build Field Defense."],
     [
@@ -561,8 +553,6 @@ export function dinosaurAbilityDescriptionV7(
       return CHARGE_DESCRIPTION_V7;
     case "HATCH":
       return HATCH_TOOLTIP_V7;
-    case "TEND_WOUNDED":
-      return shamanTendTextV7();
     case "ACID":
       return "Its attacks ignore Forest and Mountain cover, Walls, and Field Defense.";
     case "ARMOURED":

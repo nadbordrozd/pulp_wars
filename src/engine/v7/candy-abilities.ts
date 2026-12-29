@@ -4,7 +4,7 @@ import {
   RICOCHET_DIVISOR_V7,
   STUCK_MAX_STEPS_V7,
   TOOTHACHE_ATTACK2_V7,
-  TOP_UP_HEAL_V7,
+  HEALER_HEAL_V7,
   armouredDamageV7,
   unitIsSubmergedV7,
   unitIsUnstoppableV7,
@@ -605,7 +605,7 @@ export function topUpAmountV7(target: {
   readonly hp: number;
   readonly maxHp: number;
 }): number {
-  return Math.max(0, Math.min(TOP_UP_HEAL_V7, target.maxHp - target.hp));
+  return Math.max(0, Math.min(HEALER_HEAL_V7, target.maxHp - target.hp));
 }
 
 /** Section 7.5: whether the role, under the unit's kind, has `TOP_UP`. */

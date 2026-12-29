@@ -107,9 +107,9 @@ const dealt = (preview: CombatPreviewV7) => ({
 
 describe("the identity (pulp_wars-bxpj)", () => {
   it("is the current identity, 7r145 after 7r144", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
-    expect(PRIOR_RULESET_7_IDS.at(-13)).toBe("pulp-wars-poc-7r144");
+    expect(PRIOR_RULESET_7_IDS.at(143)).toBe("pulp-wars-poc-7r144");
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-13)).toBe(
       "pulpWars.save.v7r144.current",

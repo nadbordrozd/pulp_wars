@@ -19,7 +19,7 @@ import {
   previewColdWakeV7,
   previewFrostBreathV7,
   previewStampedeV7,
-  SNOW_BALM_HEAL_V7,
+  HEALER_HEAL_V7,
   unitFactionV7,
   roleMechanicsV7,
   tileOccupiedV7,
@@ -178,8 +178,8 @@ export function frostBreathPreviewNoteV7(units: number): string {
  * Balm, her other action beside Cold Snap.
  */
 export const SNOW_BALM_LABEL_V7 = "Snow Balm";
-export const SNOW_BALM_TOOLTIP_V7 = `Heals each of your units around her ${SNOW_BALM_HEAL_V7} and thaws it.`;
-/** The board mark of one unit a Snow Balm helps: "+3 HP", "Thaw", "+3 · Thaw". */
+export const SNOW_BALM_TOOLTIP_V7 = `Heals each of your units around her by ${HEALER_HEAL_V7} and thaws it.`;
+/** The board mark of one unit a Snow Balm helps: "+4 HP", "Thaw", "+4 · Thaw". */
 export function snowBalmTargetLabelV7(result: {
   readonly amount: number;
   readonly curedFrozen: boolean;
@@ -471,7 +471,7 @@ export function iceFolkHelpRulesV7(): readonly (readonly [string, string])[] {
     ],
     [
       SNOW_BALM_LABEL_V7,
-      `instead of a ${COLD_SNAP_LABEL_V7}, an ${joinOr(balmers)} can heal each of her own units around her ${SNOW_BALM_HEAL_V7} and thaw it, as her action.`,
+      `instead of a ${COLD_SNAP_LABEL_V7}, an ${joinOr(balmers)} can heal each of her own units around her by ${HEALER_HEAL_V7} and thaw it, as her action.`,
     ],
     [
       COLD_WAKE_LABEL_V7,

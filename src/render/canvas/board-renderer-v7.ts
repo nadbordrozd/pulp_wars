@@ -7842,7 +7842,7 @@ function addAbilityPreviews(
   }
   // Bead pulp_wars-621: an area support marks every unit it would affect
   // with the Help ring, in every match (docs/ui/BOARD_TARGETING.md section
-  // 2.1). Tend Wounded (a Dwarf Engineer's Repair, +4 on machines)
+  // 2.1). Tend Wounded (a Dwarf Engineer's Repair)
   // carries the exact heal or cure of the public
   // preview: quiet while the healer is selected, prominent while its
   // button is hovered or focused. They step aside for a hovered Rally.

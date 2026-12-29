@@ -101,11 +101,13 @@ export function buildCommandImprovementV7(
  * the faction's own names ("Graveyard: on Grass with Fertile Ground in your
  * borders; +2 population"). `faction` is the builder's: a tech card's
  * reader, or the faction that owns a tile's territory; null for the shared
- * names.
+ * names. `harbours` is what the owner's Harbours add to each dock (bead
+ * pulp_wars-moh3): 0 on a technology card, the seat's own on its tile.
  */
 export function buildingRuleTextV7(
   improvement: ImprovementIdV7,
   faction: FactionIdV7 | null,
+  harbours = 0,
 ): string {
   const name = nameV7(improvement, faction);
   const farm = nameV7("FARM", faction);
@@ -114,7 +116,7 @@ export function buildingRuleTextV7(
   // Folk build on their own ice too, and a Fishing Hole feeds the buildings
   // a Farm feeds.
   if (faction === "ICE_FOLK") {
-    const ice = iceFolkBuildingRuleTextV7(improvement, name, farm);
+    const ice = iceFolkBuildingRuleTextV7(improvement, name, farm, harbours);
     if (ice !== null) return ice;
   }
   switch (improvement) {
@@ -152,7 +154,7 @@ export function buildingRuleTextV7(
     case "MONUMENT":
       return `${name}: built with an achievement, any number per city; ${population(MONUMENT_POPULATION_V7)}`;
     case "PORT":
-      return `${name}: on Shallow Water in your borders, next to its city's land, not ice; ${population(dockPopulationV7("PORT", 0))}`;
+      return `${name}: on Shallow Water in your borders, next to its city's land, not ice; ${population(dockPopulationV7("PORT", harbours))}`;
     case "SHIPYARD":
       return `${name}: one per city, upgrades one of your active Ports; +${dockPopulationV7("SHIPYARD", 0) - dockPopulationV7("PORT", 0)} more population`;
     case "FISHING_HOLE":
@@ -172,6 +174,7 @@ function iceFolkBuildingRuleTextV7(
   improvement: ImprovementIdV7,
   name: string,
   farm: string,
+  harbours: number,
 ): string | null {
   const hole = NAMES.FISHING_HOLE;
   switch (improvement) {
@@ -189,9 +192,9 @@ function iceFolkBuildingRuleTextV7(
     // Ice Folk movement (`pulp_wars-s55m.2`, 7r124): the Ice Folk build no
     // dock; one they capture keeps working.
     case "PORT":
-      return `${name}: the Ice Folk build none; a captured one keeps working; +${dockPopulationV7("PORT", 0)} population`;
+      return `${name}: the Ice Folk build none; a captured one keeps working; +${dockPopulationV7("PORT", harbours)} population`;
     case "SHIPYARD":
-      return `${name}: the Ice Folk build none; a captured one keeps working; +${dockPopulationV7("SHIPYARD", 0)} population`;
+      return `${name}: the Ice Folk build none; a captured one keeps working; +${dockPopulationV7("SHIPYARD", harbours)} population`;
     default:
       return null;
   }

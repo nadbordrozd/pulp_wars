@@ -74,8 +74,8 @@ describe("siege rules: the identity", () => {
   // follow-ups (`pulp_wars-v642.5`) 7r83, so 7r80 is a prior
   // identity.
   it("was 7r80 after 7r79, with both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(PRIOR_RULESET_7_IDS.slice(-78, -76)).toEqual([
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
+    expect(PRIOR_RULESET_7_IDS.slice(78, 80)).toEqual([
       "pulp-wars-poc-7r79",
       "pulp-wars-poc-7r80",
     ]);

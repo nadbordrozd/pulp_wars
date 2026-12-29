@@ -67,7 +67,7 @@ const CELLS = [
 
 describe("ruleset-7 revision-16 identity", () => {
   it("keeps rejecting r15 after the r54 identity and cleans the r15 through r53 save keys", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-142, -102)).toEqual([
       "pulpWars.save.v7r15.current",
@@ -280,15 +280,16 @@ describe("ruleset-7 prior identities", () => {
     // 7r154. The Dwarf Ledger (`pulp_wars-v0uy`): 7r155. Graves, Crumbs,
     // and blood debts known to their own faction only (`pulp_wars-nvoz`):
     // 7r156. A Cult seat starts with Leadership only (`pulp_wars-vt9k`):
-    // 7r157.
-    expect(revision).toBe(157);
+    // 7r157. Healers all heal 4, several may heal one unit
+    // (`pulp_wars-moh3`): 7r158.
+    expect(revision).toBe(158);
     expect([...PRIOR_RULESET_7_IDS]).toEqual(expectedPrior);
     expect(PRIOR_RULESET_7_IDS).not.toContain(RULESET_7_ID);
   });
 
-  it("cleans the autosave key of every earlier Ruleset 7 identity", () => {
+  it("cleans the autosave key of every Ruleset 7 identity up to 7r156", () => {
     expect([...OBSOLETE_SAVE_STORAGE_KEYS_V7]).toEqual(
-      PRIOR_RULESET_7_IDS.map((id) =>
+      PRIOR_RULESET_7_IDS.slice(0, 156).map((id) =>
         id === "pulp-wars-poc-7"
           ? "pulpWars.save.v7.current"
           : `pulpWars.save.v7r${id.slice("pulp-wars-poc-7r".length)}.current`,
@@ -316,7 +317,7 @@ describe("ruleset-7 prior identities", () => {
 
   it("still reports an unknown Ruleset 7 identity as INVALID_REPLAY", () => {
     // The next identity after the current one is still unknown.
-    for (const id of ["pulp-wars-poc-7r1", "pulp-wars-poc-7r158", "other"])
+    for (const id of ["pulp-wars-poc-7r1", "pulp-wars-poc-7r159", "other"])
       expect(
         parseReplayFileV7({
           format: "pulp-wars-replay",

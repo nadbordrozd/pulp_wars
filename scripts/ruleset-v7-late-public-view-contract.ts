@@ -335,7 +335,6 @@ export function upgradeRetainedPublicViewV7(
         movedPathLength: unit.activation.movedPathLength,
         attacked: unit.activation.attacked,
         attacksUsed: unit.activation.attacksUsed,
-        tendedThisTurn: false,
         inspired: false,
         overrunActive: false,
         escapeAvailable: false,
@@ -348,10 +347,10 @@ export function upgradeRetainedPublicViewV7(
   });
   return {
     ...retained,
-    rulesetId: "pulp-wars-poc-7r157",
+    rulesetId: "pulp-wars-poc-7r158",
     setup: {
       ...retained.setup,
-      rulesetId: "pulp-wars-poc-7r157",
+      rulesetId: "pulp-wars-poc-7r158",
       mapType: "DRY_LAND",
       mapGenerationRevision: "REGIONAL_BIOMES_NAVAL_V4",
       curiosities: false,
@@ -462,7 +461,6 @@ export function upgradeRetainedPublicViewV7(
     sugarRush: [],
     crumbs: [],
     splattedThisTurn: [],
-    tossedThisTurn: [],
     huntedThisTurn: [],
     // Goblin explosions and Berserk (`pulp_wars-w49.35`): nor any Berserk unit.
     berserkThisTurn: [],

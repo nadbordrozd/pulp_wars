@@ -2,6 +2,7 @@
 // whole-game simulations in ruleset-v7-curiosities.sim.test.ts
 // (`pulp_wars-bwry`).
 
+import { unitsWithTendedFlagV7 } from "../fixtures/v7-tended-flag";
 import { canonicalHash, type GameStateV7 } from "../../src/engine/index";
 import { curiosityGeneratedSetupV7 } from "../fixtures/v7-curiosity-generation";
 
@@ -23,7 +24,6 @@ export function normalizedInitialState(state: GameStateV7): string {
     sugarRush: _rush,
     crumbs: _crumbs,
     splattedThisTurn: _splatted,
-    tossedThisTurn: _tossed,
     // The Candy redesign (`pulp_wars-jdb.12`, 7r68) adds three more lists,
     // empty in every initial state (was hashed with them in, so the pin
     // failed).
@@ -84,7 +84,6 @@ export function normalizedInitialState(state: GameStateV7): string {
     _rush.length +
       _crumbs.length +
       _splatted.length +
-      _tossed.length +
       _stuck.length +
       _toothache.length +
       _glazed.length !==
@@ -122,6 +121,7 @@ export function normalizedInitialState(state: GameStateV7): string {
   // state; the pins were taken with them.
   return canonicalHash({
     ...rest,
+    units: unitsWithTendedFlagV7(rest.units),
     cooling: [],
     mindControlCooldowns: [],
     chilled: frozen,

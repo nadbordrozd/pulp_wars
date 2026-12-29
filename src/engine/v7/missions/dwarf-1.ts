@@ -7,7 +7,7 @@ import type { MissionDefinitionV7 } from "./types";
  * years dead, walk out of three old mine mouths in the cliffs around it.
  * Step 1 of 6: the Dwarves from scratch. A Clockwork Gunner that has not
  * moved shoots twice, a Hammerer or Steam Mole that stands still by its own
- * city is dug in (as if fortified), and an Engineer repairs machines by 4
+ * city is dug in (as if fortified), and an Engineer repairs units by 4
  * and winds up new Gunners. Constructs leave no Graves for the dead.
  *
  * The board is the map generator's (Dry Land 11, seed 7): Highlands, the

@@ -690,12 +690,10 @@ export function sugarTossTargetRejectionV7(
         readonly maxHp: number;
       }
     | undefined,
-  tossedThisTurn: readonly UnitId[],
 ):
   | "HEAL_TARGET_NOT_FOUND"
   | "HEAL_TARGET_NOT_OWNED"
   | "OUT_OF_RANGE"
-  | "ALREADY_TOSSED"
   | "HEAL_TARGET_FULL"
   | null {
   if (
@@ -708,7 +706,6 @@ export function sugarTossTargetRejectionV7(
   if (target.ownerId !== gunner.ownerId) return "HEAL_TARGET_NOT_OWNED";
   if (chebyshev(gunner.at, target.at) > SUGAR_TOSS_RANGE_V7)
     return "OUT_OF_RANGE";
-  if (tossedThisTurn.includes(target.id)) return "ALREADY_TOSSED";
   if (target.hp >= target.maxHp) return "HEAL_TARGET_FULL";
   return null;
 }

@@ -155,7 +155,7 @@ describe("clockwork (section 7)", () => {
     ).toBe(true);
   });
 
-  it("never mends itself: no Recover, no idle recovery; Repair heals a machine 4 and a Hammerer 2", () => {
+  it("never mends itself: no Recover, no idle recovery; Repair heals it 4, like a Hammerer", () => {
     const state = dwarfFieldV7([
       { seat: 0, role: "MARKSMAN", at: at(5, 3), hp: 4 },
       { seat: 0, role: "FIGHTER", at: at(6, 3), hp: 6 },
@@ -192,7 +192,7 @@ describe("clockwork (section 7)", () => {
     ).toEqual(
       [
         [gunner.id, 4, 8],
-        [hammerer.id, 2, 8],
+        [hammerer.id, 4, 10],
       ].sort((l, r) => (l[0] as number) - (r[0] as number)),
     );
   });

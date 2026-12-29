@@ -142,10 +142,8 @@ try {
     rallyReview.select({ kind: 'UNIT', unitId: knightId });
     const tendReview = mountState('revision9-tend-review', supportState); tendReview.root.style.display = 'none'; tendReview.select({ kind: 'UNIT', unitId: captainId }); await tendReview.click('[data-action="command-tend_wounded"]');
     const tended = tendReview.state().units.find((unit) => unit.id === knightId);
-    if (tended?.hp !== 7 || !tended.activation.tendedThisTurn || !tendReview.events().some((event) => event.kind === 'WOUNDED_TENDED')) throw new Error('Tend DOM dispatch did not apply');
+    if (tended?.hp !== 9 || !tendReview.events().some((event) => event.kind === 'WOUNDED_TENDED')) throw new Error('Tend DOM dispatch did not apply');
     tendReview.select({ kind: 'UNIT', unitId: knightId });
-    const combinedState = checkedV7({ ...supportState, units: supportState.units.map((unit) => unit.id === knightId ? { ...unit, hp: 7, activation: { ...unit.activation, inspired: true, tendedThisTurn: true } } : unit) });
-    const combinedReview = mountState('revision9-combined-status-review', combinedState); combinedReview.root.style.display = 'none'; combinedReview.select({ kind: 'UNIT', unitId: knightId });
     const enemyOwner = state.players.find((player) => player.id !== actor).id, enemyHome = state.cities.find((candidate) => candidate.ownerId === enemyOwner)?.id ?? null;
     const chainPositions = [{ x: 2, y: 2 }, { x: 3, y: 2 }, { x: 4, y: 2 }, { x: 5, y: 2 }];
     const chainUnits = [
@@ -169,9 +167,9 @@ try {
     const assignedStart = landBase.nextEntityId + live.length + permanent.length;
     const assigned = [landAt, ...camps.slice(0, 5)].map((at, index) => ({ ...baseUnit, id: assignedStart + index, ownerId: landActor, homeCityId: landCity.id, role: 'FIGHTER', at, hp: 10, maxHp: 10, activation: { ...baseUnit.activation } }));
     const landState = checkedV7({ ...landBase, nextEntityId: assignedStart + assigned.length, treasureChests: [], units: assigned, players: landBase.players.map((player) => player.id === landActor ? { ...player, coins: 1000 } : player), board: { ...landBase.board, tiles: landBase.board.tiles.map((tile) => same(tile.at, landAt) || campKeys.has(tile.at.y + ',' + tile.at.x) ? { ...tile, biome: 'WOODLAND', terrain: 'FOREST', resource: null, improvement: campKeys.has(tile.at.y + ',' + tile.at.x) ? 'LUMBER_CAMP' : null, road: false, site: null, territoryCityId: landCity.id } : tile) }, cities: landBase.cities.map((candidate) => candidate.id === landCity.id ? { ...candidate, level: 4, permanentPopulation: 5, economicPopulation: 8, population: 4, landGrantUsed: false, rewards: [{ reachedLevel: 2, reward: 'STOCKPILE' }, { reachedLevel: 3, reward: 'WALLS' }, { reachedLevel: 4, reward: 'TREASURY_6' }] } : candidate), populationContributions: [...live, ...permanent] });
-    const threeStatusLive = live.flatMap((entry, index) => index === 0 ? [{ ...entry, amount: 2, source: { ...entry.source, improvement: 'FARM' } }] : index === 1 ? [{ ...entry, source: { ...entry.source, improvement: 'WINDMILL' } }] : index === 2 ? [] : [entry]);
-    const threeStatusState = checkedV7({ ...landState, units: landState.units.map((unit, index) => index === 0 ? { ...unit, role: 'KNIGHT', hp: knightRule.maxHp, maxHp: knightRule.maxHp, activation: { ...unit.activation, inspired: true, tendedThisTurn: true } } : unit), board: { ...landState.board, tiles: landState.board.tiles.map((tile) => same(tile.at, camps[0]) ? { ...tile, biome: 'PLAINS', terrain: 'GRASS', improvement: 'FARM' } : same(tile.at, camps[1]) ? { ...tile, biome: 'PLAINS', terrain: 'GRASS', improvement: 'WINDMILL' } : same(tile.at, camps[2]) ? { ...tile, improvement: null } : tile) }, populationContributions: [...threeStatusLive, ...permanent] });
-    const threeStatusUnit = threeStatusState.units[0], threeStatusReview = mountState('revision9-three-status-review', threeStatusState); threeStatusReview.root.style.display = 'none'; threeStatusReview.select({ kind: 'UNIT', unitId: threeStatusUnit.id });
+    const twoStatusLive = live.flatMap((entry, index) => index === 0 ? [{ ...entry, amount: 2, source: { ...entry.source, improvement: 'FARM' } }] : index === 1 ? [{ ...entry, source: { ...entry.source, improvement: 'WINDMILL' } }] : index === 2 ? [] : [entry]);
+    const twoStatusState = checkedV7({ ...landState, units: landState.units.map((unit, index) => index === 0 ? { ...unit, role: 'KNIGHT', hp: knightRule.maxHp, maxHp: knightRule.maxHp, activation: { ...unit.activation, inspired: true } } : unit), board: { ...landState.board, tiles: landState.board.tiles.map((tile) => same(tile.at, camps[0]) ? { ...tile, biome: 'PLAINS', terrain: 'GRASS', improvement: 'FARM' } : same(tile.at, camps[1]) ? { ...tile, biome: 'PLAINS', terrain: 'GRASS', improvement: 'WINDMILL' } : same(tile.at, camps[2]) ? { ...tile, improvement: null } : tile) }, populationContributions: [...twoStatusLive, ...permanent] });
+    const twoStatusUnit = twoStatusState.units[0], twoStatusReview = mountState('revision9-two-status-review', twoStatusState); twoStatusReview.root.style.display = 'none'; twoStatusReview.select({ kind: 'UNIT', unitId: twoStatusUnit.id });
     const landReview = mountState('revision9-land-grant-review', landState); landReview.root.style.display = 'none'; landReview.select({ kind: 'CITY', cityId: landCity.id }); await landReview.click('[data-action="command-land_grant"]');
     const landGranted = landReview.events().find((event) => event.kind === 'LAND_GRANTED'), landResultCity = landReview.state().cities.find((candidate) => candidate.id === landCity.id);
     if (!landGranted || landGranted.tiles.length === 0 || !landResultCity?.landGrantUsed) throw new Error('full-capacity Land Grant DOM dispatch did not apply');
@@ -200,8 +198,8 @@ try {
     const dryDetail = dryReview.root.querySelector('.v7-tech-detail')?.textContent;
     if (dryCards.length !== 3 || dryCards.some((card) => !card.classList.contains('state-disabled') || card.getAttribute('aria-disabled') !== 'true') || !dryDetail?.includes('Unavailable on Dry Land maps')) throw new Error('Dry Land Naval tree is not disabled with explanation');
     globalThis.__R9_REVIEW__ = { app: review.app, host: review.host };
-    globalThis.__R9_REVIEW_SCENES__ = { review, supportOfferReview, rallyReview, tendReview, combinedReview, threeStatusReview, navalReview, dryReview, knightId, captainId, supportTargetId: knightId };
-    return { rulesetId: publicBefore.rulesetId, terrain, unit, technology, support: { rallied: rallied.activation.inspired, tendedHp: tended.hp, tended: tended.activation.tendedThisTurn }, overrun: { attacks: chainedKnight.activation.attacksUsed, at: chainedKnight.at }, landGrant: { tiles: landGranted.tiles.length, fullCapacityAssigned: assigned.length, used: landResultCity.landGrantUsed }, shipyard: shipyardEvent, navalTraining: trainEvent, dryLand: { disabledCards: dryCards.length, detail: dryDetail }, canvas: true, dryLandSupported: publicBefore.setup.mapType === 'DRY_LAND', offeredKinds: [...new Set(offered.map((command) => command.kind))].sort() };
+    globalThis.__R9_REVIEW_SCENES__ = { review, supportOfferReview, rallyReview, tendReview, twoStatusReview, navalReview, dryReview, knightId, captainId, supportTargetId: knightId };
+    return { rulesetId: publicBefore.rulesetId, terrain, unit, technology, support: { rallied: rallied.activation.inspired, tendedHp: tended.hp }, overrun: { attacks: chainedKnight.activation.attacksUsed, at: chainedKnight.at }, landGrant: { tiles: landGranted.tiles.length, fullCapacityAssigned: assigned.length, used: landResultCity.landGrantUsed }, shipyard: shipyardEvent, navalTraining: trainEvent, dryLand: { disabledCards: dryCards.length, detail: dryDetail }, canvas: true, dryLandSupported: publicBefore.setup.mapType === 'DRY_LAND', offeredKinds: [...new Set(offered.map((command) => command.kind))].sort() };
   })()`,
   );
   const unit = evidence.unit as {
@@ -252,11 +250,9 @@ try {
       evidence.support as {
         rallied?: boolean;
         tendedHp?: number;
-        tended?: boolean;
       }
     )?.rallied === true &&
-      (evidence.support as { tendedHp?: number }).tendedHp === 7 &&
-      (evidence.support as { tended?: boolean }).tended === true &&
+      (evidence.support as { tendedHp?: number }).tendedHp === 9 &&
       (evidence.overrun as { attacks?: number }).attacks === 3 &&
       ((evidence.landGrant as { tiles?: number }).tiles ?? 0) > 0 &&
       (evidence.landGrant as { fullCapacityAssigned?: number })
@@ -321,16 +317,11 @@ try {
     `scenes.tendReview.root.style.display = ''; scenes.tendReview.select({ kind: 'UNIT', unitId: scenes.supportTargetId });`,
   );
   await capture("revision9-tended-recipient.png");
-  const combinedPresentation = await showScene(
-    "combinedReview",
-    `scenes.combinedReview.root.style.display = '';`,
+  const twoStatusPresentation = await showScene(
+    "twoStatusReview",
+    `scenes.twoStatusReview.root.style.display = '';`,
   );
-  await capture("revision9-combined-statuses.png");
-  const threeStatusPresentation = await showScene(
-    "threeStatusReview",
-    `scenes.threeStatusReview.root.style.display = '';`,
-  );
-  await capture("revision9-three-statuses.png");
+  await capture("revision9-two-statuses.png");
   await showScene("navalReview", `scenes.navalReview.root.style.display = '';`);
   await capture("revision9-shipyard-discount.png");
   await showOnly(`scenes.dryReview.root.style.display = '';`);
@@ -339,8 +330,7 @@ try {
     captain: captainPresentation,
     inspired: inspiredPresentation,
     tended: tendedPresentation,
-    combined: combinedPresentation,
-    threeStatuses: threeStatusPresentation,
+    twoStatuses: twoStatusPresentation,
   };
   assert(
     Object.values(supportPresentation).every(
@@ -350,11 +340,8 @@ try {
         presentation.allCuesVisible,
     ) &&
       inspiredPresentation.statuses.includes("Inspired") &&
-      tendedPresentation.statuses.includes("Tended") &&
-      combinedPresentation.statuses.includes("Inspired") &&
-      combinedPresentation.statuses.includes("Tended") &&
-      ["Supplied", "Inspired", "Tended"].every((status) =>
-        threeStatusPresentation.statuses.includes(status),
+      ["Supplied", "Inspired"].every((status) =>
+        twoStatusPresentation.statuses.includes(status),
       ),
     `support dock presentation failed: ${JSON.stringify(supportPresentation)}`,
   );
@@ -365,8 +352,7 @@ try {
     "revision9-captain-support-actions.png",
     "revision9-inspired-recipient.png",
     "revision9-tended-recipient.png",
-    "revision9-combined-statuses.png",
-    "revision9-three-statuses.png",
+    "revision9-two-statuses.png",
     "revision9-shipyard-discount.png",
     "revision9-dry-land-naval-tree.png",
   ];

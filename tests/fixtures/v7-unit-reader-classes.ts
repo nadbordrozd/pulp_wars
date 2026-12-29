@@ -34,6 +34,8 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/ai/v7.ts::iceFortressSiteValueV7": "BOARD",
     // Bead pulp_wars-ic8: the Gallery's demo board, a fresh authored
     // state on which nothing is burrowed before its cue plays.
+    // A saved state of `7r157`: every unit loses its healing flag.
+    "src/persistence/ruleset-steps-v7.ts::withoutHealedFlagsV7": "ALL",
     "src/render/gallery-demo-v7.ts::buildGalleryDemoSceneV7": "BOARD",
     "src/render/gallery-demo-v7.ts::wounded": "BOARD",
     // Bead pulp_wars-2yc.29: the feedback animations read the view's units

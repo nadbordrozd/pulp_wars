@@ -693,7 +693,7 @@ describe("Ice Folk Help (section 13.3)", () => {
       `a ${label("KNIGHT")} flies over any ground and over Shallow and Deep Water without Navigation; its attack reaches two tiles and freezes the target's tile and every tile around it, so every enemy there is Frozen, ships too.`,
     );
     expect(rule("Snow Balm")).toBe(
-      `instead of a Cold Snap, an ${label("CAPTAIN")} can heal each of her own units around her 3 and thaw it, as her action.`,
+      `instead of a Cold Snap, an ${label("CAPTAIN")} can heal each of her own units around her by 4 and thaw it, as her action.`,
     );
     expect(rule("Frozen")).toContain(`a ${label("KNIGHT")}'s Frost Breath`);
     for (const [name, text] of ICE_FOLK_HELP_RULES_V7)

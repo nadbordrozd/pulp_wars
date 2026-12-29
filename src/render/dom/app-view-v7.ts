@@ -675,6 +675,8 @@ import { type IceFolkPickV7 } from "../canvas/ice-folk-board-plan-v7";
 import {
   BOARDABLE_LABEL_V7,
   BOARD_UNLOCK_V7,
+  DOCK_BLOCKADED_TEXT_V7,
+  DOCK_ICED_TEXT_V7,
   HARBOURS_LABEL_V7,
   navalRamUnlockTextV7,
   fireRaftsUnlockTextV7,
@@ -9741,7 +9743,13 @@ export class Ruleset7DomAppView {
           const rule = text(
             this.#document,
             "p",
-            buildingRuleTextV7(tile.improvement, tileFaction),
+            buildingRuleTextV7(
+              tile.improvement,
+              tileFaction,
+              tile.territoryOwnerId === view.viewer.id
+                ? viewerHarbourPopulationV7(view)
+                : 0,
+            ),
             "v7-building-rule",
           );
           rule.dataset.buildingRule = tile.improvement;
@@ -10124,6 +10132,17 @@ export class Ruleset7DomAppView {
                 `+${harbours}`,
               );
               details.append(chip);
+            }
+            // Bead pulp_wars-moh3: why it gives nothing, and what ends it.
+            if (iced || port.status !== "ACTIVE") {
+              const shut = text(
+                this.#document,
+                "p",
+                iced ? DOCK_ICED_TEXT_V7 : DOCK_BLOCKADED_TEXT_V7,
+                "v7-chip is-warning",
+              );
+              shut.dataset.dockShut = iced ? "ICED" : "BLOCKADED";
+              details.append(shut);
             }
             // Bead pulp_wars-5ti.12: an active dock that nothing joins to
             // its city's center carries no link.
@@ -20134,7 +20153,7 @@ function setupFrom(draft: DraftV7, gameKind: GameKindV7): MatchSetupV7 | null {
   const aiHeadStartCoins =
     draft.mapType === "SHOWCASE" ? 0 : draft.aiHeadStartCoins;
   return {
-    rulesetId: "pulp-wars-poc-7r157",
+    rulesetId: "pulp-wars-poc-7r158",
     seed,
     width,
     height: width,

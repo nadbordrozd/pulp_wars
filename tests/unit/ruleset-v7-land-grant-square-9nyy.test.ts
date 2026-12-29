@@ -239,7 +239,7 @@ describe("Land Grant takes the whole 5x5 and explores it", () => {
   });
 });
 
-describe("the Shaman heals 4 (the AI's value)", () => {
+describe("every healer heals 4 (the AI's value)", () => {
   const tendValue = (faction: "DINOSAUR" | "ORIGINAL") => {
     const arena = goblinArenaV7(
       [faction, faction === "DINOSAUR" ? "ORIGINAL" : "UNDEAD"],
@@ -258,8 +258,9 @@ describe("the Shaman heals 4 (the AI's value)", () => {
     return publicTendValueV7(view, publicAfflictionsV7(view), captain).heal;
   };
 
-  it("values a Shaman's Tend on a Caveman at 4 and a Captain's at 2", () => {
+  // A Captain's was 2 until `pulp_wars-moh3` (7r158).
+  it("values a Shaman's Tend on a Caveman and a Captain's at 4", () => {
     expect(tendValue("DINOSAUR")).toBe(4);
-    expect(tendValue("ORIGINAL")).toBe(2);
+    expect(tendValue("ORIGINAL")).toBe(4);
   });
 });

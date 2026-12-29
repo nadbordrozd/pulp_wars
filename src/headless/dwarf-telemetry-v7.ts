@@ -54,7 +54,6 @@ export interface DwarfMetricsV7 {
   /** Repairs (Dwarf `TEND_WOUNDED`) and the HP they restored, by target. */
   repairs: number;
   repairOnConstructs: number;
-  repairOnOtherMachines: number;
   repairOnOthers: number;
   /** Attacks on dug-in units, the HP Dig In prevented, dug-in units killed. */
   digInAttacks: number;
@@ -106,7 +105,6 @@ export function createDwarfMetricsV7(): DwarfMetricsV7 {
     assembleCoins: 0,
     repairs: 0,
     repairOnConstructs: 0,
-    repairOnOtherMachines: 0,
     repairOnOthers: 0,
     digInAttacks: 0,
     digInDamagePrevented: 0,
@@ -212,7 +210,7 @@ export function recordDwarfV7(
       const healer = unitById(before, event.captainId);
       if (
         healer === undefined ||
-        unitRoleMechanicsV7(before, healer).repairMachineHeal === null
+        !unitRoleMechanicsV7(before, healer).mendsBarricades
       )
         continue;
       metrics.repairs += 1;
@@ -221,8 +219,6 @@ export function recordDwarfV7(
         if (target === undefined) continue;
         const mechanics = unitRoleMechanicsV7(before, target);
         if (mechanics.construct) metrics.repairOnConstructs += result.amount;
-        else if (mechanics.repairsAsMachine)
-          metrics.repairOnOtherMachines += result.amount;
         else metrics.repairOnOthers += result.amount;
       }
     }

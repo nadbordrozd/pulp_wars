@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   RULESET_7_ID,
-  SHAMAN_TEND_HEAL_V7,
   THUMP_DAMAGE_V7,
-  TOP_UP_HEAL_V7,
+  HEALER_HEAL_V7,
   applyCommandV7,
   previewBombRunV7,
   previewTopUpV7,
@@ -78,7 +77,7 @@ function expectPreviewsMatch(state: GameStateV7, from: CoordV7): void {
 
 describe("pulp_wars-0c5f: the identity", () => {
   it("is 7r149", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
   });
 });
 
@@ -216,9 +215,8 @@ describe("pulp_wars-0c5f: the landing is measured from the target", () => {
 });
 
 describe("pulp_wars-0c5f: the Confectioner's Top-Up heals 4", () => {
-  it("heals 4, the Shaman's Tend Wounded, capped at the maximum", () => {
-    expect(TOP_UP_HEAL_V7).toBe(4);
-    expect(TOP_UP_HEAL_V7).toBe(SHAMAN_TEND_HEAL_V7);
+  it("heals 4, like every healer, capped at the maximum", () => {
+    expect(HEALER_HEAL_V7).toBe(4);
     const state = candyFieldV7([
       { seat: 0, role: "CAPTAIN", at: at(5, 3) },
       { seat: 0, role: "FIGHTER", at: at(5, 4), hp: 3 },

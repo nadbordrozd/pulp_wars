@@ -58,7 +58,6 @@ const READY: UnitStateV7["activation"] = {
   movedPathLength: 0,
   attacked: false,
   attacksUsed: 0,
-  tendedThisTurn: false,
   inspired: false,
   overrunActive: false,
   escapeAvailable: false,
@@ -95,7 +94,7 @@ interface ArenaOptions {
 
 describe("ruleset-7 revision-14 identity and roster", () => {
   it("keeps rejecting r13 after the r54 identity and cleans the r13 through r53 save keys", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.slice(-144, -102)).toEqual([
       "pulpWars.save.v7r13.current",
@@ -806,8 +805,8 @@ describe("ruleset-7 revision-14 Tend Wounded cures", () => {
       },
       {
         unitId: wounded.id,
-        amount: 2,
-        hpAfter: 7,
+        amount: 4,
+        hpAfter: 9,
         curedPlague: true,
         curedBitten: true,
         curedFrozen: false,

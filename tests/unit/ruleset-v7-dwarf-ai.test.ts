@@ -10,7 +10,7 @@ import {
   ERUPTION_ESCAPE_PRIORITY_V7,
   GUNNER_CHIP_OFFSET_V7,
   KNOCKBACK_CENTER_VALUE_V7,
-  MACHINE_REPAIR_PRIORITY_V7,
+  REPAIR_PRIORITY_V7,
   THREATENED_SUPPORT_COST_V7,
   dwarfArmyCountsV7,
   dwarfFactsV7,
@@ -324,9 +324,7 @@ describe("Dwarf Normal AI: the Gunner and the Engineer", () => {
       foe("FIGHTER", 1, 1),
     ]);
     const repair = unitCandidatesV7(state, at(9, 2), "TEND_WOUNDED")[0];
-    expect(repair?.score.priority).toBeGreaterThanOrEqual(
-      MACHINE_REPAIR_PRIORITY_V7,
-    );
+    expect(repair?.score.priority).toBeGreaterThanOrEqual(REPAIR_PRIORITY_V7);
     // 4 HP on a construct, counted double, at 8 a point.
     expect(repair?.score.immediateValue).toBe(4 * 2 * 8);
   });

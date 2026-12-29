@@ -190,7 +190,6 @@ export const READY_ACTIVATION_V7: GameStateV7["units"][number]["activation"] = {
   movedPathLength: 0,
   attacked: false,
   attacksUsed: 0,
-  tendedThisTurn: false,
   inspired: false,
   overrunActive: false,
   escapeAvailable: false,

@@ -808,20 +808,8 @@ export interface RoleMechanicsV7 {
    * in land form uses its maximum HP for its own force.
    */
   readonly unflinchingAttack: boolean;
-  /** The Dwarf revision (section 9.1): Repair heals it as a machine. */
-  readonly repairsAsMachine: boolean;
-  /**
-   * The Dwarf revision (section 9.1): the Engineer's Repair heals a machine
-   * this much (null for every other healer, which heals 2).
-   */
-  readonly repairMachineHeal: number | null;
-  /**
-   * The Shaman's Tend Wounded heals every target this much (null for every
-   * other healer, which heals 2; the Engineer's `repairMachineHeal` is
-   * apart). `pulp_wars-9nyy`, 7r148 (the Dinosaur pass's correction, `7r53`,
-   * healed only a hatched dinosaur 4).
-   */
-  readonly tendHeal: number | null;
+  /** Dwarf crowd control: the Engineer's Repair also mends Barricades. */
+  readonly mendsBarricades: boolean;
   /** The Dwarf revision (section 8): the role digs in (Hammerer, Mole). */
   readonly digsIn: boolean;
   /** The Dwarf revision (section 5.1): the Tunnel range, or 0 without. */
@@ -2014,6 +2002,16 @@ export const ORIGINAL_ROLE_RULES_V7: Readonly<
 });
 
 /**
+ * What a healer's action restores to each unit it helps, up to that unit's
+ * maximum HP, whatever the faction (`pulp_wars-moh3`, 7r158; the user,
+ * 2026-12-28: "human healers should heal the same amount as all healers"):
+ * the Captain's and the Shaman's Tend Wounded, the Engineer's Repair, the
+ * Confectioner's Top-Up, and the Ice Witch's Snow Balm. Any number of
+ * healers may help the same unit in a turn.
+ */
+export const HEALER_HEAL_V7 = 4;
+
+/**
  * The naval branch (docs/product/RULESET_7_NAVAL_BRANCH.md section 4.1): the
  * `attack2` a Ram adds (+1 Attack).
  */
@@ -2073,9 +2071,7 @@ const mechanics = (
           packHuntBonus2: 0,
           construct: false,
           unflinchingAttack: false,
-          repairsAsMachine: false,
-          repairMachineHeal: null,
-          tendHeal: null,
+          mendsBarricades: false,
           digsIn: false,
           tunnelRange: 0,
           ignoresRoads: false,
@@ -2854,13 +2850,6 @@ export const DINOSAUR_BASELINE_V1_NODES: readonly TechnologyNodeV7[] =
  * Attack (`attack2` 2). Never on its retaliation.
  */
 export const CAVEMAN_PACK_HUNT_BONUS2_V7 = 2 as const;
-/**
- * The HP a Shaman's Tend Wounded restores to every target, capped at its
- * maximum HP (`pulp_wars-9nyy`, 7r148; the user, 2026-11-29: "healing by
- * dino shaman is too weak. make it heal +4"). A dinosaur has 20 to 36 HP
- * where a Human unit has 10 to 17, and resting in its own land restores 4.
- */
-export const SHAMAN_TEND_HEAL_V7 = 4 as const;
 
 /** Revision 19 section 3: the Dinosaur roster. */
 export const DINOSAUR_ROLE_RULES_V7: Readonly<
@@ -3071,7 +3060,6 @@ export const DINOSAUR_ROLE_MECHANICS_V7 = mechanics({
   RAIDER: { hatchTurns: 1 },
   MARKSMAN: { hatchTurns: 1 },
   GUARD: { buildsFieldDefense: false, hatchTurns: 2, armourReduction: 1 },
-  CAPTAIN: { tendHeal: SHAMAN_TEND_HEAL_V7 },
   // Revision 20 section 2.1 names the Triceratops's 2 slots and hatch time 2
   // (replacing the `pulp_wars-c87.8` interim 1 and 1) and its run-up bonus;
   // section 3 names the T-Rex's hatch time 4 (was 3).
@@ -4087,8 +4075,6 @@ export const DWARF_ROLE_RULES_V7: Readonly<
 
 /** The Dwarf revision (section 10.2): the Steam Tank's Plated cap. */
 export const PLATED_CAP_V7 = 4;
-/** The Dwarf revision (section 9.1): Repair on a machine. */
-export const REPAIR_MACHINE_V7 = 4;
 /** The Dwarf revision (section 7.3): the shots of an unmoved Gunner. */
 export const GUNNER_UNMOVED_SHOTS_V7 = 2;
 /** The Dwarf revision (section 5.1): the Tunnel range in steps. */
@@ -4105,9 +4091,7 @@ export const TUNNEL_MIN_RANGE_V7 = 2;
  * Hammerer and the Mole dig in, the Hammerer rides the tunnel and the Mole
  * digs it; the Gyrocopter flies and bombs; the Gunner and the Titan are
  * constructs (Unflinching), the Gunner shoots twice when unmoved; the
- * Cannon knocks back; the Tank is Plated; every Dwarf land role but the
- * Hammerer and the Engineer is a machine for Repair, and the Engineer
- * repairs machines by 4. The flyer, the Gunner, and the Cannon never
+ * Cannon knocks back; the Tank is Plated; the Engineer mends Barricades. The flyer, the Gunner, and the Cannon never
  * advance. Every role uses one slot. The three ships are Armoured
  * (themed naval branches, `pulp_wars-5ti.20`: `armourReduction` 1).
  */
@@ -4117,14 +4101,12 @@ export const DWARF_ROLE_MECHANICS_V7 = mechanics({
     movementMode: "FLY",
     advancesAfterKill: false,
     bombs: true,
-    repairsAsMachine: true,
   },
   MARKSMAN: {
     construct: true,
     unflinchingAttack: true,
     advancesAfterKill: false,
     unmovedShots: GUNNER_UNMOVED_SHOTS_V7,
-    repairsAsMachine: true,
   },
   GUARD: {
     buildsFieldDefense: false,
@@ -4132,27 +4114,23 @@ export const DWARF_ROLE_MECHANICS_V7 = mechanics({
     tunnelRange: TUNNEL_RANGE_V7,
     // `pulp_wars-ev6q` (7r129): the Mole walks one tile, Roads or not.
     ignoresRoads: true,
-    repairsAsMachine: true,
   },
-  CAPTAIN: { repairMachineHeal: REPAIR_MACHINE_V7 },
+  CAPTAIN: { mendsBarricades: true },
   CATAPULT: {
     advancesAfterKill: false,
     knockback: true,
-    repairsAsMachine: true,
   },
   // The ninth unit (7r55): the Whirligig (a construct that never
   // advances); Dwarf crowd control (`pulp_wars-w49.33`): its Whirl.
   KNIGHT: {
     construct: true,
     unflinchingAttack: true,
-    repairsAsMachine: true,
     advancesAfterKill: false,
     whirl: true,
   },
   JUGGERNAUT: {
     construct: true,
     unflinchingAttack: true,
-    repairsAsMachine: true,
     // The giants' signatures (section 6.7): Siege Hammer.
     siegeHammer: true,
   },
@@ -4162,7 +4140,7 @@ export const DWARF_ROLE_MECHANICS_V7 = mechanics({
   BATTLESHIP: { splash: true, armourReduction: 1 },
   SUBMARINE: { armourReduction: 1 },
   // The ninth unit (7r55): the Steam Tank in the heavy slot keeps Plated.
-  SWORDSMAN: { plated: PLATED_CAP_V7, repairsAsMachine: true },
+  SWORDSMAN: { plated: PLATED_CAP_V7 },
 });
 
 export const DWARF_BASELINE_V1_TREE: FactionTechnologyTreeV7 = deepFreeze({
@@ -4421,7 +4399,10 @@ export const HOME_SWEET_HOME_RADIUS_V7 = 1;
 export const CRUMBS_TURNS_V7 = 3;
 /** The Candy revision (section 6.3): the Peppermint Surprise damage. */
 export const PEPPERMINT_DAMAGE_V7 = 3;
-/** The Candy revision (section 9): what a Sugar Toss heals. */
+/**
+ * The Candy revision (section 9): what a Sugar Toss heals. Not
+ * `HEALER_HEAL_V7`: it is the side action of a shooter.
+ */
 export const SUGAR_TOSS_HEAL_V7 = 2;
 /** The Candy revision (section 9): the Sugar Toss reach (Chebyshev). */
 export const SUGAR_TOSS_RANGE_V7 = 2;
@@ -4449,13 +4430,6 @@ export const REBAKE_REACH_V7 = 2;
  * Confectioner's home city over its capacity (the reward-unit rule).
  */
 export const REBAKE_OVER_CAPACITY_V7 = 1;
-/**
- * The Candy redesign (section 8.2): what a Top-Up heals. 4 since
- * `pulp_wars-0c5f` (7r149; the user, 2026-12-05: "the candy kingdom baker
- * guy's healing power is puny. it should be the same as all the analogous
- * healers = +4"), the Dinosaur Shaman's `SHAMAN_TEND_HEAL_V7`. It was 2.
- */
-export const TOP_UP_HEAL_V7 = 4;
 /** The Candy redesign (section 6.2): the steps a Stuck unit's Move may have. */
 export const STUCK_MAX_STEPS_V7 = 1;
 /**
@@ -7562,11 +7536,6 @@ export const BRITTLE_SHATTER_HP_V7 = 4;
  * excepted). (The Bolas and Frost Bolt reaches retired with them.)
  */
 export const COLD_SNAP_RANGE_V7 = 1;
-/**
- * The Witch and the Wyrm (`pulp_wars-xt9c`, 7r140): the HP an Ice Witch's
- * Snow Balm restores to each own unit around her (capped at its maximum).
- */
-export const SNOW_BALM_HEAL_V7 = 3;
 /**
  * The Witch and the Wyrm (`pulp_wars-xt9c`, 7r140): the reach of a Frost
  * Breath's freeze (Chebyshev) round its target: the 3x3 square.

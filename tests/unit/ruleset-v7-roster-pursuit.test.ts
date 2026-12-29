@@ -31,7 +31,6 @@ const READY: UnitStateV7["activation"] = {
   movedPathLength: 0,
   attacked: false,
   attacksUsed: 0,
-  tendedThisTurn: false,
   inspired: false,
   overrunActive: false,
   escapeAvailable: false,
@@ -852,16 +851,27 @@ describe("ruleset-7 Knight Overrun activation", () => {
     expect(
       tended.events.find((event) => event.kind === "WOUNDED_TENDED"),
     ).toMatchObject({
-      results: [{ unitId: target.id, amount: 2, hpAfter: 4 }],
+      results: [{ unitId: target.id, amount: 4, hpAfter: 6 }],
     });
-    expect(
-      queryPlayerCommandsV7(tended.state, state.humanPlayerId),
-    ).not.toContainEqual({ kind: "TEND_WOUNDED", unitId: captainTwo.id });
+    // The second Captain may heal the same unit (`pulp_wars-moh3`), and the
+    // first has used its action.
+    const again = queryPlayerCommandsV7(tended.state, state.humanPlayerId);
+    expect(again).toContainEqual({
+      kind: "TEND_WOUNDED",
+      unitId: captainTwo.id,
+    });
+    expect(again).not.toContainEqual({
+      kind: "TEND_WOUNDED",
+      unitId: captainOne.id,
+    });
     const retended = applyCommandV7(tended.state, state.humanPlayerId, {
       kind: "TEND_WOUNDED",
       unitId: captainTwo.id,
     });
-    expect(retended).toMatchObject({ accepted: false, events: [] });
+    expect(retended).toMatchObject({
+      accepted: true,
+      events: [{ results: [{ unitId: target.id, amount: 4, hpAfter: 10 }] }],
+    });
     const receiverActed = applyCommandV7(tended.state, state.humanPlayerId, {
       kind: "WAIT",
       unitId: target.id,
@@ -879,20 +889,7 @@ describe("ruleset-7 Knight Overrun activation", () => {
     ).toBe(true);
     expect(
       receiverIdled.state.units.find((unit) => unit.id === target.id)?.hp,
-    ).toBeGreaterThan(4);
-    const enemyEnded = applyCommandV7(
-      receiverIdled.state,
-      required(
-        receiverIdled.state.turnOrder[receiverIdled.state.activeSeatIndex],
-        "enemy turn missing",
-      ),
-      { kind: "END_TURN" },
-    );
-    if (!enemyEnded.accepted) throw new Error(enemyEnded.error.code);
-    expect(
-      enemyEnded.state.units.find((unit) => unit.id === target.id)?.activation
-        .tendedThisTurn,
-    ).toBe(false);
+    ).toBeGreaterThan(6);
   });
 
   it("keeps 4/2 recovery independent from zero-output Windmill Start Turn healing", () => {
@@ -1132,11 +1129,11 @@ describe("ruleset-7 Knight Overrun activation", () => {
     expect(
       tended.accepted &&
         tended.state.units.find((unit) => unit.id === target.id)?.hp,
-    ).toBe(5);
+    ).toBe(7);
     expect(
       tended.accepted &&
         tended.state.units.find((unit) => unit.id === target.id)?.activation,
-    ).toMatchObject({ tendedThisTurn: true, handled: false });
+    ).toEqual(target.activation);
     for (const kind of ["RALLY", "TEND_WOUNDED"] as const) {
       const overflow = checkedV7({
         ...state,
@@ -1180,7 +1177,7 @@ describe("ruleset-7 Knight Overrun activation", () => {
     expect(
       (recoverFrom.units.find((unit) => unit.id === target.id)?.hp ?? 0) +
         (idleRecoveryOfV7(recoverFrom, target.id)?.amount ?? 0),
-    ).toBe(7);
+    ).toBe(9);
     const idleBase = allTechsV7(initialV7());
     const idleUnit = required(
       idleBase.units.find((unit) => unit.ownerId === idleBase.humanPlayerId),

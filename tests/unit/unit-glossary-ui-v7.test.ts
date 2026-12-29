@@ -427,12 +427,10 @@ describe("Ruleset 7 unit glossary", () => {
     const names = new Map<string, string>();
     for (const entry of abilityEntries) {
       const other = names.get(entry.name);
-      // Tend is one name for three healers that differ only in whom they
-      // heal most; a Tractor Beam is light or heavy.
+      // A Tractor Beam is light or heavy.
       if (other !== undefined)
         expect(
           [
-            ["TEND", "TEND_SHAMAN"],
             ["TRACTOR_BEAM", "TRACTOR_BEAM_HEAVY"],
             // The Troll heals at its turn's start, the Spider after rounds.
             ["REGENERATE", "SPIDER_REGENERATES"],
@@ -520,7 +518,6 @@ describe("Ruleset 7 unit glossary", () => {
       // `pulp_wars-w49.36`: the Orc Warboss's Berserk (WAAAGH! before).
       "berserk",
       "gore",
-      "tended",
       "overrun",
       // The Candy redesign (`pulp_wars-jdb.12`) removed Sugar Frenzy.
       "escape",
@@ -575,7 +572,6 @@ describe("Ruleset 7 unit glossary", () => {
       label: "Gore +2 Attack",
       id: "gore",
     });
-    expect(chip("Tended this turn")).toEqual({ label: "Tended", id: "tended" });
     expect(chip("Escape: may fly up to 2 tiles")).toEqual({
       label: "Bat Escape",
       id: "bat-escape",

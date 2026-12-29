@@ -14,7 +14,7 @@ import {
   ERUPTION_DAMAGE_V7,
   GUNNER_UNMOVED_SHOTS_V7,
   PLATED_CAP_V7,
-  REPAIR_MACHINE_V7,
+  HEALER_HEAL_V7,
   TUNNEL_MIN_RANGE_V7,
   TUNNEL_RANGE_V7,
   UNIT_ROLE_IDS_V7,
@@ -278,8 +278,8 @@ export const ASSEMBLE_NO_COINS_V7 = "Not enough Coins";
 export const ASSEMBLE_NO_TILE_V7 = "No free tile";
 export const ASSEMBLE_NO_HOME_V7 = "No home city";
 export const REPAIR_LABEL_V7 = "Repair";
-export const REPAIR_CHIP_V7 = `+${REPAIR_MACHINE_V7} machines, +2 others`;
-export const REPAIR_TOOLTIP_V7 = `Heal adjacent units: ${REPAIR_CHIP_V7}. Cures Plague and bites, and thaws Frozen units. Mends your Barricades by ${REPAIR_MACHINE_V7}`;
+export const REPAIR_CHIP_V7 = `+${HEALER_HEAL_V7} HP`;
+export const REPAIR_TOOLTIP_V7 = `Heals the units next to it by ${HEALER_HEAL_V7}. Cures Plague and bites, and thaws Frozen units. Mends your Barricades by ${HEALER_HEAL_V7}`;
 
 // ------------------------------------- Dwarf crowd control (w49.33/34)
 
@@ -547,7 +547,7 @@ export function dwarfHelpRulesV7(): readonly (readonly [string, string])[] {
     ],
     [
       REPAIR_LABEL_V7,
-      `an ${ENGINEER()} heals adjacent machines by ${REPAIR_MACHINE_V7} and other units by 2.`,
+      `an ${ENGINEER()} heals each wounded unit next to it by ${HEALER_HEAL_V7}.`,
     ],
     // Dwarf crowd control (`pulp_wars-w49.33`): the Engineer's Barricade.
     [
@@ -745,11 +745,6 @@ export function dwarfRecruitNotesV7(
       : []),
     // `pulp_wars-ev6q` (7r129): the Steam Mole.
     ...(mechanics.ignoresRoads ? [`${ROADS_NO_HELP_TEXT_V7}.`] : []),
-    ...(mechanics.repairsAsMachine && !mechanics.construct
-      ? [
-          `A machine: an ${ENGINEER()}'s Repair heals it by ${REPAIR_MACHINE_V7}.`,
-        ]
-      : []),
     ...(roleMechanicsV7(role, "ORIGINAL").buildsFieldDefense &&
     !mechanics.buildsFieldDefense
       ? [`${DWARF_FIELD_DEFENSE_EXPLANATION_V7}.`]

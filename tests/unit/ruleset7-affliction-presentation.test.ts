@@ -277,9 +277,9 @@ describe("Revision 14 Plague and Bitten presentation", () => {
     const captain = unitAt(view, HUMAN.captain);
     const preview = required(previewTendWoundedV7(view, captain.id));
     expect(tendPreviewPresentationV7(view, preview)).toEqual({
-      chip: "+2 HP · 2 cures",
+      chip: "+4 HP · 2 cures",
       description:
-        "Tends 2 units: Fighter: cures Plague; Marksman: +2 HP, cures bite",
+        "Tends 2 units: Fighter: cures Plague; Marksman: +4 HP, cures bite",
     });
     expect(
       selected(view, commands, captain.id)
@@ -287,7 +287,7 @@ describe("Revision 14 Plague and Bitten presentation", () => {
         .map((entry) => [entry.at, entry.label]),
     ).toEqual([
       [HUMAN.plaguedWarrior, "Cure"],
-      [HUMAN.bittenArcher, "+2 · Cure"],
+      [HUMAN.bittenArcher, "+4 · Cure"],
     ]);
   });
 

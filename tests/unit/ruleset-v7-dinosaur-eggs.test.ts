@@ -865,7 +865,6 @@ describe("ruleset-7 revision-19 Egg state parsing", () => {
       captured: false,
       specialActed: false,
       inspired: true,
-      tendedThisTurn: true,
       movedPathLength: 1,
     }))
       rejected(

@@ -35,7 +35,6 @@ const READY: UnitStateV7["activation"] = {
   movedPathLength: 0,
   attacked: false,
   attacksUsed: 0,
-  tendedThisTurn: false,
   inspired: false,
   overrunActive: false,
   escapeAvailable: false,
@@ -780,7 +779,7 @@ describe("ruleset-7 observation safety and Concealment", () => {
     ).toThrow(/projected batches/);
   });
 
-  it("keeps enemy Tend state and result arrays owner-private", () => {
+  it("keeps enemy Tend result arrays owner-private", () => {
     const before = exploredAllV7(initialV7(7_901));
     const enemy = before.units.find(
       (unit) => unit.ownerId !== before.humanPlayerId,
@@ -792,20 +791,10 @@ describe("ruleset-7 observation safety and Concealment", () => {
           ? {
               ...unit,
               hp: unit.hp - 1,
-              activation: { ...unit.activation, tendedThisTurn: true },
             }
           : unit,
       ),
     });
-    expect(
-      viewForV7(after, enemy.ownerId).units.find((unit) => unit.id === enemy.id)
-        ?.activation.tendedThisTurn,
-    ).toBe(true);
-    expect(
-      viewForV7(after, before.humanPlayerId).units.find(
-        (unit) => unit.id === enemy.id,
-      )?.activation.tendedThisTurn,
-    ).toBe(false);
     expect(
       projectEventsV7(before, after, before.humanPlayerId, [
         {

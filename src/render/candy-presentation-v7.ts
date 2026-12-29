@@ -11,7 +11,7 @@ import {
   STUCK_MAX_STEPS_V7,
   THUMP_DAMAGE_V7,
   TOOTHACHE_ATTACK2_V7,
-  TOP_UP_HEAL_V7,
+  HEALER_HEAL_V7,
   candyActionRejectionV7,
   effectiveRoleRuleV7,
   queryRebakeBlockerV7,
@@ -133,7 +133,7 @@ export function rebakeBoardLabelV7(cost: number, hp: number): string {
 }
 
 export const SUGAR_TOSS_LABEL_V7 = "Sugar Toss";
-export const SUGAR_TOSS_TOOLTIP_V7 = `Heal an own unit within ${SUGAR_TOSS_RANGE_V7} tiles by ${SUGAR_TOSS_HEAL_V7}. Each unit once a turn`;
+export const SUGAR_TOSS_TOOLTIP_V7 = `Heal an own unit within ${SUGAR_TOSS_RANGE_V7} tiles by ${SUGAR_TOSS_HEAL_V7}`;
 export const SUGAR_TOSS_NO_TARGET_V7 = `No wounded unit within ${SUGAR_TOSS_RANGE_V7} tiles`;
 /** "Toss to {unit}: +{n}". */
 export function sugarTossTargetNameV7(unit: string, amount: number): string {
@@ -147,7 +147,7 @@ export function sugarTossTargetNameV7(unit: string, amount: number): string {
  * `pulp_wars-jdb.14`'s.
  */
 export const TOP_UP_LABEL_V7 = "Top-Up";
-export const TOP_UP_TOOLTIP_V7 = `One adjacent unit stops being Crashed, heals ${TOP_UP_HEAL_V7}, is cured, and thaws if Frozen`;
+export const TOP_UP_TOOLTIP_V7 = `One adjacent unit stops being Crashed, heals ${HEALER_HEAL_V7}, is cured, and thaws if Frozen`;
 export const STICKY_TOFFEE_LABEL_V7 = "Sticky Toffee";
 export const GLAZE_TRAIL_LABEL_V7 = "Glaze Trail";
 export const RICOCHET_LABEL_V7 = "Ricochet";
@@ -292,13 +292,7 @@ export function candyStatsV7(
   unitId: number,
 ): Pick<
   PublicUnitStatsV7,
-  | "rushed"
-  | "crashed"
-  | "splatted"
-  | "tossedThisTurn"
-  | "stuck"
-  | "toothache"
-  | "candy"
+  "rushed" | "crashed" | "splatted" | "stuck" | "toothache" | "candy"
 > {
   return view.unitStats.find((stats) => stats.unitId === unitId) ?? {};
 }
@@ -671,11 +665,11 @@ export function candyHelpRulesV7(): readonly (readonly [string, string])[] {
     ],
     [
       SUGAR_TOSS_LABEL_V7,
-      `the ${candyLabelV7("MARKSMAN")} heals an own unit within ${SUGAR_TOSS_RANGE_V7} tiles by ${SUGAR_TOSS_HEAL_V7}, once per unit per turn.`,
+      `the ${candyLabelV7("MARKSMAN")} heals an own unit within ${SUGAR_TOSS_RANGE_V7} tiles by ${SUGAR_TOSS_HEAL_V7}.`,
     ],
     [
       TOP_UP_LABEL_V7,
-      `the ${candyLabelV7("CAPTAIN")} gives one neighbour a sugar top-up: it stops being Crashed, heals ${TOP_UP_HEAL_V7}, is cured, and thaws if Frozen.`,
+      `the ${candyLabelV7("CAPTAIN")} gives one neighbour a sugar top-up: it stops being Crashed, heals ${HEALER_HEAL_V7}, is cured, and thaws if Frozen.`,
     ],
     [
       STICKY_TOFFEE_LABEL_V7,

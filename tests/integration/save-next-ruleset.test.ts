@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
 // The next ruleset change, tried out (`pulp_wars-ckkt.2`): the whole engine
-// is one id further, with one number changed (the Snow Balm heals 4 instead of
-// 3), and the player comes back to matches that the game stored before.
+// is one id further, with one number changed (healers heal 5 instead of 4), and the player comes back to matches that the game stored before.
 // tests/unit/save-carry-over-v7.test.ts has the steps in detail.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as TypesModule from "../../src/engine/v7/types";
@@ -24,7 +23,7 @@ vi.mock("../../src/engine/v7/types", async (original) => {
 });
 vi.mock("../../src/engine/rules/ruleset-v7", async (original) => ({
   ...(await original<typeof RulesModule>()),
-  SNOW_BALM_HEAL_V7: 4,
+  HEALER_HEAL_V7: 5,
 }));
 vi.mock("../../src/persistence/ruleset-steps-v7", async (original) => {
   const steps = await original<typeof StepsModule>();
@@ -133,10 +132,10 @@ describe("a match in progress when the ruleset goes up", () => {
       .offeredCommands.find((command) => command.kind === "SNOW_BALM");
     if (balm === undefined) throw new Error("no Snow Balm offered");
     expect(await controller.dispatch(balm)).toMatchObject({ accepted: true });
-    // 1 HP and the new 4, not the old 3.
+    // 1 HP and the new 5, not the old 4.
     expect(
       controller.snapshot().view?.units.find((unit) => unit.id === 2)?.hp,
-    ).toBe(5);
+    ).toBe(6);
 
     // Both exports say what the match went through.
     const history = {

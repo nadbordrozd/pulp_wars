@@ -111,9 +111,12 @@ const sorted = (techs: readonly string[]): readonly string[] =>
   [...techs].sort();
 
 describe("the Leadership-only start: the identity", () => {
-  it("is ruleset 7r157, after 7r156, whose save key is obsolete", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
-    expect(PRIOR_RULESET_7_IDS.at(-1)).toBe("pulp-wars-poc-7r156");
+  it("came with ruleset 7r157, after 7r156, whose save key is obsolete", () => {
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
+    expect(PRIOR_RULESET_7_IDS.slice(155, 157)).toEqual([
+      "pulp-wars-poc-7r156",
+      "pulp-wars-poc-7r157",
+    ]);
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-1)).toBe(
       "pulpWars.save.v7r156.current",

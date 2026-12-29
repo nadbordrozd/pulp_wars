@@ -111,9 +111,7 @@ describe("Candy text (section 15.2)", () => {
     expect(RUSHED_STATUS_V7).toBe(
       "Rushed: +1 Move, +1 Attack on its first attack",
     );
-    expect(SUGAR_TOSS_TOOLTIP_V7).toBe(
-      "Heal an own unit within 2 tiles by 2. Each unit once a turn",
-    );
+    expect(SUGAR_TOSS_TOOLTIP_V7).toBe("Heal an own unit within 2 tiles by 2");
     expect(SUGAR_TOSS_NO_TARGET_V7).toBe("No wounded unit within 2 tiles");
     expect(RUSH_PREVIEW_V7).toBe("Sugar Rush +1");
     expect(SPLAT_PREVIEW_V7).toBe("Splat: no strike-back this turn");

@@ -1,3 +1,4 @@
+import { unitsWithTendedFlagV7 } from "../fixtures/v7-tended-flag";
 import { describe, expect, it } from "vitest";
 import { endgamePlanForPolicyV7 } from "../../src/ai/v7-endgame";
 import {
@@ -210,7 +211,6 @@ describe("ruleset-7 revision-18 Showcase setup", () => {
         sugarRush,
         crumbs,
         splattedThisTurn,
-        tossedThisTurn,
         // `pulp_wars-jdb.12`: and the three empty Candy redesign lists (was
         // hashed with them in, so the pin failed).
         stuck,
@@ -265,12 +265,7 @@ describe("ruleset-7 revision-18 Showcase setup", () => {
       expect(snow).toEqual([]);
       expect([beamedThisTurn, tractorUsedThisTurn]).toEqual([[], []]);
       // `pulp_wars-jdb.3`: and the four empty Candy lists.
-      expect([sugarRush, crumbs, splattedThisTurn, tossedThisTurn]).toEqual([
-        [],
-        [],
-        [],
-        [],
-      ]);
+      expect([sugarRush, crumbs, splattedThisTurn]).toEqual([[], [], []]);
       expect([stuck, toothache, glazedThisTurn]).toEqual([[], [], []]);
       const revision18State = {
         ...withoutMonsters,
@@ -292,8 +287,11 @@ describe("ruleset-7 revision-18 Showcase setup", () => {
           coins: player.coins + 2,
           achievementEntitlements: player.achievementEntitlements.slice(0, 3),
         })),
-        units: revision19State.units.map((unit) =>
-          fighters.includes(unit) ? { ...unit, hp: 10, maxHp: 10 } : unit,
+        // `pulp_wars-moh3` (7r158): and `tendedThisTurn`, false here.
+        units: unitsWithTendedFlagV7(
+          revision19State.units.map((unit) =>
+            fighters.includes(unit) ? { ...unit, hp: 10, maxHp: 10 } : unit,
+          ),
         ),
       };
       expect(
@@ -891,7 +889,6 @@ describe("ruleset-7 revision-18 Showcase players and units", () => {
             movedPathLength: 0,
             attacked: false,
             attacksUsed: 0,
-            tendedThisTurn: false,
             inspired: false,
             overrunActive: false,
             escapeAvailable: false,

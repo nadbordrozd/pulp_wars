@@ -5,7 +5,7 @@ export const COMMAND_SCHEMA_VERSION_7 = 7 as const;
 export const EVENT_SCHEMA_VERSION_7 = 7 as const;
 export const SAVE_FORMAT_VERSION_7 = 7 as const;
 export const REPLAY_FORMAT_VERSION_7 = 7 as const;
-export const RULESET_7_ID = "pulp-wars-poc-7r157" as const;
+export const RULESET_7_ID = "pulp-wars-poc-7r158" as const;
 /**
  * Every earlier Ruleset 7 identity, oldest first. Readers report these as
  * incompatible (never invalid). An identity bump must append the outgoing
@@ -171,6 +171,7 @@ export const PRIOR_RULESET_7_IDS = Object.freeze([
   "pulp-wars-poc-7r154",
   "pulp-wars-poc-7r155",
   "pulp-wars-poc-7r156",
+  "pulp-wars-poc-7r157",
 ] as const);
 /**
  * The autosave's key. It names no ruleset (since `pulp_wars-ckkt.2`): a
@@ -1359,7 +1360,6 @@ export interface UnitActivationV7 {
   readonly movedPathLength: number;
   readonly attacked: boolean;
   readonly attacksUsed: number;
-  readonly tendedThisTurn: boolean;
   readonly inspired: boolean;
   readonly overrunActive: boolean;
   /** Revision 12 Raider Escape: one ordinary Move remains after an Attack. */
@@ -1799,12 +1799,6 @@ export interface GameStateV7 {
    * whose setup has no CANDY seat.
    */
   readonly splattedThisTurn: readonly UnitId[];
-  /**
-   * The Candy revision (section 9): the units healed by a Sugar Toss during
-   * the active seat's turn, sorted. Emptied at its End Turn. Always empty in
-   * a match whose setup has no CANDY seat.
-   */
-  readonly tossedThisTurn: readonly UnitId[];
   /**
    * The Candy redesign (docs/product/RULESET_7_CANDY_REDESIGN.md section
    * 6.2): the Stuck units (a Move of at most one step), sorted by `unitId`,

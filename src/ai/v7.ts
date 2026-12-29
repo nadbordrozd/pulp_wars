@@ -56,6 +56,7 @@ import {
   SEIZE_BROKEN_HP_V7,
   unitWalksOnIceV7,
   seatKindWalksIceV7,
+  HEALER_HEAL_V7,
 } from "../engine/rules/ruleset-v7";
 import {
   attack2AfterToothacheV7,
@@ -85,6 +86,7 @@ import {
   unitAvoidsForeignSitesV7,
   unitGlidesV7,
   unitIgnoresZocStopsV7,
+  isFrozenV7,
 } from "../engine/v7/ice-folk";
 import {
   publicDiveDestinationsForUnitV7,
@@ -633,6 +635,7 @@ import {
   type IceFolkFactsV7,
   type IceFolkPolicyToolsV7,
 } from "./v7-ice-folk";
+import { SCRATCH_HEAL_PRIORITY_V7, WORTHWHILE_HEAL_HP_V7 } from "./v7-healing";
 import {
   ASSEMBLE_FAR_HOME_V7,
   ASSEMBLE_SHOT_VALUE_V7,
@@ -643,8 +646,8 @@ import {
   KNOCKBACK_CENTER_VALUE_V7,
   KNOCKBACK_FIELD_DEFENSE_VALUE_V7,
   KNOCKBACK_MELEE_VALUE_V7,
-  MACHINE_REPAIR_MINIMUM_V7,
-  MACHINE_REPAIR_PRIORITY_V7,
+  REPAIR_MINIMUM_V7,
+  REPAIR_PRIORITY_V7,
   RANGED_RING_COST_V7,
   RIDER_STAGING_VALUE_V7,
   DIG_IN_THREAT_RADIUS_V7,
@@ -19026,27 +19029,37 @@ function scoreCommandWithContext(
   }
 
   if (command.kind === "TEND_WOUNDED" && actor !== undefined) {
-    const targets = view.units.filter(
+    const beside = view.units.filter(
       (unit) =>
         unit.ownerId === view.viewer.id &&
         unit.id !== actor.id &&
         unit.form === "LAND" &&
-        unit.hp < unit.maxHp &&
-        !unit.activation.tendedThisTurn &&
         distance(unit.at, actor.at) === 1,
     );
-    // A Shaman heals 4 (`pulp_wars-9nyy`), every other healer here 2.
-    const tendHeal = unitRoleMechanicsV7(view, actor).tendHeal ?? 2;
-    immediateValue = sum(
-      targets.map((target) => Math.min(tendHeal, target.maxHp - target.hp) * 8),
-    );
-    priority = targets.some((target) =>
-      context.threats.some(
-        (item) => item.cityId === cityAt(view, target.at, context.lookup)?.id,
-      ),
+    const targets = beside.filter((unit) => unit.hp < unit.maxHp);
+    // Every healer heals `HEALER_HEAL_V7`, and healers stack on one unit
+    // (`pulp_wars-moh3`): the value is what the units still miss.
+    const heals = (target: PublicUnitV7): number =>
+      Math.min(HEALER_HEAL_V7, target.maxHp - target.hp);
+    const healed = sum(targets.map(heals));
+    immediateValue = healed * 8;
+    priority = targets.some(
+      (target) =>
+        heals(target) >= WORTHWHILE_HEAL_HP_V7 &&
+        context.threats.some(
+          (item) => item.cityId === cityAt(view, target.at, context.lookup)?.id,
+        ),
     )
       ? 1270
-      : 650;
+      : healed > 0 &&
+          healed < WORTHWHILE_HEAL_HP_V7 &&
+          !beside.some(
+            (unit) =>
+              context.afflictions.plagued.has(unit.id) ||
+              isFrozenV7(view.frozen, unit.id),
+          )
+        ? SCRATCH_HEAL_PRIORITY_V7
+        : 650;
     if (context.undead) {
       // Revision 14: Tend also cures Plague and Bitten (exact preview).
       // Revision 15: a Plague cure is worth its remaining turns, and one
@@ -19060,21 +19073,21 @@ function scoreCommandWithContext(
         priority = Math.max(priority, tend.plagueTurns >= 5 ? 1272 : 1262);
       else if (tend.bittenCures > 0) priority = Math.max(priority, 1175);
     }
-    // The Dwarf revision (`pulp_wars-78i.4`): Repair heals machines 4 and
-    // values HP on a construct double; machines are repaired before the
-    // chips, so the mended units fight at their new strength.
+    // The Dwarf revision (`pulp_wars-78i.4`): Repair values HP on a
+    // construct double, and comes before the chips, so the mended units
+    // fight at their new strength.
     // The Mind Control revision (section 8): by the Engineer's kind (a
     // controlled Engineer repairs, though it cannot Assemble).
     if (
       dwarfUnitPlayV7(context, actor) &&
       (unitRoleRuleV7(view, actor).abilities.includes("ASSEMBLE") ||
         (mindControlPlayV7() &&
-          unitRoleMechanicsV7(view, actor).repairMachineHeal !== null))
+          unitRoleMechanicsV7(view, actor).mendsBarricades))
     ) {
       const repair = repairValueV7(view, dwarfCacheV7(context).facts, actor);
       immediateValue = repair.value * 8;
-      if (repair.machineHeal >= MACHINE_REPAIR_MINIMUM_V7)
-        priority = Math.max(priority, MACHINE_REPAIR_PRIORITY_V7);
+      if (repair.heal >= REPAIR_MINIMUM_V7)
+        priority = Math.max(priority, REPAIR_PRIORITY_V7);
     }
   }
 
@@ -20507,7 +20520,6 @@ function freshUnitV7(
       movedPathLength: 0,
       attacked: false,
       attacksUsed: 0,
-      tendedThisTurn: false,
       inspired: false,
       overrunActive: false,
       escapeAvailable: false,
@@ -25188,7 +25200,6 @@ function nestDangerV7(context: PolicyContextV7, at: CoordV7): number {
       movedPathLength: 0,
       attacked: false,
       attacksUsed: 0,
-      tendedThisTurn: false,
       inspired: false,
       overrunActive: false,
       escapeAvailable: false,

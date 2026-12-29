@@ -275,7 +275,6 @@ export interface PublicIceFolkMechanicsV7 {
  */
 export interface PublicDwarfMechanicsV7 {
   readonly construct: boolean;
-  readonly machine: boolean;
   readonly dugIn: boolean;
   readonly digsIn: boolean;
   readonly shotsLeft: number | null;
@@ -365,13 +364,11 @@ export interface PublicUnitStatsV7 {
   readonly dwarf?: PublicDwarfMechanicsV7;
   /**
    * The Candy revision: present for every unit exactly when the match has a
-   * Candy seat: the unit is Rushed, Crashed, Splatted this turn, or was
-   * healed by a Sugar Toss this turn.
+   * Candy seat: the unit is Rushed, Crashed, or Splatted this turn.
    */
   readonly rushed?: boolean;
   readonly crashed?: boolean;
   readonly splatted?: boolean;
-  readonly tossedThisTurn?: boolean;
   /**
    * The Candy redesign (section 6.2): present for every unit exactly when
    * the match has a Candy seat: the unit is Stuck (a Move of one step), or
@@ -802,7 +799,6 @@ export function publicUnitStatsV7(
           ]
         : []),
       ...(runUp > 0 ? [`Charge! +${formatHalf(runUp)} Attack`] : []),
-      ...(unit.activation.tendedThisTurn ? ["Tended this turn"] : []),
       ...(unit.activation.overrunActive
         ? [
             goblin
@@ -920,7 +916,6 @@ export function publicUnitStatsV7(
       ? {
           dwarf: {
             construct: mechanics.construct,
-            machine: mechanics.repairsAsMachine,
             dugIn: unitIsDugInV7(state, unit),
             digsIn: mechanics.digsIn,
             shotsLeft:
@@ -1092,14 +1087,13 @@ function candyFlagsV7(
   unit: UnitStateV7,
 ): Pick<
   PublicUnitStatsV7,
-  "rushed" | "crashed" | "splatted" | "tossedThisTurn" | "stuck" | "toothache"
+  "rushed" | "crashed" | "splatted" | "stuck" | "toothache"
 > {
   if (!matchHasCandyV7(state)) return {};
   return {
     rushed: unitIsRushedV7(state, unit.id),
     crashed: unitIsCrashedV7(state, unit.id),
     splatted: unitIsSplattedV7(state, unit.id),
-    tossedThisTurn: state.tossedThisTurn.includes(unit.id),
     stuck: unitIsStuckV7(state, unit.id),
     toothache: unitHasToothacheV7(state, unit.id),
   };

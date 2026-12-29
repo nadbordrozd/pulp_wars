@@ -18,6 +18,7 @@ import {
 import type { CombatPreviewV7 } from "../engine/v7/events";
 import type { CoordV7, TechnologyIdV7, UnitRoleIdV7 } from "../engine/v7/types";
 import type { PlayerViewV7, PublicUnitV7 } from "../engine/v7/view";
+import { SCRATCH_HEAL_PRIORITY_V7, WORTHWHILE_HEAL_HP_V7 } from "./v7-healing";
 import { policyUnitFactionV7 } from "./v7-martian";
 
 /**
@@ -122,7 +123,8 @@ export const FROST_BREATH_THREAT_VALUE_V7 = 4;
  * turn, and 6 per own unit it thaws (a Cold Snap's freeze the other way
  * round). A Witch casts whichever of her two actions is worth more (the
  * Cold Snap on a tie); a Balm that saves a unit in danger or thaws one goes
- * at the Tend tier for a threatened city (1270), any other at 650.
+ * at the Tend tier for a threatened city (1270), any other at 650, and one
+ * of scratches only last (`src/ai/v7-healing.ts`).
  */
 export const SNOW_BALM_HP_VALUE_V7 = 1;
 export const SNOW_BALM_DANGER_HP_VALUE_V7 = 2;
@@ -745,10 +747,18 @@ export function snowBalmScoreV7(
       (danger ? SNOW_BALM_DANGER_HP_VALUE_V7 : SNOW_BALM_HP_VALUE_V7);
     if (result.curedFrozen) strategic += SNOW_BALM_THAW_VALUE_V7;
     healed += result.amount;
-    if (result.curedFrozen || (danger && result.amount > 0)) urgent = true;
+    if (
+      result.curedFrozen ||
+      (danger && result.amount >= WORTHWHILE_HEAL_HP_V7)
+    )
+      urgent = true;
   }
   return {
-    priority: urgent ? SNOW_BALM_URGENT_PRIORITY_V7 : SNOW_BALM_PRIORITY_V7,
+    priority: urgent
+      ? SNOW_BALM_URGENT_PRIORITY_V7
+      : healed >= WORTHWHILE_HEAL_HP_V7
+        ? SNOW_BALM_PRIORITY_V7
+        : SCRATCH_HEAL_PRIORITY_V7,
     strategic,
     immediate: healed,
     urgent,

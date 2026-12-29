@@ -2507,7 +2507,6 @@ interface DwarfMatchStats {
     | "gunnerShotsMoved"
     | "gunnerSecondShots"
     | "repairOnConstructs"
-    | "repairOnOtherMachines"
     | "repairOnOthers"
     | "digInAttacks"
     | "digInDamagePrevented"
@@ -2832,7 +2831,6 @@ function dwarfTelemetry(
       gunnerShotsMoved: metrics.gunnerShotsMoved,
       gunnerSecondShots: metrics.gunnerSecondShots,
       repairOnConstructs: metrics.repairOnConstructs,
-      repairOnOtherMachines: metrics.repairOnOtherMachines,
       repairOnOthers: metrics.repairOnOthers,
       digInAttacks: metrics.digInAttacks,
       digInDamagePrevented: metrics.digInDamagePrevented,
@@ -3031,7 +3029,7 @@ function buildCells(): MatrixCell[] {
 export function runCell(cell: MatrixCell): MatrixEntry {
   const factions = PAIRINGS[cell.pairing];
   const setup: MatchSetupV7 = {
-    rulesetId: "pulp-wars-poc-7r157",
+    rulesetId: "pulp-wars-poc-7r158",
     mapGenerationRevision: "REGIONAL_BIOMES_NAVAL_V4",
     curiosities: false,
     seed: cell.seed,
@@ -3705,7 +3703,7 @@ async function runMain(): Promise<void> {
         JSON.stringify({
           format: "pulp-wars-ruleset7-undead-balance-matrix",
           version: 1,
-          rulesetId: "pulp-wars-poc-7r157",
+          rulesetId: "pulp-wars-poc-7r158",
           parameters,
           summary,
           games: ordered.map(compactEntry),
@@ -5736,7 +5734,6 @@ function dwarfAggregate(group: readonly MatrixEntry[]) {
           seat.engineersFielded > 0 && seat.assembles + seat.repairs > 0,
       ),
       repairOnConstructs: matchTotal((match) => match.repairOnConstructs),
-      repairOnOtherMachines: matchTotal((match) => match.repairOnOtherMachines),
       repairOnOthers: matchTotal((match) => match.repairOnOthers),
     },
     digIn: {

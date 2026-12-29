@@ -16,8 +16,13 @@ import {
   unitIsStuckV7,
   unitLaysGlazeV7,
 } from "../engine/v7/candy-abilities";
-import { unitIsCrashedV7, unitIsRushedV7 } from "../engine/v7/candy";
+import {
+  sugarTossAmountV7,
+  unitIsCrashedV7,
+  unitIsRushedV7,
+} from "../engine/v7/candy";
 import type { CommandV7 } from "../engine/v7/commands";
+import { SCRATCH_HEAL_PRIORITY_V7, WORTHWHILE_HEAL_HP_V7 } from "./v7-healing";
 import type { CombatPreviewV7 } from "../engine/v7/events";
 import {
   previewCrumbsEatV7,
@@ -1053,9 +1058,10 @@ export function splatSavedHpV7(
 /**
  * Section 14, "Sugar Toss": a Gunner Tosses when it has no offered attack,
  * or its best attack neither kills nor deals 3; the target is the offered
- * one with the highest role cost (a Golem counts 12), then the lowest HP,
- * then the lowest unit ID. A weak shot at a unit that threatens an own city
- * is still taken.
+ * one it heals most, then the one with the highest role cost (a Golem counts
+ * 12), then the lowest HP, then the lowest unit ID. Several Gunners may Toss
+ * to one unit (`pulp_wars-moh3`). A weak shot at a unit that threatens an
+ * own city is still taken, and one is never given up for a scratch.
  */
 export function sugarTossScoreV7(
   tools: CandyPolicyToolsV7,
@@ -1079,9 +1085,14 @@ export function sugarTossScoreV7(
   });
   const best = [...targets].sort(
     (left, right) =>
-      cost(right) - cost(left) || left.hp - right.hp || left.id - right.id,
+      sugarTossAmountV7(right) - sugarTossAmountV7(left) ||
+      cost(right) - cost(left) ||
+      left.hp - right.hp ||
+      left.id - right.id,
   )[0];
   if (best === undefined || best.id !== command.targetUnitId) return none;
+  const amount = sugarTossAmountV7(best);
+  const scratch = amount < WORTHWHILE_HEAL_HP_V7;
   let attacks = 0;
   for (const candidate of tools.commands) {
     if (candidate.kind !== "ATTACK" || candidate.unitId !== command.unitId)
@@ -1094,16 +1105,19 @@ export function sugarTossScoreV7(
     if (preview === null) continue;
     attacks += 1;
     if (
+      scratch ||
       preview.defenderDies ||
       preview.damageToDefender >= SUGAR_TOSS_WEAK_DAMAGE_V7 ||
       tools.threatens(candidate.targetUnitId)
     )
       return none;
   }
-  const amount = Math.min(2, best.maxHp - best.hp);
   return {
-    priority:
-      attacks > 0 ? SUGAR_TOSS_PRIORITY_V7 : SUGAR_TOSS_IDLE_PRIORITY_V7,
+    priority: scratch
+      ? SCRATCH_HEAL_PRIORITY_V7
+      : attacks > 0
+        ? SUGAR_TOSS_PRIORITY_V7
+        : SUGAR_TOSS_IDLE_PRIORITY_V7,
     strategic: 0,
     immediate: amount * 8,
   };
@@ -1233,7 +1247,8 @@ function toppedUpKillV7(
  *    unit's step back: it may then strike back, Rush, or act.
  * 4. Else, as before the army seat, the target whose Top-Up does the most
  *    (a Crash ended counts 3, a cure 2, each HP 1), then the lowest HP,
- *    then the lowest unit ID, at the idle tier of a heal.
+ *    then the lowest unit ID, at the idle tier of a heal, or last of all
+ *    when it heals a scratch and nothing else.
  */
 export function topUpScoreV7(
   tools: CandyPolicyToolsV7,
@@ -1319,7 +1334,10 @@ export function topUpScoreV7(
   )[0];
   if (best === undefined || best.unitId !== command.targetUnitId) return none;
   return {
-    priority: SUGAR_TOSS_IDLE_PRIORITY_V7,
+    priority:
+      worth(best) < WORTHWHILE_HEAL_HP_V7
+        ? SCRATCH_HEAL_PRIORITY_V7
+        : SUGAR_TOSS_IDLE_PRIORITY_V7,
     strategic: 0,
     immediate: worth(best) * 8,
   };

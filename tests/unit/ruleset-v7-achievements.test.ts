@@ -1463,7 +1463,6 @@ function readyActivation(): UnitStateV7["activation"] {
     movedPathLength: 0,
     attacked: false,
     attacksUsed: 0,
-    tendedThisTurn: false,
     inspired: false,
     overrunActive: false,
     escapeAvailable: false,

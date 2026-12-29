@@ -411,8 +411,7 @@ combat-preview fields are `false`, so every existing screen is unchanged.
 
 The Dwarf UI reads only the sources above, in the pattern of the Martian
 and Ice Folk presentation (one engine query was corrected for it:
-`previewTendWoundedV7` now previews an Engineer's Repair of a machine as
-the reducer resolves it, `repairMachineHeal`, 4, instead of 2):
+`previewTendWoundedV7` previews an Engineer's Repair as the reducer resolves it: 4, `HEALER_HEAL_V7`, for every unit since `7r158`):
 
 - `src/render/dwarf-presentation-v7.ts`: every Dwarf text (section 16.2
   labels, the twelve Help sentences, the mound's information, Dig In, the

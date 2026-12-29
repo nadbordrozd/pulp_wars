@@ -105,18 +105,6 @@ export function publicUnitIsDugInV7(
   );
 }
 
-/** Section 2.3: a machine for Repair (every Dwarf land role but two). */
-export function unitIsMachineV7(
-  roster: FactionRosterV7,
-  unit: {
-    readonly id: UnitId;
-    readonly ownerId: PlayerId;
-    readonly role: UnitRoleIdV7;
-  },
-): boolean {
-  return unitRoleMechanicsV7(roster, unit).repairsAsMachine;
-}
-
 /**
  * Section 7.1: whether an `ATTACK` by this unit is Unflinching (a land-form
  * construct): its force uses its maximum HP.

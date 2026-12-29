@@ -35,6 +35,7 @@ import {
 } from "../../src/render/dom/app-view-v7";
 import { GATHER_PEARLS_UNLOCK_TEXT_V7 } from "../../src/render/technology-unlock-text-v7";
 import {
+  DOCK_BLOCKADED_TEXT_V7,
   NAVAL_HELP_RULES_V7,
   SUBMERGED_OUT_OF_REACH_V7,
 } from "../../src/render/naval-presentation-v7";
@@ -323,6 +324,54 @@ describe("Harbours", () => {
     expect(
       openDockDetailsV7().querySelector('[data-stat="harbours"]'),
     ).toBeNull();
+    app.destroy();
+  });
+
+  // Bead pulp_wars-moh3: a Port gives 0 only while an enemy afloat stands
+  // on it, and its panel says so; its rule line counts the seat's Harbours.
+  it("says why a blockaded Port gives nothing, and counts Harbours in its rule", () => {
+    const at = NAVAL_ARENA_PORTS_V7[0];
+    const open = rig(navalHarboursUiFixtureV7());
+    open.host.callbacks?.onSelection({ kind: "TILE", at });
+    expect(
+      document.querySelector(".v7-selection-dock [data-dock-shut]"),
+    ).toBeNull();
+    expect(
+      required(openDockDetailsV7().querySelector('[data-building-rule="PORT"]'))
+        .textContent,
+    ).toContain("+2 population");
+    open.app.destroy();
+
+    document.body.innerHTML = '<div id="app"></div>';
+    const start = navalArenaV7({
+      units: [{ seat: 1, role: "PATROL_BOAT", at: { x: 4, y: 5 } }],
+    });
+    const run = (state: GameStateV7, seat: 0 | 1, command: CommandV7) => {
+      const actor = required(state.players[seat]).id;
+      const result = applyCommandV7(state, actor, command);
+      if (!result.accepted) throw new Error(result.error.code);
+      return result.state;
+    };
+    const blockaded = run(
+      run(run(start, 0, { kind: "END_TURN" }), 1, {
+        kind: "MOVE",
+        unitId: navalUnitAtV7(start, { x: 4, y: 5 }).id,
+        path: [{ x: 4, y: 4 }, at],
+      }),
+      1,
+      { kind: "END_TURN" },
+    );
+    const { host, app } = rig(blockaded);
+    host.callbacks?.onSelection({ kind: "TILE", at });
+    expect(
+      requiredElement<HTMLElement>(".v7-selection-dock [data-dock-population]")
+        .dataset.dockPopulation,
+    ).toBe("0");
+    const reason = requiredElement<HTMLElement>(
+      ".v7-selection-dock [data-dock-shut]",
+    );
+    expect(reason.dataset.dockShut).toBe("BLOCKADED");
+    expect(reason.textContent).toBe(DOCK_BLOCKADED_TEXT_V7);
     app.destroy();
   });
 

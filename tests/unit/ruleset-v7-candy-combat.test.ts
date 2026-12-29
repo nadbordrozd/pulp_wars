@@ -263,7 +263,7 @@ describe("Splat (section 7)", () => {
     ).toMatchObject({ bounce: "NONE", bounceTo: null });
   });
 
-  it("rejects malformed Splat and Toss lists", () => {
+  it("rejects malformed Splat lists", () => {
     const state = field({ role: "GUARD" });
     const guard = idAt(state, TARGET);
     const gumdrop = idAt(state, at(5, 3));
@@ -277,10 +277,6 @@ describe("Splat (section 7)", () => {
       }),
     ).toBeNull();
     expect(parseGameStateV7({ ...state, splattedThisTurn: [999] })).toBeNull();
-    expect(parseGameStateV7({ ...state, tossedThisTurn: [999] })).toBeNull();
-    expect(
-      parseGameStateV7({ ...state, tossedThisTurn: [gumdrop, gumdrop] }),
-    ).toBeNull();
     expect(
       parseGameStateV7({
         ...state,
@@ -773,7 +769,7 @@ describe("Sugar Toss (section 9)", () => {
     targetUnitId: idAt(state, target),
   });
 
-  it("heals an own land unit within two tiles by 2, once per target per turn", () => {
+  it("heals an own land unit within two tiles by 2, and so may the next Gunner", () => {
     const state = field({}, [
       { seat: 0, role: "FIGHTER", at: at(5, 5), hp: 4 },
       { seat: 0, role: "GUARD", at: at(4, 3), hp: 17 },
@@ -800,7 +796,6 @@ describe("Sugar Toss (section 9)", () => {
       },
     ]);
     expect(unitAtV7(result.state, at(5, 5)).hp).toBe(6);
-    expect(result.state.tossedThisTurn).toEqual([gumdrop.id]);
     expect(unitAtV7(result.state, GUNNER).activation).toMatchObject({
       specialActed: true,
       handled: true,
@@ -809,18 +804,13 @@ describe("Sugar Toss (section 9)", () => {
     expect(unitAtV7(result.state, at(5, 5)).activation).toEqual(
       gumdrop.activation,
     );
-    // A second Gunner cannot toss to the same unit this turn.
+    // A second Gunner may toss to the same unit (`pulp_wars-moh3`).
     const second: CommandV7 = {
       kind: "SUGAR_TOSS",
       unitId: idAt(result.state, at(6, 4)),
       targetUnitId: gumdrop.id,
     };
-    expect(rejectedV7(result.state, second)).toEqual({
-      code: "SUGAR_TOSS_NOT_LEGAL",
-      params: { reason: "ALREADY_TOSSED" },
-    });
-    // The list is emptied at End Turn.
-    expect(endTurn(result.state).state.tossedThisTurn).toEqual([]);
+    expect(unitAtV7(playV7(result.state, second).state, at(5, 5)).hp).toBe(8);
   });
 
   it("offers exactly the accepted tosses", () => {
@@ -828,7 +818,7 @@ describe("Sugar Toss (section 9)", () => {
       { seat: 0, role: "FIGHTER", at: at(5, 5), hp: 4 },
       { seat: 0, role: "GUARD", at: at(4, 3) },
       { seat: 0, role: "KNIGHT", at: at(8, 3), hp: 2 },
-      { seat: 0, role: "FIGHTER", at: at(6, 3), hp: 4, tossed: true },
+      { seat: 0, role: "FIGHTER", at: at(6, 3), hp: 10 },
       { seat: 0, role: "MARKSMAN", at: at(6, 5), hp: 3 },
     ]);
     const offered = expectOfferedAcceptedV7(state, "SUGAR_TOSS");

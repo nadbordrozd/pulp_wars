@@ -159,9 +159,9 @@ describe("the Gibbering Mass: the identity (7r91)", () => {
   // (`pulp_wars-5ti.16`) took 7r92 after it, the Undead Drowned Fleet
   // (`pulp_wars-5ti.17`) 7r93.
   it("was 7r91 after 7r90, both save keys obsolete now, a 7r90 state refused", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
-    expect(PRIOR_RULESET_7_IDS.slice(-67, -65)).toEqual([
+    expect(PRIOR_RULESET_7_IDS.slice(89, 91)).toEqual([
       "pulp-wars-poc-7r90",
       "pulp-wars-poc-7r91",
     ]);

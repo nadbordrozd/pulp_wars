@@ -3,7 +3,7 @@ import {
   PRIOR_RULESET_7_IDS,
   RULESET_7_ID,
   SAVE_STORAGE_KEY_V7,
-  SNOW_BALM_HEAL_V7,
+  HEALER_HEAL_V7,
   effectiveRoleRuleV7,
   parseGameStateV7,
   previewFrostBreathV7,
@@ -81,10 +81,10 @@ describe("the identity (pulp_wars-xt9c)", () => {
   // Freezes ice docks (`pulp_wars-jjzz`) took 7r141 after it, and the Ice
   // Folk sea beasts (`pulp_wars-lf1r`) 7r142.
   it("was 7r140 after 7r139, both save keys obsolete now", () => {
-    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r157");
+    expect(RULESET_7_ID).toBe("pulp-wars-poc-7r158");
     expect(SAVE_STORAGE_KEY_V7).toBe("pulpWars.save.v7.match");
-    expect(PRIOR_RULESET_7_IDS.at(-17)).toBe("pulp-wars-poc-7r140");
-    expect(PRIOR_RULESET_7_IDS.at(-18)).toBe("pulp-wars-poc-7r139");
+    expect(PRIOR_RULESET_7_IDS.at(139)).toBe("pulp-wars-poc-7r140");
+    expect(PRIOR_RULESET_7_IDS.at(138)).toBe("pulp-wars-poc-7r139");
     expect(OBSOLETE_SAVE_STORAGE_KEYS_V7.at(-18)).toBe(
       "pulpWars.save.v7r139.current",
     );
@@ -124,7 +124,7 @@ describe("the Ice Witch's Snow Balm (section 21.6)", () => {
     );
   };
 
-  it("heals every wounded own unit around her 3 (capped) and thaws a Frozen one, in one action", () => {
+  it("heals every wounded own unit around her 4 (capped) and thaws a Frozen one, in one action", () => {
     const state = build();
     const witch = navalUnitAtV7(state, WITCH);
     const yeti = navalUnitAtV7(state, { x: 1, y: 1 });
@@ -132,7 +132,7 @@ describe("the Ice Witch's Snow Balm (section 21.6)", () => {
     const hunter = navalUnitAtV7(state, { x: 1, y: 2 });
     const far = navalUnitAtV7(state, { x: 0, y: 1 });
     const enemy = navalUnitAtV7(state, { x: 3, y: 2 });
-    expect(SNOW_BALM_HEAL_V7).toBe(3);
+    expect(HEALER_HEAL_V7).toBe(4);
     const offered = commandsOf(state).filter(
       (command) => "unitId" in command && command.unitId === witch.id,
     );
@@ -142,8 +142,8 @@ describe("the Ice Witch's Snow Balm (section 21.6)", () => {
     const preview = previewSnowBalmV7(viewOf(state), witch.id);
     const result = acceptV7(state, 0, { kind: "SNOW_BALM", unitId: witch.id });
     const after = result.state;
-    expect(navalUnitV7(after, yeti.id).hp).toBe(7);
-    // One HP short of its maximum: healed 1, not 3.
+    expect(navalUnitV7(after, yeti.id).hp).toBe(8);
+    // One HP short of its maximum: healed 1, not 4.
     expect(navalUnitV7(after, hunter.id).hp).toBe(hunter.maxHp);
     expect(after.frozen.some((entry) => entry.unitId === walrus.id)).toBe(
       false,
@@ -161,8 +161,8 @@ describe("the Ice Witch's Snow Balm (section 21.6)", () => {
       results: [
         {
           unitId: yeti.id,
-          amount: 3,
-          hpAfter: 7,
+          amount: 4,
+          hpAfter: 8,
           curedPlague: false,
           curedBitten: false,
           curedFrozen: false,

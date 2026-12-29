@@ -3369,7 +3369,6 @@ function withLabGiantV7(state: GameStateV7): GameStateV7 {
       movedPathLength: 0,
       attacked: !active,
       attacksUsed: active ? 0 : 1,
-      tendedThisTurn: false,
       inspired: false,
       overrunActive: false,
       escapeAvailable: false,

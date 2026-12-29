@@ -751,7 +751,6 @@ describe("ruleset-7 all-Human parity digests", () => {
               (key === "sugarRush" ||
                 key === "crumbs" ||
                 key === "splattedThisTurn" ||
-                key === "tossedThisTurn" ||
                 // pulp_wars-w49.15: the empty hunted list (Pack Hunt).
                 key === "huntedThisTurn" ||
                 // pulp_wars-w49.35: the empty Berserk list.

@@ -353,7 +353,6 @@ export const DISRUPTION_STATE_KEY_CLASSES_V7: Readonly<
   // `pulp_wars-eg3k` (7r146): a Mothership's own beams this turn.
   mothershipBeams: "NOT_A_STATUS",
   bloodDebts: "NOT_A_STATUS",
-  tossedThisTurn: "NOT_A_STATUS",
   berserkThisTurn: "NOT_A_STATUS",
   feastedThisTurn: "NOT_A_STATUS",
   // The neutral units' registry (breed, home, who provoked it; an Unbound

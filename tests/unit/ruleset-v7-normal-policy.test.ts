@@ -57,7 +57,6 @@ const READY: UnitStateV7["activation"] = {
   movedPathLength: 0,
   attacked: false,
   attacksUsed: 0,
-  tendedThisTurn: false,
   inspired: false,
   overrunActive: false,
   escapeAvailable: false,
@@ -127,6 +126,8 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
       "./v7-dinosaur",
       "./v7-martian",
       "./v7-ice-folk",
+      // `pulp_wars-moh3`: what a heal must restore to matter (two numbers).
+      "./v7-healing",
       "./v7-dwarf",
       // pulp_wars-w49.17: the ninth unit's positional values (public view
       // only).
@@ -1407,7 +1408,7 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
     const source = upgradeRetainedPublicViewV7(retained);
 
     expect(canonicalJson(retained)).toBe(retainedBytes);
-    expect(source.rulesetId).toBe("pulp-wars-poc-7r157");
+    expect(source.rulesetId).toBe("pulp-wars-poc-7r158");
     expect(source.viewer.factionTreeId).toBe("ORIGINAL_BASELINE_V5");
     expect(
       source.players.every(
@@ -1443,7 +1444,6 @@ describe("ruleset-7 revision-4 Normal public policy", () => {
                 "escapeAvailable",
                 "recovered",
                 "specialActed",
-                "tendedThisTurn",
               ].sort(),
             ),
       ),

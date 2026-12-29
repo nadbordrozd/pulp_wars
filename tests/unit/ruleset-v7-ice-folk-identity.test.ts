@@ -42,9 +42,11 @@ import { goblinSetupV7 } from "../fixtures/v7-goblin-arena";
 // pins follow the current identity.
 
 /** The revision number of the current identity (`pulp-wars-poc-7rNN`). */
-const REVISION = 157;
+const REVISION = 158;
 const ID = `pulp-wars-poc-7r${REVISION}`;
 const PREVIOUS_ID = `pulp-wars-poc-7r${REVISION - 1}`;
+/** The last ruleset whose saves are not carried over (docs/architecture/SAVES.md). */
+const REFUSED_ID = "pulp-wars-poc-7r156";
 
 class MemoryStorage implements StorageAdapter {
   readonly values: Map<string, string>;
@@ -79,7 +81,7 @@ describe("the Ice Folk revision identity", () => {
     expect([...OBSOLETE_SAVE_STORAGE_KEYS_V7]).toEqual([
       "pulpWars.save.v7.current",
       ...Array.from(
-        { length: REVISION - 2 },
+        { length: 155 },
         (_, index) => `pulpWars.save.v7r${index + 2}.current`,
       ),
     ]);
@@ -87,7 +89,7 @@ describe("the Ice Folk revision identity", () => {
   });
 
   it("cleans the obsolete keys through the previous identity's and preserves everything else", () => {
-    const previousKey = `pulpWars.save.v7r${REVISION - 1}.current`;
+    const previousKey = "pulpWars.save.v7r156.current";
     const storage = new MemoryStorage([
       ["pulpWars.save.v7r22.current", "martian"],
       [previousKey, "previous"],
@@ -147,9 +149,9 @@ describe("the Ice Folk revision identity", () => {
       parseSaveV7(
         JSON.stringify({
           ...save,
-          rulesetId: PREVIOUS_ID,
-          setup: oldSetup,
-          state: { ...save.state, rulesetId: PREVIOUS_ID },
+          rulesetId: REFUSED_ID,
+          setup: { ...setup, rulesetId: REFUSED_ID },
+          state: { ...save.state, rulesetId: REFUSED_ID },
         }),
       ),
     ).toMatchObject({ kind: "INCOMPATIBLE" });
