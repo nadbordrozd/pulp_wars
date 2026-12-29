@@ -1,3 +1,6 @@
 dist
+dist-android
+android/*
+!android/app-identity.json
 node_modules
 .beads

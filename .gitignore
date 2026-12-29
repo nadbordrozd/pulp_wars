@@ -11,6 +11,16 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# The Android app (docs/ANDROID.md): the page built for it, and what Gradle
+# and `cap sync` write. Never a signing key or its passwords.
+dist-android/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*signing*.properties
+
 # Chibi pipeline record locks and in-flight record writes (pulp_wars-28w)
 .batch-*.lock
 .records.lock

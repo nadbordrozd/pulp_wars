@@ -6,10 +6,15 @@
   "scripts": {
     "dev": "vite --host localhost --port 6173 --strictPort",
     "build": "tsc -p tsconfig.json && vite build",
+    "build:android": "tsc -p tsconfig.json && vite build --mode android",
+    "android:icons": "tsx scripts/art/android-icons.ts bake",
+    "android:sync": "npm run build:android && CAP_TELEMETRY_DISABLED=1 cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:bundle": "npm run android:sync && cd android && ./gradlew bundleRelease",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.engine.json && tsc -p tsconfig.art.json",
     "lint": "eslint . --max-warnings 0",
-    "format": "prettier --write src tests scripts index.html package.json package-lock.json tsconfig.json tsconfig.engine.json tsconfig.art.json vite.config.ts eslint.config.js",
-    "format:check": "prettier --check src tests scripts index.html package.json package-lock.json tsconfig.json tsconfig.engine.json tsconfig.art.json vite.config.ts eslint.config.js",
+    "format": "prettier --write src tests scripts index.html package.json package-lock.json tsconfig.json tsconfig.engine.json tsconfig.art.json vite.config.ts eslint.config.js capacitor.config.ts android/app-identity.json",
+    "format:check": "prettier --check src tests scripts index.html package.json package-lock.json tsconfig.json tsconfig.engine.json tsconfig.art.json vite.config.ts eslint.config.js capacitor.config.ts android/app-identity.json",
     "audio:theme-prompts": "tsx scripts/audio/theme-prompts.ts",
     "audio:stock-sound-choices": "tsx scripts/audio/stock-sound-choices.ts",
     "audio:elevenlabs-sfx": "tsx scripts/audio/elevenlabs-sfx.ts",
@@ -107,6 +112,10 @@
     "check:full": "npm run check && npm run test:sim"
   },
   "devDependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
     "@eslint/js": "^10.0.1",
     "@fontsource/bowlby-one": "5.3.0",
     "@fontsource/public-sans": "5.3.0",

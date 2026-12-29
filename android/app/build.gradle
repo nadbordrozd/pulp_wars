@@ -1,0 +1,129 @@
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+
+// The app's id, name and version, written once: android/app-identity.json.
+def identity = new JsonSlurper().parse(rootProject.file('app-identity.json'), 'UTF-8')
+
+// Release signing (docs/ANDROID.md, "Signing"). The key and its passwords
+// stay outside the repository: a properties file names them, and this
+// computer says where that file is, in the environment variable
+// PULP_WARS_SIGNING_PROPERTIES or as pulpWars.signingProperties in the
+// git-ignored android/local.properties.
+def localProperties = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localProperties.load(it) }
+def signingPath = System.getenv('PULP_WARS_SIGNING_PROPERTIES') ?:
+        localProperties.getProperty('pulpWars.signingProperties')
+
+def signing = new Properties()
+def signingKeyFile = null
+def signingProblem = null
+def repository = rootProject.projectDir.parentFile.canonicalFile.toPath()
+def isInRepository = { File file -> file.canonicalFile.toPath().startsWith(repository) }
+
+if (!signingPath) {
+    signingProblem = 'no signing properties file is named: set PULP_WARS_SIGNING_PROPERTIES, ' +
+            'or pulpWars.signingProperties in android/local.properties'
+} else {
+    def signingFile = new File(signingPath)
+    if (!signingFile.absolute) {
+        signingProblem = "the path of the signing properties file must be a full path, not ${signingPath}"
+    } else if (!signingFile.isFile()) {
+        signingProblem = "there is no signing properties file at ${signingPath}"
+    } else if (isInRepository(signingFile)) {
+        signingProblem = 'the signing properties file must be outside the repository'
+    } else {
+        signingFile.withInputStream { signing.load(it) }
+        def missing = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].findAll { !signing.getProperty(it) }
+        if (missing) {
+            signingProblem = "${signingPath} lacks ${missing.join(', ')}"
+        } else {
+            def named = new File(signing.getProperty('storeFile'))
+            signingKeyFile = named.absolute ? named : new File(signingFile.parentFile, named.path)
+            if (!signingKeyFile.isFile()) {
+                signingProblem = "there is no key store at ${signingKeyFile}, named by ${signingPath}"
+            } else if (isInRepository(signingKeyFile)) {
+                signingProblem = 'the key store must be outside the repository'
+            }
+        }
+    }
+}
+
+android {
+    // The package of the Java code only. It is not the app's id, and it stays
+    // when the id changes.
+    namespace = 'pulpwars.shell'
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId = identity.applicationId
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode = identity.versionCode
+        versionName = identity.versionName
+        manifestPlaceholders = [appName: identity.appName]
+    }
+
+    androidResources {
+        // The template's list: every file of the page is packaged, also one
+        // whose name starts with an underscore.
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+
+    signingConfigs {
+        if (signingProblem == null) {
+            release {
+                storeFile = signingKeyFile
+                storePassword = signing.getProperty('storePassword')
+                keyAlias = signing.getProperty('keyAlias')
+                keyPassword = signing.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Beside an app installed from Google Play, not instead of it.
+            applicationIdSuffix = '.debug'
+            versionNameSuffix = '-debug'
+            manifestPlaceholders = [appName: "${identity.appName} (debug)".toString()]
+        }
+        release {
+            minifyEnabled = true
+            shrinkResources = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingProblem == null) signingConfig = signingConfigs.release
+        }
+    }
+}
+
+// A release nobody signed is of no use; say so before the build starts.
+def releaseTasks = ['assembleRelease', 'bundleRelease', 'packageRelease', 'packageReleaseBundle', 'signReleaseBundle']
+gradle.taskGraph.whenReady { graph ->
+    if (signingProblem != null && graph.allTasks.any { it.project == project && it.name in releaseTasks }) {
+        throw new GradleException("The release build of ${identity.appName} is not signed: ${signingProblem}. " +
+                'See docs/ANDROID.md, "Signing".')
+    }
+}
+
+// The page is copied in by `npm run android:sync`; without it the app is empty.
+def gamePage = file('src/main/assets/public/index.html')
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    doFirst {
+        if (!gamePage.isFile()) {
+            throw new GradleException('The game is not copied in yet: run `npm run android:sync` in the repository first.')
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.activity:activity:$rootProject.ext.androidxActivityVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$rootProject.ext.androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+// Written by `npx cap sync android`; checked in.
+apply from: 'capacitor.build.gradle'

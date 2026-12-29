@@ -476,6 +476,17 @@ describe("game audio", () => {
     expect(audio.play("impact.hit")).toBe("PLAYED");
   });
 
+  it("is silent while the Android app is in the background, whatever the page says", () => {
+    const output = new FakeOutput();
+    const audio = new GameAudioV1({ storage: null, output });
+    audio.unlock();
+    audio.setBackground(true);
+    expect(audio.play("impact.hit")).toBe("HIDDEN");
+    audio.setBackground(false);
+    expect(audio.play("impact.hit")).toBe("PLAYED");
+    expect(output.pauses).toEqual([true, false]);
+  });
+
   it("asks the device for the screen's theme once a gesture has opened it", () => {
     let hidden = false;
     const output = new FakeOutput();

@@ -299,6 +299,6 @@ describe("turning the worker off from the page", () => {
     expect(main).toContain("workerEnabled: ASSET_CACHE_WORKER_ENABLED_V1");
     expect(main).toContain("base: import.meta.env.BASE_URL");
     expect(main).toContain("href: globalThis.location.href");
-    expect(main).toContain("void assetCache.pageLoaded();");
+    expect(main).toContain("void assetCache?.pageLoaded();");
   });
 });

@@ -189,6 +189,12 @@ export function syncPickerV7(label: HTMLElement): void {
   }
 }
 
+/** Whether a picker's list is open in the document. */
+export function pickerListOpenV7(documentRoot: Document): boolean {
+  const open = OPEN_PICKERS.get(documentRoot);
+  return open !== undefined && documentRoot.getElementById(open.id) !== null;
+}
+
 /** Closes any open picker list in the document. */
 export function closePickersV7(documentRoot: Document): void {
   const open = OPEN_PICKERS.get(documentRoot);

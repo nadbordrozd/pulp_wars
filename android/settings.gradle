@@ -1,0 +1,5 @@
+rootProject.name = 'pulp-wars'
+include ':app'
+
+// Written by `npx cap sync android` from capacitor.config.ts; checked in.
+apply from: 'capacitor.settings.gradle'

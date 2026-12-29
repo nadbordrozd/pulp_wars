@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/art/android-icons.ts. -->
+<resources>
+    <!-- The home-screen icon's plate (scripts/art/favicon/recipes.json). -->
+    <color name="ic_launcher_background">#f6eedc</color>
+</resources>

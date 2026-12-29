@@ -353,12 +353,21 @@ describe("recorded sound clips", () => {
   });
 
   it("finds no large or uncompressed audio file anywhere in the repository", () => {
-    const skipped = new Set(["node_modules", "dist", ".git", ".claude"]);
+    const skipped = new Set([
+      "node_modules",
+      "dist",
+      "dist-android",
+      ".git",
+      ".claude",
+    ]);
+    // `npm run android:sync` copies the built page here (git-ignored).
+    const copied = join(ROOT, "android/app/src/main/assets/");
     const offenders = readdirSync(ROOT)
       .filter((entry) => !skipped.has(entry))
       .map((entry) => join(ROOT, entry))
       .filter((path) => statSync(path).isDirectory())
       .flatMap(audioFilesUnder)
+      .filter((path) => !path.startsWith(copied))
       .filter(
         (path) =>
           statSync(path).size >

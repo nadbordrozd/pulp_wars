@@ -282,6 +282,7 @@ import {
   idleRecoveryChipV7,
   idleRecoveryExplanationV7,
 } from "../recovery-presentation-v7";
+import { ANDROID_APP_V7, ANDROID_APP_VERSION_V7 } from "../../app/app-build-v7";
 import { downloadJsonFile } from "../../app/browser-download";
 import {
   joinCodeFromSearchV7,
@@ -328,9 +329,12 @@ import {
   randomOpponentFactionsV7,
   type QuickDifficultyV7,
 } from "../quick-start-v7";
+import { backStepV7, type BackStateV7 } from "../back-button-v7";
 import {
+  closePickersV7,
   fillPickerOptionsV7,
   pickerFieldV7,
+  pickerListOpenV7,
   syncPickersV7,
   type PickerStyleV7,
 } from "./picker-v7";
@@ -1078,6 +1082,13 @@ export const RETRY_MISSION_LABEL_V7 = "Retry mission";
 export const REPLAY_MISSION_LABEL_V7 = "Replay mission";
 export const RETRY_MISSION_QUESTION_V7 = "Restart this mission?";
 export const RETRY_MISSION_DETAIL_V7 = "Your progress in it will be lost.";
+/** Where the player's stars and campaign are kept. */
+const HERE_V7 = ANDROID_APP_V7 ? "on this device" : "in this browser";
+/** Leaving a match with the Android Back button (bead pulp_wars-ckkt.1). */
+export const LEAVE_MATCH_QUESTION_V7 = "Save & quit?";
+export const LEAVE_MATCH_DETAIL_V7 =
+  "Continue in the main menu brings it back.";
+export const LEAVE_MATCH_STAY_LABEL_V7 = "Keep playing";
 export const RIFT_LABEL_V7 = "Only flyers";
 export const RIFT_TOOLTIP_V7 =
   "A Rift: only flying units can cross or stand on it, and nothing can be built on it.";
@@ -2075,6 +2086,11 @@ export class Ruleset7DomAppView {
    * Settings') Retry mission waits for the player's answer.
    */
   #retryConfirm = false;
+  /**
+   * The Android app's Back button (bead pulp_wars-ckkt.1): pressed in a
+   * match with nothing open, "Save & quit?" waits for the answer.
+   */
+  #leaveConfirm = false;
   #unitHelpModal: HTMLElement | null = null;
   #modalReturnAction: string | null = null;
   /**
@@ -2352,12 +2368,14 @@ export class Ruleset7DomAppView {
     this.#analytics = options.analytics ?? NO_ANALYTICS_V7;
     this.#publicBoard = options.leaderboard ?? NO_LEADERBOARD_V7;
     this.#onOnlineMatchStarted = options.onOnlineMatchStarted;
+    // The Android app is offline: nothing that asks a server is in its
+    // bundle, and with no transport there is no way in either.
     this.#onlineHistory =
-      options.online === undefined || options.online === null
+      ANDROID_APP_V7 || options.online === undefined || options.online === null
         ? null
         : new OnlineMatchHistoryV7(this.#settingsStorage, options.online.kind);
     this.#online =
-      options.online === undefined || options.online === null
+      ANDROID_APP_V7 || options.online === undefined || options.online === null
         ? null
         : new OnlineLobbySessionV7({
             transport: options.online,
@@ -2709,7 +2727,8 @@ export class Ruleset7DomAppView {
    * scrim; the mandatory reward, results and error dialogs never close.
    */
   #dismissPopup(): boolean {
-    if (this.#selectedRecruitHelp !== null) this.#closeRecruitHelp();
+    if (this.#leaveConfirm) this.#closeLeaveConfirm();
+    else if (this.#selectedRecruitHelp !== null) this.#closeRecruitHelp();
     else if (this.#selectedUnitHelpId !== null) this.#closeUnitHelp();
     else if (this.#dockDetailsKey !== null) this.#closeDockDetails();
     else if (this.#screen !== "MATCH") this.#closeOverlay();
@@ -2739,43 +2758,8 @@ export class Ruleset7DomAppView {
     const modal = this.#root.querySelector<HTMLElement>('[aria-modal="true"]');
     if (modal !== null) {
       if (event.key === "Tab") this.#trapModalFocus(event, modal);
-      else if (event.key === "Escape") {
-        if (modal.dataset.v7Region === "achievement-notice") {
-          event.preventDefault();
-          this.#dismissAchievementNotice();
-        } else if (this.#selectedRecruitHelp !== null) {
-          event.preventDefault();
-          this.#closeRecruitHelp();
-        } else if (this.#selectedUnitHelpId !== null) {
-          event.preventDefault();
-          this.#closeUnitHelp();
-        } else if (this.#dockDetailsKey !== null) {
-          event.preventDefault();
-          this.#closeDockDetails();
-        } else if (this.#screen === "TECH" && this.#selectedTech !== null) {
-          event.preventDefault();
-          this.#closeTechDetail(this.#selectedTech);
-        } else if (this.#screen !== "MATCH") {
-          event.preventDefault();
-          this.#closeOverlay();
-        } else if (this.#retryConfirm) {
-          // Retry mission: Escape answers with Cancel.
-          event.preventDefault();
-          this.#closeRetryConfirm();
-        } else if (this.#onlineLeaveConfirm) {
-          // Leave online game: Escape answers with Stay.
-          event.preventDefault();
-          this.#closeOnlineLeaveConfirm();
-        } else if (this.#onlineForfeitConfirm) {
-          // Forfeit: Escape answers with Keep playing.
-          event.preventDefault();
-          this.#closeOnlineForfeitConfirm();
-        } else if (this.#endTurnConfirm) {
-          // The Cultists: Escape answers the End Turn question with Back.
-          event.preventDefault();
-          this.#closeEndTurnConfirm();
-        }
-      }
+      else if (event.key === "Escape" && this.#closeModal(modal))
+        event.preventDefault();
       return;
     }
     if (
@@ -2785,78 +2769,7 @@ export class Ruleset7DomAppView {
       return;
     if (event.key === "Escape") {
       event.preventDefault();
-      this.#clearFirstStepOutOfMoves();
-      this.#boardHost.resetInspectionCycle?.();
-      if (this.#compactMenuOpen) {
-        // Bead pulp_wars-2yc.98: Escape first closes the match menu, and
-        // the focus goes back to its toggle.
-        this.#compactMenuOpen = false;
-        this.#pendingFocusAction = "compact-menu";
-        this.#render();
-        return;
-      }
-      if (this.#tileChooser !== null) {
-        // Tile actions: Escape first closes the tile's chooser.
-        this.#closeTileChooser(true);
-        this.#queueBoardFocus();
-        return;
-      }
-      if (this.#statusPopover !== null) {
-        // Bead pulp_wars-2yc.86: Escape first closes a status chip's
-        // popover, and the focus goes back to its chip.
-        this.#pendingFocusAction = `status-chip-${this.#statusPopover.status}`;
-        this.#statusPopover = null;
-        this.#render();
-        return;
-      }
-      if (this.#screen !== "MATCH") this.#screen = "MATCH";
-      else if (this.#kaboomArmedUnitId !== null) {
-        // Revision 17: Escape first disarms an armed Kaboom!.
-        this.#kaboomArmedUnitId = null;
-        this.#kaboomHoverUnitId = null;
-        this.#pendingFocusAction = "command-kaboom";
-        this.#render();
-        return;
-      } else if (this.#layEggPick !== null) {
-        // Revision 19: Escape first leaves the nest-tile picking.
-        this.#cancelLayEggPick();
-        return;
-      } else if (this.#martianPick !== null) {
-        // The Martian revision: Escape first steps back out of the aiming.
-        this.#cancelMartianPick(true);
-        return;
-      } else if (this.#iceFolkPick !== null) {
-        // The Ice Folk revision: Escape first leaves the aiming.
-        this.#cancelIceFolkPick();
-        return;
-      } else if (this.#dwarfPick !== null) {
-        // The Dwarf revision: Escape first steps back out of the aiming.
-        this.#cancelDwarfPick(true);
-        return;
-      } else if (this.#candyPick !== null) {
-        // The Candy revision: Escape first disarms the Rush or the aiming.
-        this.#cancelCandyPick();
-        return;
-      } else if (this.#giantPick !== null) {
-        // The giants' signatures: Escape first steps back out of the aiming.
-        this.#cancelGiantPick(true);
-        return;
-      } else if (this.#curiosityPick !== null) {
-        // Map curiosities round 3: Escape first disarms the Zap or Fire.
-        this.#cancelCuriosityPick();
-        return;
-      } else if (this.#freezePick !== null) {
-        // The frozen sea: Escape first disarms Freeze.
-        this.#cancelFreezePick();
-        return;
-      } else if (this.#cultPick !== null) {
-        // The Cultists: Escape first disarms the Sacrifice or the Seize,
-        // and steps back out of a Summon's tile to its helper.
-        this.#cancelCultPick(true);
-        return;
-      } else this.#selection = null;
-      this.#render();
-      this.#queueBoardFocus();
+      this.#closeOnBoard();
       return;
     }
     const key = event.key.toLowerCase();
@@ -2879,6 +2792,232 @@ export class Ruleset7DomAppView {
       }
     }
   };
+
+  /**
+   * Closes the dialog on top, as Escape does, and says whether it could: a
+   * city's reward, the end of a match and an error wait for their answer.
+   */
+  #closeModal(modal: HTMLElement): boolean {
+    if (modal.dataset.v7Region === "leave-confirm") this.#closeLeaveConfirm();
+    else if (modal.dataset.v7Region === "achievement-notice")
+      this.#dismissAchievementNotice();
+    else if (this.#selectedRecruitHelp !== null) this.#closeRecruitHelp();
+    else if (this.#selectedUnitHelpId !== null) this.#closeUnitHelp();
+    else if (this.#dockDetailsKey !== null) this.#closeDockDetails();
+    else if (this.#screen === "TECH" && this.#selectedTech !== null)
+      this.#closeTechDetail(this.#selectedTech);
+    else if (this.#screen !== "MATCH") this.#closeOverlay();
+    // Retry mission: Escape answers with Cancel.
+    else if (this.#retryConfirm) this.#closeRetryConfirm();
+    // Leave online game: Escape answers with Stay.
+    else if (this.#onlineLeaveConfirm) this.#closeOnlineLeaveConfirm();
+    // Forfeit: Escape answers with Keep playing.
+    else if (this.#onlineForfeitConfirm) this.#closeOnlineForfeitConfirm();
+    // The Cultists: Escape answers the End Turn question with Back.
+    else if (this.#endTurnConfirm) this.#closeEndTurnConfirm();
+    else return false;
+    return true;
+  }
+
+  /**
+   * Escape on the board: closes one thing, the last one opened first (the
+   * match menu, a chooser, a popover, an aiming step), else the selection.
+   */
+  #closeOnBoard(): void {
+    this.#clearFirstStepOutOfMoves();
+    this.#boardHost.resetInspectionCycle?.();
+    if (this.#compactMenuOpen) {
+      // Bead pulp_wars-2yc.98: Escape first closes the match menu, and
+      // the focus goes back to its toggle.
+      this.#compactMenuOpen = false;
+      this.#pendingFocusAction = "compact-menu";
+      this.#render();
+      return;
+    }
+    if (this.#tileChooser !== null) {
+      // Tile actions: Escape first closes the tile's chooser.
+      this.#closeTileChooser(true);
+      this.#queueBoardFocus();
+      return;
+    }
+    if (this.#statusPopover !== null) {
+      // Bead pulp_wars-2yc.86: Escape first closes a status chip's
+      // popover, and the focus goes back to its chip.
+      this.#pendingFocusAction = `status-chip-${this.#statusPopover.status}`;
+      this.#statusPopover = null;
+      this.#render();
+      return;
+    }
+    if (this.#screen !== "MATCH") this.#screen = "MATCH";
+    else if (this.#kaboomArmedUnitId !== null) {
+      // Revision 17: Escape first disarms an armed Kaboom!.
+      this.#kaboomArmedUnitId = null;
+      this.#kaboomHoverUnitId = null;
+      this.#pendingFocusAction = "command-kaboom";
+      this.#render();
+      return;
+    } else if (this.#layEggPick !== null) {
+      // Revision 19: Escape first leaves the nest-tile picking.
+      this.#cancelLayEggPick();
+      return;
+    } else if (this.#martianPick !== null) {
+      // The Martian revision: Escape first steps back out of the aiming.
+      this.#cancelMartianPick(true);
+      return;
+    } else if (this.#iceFolkPick !== null) {
+      // The Ice Folk revision: Escape first leaves the aiming.
+      this.#cancelIceFolkPick();
+      return;
+    } else if (this.#dwarfPick !== null) {
+      // The Dwarf revision: Escape first steps back out of the aiming.
+      this.#cancelDwarfPick(true);
+      return;
+    } else if (this.#candyPick !== null) {
+      // The Candy revision: Escape first disarms the Rush or the aiming.
+      this.#cancelCandyPick();
+      return;
+    } else if (this.#giantPick !== null) {
+      // The giants' signatures: Escape first steps back out of the aiming.
+      this.#cancelGiantPick(true);
+      return;
+    } else if (this.#curiosityPick !== null) {
+      // Map curiosities round 3: Escape first disarms the Zap or Fire.
+      this.#cancelCuriosityPick();
+      return;
+    } else if (this.#freezePick !== null) {
+      // The frozen sea: Escape first disarms Freeze.
+      this.#cancelFreezePick();
+      return;
+    } else if (this.#cultPick !== null) {
+      // The Cultists: Escape first disarms the Sacrifice or the Seize,
+      // and steps back out of a Summon's tile to its helper.
+      this.#cancelCultPick(true);
+      return;
+    } else this.#selection = null;
+    this.#render();
+    this.#queueBoardFocus();
+  }
+
+  /**
+   * The Android Back button (bead pulp_wars-ckkt.1, docs/ANDROID.md): one
+   * press closes one thing, as `backStepV7` decides. False when there was
+   * nothing left to close and the app should be left.
+   */
+  back(): boolean {
+    if (this.#destroyed) return false;
+    const step = backStepV7(this.#backState());
+    switch (step) {
+      case "WAIT":
+        return true;
+      case "SKIP_VICTORY_WAVE":
+        this.#releaseVictoryHold(true);
+        return true;
+      case "CLOSE_LIST":
+        closePickersV7(this.#document);
+        return true;
+      case "FRONT_UP":
+        if (this.#galleryOpen) this.#closeGallery();
+        else this.#frontUp();
+        return true;
+      case "LEAVE_APP":
+        return false;
+      case "KEEP_PLAYING":
+        this.#closeLeaveConfirm();
+        return true;
+      case "CLOSE_DIALOG": {
+        const modal = this.#openModal();
+        if (modal !== null && !this.#closeModal(modal))
+          this.#openLeaveConfirm();
+        return true;
+      }
+      case "LEAVE_FINISHED_MATCH": {
+        // The dialog's own way out: a mission's leads to its campaign.
+        const id = this.#snapshot.view?.setup.mission?.id;
+        if (id !== undefined && this.#inCampaignMission())
+          void this.#leaveFinishedMission(null, id);
+        else void this.#leaveFinishedMatch();
+        return true;
+      }
+      case "LEAVE_PAUSED_MATCH":
+        void this.#leaveErrorToMenu();
+        return true;
+      case "CLOSE_ON_BOARD":
+        this.#closeOnBoard();
+        return true;
+      case "ASK_TO_LEAVE":
+        this.#openLeaveConfirm();
+        return true;
+    }
+  }
+
+  #openModal(): HTMLElement | null {
+    return this.#root.querySelector<HTMLElement>('[aria-modal="true"]');
+  }
+
+  /** What is on screen, for the Back button's decision. */
+  #backState(): BackStateV7 {
+    const front =
+      this.#galleryOpen || this.#root.querySelector(".v7-front-shell") !== null;
+    const { phase } = this.#snapshot;
+    const modal = this.#openModal();
+    const region = modal?.dataset.v7Region;
+    return {
+      waitingForArt: this.#artWait !== null,
+      victoryWave: this.#victoryHold !== null,
+      listOpen: pickerListOpenV7(this.#document),
+      front: !front
+        ? null
+        : !this.#galleryOpen &&
+            (this.#frontPage === "MENU" || phase === "RECOVERY")
+          ? "TOP"
+          : "BELOW",
+      match:
+        front ||
+        (phase !== "ACTIVE" && phase !== "COMPLETE" && phase !== "ERROR")
+          ? null
+          : {
+              phase,
+              leaveQuestion: region === "leave-confirm",
+              dialog:
+                modal === null
+                  ? null
+                  : region === "results"
+                    ? "RESULTS"
+                    : region === "mandatory-reward" || region === "error"
+                      ? "MANDATORY"
+                      : "CLOSABLE",
+              openOnBoard: this.#somethingOpenOnBoard(),
+            },
+    };
+  }
+
+  /** Whether `#closeOnBoard` has something to close. */
+  #somethingOpenOnBoard(): boolean {
+    return (
+      this.#compactMenuOpen ||
+      this.#tileChooser !== null ||
+      this.#statusPopover !== null ||
+      this.#kaboomArmedUnitId !== null ||
+      this.#layEggPick !== null ||
+      this.#martianPick !== null ||
+      this.#iceFolkPick !== null ||
+      this.#dwarfPick !== null ||
+      this.#candyPick !== null ||
+      this.#giantPick !== null ||
+      this.#curiosityPick !== null ||
+      this.#freezePick !== null ||
+      this.#cultPick !== null ||
+      this.#selection !== null
+    );
+  }
+
+  /**
+   * The Android app went to the background or came back (bead
+   * pulp_wars-ckkt.1): the music and the sounds stop and go on with it.
+   */
+  setAppActive(active: boolean): void {
+    if (!this.#destroyed) this.#audio.setBackground(!active);
+  }
 
   /** A CHIBI raster settled: redraw once, after the current task. */
   #queueChibiRender(): void {
@@ -4095,6 +4234,20 @@ export class Ruleset7DomAppView {
     return { main, panel };
   }
 
+  /** One screen up from a front screen: Escape, and Android's Back. */
+  #frontUp(): void {
+    const missionId = this.#briefingMissionId;
+    if (this.#frontPage === "CAMPAIGN" && missionId !== null) {
+      // A briefing steps back to its card first.
+      this.#briefingMissionId = null;
+      this.#frontFocus = `[data-action="mission-${missionId.toLowerCase()}"]`;
+      this.#render();
+    } else if (this.#frontPage === "CAMPAIGN" && this.#campaignId !== null)
+      // A mission list steps back to the campaign map.
+      this.#openCampaignMap();
+    else this.#openFrontPage("MENU");
+  }
+
   /** The front screens' keys: the menu's arrows, and Escape to go back. */
   #onFrontKey(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -4107,16 +4260,7 @@ export class Ruleset7DomAppView {
       )
         return;
       event.preventDefault();
-      const missionId = this.#briefingMissionId;
-      if (this.#frontPage === "CAMPAIGN" && missionId !== null) {
-        // A briefing steps back to its card first.
-        this.#briefingMissionId = null;
-        this.#frontFocus = `[data-action="mission-${missionId.toLowerCase()}"]`;
-        this.#render();
-      } else if (this.#frontPage === "CAMPAIGN" && this.#campaignId !== null)
-        // A mission list steps back to the campaign map.
-        this.#openCampaignMap();
-      else this.#openFrontPage("MENU");
+      this.#frontUp();
       return;
     }
     // Developer mode: "pulpwars" typed on the menu or the campaign screen.
@@ -4125,6 +4269,7 @@ export class Ruleset7DomAppView {
       !(target instanceof HTMLInputElement) &&
       !(target instanceof HTMLTextAreaElement) &&
       !(target instanceof HTMLSelectElement) &&
+      !ANDROID_APP_V7 &&
       this.#devGesture.key(event.key)
     ) {
       this.#enableDevMode();
@@ -4205,6 +4350,8 @@ export class Ruleset7DomAppView {
 
   /** Seven quick taps of `target` turn developer mode on. */
   #listenForDevTaps(target: HTMLElement | null): void {
+    // The Android app has no developer mode.
+    if (ANDROID_APP_V7) return;
     target?.addEventListener("click", () => {
       const now = this.#document.defaultView?.performance.now() ?? Date.now();
       if (this.#devGesture.tap(now)) this.#enableDevMode();
@@ -5264,6 +5411,9 @@ export class Ruleset7DomAppView {
     author.append(
       text(this.#document, "p", "Pulp Wars", "v7-about-game"),
       text(this.#document, "p", "A game by Nadbor Drozd"),
+      ...(ANDROID_APP_V7
+        ? [text(this.#document, "p", `Version ${ANDROID_APP_VERSION_V7}`)]
+        : []),
       link(
         "nadbordrozd@gmail.com",
         "mailto:nadbordrozd@gmail.com",
@@ -6352,11 +6502,7 @@ export class Ruleset7DomAppView {
       );
     } else if (kind === "unavailable")
       note.replaceChildren(
-        text(
-          this.#document,
-          "p",
-          "Tribe stars can't be saved in this browser.",
-        ),
+        text(this.#document, "p", `Tribe stars can't be saved ${HERE_V7}.`),
       );
     else if (kind === "showcase")
       note.replaceChildren(
@@ -6758,6 +6904,8 @@ export class Ruleset7DomAppView {
   }
 
   #openGallery(): void {
+    // Developer mode is the only way in, and the Android app has none.
+    if (ANDROID_APP_V7) return;
     // The Gallery shows every faction: it opens when their art is in.
     const pending = this.#boardArtPending(FACTION_IDS_V7);
     if (pending !== null) {
@@ -7434,6 +7582,16 @@ export class Ruleset7DomAppView {
       warning.setAttribute("aria-live", "polite");
       warning.dataset.v7Region = "save-warning";
       nextChildren.push(warning);
+    }
+    // Android's Back (bead pulp_wars-ckkt.1): the question stands in for
+    // any other dialog, which is back when the player stays.
+    if (this.#leaveConfirm && this.#snapshot.phase !== "ACTIVE")
+      this.#leaveConfirm = false;
+    if (this.#leaveConfirm) {
+      for (const child of [...nextChildren])
+        if (child.getAttribute("aria-modal") === "true")
+          nextChildren.splice(nextChildren.indexOf(child), 1);
+      nextChildren.push(this.#leaveConfirmDialog());
     }
     // Every popup dims the rest of the screen with a scrim that also takes
     // the pointer, so no click reaches the board or HUD behind it.
@@ -12621,17 +12779,6 @@ export class Ruleset7DomAppView {
     const section = el(this.#document, "div", "v7-info-screen v7-settings");
     section.append(text(this.#document, "h2", "Settings"));
     const display = this.#displaySettings();
-    // Every sound with a play button, to audition them.
-    const soundTest = this.#document.createElement("details");
-    soundTest.className = "v7-developer-tools v7-sound-test-disclosure";
-    soundTest.open = this.#soundTestOpen;
-    soundTest.addEventListener("toggle", () => {
-      this.#soundTestOpen = soundTest.open;
-    });
-    soundTest.append(
-      text(this.#document, "summary", "Sound test"),
-      soundTestPanelV7(this.#document, this.#audio),
-    );
     const game = el(this.#document, "div", "button-row");
     // A campaign mission is retried after a question (bead
     // pulp_wars-hmyk.24); a skirmish restarts at once, as before.
@@ -12709,6 +12856,23 @@ export class Ruleset7DomAppView {
       );
       matchInfo.splice(0, 1, label, objective);
     }
+    // The Android app has neither the sound test nor the developer tools
+    // (with the two exports), which are for testing the game.
+    if (ANDROID_APP_V7) {
+      section.append(display, game, ...matchInfo);
+      return section;
+    }
+    // Every sound with a play button, to audition them.
+    const soundTest = this.#document.createElement("details");
+    soundTest.className = "v7-developer-tools v7-sound-test-disclosure";
+    soundTest.open = this.#soundTestOpen;
+    soundTest.addEventListener("toggle", () => {
+      this.#soundTestOpen = soundTest.open;
+    });
+    soundTest.append(
+      text(this.#document, "summary", "Sound test"),
+      soundTestPanelV7(this.#document, this.#audio),
+    );
     const developer = this.#document.createElement("details");
     developer.className = "v7-developer-tools";
     // Stays open across the re-render another setting triggers.
@@ -13421,7 +13585,7 @@ export class Ruleset7DomAppView {
         const unsaved = text(
           this.#document,
           "p",
-          "This win couldn't be saved in this browser, so the campaign won't show it.",
+          `This win couldn't be saved ${HERE_V7}, so the campaign won't show it.`,
           "v7-campaign-unsaved",
         );
         unsaved.dataset.v7Region = "campaign-unsaved";
@@ -13527,7 +13691,7 @@ export class Ruleset7DomAppView {
     const unsaved = text(
       this.#document,
       "p",
-      "Stars couldn't be saved in this browser.",
+      `Stars couldn't be saved ${HERE_V7}.`,
       "v7-grade-unsaved",
     );
     unsaved.dataset.v7Region = "star-record";
@@ -14275,6 +14439,7 @@ export class Ruleset7DomAppView {
   }
   async #restart(): Promise<void> {
     this.#retryConfirm = false;
+    this.#leaveConfirm = false;
     this.#compactMenuOpen = false;
     this.#releaseVictoryHold(false);
     this.#cancelPresentations();
@@ -18178,6 +18343,72 @@ export class Ruleset7DomAppView {
     retry.setAttribute("aria-label", "Retry: restart this mission");
     retry.onclick = () => void this.#restart();
     answers.append(cancel, retry);
+    modal.append(question, detail, answers);
+    return modal;
+  }
+
+  /** Android's Back in a match with nothing open: leave it? */
+  #openLeaveConfirm(): void {
+    this.#compactMenuOpen = false;
+    this.#leaveConfirm = true;
+    this.#pendingFocusAction = "leave-confirm-stay";
+    this.#render();
+  }
+
+  /** Answers "Save & quit?" with Keep playing. */
+  #closeLeaveConfirm(): void {
+    this.#leaveConfirm = false;
+    this.#render();
+    this.#queueBoardFocus();
+  }
+
+  /**
+   * "Save & quit?" (bead pulp_wars-ckkt.1): Keep playing (safe, first and
+   * focused) and the match menu's own Save & quit.
+   */
+  #leaveConfirmDialog(): HTMLElement {
+    const modal = el(
+      this.#document,
+      "section",
+      "v7-end-turn-confirm v7-retry-confirm",
+    );
+    modal.dataset.v7Region = "leave-confirm";
+    modal.setAttribute("role", "alertdialog");
+    modal.setAttribute("aria-modal", "true");
+    const question = text(
+      this.#document,
+      "p",
+      LEAVE_MATCH_QUESTION_V7,
+      "v7-end-turn-question",
+    );
+    question.id = "v7-leave-confirm-question";
+    const detail = text(
+      this.#document,
+      "p",
+      LEAVE_MATCH_DETAIL_V7,
+      "v7-retry-confirm-detail",
+    );
+    detail.id = "v7-leave-confirm-detail";
+    modal.setAttribute("aria-labelledby", question.id);
+    modal.setAttribute("aria-describedby", detail.id);
+    const answers = el(this.#document, "div", "button-row v7-end-turn-answers");
+    const stay = button(
+      this.#document,
+      LEAVE_MATCH_STAY_LABEL_V7,
+      "leave-confirm-stay",
+    );
+    stay.onclick = () => this.#closeLeaveConfirm();
+    const leave = button(
+      this.#document,
+      "Save & quit",
+      "leave-confirm",
+      "primary-action",
+    );
+    leave.onclick = () => {
+      this.#leaveConfirm = false;
+      void this.#returnToMenu();
+    };
+    answers.append(stay, leave);
     modal.append(question, detail, answers);
     return modal;
   }

@@ -1,0 +1,22 @@
+// The versions the app and Capacitor's own modules are built with: those of
+// Capacitor 9.2.1's project template, except targetSdkVersion.
+ext {
+    minSdkVersion = 26
+    // The Android libraries below are built against it. It only decides what
+    // the compiler knows; how Android treats the app is the target's matter.
+    compileSdkVersion = 37
+    // What Google Play asks of new apps since 31 August 2026.
+    targetSdkVersion = 36
+    androidxActivityVersion = '1.13.0'
+    androidxAppCompatVersion = '1.8.0'
+    androidxCoordinatorLayoutVersion = '1.3.0'
+    androidxCoreVersion = '1.19.1'
+    androidxFragmentVersion = '1.9.1'
+    coreSplashScreenVersion = '1.2.0'
+    androidxWebkitVersion = '1.17.1'
+    androidxWindowVersion = '1.5.1'
+    junitVersion = '4.13.2'
+    androidxJunitVersion = '1.3.0'
+    androidxEspressoCoreVersion = '3.7.0'
+    cordovaAndroidVersion = '15.1.0'
+}

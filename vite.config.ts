@@ -1,4 +1,10 @@
 import { configDefaults, defineConfig } from "vitest/config";
+import {
+  ANDROID_BUILD_MODE,
+  ANDROID_OUT_DIR,
+  androidAppPlugin,
+  readAndroidIdentity,
+} from "./scripts/build/android-app-plugin.ts";
 import { assetCachePlugin } from "./scripts/build/asset-cache-plugin.ts";
 
 const GITHUB_PAGES_BASE = "/pulp_wars/";
@@ -18,35 +24,63 @@ if (!["unit", "sim", "all"].includes(TEST_TIER))
     `PULP_WARS_TEST_TIER must be unit, sim, or all (got ${TEST_TIER})`,
   );
 
-export default defineConfig(({ command }) => ({
-  // Keep localhost at `/`, while production output targets the GitHub Pages
-  // project site at https://nadbordrozd.github.io/pulp_wars/.
-  base: command === "build" ? GITHUB_PAGES_BASE : "/",
-  // A build also gets its service worker and asset manifest
-  // (pulp_wars-2yc.11); the development server and the tests do not.
-  plugins: [assetCachePlugin()],
-  server: {
-    host: "localhost",
-    port: 6173,
-    strictPort: true,
-  },
-  preview: {
-    host: "localhost",
-    port: 6173,
-    strictPort: true,
-  },
-  test: {
-    environment: "node",
-    include: [TEST_TIER === "sim" ? SIMULATION_TESTS : "tests/**/*.test.ts"],
-    // Heavy AI/map tests flake against the 5 s default when the machine is
-    // under load; explicit per-test timeouts still take precedence.
-    testTimeout: 60000,
-    hookTimeout: 60000,
-    // `.claude/**` holds agent git worktrees (other checkouts of this repo).
-    exclude: [
-      ...configDefaults.exclude,
-      ".claude/**",
-      ...(TEST_TIER === "unit" ? [SIMULATION_TESTS] : []),
+export default defineConfig(({ command, mode }) => {
+  // `npm run build:android` (docs/ANDROID.md): the same game for the Android
+  // app's package, in its own folder, without the asset cache.
+  const android =
+    command === "build" && mode === ANDROID_BUILD_MODE
+      ? readAndroidIdentity()
+      : null;
+  return {
+    // Keep localhost at `/`, while production output targets the GitHub Pages
+    // project site at https://nadbordrozd.github.io/pulp_wars/. The app serves
+    // its own files at `/`.
+    base: command === "build" && android === null ? GITHUB_PAGES_BASE : "/",
+    // A build also gets its service worker and asset manifest
+    // (pulp_wars-2yc.11); the development server and the tests do not.
+    plugins: [
+      android === null ? assetCachePlugin() : androidAppPlugin(android),
     ],
-  },
-}));
+    // src/app/app-build-v7.ts: constants the bundler folds.
+    define: {
+      __PULP_WARS_ANDROID_APP__: JSON.stringify(android !== null),
+      __PULP_WARS_ANDROID_VERSION__: JSON.stringify(android?.versionName ?? ""),
+    },
+    ...(android === null
+      ? {}
+      : {
+          build: {
+            outDir: ANDROID_OUT_DIR,
+            // A frozen constant nobody uses is dropped too: the web page's
+            // server names (src/app/leaderboard-v7.ts) are such constants.
+            rolldownOptions: {
+              treeshake: { manualPureFunctions: ["Object.freeze"] },
+            },
+          },
+        }),
+    server: {
+      host: "localhost",
+      port: 6173,
+      strictPort: true,
+    },
+    preview: {
+      host: "localhost",
+      port: 6173,
+      strictPort: true,
+    },
+    test: {
+      environment: "node",
+      include: [TEST_TIER === "sim" ? SIMULATION_TESTS : "tests/**/*.test.ts"],
+      // Heavy AI/map tests flake against the 5 s default when the machine is
+      // under load; explicit per-test timeouts still take precedence.
+      testTimeout: 60000,
+      hookTimeout: 60000,
+      // `.claude/**` holds agent git worktrees (other checkouts of this repo).
+      exclude: [
+        ...configDefaults.exclude,
+        ".claude/**",
+        ...(TEST_TIER === "unit" ? [SIMULATION_TESTS] : []),
+      ],
+    },
+  };
+});

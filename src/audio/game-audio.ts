@@ -115,12 +115,15 @@ export class GameAudioV1 {
   #musicOver: SoundKeyV1 | null = null;
   #picks: StockSoundPicksV1;
   #log: SoundLogEntryV1[] = [];
+  /** The Android app is in the background (`setBackground`). */
+  #background = false;
   #destroyed = false;
 
   constructor(options: GameAudioOptionsV1) {
     this.#storage = options.storage;
     this.#output = options.output;
-    this.#isHidden = options.isHidden ?? (() => false);
+    const isHidden = options.isHidden ?? ((): boolean => false);
+    this.#isHidden = () => this.#background || isHidden();
     this.#onDestroy = options.onDestroy;
     this.#settings = loadAudioSettingsV1(options.storage);
     this.#mixer =
@@ -390,6 +393,17 @@ export class GameAudioV1 {
     const hidden = this.#isHidden();
     if (hidden) this.#mixer?.stopAll();
     this.#output?.setPaused(hidden);
+  }
+
+  /**
+   * The Android app went to the background or came back (bead
+   * pulp_wars-ckkt.1). The page's own visibility says the same in most
+   * WebViews; this holds when it is late or silent.
+   */
+  setBackground(background: boolean): void {
+    if (background === this.#background) return;
+    this.#background = background;
+    this.visibilityChanged();
   }
 
   /** A theme asked for by its id: it plays over the screen's own. */

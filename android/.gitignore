@@ -1,0 +1,19 @@
+# What Gradle, Android Studio and `npx cap sync android` write (docs/ANDROID.md).
+.gradle/
+.kotlin/
+.idea/
+.cxx/
+.externalNativeBuild/
+build/
+captures/
+*.iml
+*.hprof
+*.log
+
+# This computer's SDK folder, and where its signing properties are.
+local.properties
+
+# The page copied from dist-android, and Capacitor's settings for it.
+app/src/main/assets/
+app/src/main/res/xml/config.xml
+capacitor-cordova-android-plugins/

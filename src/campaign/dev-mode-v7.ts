@@ -1,3 +1,4 @@
+import { ANDROID_APP_V7 } from "../app/app-build-v7";
 import type { StorageAdapter } from "../persistence/index";
 
 /**
@@ -14,6 +15,9 @@ import type { StorageAdapter } from "../persistence/index";
  * public leaderboard or the play statistics. It is a view over the stored
  * progress, never a write to it. The switch lives in localStorage under a
  * versioned key, beside the settings.
+ *
+ * The Android app has no developer mode (docs/ANDROID.md): no gesture, no
+ * switch, and what storage or an address says is not read.
  */
 export const DEV_MODE_STORAGE_KEY_V7 = "pulpWars.devMode.v1";
 /**
@@ -82,6 +86,7 @@ export function startupDevModeV7(
   storage: StorageAdapter | null,
   search: string,
 ): boolean {
+  if (ANDROID_APP_V7) return false;
   const fromAddress = devModeFromSearchV7(search);
   if (fromAddress === null) return loadDevModeV7(storage);
   saveDevModeV7(storage, fromAddress);
