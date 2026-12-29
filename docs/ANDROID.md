@@ -99,6 +99,9 @@ One plugin, `@capacitor/app`: it reports the Back button and the background.
 - **The system's font size** does not enlarge the game's text, which would push
   words out of the compact bars. Settings, "UI size" does that.
 - **Links** in About open in the browser or the mail app.
+- **Licences** in About has the texts of Capacitor and the Android libraries
+  too. A new library needs an entry ([LICENCES.md](LICENCES.md)); a test says
+  so.
 
 ### The Back button
 

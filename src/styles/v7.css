@@ -973,6 +973,12 @@
   color: var(--pw-text-2);
 }
 
+.v7-about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .v7-about-body .v7-about-more {
   display: inline-flex;
   align-items: center;
@@ -988,6 +994,55 @@
 .v7-about-body .v7-about-more:hover,
 .v7-about-body .v7-about-more:focus-visible {
   background: var(--pw-yellow);
+}
+
+/* Licences (pulp_wars-ckkt.6): one folded entry for each text. */
+.v7-licences-screen .v7-front-panel {
+  width: min(40rem, 100%);
+}
+
+.v7-licences {
+  display: grid;
+  min-width: 0;
+}
+
+.v7-licences p,
+.v7-licences-status {
+  margin: 0;
+}
+
+.v7-licences > p {
+  margin-bottom: 0.75rem;
+}
+
+.v7-licence {
+  min-width: 0;
+  border-top: var(--pw-line-w-sm) solid var(--pw-line-soft);
+}
+
+.v7-licence > summary {
+  min-height: 44px;
+  margin-left: 1.1em;
+  padding: 0.5rem 0;
+  list-style-position: outside;
+  cursor: pointer;
+}
+
+.v7-licence > summary > span {
+  display: block;
+  color: var(--pw-text-2);
+  font-size: var(--pw-fs-sm);
+}
+
+.v7-licence > p {
+  margin-bottom: 0.6rem;
+  color: var(--pw-text-2);
+  font-size: var(--pw-fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.v7-licence > .v7-licence-use {
+  color: var(--pw-text);
 }
 
 /*

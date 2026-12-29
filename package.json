@@ -15,6 +15,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write src tests scripts index.html package.json package-lock.json tsconfig.json tsconfig.engine.json tsconfig.art.json vite.config.ts eslint.config.js capacitor.config.ts android/app-identity.json",
     "format:check": "prettier --check src tests scripts index.html package.json package-lock.json tsconfig.json tsconfig.engine.json tsconfig.art.json vite.config.ts eslint.config.js capacitor.config.ts android/app-identity.json",
+    "licences": "tsx scripts/licences/third-party-licences.ts",
     "audio:theme-prompts": "tsx scripts/audio/theme-prompts.ts",
     "audio:stock-sound-choices": "tsx scripts/audio/stock-sound-choices.ts",
     "audio:elevenlabs-sfx": "tsx scripts/audio/elevenlabs-sfx.ts",

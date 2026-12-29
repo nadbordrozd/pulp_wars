@@ -26,6 +26,11 @@ vi.mock("../../src/app/app-build-v7", () => ({
   ANDROID_APP_VERSION_V7: "9.8.7",
 }));
 
+// The build's own constant, which src/licences/index.ts reads itself.
+vi.hoisted(() => {
+  Object.assign(globalThis, { __PULP_WARS_ANDROID_APP__: true });
+});
+
 let app: { destroy(): void } | null = null;
 const requests = vi.fn(() => Promise.reject(new Error("no network")));
 
@@ -97,6 +102,27 @@ describe("the Android app's front screens", () => {
     press("about");
     await settle();
     expect(document.body.textContent).toContain("Version 9.8.7");
+  });
+
+  it("has the texts of the app's own libraries too, offline, and Back returns to About", async () => {
+    const { view } = mountApp();
+    await settle();
+    press("about");
+    press("licences");
+    await waitUntil(() => shown("#v7-licences"));
+    const names = [...document.querySelectorAll(".v7-licence strong")].map(
+      (name) => name.textContent,
+    );
+    expect(names).toContain("Bowlby One");
+    expect(names).toContain("Capacitor");
+    expect(names).toContain("AndroidX, Kotlin and parts of Capacitor");
+    expect(requests).not.toHaveBeenCalled();
+    expect(view.back()).toBe(true);
+    await settle();
+    expect(shown("#v7-about")).toBe(true);
+    expect(view.back()).toBe(true);
+    await settle();
+    expect(shown(".v7-main-menu")).toBe(true);
   });
 
   it("Back goes one screen up, and leaves the app only on the main menu", async () => {

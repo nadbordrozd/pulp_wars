@@ -2808,9 +2808,15 @@ the screens it opens (new game, campaign, Settings, save recovery). Ruleset
   PixelLab", "Sound effects generated with ElevenLabs", "Music generated
   with Suno"; last, the link **More games by Nadbor** to
   https://nadbordrozd.github.io/projects/, which opens in a new tab
-  (`target="_blank"`, `rel="noopener"`). Tab reaches Menu, the email and
-  the link; Menu or Escape returns to the menu with focus on About. It
-  fits a 320 px phone without scrolling sideways.
+  (`target="_blank"`, `rel="noopener"`), and **Licences**. Tab reaches Menu,
+  the email, the link and Licences; Menu or Escape returns to the menu with
+  focus on About. It fits a 320 px phone without scrolling sideways.
+- **Licences** (bead `pulp_wars-ckkt.6`, [LICENCES.md](../LICENCES.md)), one
+  screen under About: the licence texts of the fonts and the code by others,
+  one folded entry each. The texts are loaded when the screen is first opened
+  and then kept; if that fails a line says so, with **Try again**. Its back
+  button reads **About**; it, Escape and Android's Back return to About with
+  focus on Licences.
 - **Foot of the menu.** Small and out of the stack: **Delete save**, only
   with a saved game (it deletes at once, as before). Without a saved game
   the menu has no foot. There is no link to an earlier ruleset

@@ -104,6 +104,11 @@ export const ANDROID_ALLOWED_ADDRESSES: readonly string[] = [
   "http://www.w3.org/",
   // About: "More games by Nadbor", a link the player taps.
   "https://nadbordrozd.github.io/projects/",
+  // Named in the licence texts (src/licences/), as plain words, not links.
+  "http://scripts.sil.org/OFL",
+  "http://www.apache.org/licenses/",
+  "https://github.com/uswds/public-sans",
+  "https://ionic.io",
 ];
 
 const TEXT_FILE = /\.(?:js|mjs|css|html|json|svg)$/;

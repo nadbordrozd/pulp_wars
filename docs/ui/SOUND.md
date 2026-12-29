@@ -905,13 +905,16 @@ through all nine.
 
 ### Licence
 
-The Sonniss #GameAudioGDC Bundle Licensing Agreement, the file `License - GDC
-Game Audio.pdf` in every part of the bundle. The PDF prints no version
-number. What it means for this repository:
+The Sonniss #GameAudioGDC Bundle Licensing Agreement. The file `License - GDC
+Game Audio.pdf` in the bundle is an older version; the one that counts is
+[version 2.0](https://sonniss.com/gdc-bundle-license/), published when the
+bundle was downloaded ([LICENCES.md](../LICENCES.md)). What it means for this
+repository:
 
 - The sounds may be used and modified in a game, commercially, without
   attribution.
-- They may not be sold or passed on "as they come". So the repository holds
+- They may not be sold or supplied to others as sound effects, changed or
+  not. So the repository holds
   no library file, no long excerpt and no folder that works as a sound pack:
   only the short clips the game plays, under the game's own names.
 - The authors keep their copyright, and nobody may claim to have made the

@@ -20,7 +20,8 @@ print job. Readability comes first: text is ink on cream everywhere.
 | Everything else               | Public Sans | 500, 600, 700, 800 | SIL Open Font License 1.1 (OFL) | `@fontsource/public-sans` 5.3.0 |
 
 Each package states its licence in its `package.json` (`OFL-1.1`) and ships
-the licence text in `LICENSE`. `src/main.ts` imports the Latin subset of each
+the licence text in `LICENSE`, which About > Licences shows
+([LICENCES.md](../LICENCES.md)). `src/main.ts` imports the Latin subset of each
 weight; Vite bundles the font files with the game, so they are served from the
 game's own origin. Nothing is requested from a font service or a CDN.
 

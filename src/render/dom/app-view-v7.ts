@@ -286,6 +286,11 @@ import { saveRecoveryLinesV7 } from "../save-recovery-presentation-v7";
 import { ANDROID_APP_V7, ANDROID_APP_VERSION_V7 } from "../../app/app-build-v7";
 import { downloadJsonFile } from "../../app/browser-download";
 import {
+  licenceParagraphsV7,
+  loadLicencesV7,
+  type LicenceV7,
+} from "../../licences/index";
+import {
   joinCodeFromSearchV7,
   OnlineLobbySessionV7,
   OnlineMatchHistoryV7,
@@ -1654,6 +1659,7 @@ type FrontPageV7 =
   | "CAMPAIGN"
   | "SETTINGS"
   | "ABOUT"
+  | "LICENCES"
   | "LEADERBOARD"
   | "ONLINE";
 
@@ -2309,6 +2315,8 @@ export class Ruleset7DomAppView {
     ((handoff: OnlineMatchHandoffV7) => void) | undefined;
   /** The Leaderboard screen's open tab. */
   #boardTab: LeaderboardModeV7 = "DOMINATION";
+  /** The Licences screen's list once loaded (kept), or how far it is. */
+  #licences: HTMLElement | "LOADING" | "FAILED" | null = null;
   /** Each tab's last answer; "LOADING" while a request is out. */
   readonly #boardLoads = new Map<
     LeaderboardModeV7,
@@ -3404,6 +3412,8 @@ export class Ruleset7DomAppView {
         return this.#frontSettings();
       case "ABOUT":
         return this.#frontAbout();
+      case "LICENCES":
+        return this.#frontLicences();
       case "LEADERBOARD":
         return this.#frontLeaderboard();
       case "ONLINE":
@@ -3606,6 +3616,8 @@ export class Ruleset7DomAppView {
     const from = this.#frontPage;
     this.#frontPage = page;
     if (page === "SETUP") this.#syncQuickDraft();
+    if (page === "LICENCES" && this.#licences === "FAILED")
+      this.#licences = null;
     if (page === "LEADERBOARD")
       for (const [mode, load] of [...this.#boardLoads])
         if (load !== "LOADING" && !load.ok) this.#boardLoads.delete(mode);
@@ -3619,7 +3631,9 @@ export class Ruleset7DomAppView {
     this.#error = "";
     this.#frontFocus =
       page !== "MENU"
-        ? '[data-action="front-back"]'
+        ? page === "ABOUT" && from === "LICENCES"
+          ? '[data-action="licences"]'
+          : '[data-action="front-back"]'
         : from === "SETUP"
           ? '[data-action="new-game"]'
           : from === "CAMPAIGN"
@@ -4215,7 +4229,7 @@ export class Ruleset7DomAppView {
   /**
    * A screen opened from the menu: the title scene behind, and one panel
    * with a "Menu" button (back to the main menu; Escape does the same) and
-   * the screen's title.
+   * the screen's title. Licences lies under About, and its button says so.
    */
   #frontPanelScreen(
     page:
@@ -4223,6 +4237,7 @@ export class Ruleset7DomAppView {
       | "campaign"
       | "settings"
       | "about"
+      | "licences"
       | "leaderboard"
       | "recovery"
       | "online",
@@ -4233,13 +4248,14 @@ export class Ruleset7DomAppView {
     const panel = el(this.#document, "section", "v7-front-panel");
     const bar = el(this.#document, "div", "v7-front-panel-bar");
     if (page !== "recovery") {
+      const underAbout = page === "licences";
       const back = button(this.#document, "", "front-back", "v7-front-back");
       back.append(
         uiIconV7(this.#document, "back"),
-        text(this.#document, "span", "Menu"),
+        text(this.#document, "span", underAbout ? "About" : "Menu"),
       );
-      back.setAttribute("aria-label", "Main menu");
-      back.onclick = () => this.#openFrontPage("MENU");
+      back.setAttribute("aria-label", underAbout ? "About" : "Main menu");
+      back.onclick = () => this.#openFrontPage(underAbout ? "ABOUT" : "MENU");
       bar.append(back);
     }
     const heading = text(this.#document, "h2", titleText, "v7-front-title");
@@ -4262,7 +4278,7 @@ export class Ruleset7DomAppView {
     } else if (this.#frontPage === "CAMPAIGN" && this.#campaignId !== null)
       // A mission list steps back to the campaign map.
       this.#openCampaignMap();
-    else this.#openFrontPage("MENU");
+    else this.#openFrontPage(this.#frontPage === "LICENCES" ? "ABOUT" : "MENU");
   }
 
   /** The front screens' keys: the menu's arrows, and Escape to go back. */
@@ -5400,8 +5416,8 @@ export class Ruleset7DomAppView {
 
   /**
    * The About screen (bead pulp_wars-2yc.92): who made the game and with
-   * what, in short plain lines, the author's email and a link to his other
-   * games (a new tab).
+   * what, in short plain lines, the author's email, a link to his other
+   * games (a new tab) and the licences of others' work.
    */
   #frontAbout(): HTMLElement {
     const { main, panel } = this.#frontPanelScreen("about", "About");
@@ -5454,9 +5470,95 @@ export class Ruleset7DomAppView {
       true,
     );
     more.classList.add("v7-about-more");
-    body.append(author, credits, more);
+    const licences = button(
+      this.#document,
+      "Licences",
+      "licences",
+      "v7-about-more",
+    );
+    licences.onclick = () => this.#openFrontPage("LICENCES");
+    const links = el(this.#document, "div", "v7-about-links");
+    links.append(more, licences);
+    body.append(author, credits, links);
     panel.append(body);
     return main;
+  }
+
+  /**
+   * Licences, opened from About (bead pulp_wars-ckkt.6, docs/LICENCES.md):
+   * the texts that must come with the fonts and the code by others, one
+   * folded entry each. They are loaded when the screen is first opened; the
+   * list is then kept, with what the player unfolded.
+   */
+  #frontLicences(): HTMLElement {
+    const { main, panel } = this.#frontPanelScreen("licences", "Licences");
+    main.classList.add("v7-licences-screen");
+    if (this.#licences === null) this.#loadLicences();
+    const licences = this.#licences;
+    if (licences instanceof HTMLElement) panel.append(licences);
+    else {
+      const status = text(
+        this.#document,
+        "p",
+        licences === "FAILED"
+          ? "The texts couldn't be loaded. Check your connection."
+          : "Loading…",
+        "v7-licences-status",
+      );
+      status.setAttribute("role", "status");
+      panel.append(status);
+      if (licences === "FAILED") {
+        const again = button(this.#document, "Try again", "licences-retry");
+        again.onclick = () => {
+          this.#licences = null;
+          this.#frontFocus = '[data-action="front-back"]';
+          this.#render();
+        };
+        panel.append(again);
+      }
+    }
+    return main;
+  }
+
+  #loadLicences(): void {
+    this.#licences = "LOADING";
+    void loadLicencesV7()
+      .then((licences) => this.#licencesList(licences))
+      .catch((): "FAILED" => "FAILED")
+      .then((result) => {
+        this.#licences = result;
+        if (!this.#destroyed && this.#frontPage === "LICENCES") this.#render();
+      });
+  }
+
+  #licencesList(licences: readonly LicenceV7[]): HTMLElement {
+    const list = el(this.#document, "div", "v7-licences");
+    list.id = "v7-licences";
+    list.append(
+      text(
+        this.#document,
+        "p",
+        "Pulp Wars contains this work by others. Their licences ask that these texts come with it.",
+      ),
+    );
+    for (const licence of licences) {
+      const entry = this.#document.createElement("details");
+      entry.className = "v7-licence";
+      const summary = this.#document.createElement("summary");
+      summary.append(
+        text(this.#document, "strong", licence.name),
+        text(this.#document, "span", licence.licence),
+      );
+      entry.append(
+        summary,
+        text(this.#document, "p", licence.use, "v7-licence-use"),
+        ...[...licence.notices, ...licenceParagraphsV7(licence.text)].map(
+          (line) => text(this.#document, "p", line),
+        ),
+      );
+      list.append(entry);
+    }
+    return list;
   }
 
   /**

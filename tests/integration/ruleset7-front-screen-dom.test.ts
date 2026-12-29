@@ -389,7 +389,12 @@ describe("Ruleset 7 front screen", () => {
         "button, a, select, input",
       ),
     ].map((node) => node.dataset.action);
-    expect(shown).toEqual(["front-back", "about-email", "about-more-games"]);
+    expect(shown).toEqual([
+      "front-back",
+      "about-email",
+      "about-more-games",
+      "licences",
+    ]);
     // Escape returns to the menu with About focused; so does Menu.
     key("Escape");
     await settle();
@@ -400,6 +405,44 @@ describe("Ruleset 7 front screen", () => {
     await settle();
     expect(document.querySelector("#v7-about")).toBeNull();
     expect(focused()).toBe("about");
+  });
+
+  it("opens the licences under About: folded texts, loaded when asked for", async () => {
+    mount();
+    press("about");
+    press("licences");
+    expect(required(".v7-front-screen").dataset.v7Front).toBe("licences");
+    expect(required(".v7-licences-status").textContent).toBe("Loading…");
+    await waitUntil(() => document.querySelector("#v7-licences") !== null);
+    expect(focused()).toBe("front-back");
+    const entries = [
+      ...document.querySelectorAll<HTMLDetailsElement>(".v7-licence"),
+    ];
+    expect(
+      entries.map((entry) => entry.querySelector("strong")?.textContent),
+    ).toEqual(["Bowlby One", "Public Sans", "Vite"]);
+    expect(entries.every((entry) => !entry.open)).toBe(true);
+    expect(entries[0]?.textContent).toContain("Reserved Font Name");
+    expect(entries[1]?.textContent).toContain(
+      "The Public Sans Project Authors",
+    );
+    // Escape goes to About, with the entry focused, and then to the menu.
+    entries[0]?.setAttribute("open", "");
+    key("Escape");
+    await settle();
+    expect(required(".v7-front-screen").dataset.v7Front).toBe("about");
+    expect(focused()).toBe("licences");
+    // Opened again it is there at once, as it was left.
+    press("licences");
+    expect(required<HTMLDetailsElement>("#v7-licences .v7-licence").open).toBe(
+      true,
+    );
+    const back = required('[data-action="front-back"]');
+    expect(back.textContent).toBe("About");
+    back.click();
+    expect(document.querySelector("#v7-about")).not.toBeNull();
+    key("Escape");
+    expect(required(".v7-front-screen").dataset.v7Front).toBe("menu");
   });
 
   it("leaves the scene when a match starts and shows it again with Continue", async () => {
