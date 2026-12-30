@@ -197,7 +197,11 @@ The player judges the AI by the middle game: does it use what it has?
     that is what the Explorer achievement alone gives (half the board seen: 40 points and a Monument).
     And look whether the gift cures the symptom: the idle units stayed idle with every city known, so not
     knowing where to go was not what held them (`pulp_wars-kali.24`).
-17. **Then a small hand-built test**, then the bench.
+17. **An unused unit is not a lost one.** Two units a turn stand unused after round 20, a third to two thirds
+    of them queued behind their own army. Put beside the nearest enemy city for nothing they took half a city more a
+    match in ffa, and the score did not move. Before curing a visible idleness, hand out the cure and look at
+    the score, not at the idleness (`pulp_wars-kali.29`). And check your own measure: many Moves "away from the target" were marches on another one.
+18. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -341,3 +345,5 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | One or two scouts get their goal before the army does                           | ffa -0.9 +-1.5 (45), big boards -3.2 +-2.7 (24)                 | `kali.24` |
 | ... that enter the enemies' reach and do not stop to fight                      | ffa -1.4 +-1.5 (45), user's setup -1.4 +-3.3 (27)               | `kali.24` |
 | An unused unit takes the safe Move that shows the most, at the end of the turn  | ffa +0.2 +-0.9 (40) and -1.4 +-1.1 (45); map known -1% to +1%   | `kali.24` |
+| Queued units go round their friends without an ally too (rule of `miwj`)        | ffa -0.9 +-0.8 (126), user's setup -0.1 +-1.4 (81)              | `kali.29` |
+| Free hops for queued or refused units, and onto empty enemy centers             | gifts, none at 2 standard errors in ffa or user's setup         | `kali.29` |

@@ -11,6 +11,97 @@ is a scratch: it goes last (290, `SCRATCH_HEAL_PRIORITY_V7`), after the healer's
 hurries for a threatened city. This holds for Tend Wounded, Repair, the Snow Balm, the Top-Up and the
 Sugar Toss. There is no new search. Not measured in matches (no simulation was run for this bead).
 
+## Units that do not get there: what stops them, and what it is worth (`pulp_wars-kali.29`, `pulp_wars-kali.25`)
+
+No policy change. After round 20 a seat leaves about two units a turn unused. Most of them stand in a queue
+behind their own army, or wait because the next step would bring them under the enemies' blows alone. Each
+cure was given away for nothing in a copy of the bench, and **none was worth 2 standard errors of the score**: not the
+queue, not the refused Moves, not both, and not the empty cities within three tiles. So no rule was built into
+the policy, and no confirming seeds were spent.
+
+**What stops a unit that ends its turn unused**, on `main` (`3279a7c0`, `7r158`), in units a turn of a tested seat.
+`ffa` is 36 matches from 3500000, "user" (the setup of `pulp_wars-kali.22`) 18 from 3501000, "big" (six seats
+on 20 by 20) 18 from 3502000, all to round 35. Units on an own center and units at sea are left out:
+
+| Cause                                                          | `ffa` 12 to 19 | User 12 to 19 | Big 12 to 19 | `ffa` 20 to 35 | User 20 to 35 | Big 20 to 35 |
+| -------------------------------------------------------------- | -------------- | ------------- | ------------ | -------------- | ------------- | ------------ |
+| Queue: own units on every nearer tile                          | 0.29           | 0.08          | 0.36         | 0.51           | 1.27          | 0.90         |
+| The same within 3 steps of the city (a full ring)              | 0.07           | 0.03          | 0.10         | 0.11           | 0.17          | 0.18         |
+| Refused: waits for company, or stays out of the enemies' reach | 0.25           | 0.25          | 0.30         | 0.36           | 0.38          | 0.53         |
+| Refused: a dug-in Dwarf stays                                  | 0.02           | 0.05          | 0.02         | 0.07           | 0.11          | 0.07         |
+| Refused: danger at home                                        | 0.01           | 0.02          | 0.01         | 0.02           | 0.02          | 0.03         |
+| Refused: any other rule                                        | 0.04           | 0.02          | 0.02         | 0.06           | 0.03          | 0.07         |
+| No legal step nearer                                           | 0.04           | 0.01          | 0.03         | 0.13           | 0.04          | 0.11         |
+| Enemies (and friends) on every nearer tile                     | 0.02           | 0.03          | 0.02         | 0.08           | 0.07          | 0.09         |
+| Guards an own center in danger                                 | 0.02           | 0.01          | 0.00         | 0.07           | 0.07          | 0.13         |
+| Knows no target                                                | 0.18           | 0.00          | 0.00         | 0.11           | 0.00          | 0.00         |
+| Knows targets, and no way to any                               | 0.06           | 0.00          | 0.01         | 0.11           | 0.01          | 0.00         |
+| At the city already                                            | 0.01           | 0.03          | 0.02         | 0.03           | 0.02          | 0.02         |
+| **All unused units**                                           | **1.00**       | **0.55**      | **0.89**     | **1.67**       | **2.19**      | **2.13**     |
+| of all units on land                                           | 9.0            | 8.5           | 10.2         | 13.9           | 17.2          | 18.5         |
+
+- **The command limit is no cause**: the longest turn had 116 commands of 128 (`pulp_wars-kali.16`).
+- **No single rule refuses the Moves.** They are spread over some twenty: the committed position that is not left, the
+  staging tile under fire, the fragile unit without support, the contact rules of the factions.
+- **By faction**, unused units a turn from round 20: in `ffa` Cult 3.6, Ice Folk 2.5, Undead and Dwarfs 2.4, the
+  others 1.0 or less; in the user's setup Undead 4.8, Candy 3.9, Dwarfs 3.1; on big boards Dinosaurs 3.5,
+  Dwarfs 2.9. The large armies queue.
+- **Units that move and do not get nearer to their target** are 1.0 to 1.4 a turn in rounds 12 to 19 and 1.5 to 2.6
+  later. A good part is no fault: they march on a nearly beaten seat's city by the endgame's
+  own field (1105: 0.3 a turn in `ffa`, 0.9 in the user's setup), step off a center (1216) or take a
+  place in the line (760, 710).
+
+**What the cures are worth, given away** from round 12 on. After its turn the tested seat gets the hop for nothing; the
+hop is to a free tile, nearer by the unit's own field. Score share of the tested seats at the end (round 30 in
+`ffa`, 35 in the user's setup), against the same matches without the gift:
+
+| Gift                                                                  | `ffa`            | User's setup    | Cities taken, `ffa` / user  |
+| --------------------------------------------------------------------- | ---------------- | --------------- | --------------------------- |
+| Queued units stand on a free tile nearer by                           | -0.5 +-1.0 (126) | +0.4 +-1.2 (81) | +0.1 +-0.1 / -0.3 +-0.2     |
+| ... on a free tile beside the nearest hostile city (12 tiles at most) | -0.6 +-0.8 (126) | +1.3 +-1.3 (81) | **+0.5 +-0.1** / 0.0 +-0.3  |
+| Refused units take a free tile nearer by                              | +1.3 +-1.2 (54)  | -0.6 +-1.8 (36) | 0.0 +-0.2 / -0.5 +-0.4      |
+| Both, and the units that moved without getting nearer                 | +0.9 +-1.6 (54)  | -0.6 +-2.6 (36) | **+0.7 +-0.2** / -0.9 +-0.4 |
+| A unit within 3 tiles of a known empty enemy center stands on it      | +0.1 +-1.1 (54)  | +0.2 +-2.6 (36) | +0.4 +-0.2 / +0.1 +-0.5     |
+
+Given to one tested seat of the three in `ffa` (54 matches), its own share moved by +0.3 +-0.5, -0.2 +-0.6, +0.9 +-0.8
+(both) and +0.5 +-0.8 (empty centers). Put beside a hostile city in `ffa` the units do take more
+cities, but the seats lose more of theirs too (+0.3 +-0.2) and the score stays. The noise is 0.8 to 1.2 points of share
+where there are most pairs, so a gain below 2 points or so is not excluded; a rule wins less than the gift.
+
+**The rule that was at hand** was tried as well, in a copy: the queue that goes round its friends to a free tile at the
+same or another hostile city (`flankFieldV7`), which runs only beside a living ally, switched on for everybody.
+`ffa` -0.9 +-0.8 (126 pairs; -1.8 +-1.0 on the 72 fresh ones), the user's setup -0.1 +-1.4 (81). It stays with the allies.
+
+**The empty city** (`pulp_wars-kali.25`): a known enemy city with nobody on its center, and an own unit within 3 tiles as
+the turn begins, from round 12:
+
+|                                                 | `ffa`    | User     | Big       |
+| ----------------------------------------------- | -------- | -------- | --------- |
+| Cases, for each seat and match                  | 0.9      | 1.0      | 1.3       |
+| ... with an enemy within 2 tiles of the center  | 90%      | 89%      | 81%       |
+| Own unit beside the center: on it the same turn | 10 of 16 | 11 of 13 | 13 of 17  |
+| Own unit within 3 tiles: on it the same turn    | 10 of 94 | 13 of 75 | 13 of 113 |
+| ... of the others: taken within 3 rounds        | 3 of 84  | 3 of 62  | 7 of 100  |
+| Such cities the seat took by the end            | 23 of 65 | 19 of 49 | 30 of 72  |
+
+No rule keeps units out: a Move onto such a center was refused in 4 of 246 cases. The center is mostly beyond one
+turn's Move, and the nearest unit shot or fought (90 of the 246) or came closer (50); in seven cases of ten
+the city is no longer seen empty the turn after. The case is rare, and the gift above says it is worth little. In the real match
+where it was seen (a Human city empty for three rounds, three tiles from the Dinosaurs) today's policy, played on from
+rounds 19 and 21 with every seat an AI, does not take the city within ten rounds either; there the owner puts a unit on it at once.
+
+**Behaviour of `main`**, the tested seats: units on land without any command 0.9, 1.2 and 2.2 a turn in rounds 15, 20 and 30
+(`ffa`), 0.6, 1.1 and 2.3 (user's setup); 0.96 and 1.59 enemy cities taken a seat, and 1.97 and 2.02 lost; the first attack on
+a hostile city in round 11.1 and 9.0 on average. No command was refused.
+
+Seeds used: 3500000 to 3500035, 3501000 to 3501017, 3502000 to 3502017, 3509000, 3510000 to 3510053, 3520000 to 3520035,
+3530000 to 3530071, 3540000 to 3540044. The confirming seeds (3100000, 3200000, 3300000 and 3400000 on) were not touched. The
+bar for the second look was written down before it was run: a queue gift at 2.2 standard errors over both looks.
+
+**Next.** Two rounds (this one and `pulp_wars-kali.24`) found no measurable gain in marching, and little in sight beyond the Explorer's points. What
+moved the score before was Coins and what they buy. Between equal seats a city taken is mostly a city lost by
+another tested seat, so look at what makes a taken city stay taken: the unit left on it and the first thing bought there.
+
 ## Scouts at war: why the looking stops, and lookouts that were dropped (`pulp_wars-kali.24`)
 
 No policy change. From round 12 on hardly anybody scouts, and in round 30 a seat still knows only 39% to 53%
@@ -61,7 +152,7 @@ In `ffa` 9.9 units a seat scout at some time, and 8.4 of these die at some time.
 A large part of the gift is the Explorer achievement: 40 points and a Monument. And with every city
 known the seats idle as much as before (rounds 21 on: -0.1 +-0.3 units a turn in `ffa`, -0.4 +-0.3 on
 big boards) and reach the first enemy city no sooner. **So the idle units do not wait for a target.** What does
-stop them is not counted yet; on the maps looked at the seat was shut in by its neighbours.
+stop them is counted in the section above (`pulp_wars-kali.29`): mostly the queue behind their own army.
 
 **The rules that were tried**, all only at war, for Normal army seats outside missions that do not sail,
 and by public facts alone:
@@ -101,7 +192,7 @@ Seeds used: 3000000 to 3000424, 3001000 to 3001035, 3002000 to 3002035, 3005000,
 
 1. _Units that have a target and do not get there._ With every city known a seat on a big board still leaves 2 to 3
    units a turn unused after round 20. Ask of each what stops it: the queue at a pass, the ring round a
-   city, a refused Move.
+   city, a refused Move. Done in `pulp_wars-kali.29`: no cure was worth anything measurable.
 2. _The crush that is an illusion._ A seat that knows a quarter of the map should not count itself 3 to 1 above
    everybody. That changes how it fights, not where it looks, and needs its own measurement.
 3. _The Explorer._ 28% to 42% of the seats in `ffa` reach it by round 28, and 35% stand at 40% to 50% of the
