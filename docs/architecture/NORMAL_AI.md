@@ -1,5 +1,82 @@
 # Greedy Normal AI
 
+## Rich seats that hoard: who, why, and what the Coins would be worth (`pulp_wars-kali.26`)
+
+No policy change. The hoard is real, but it comes late (from about round 31), in one tested seat of four to eight on
+Brutal, and mostly in seats that lead already. Turned into the best units for nothing, the Coins were worth **+1.39 +-0.70 points
+of score share (1.98 standard errors)**, just short of the 2 that were asked for before the run. So no rule was built,
+and no confirming seed was opened. The outlet the AI leaves unused is **Hire** at a Market.
+
+**How large the hoard is**, on `main` (`86788d92`, `7r158`): Coins left at the end of a tested seat's turn. The same 36
+matches from 3602000 (16 by 16, four seats, all nine factions, 40 rounds) with ordinary seats (the `ffa` scenario), with
+the head start of Harder and with that of Brutal (20 Coins on this board); and 18 Brutal matches of six seats on 20
+by 20 from 3601000, 45 rounds:
+
+| Rounds                                                   | Ordinary | Harder   | Brutal    | Brutal, six seats |
+| -------------------------------------------------------- | -------- | -------- | --------- | ----------------- |
+| 11 to 15                                                 | 1.5      | 1.7      | 1.8       | 2.0               |
+| 16 to 20                                                 | 1.9      | 2.3      | 2.5       | 2.3               |
+| 21 to 25                                                 | 2.5      | 2.6      | 3.1       | 2.6               |
+| 26 to 30                                                 | 3.3      | 4.5      | 5.8       | 4.7               |
+| 31 to 35                                                 | 6.3      | 9.0      | 14.9      | 22.3              |
+| 36 on                                                    | 19.0     | 28.2     | 59.7      | 74.3              |
+| Turns with 15 or more left, rounds 31 to 35 / 36 on      | 4% / 18% | 7% / 22% | 14% / 41% | 21% / 42%         |
+| Seats with three or more turns at 30 or more             | 6 of 108 | 7 of 108 | 14 of 108 | 18 of 90          |
+| Price of a trained unit / the dearest on offer, 31 to 35 | 4.6/7.0  | 5.2/7.5  | 5.2/7.9   | 5.2/7.6           |
+
+- **By faction**, Coins left from round 31 on Brutal: Cult 153 (64% of its turns with 15 or more), Dwarfs 32, Candy 29, Goblins 23,
+  Undead 21, Martians 10, Dinosaurs 8, Ice Folk 6, Humans 4. With six seats: Cult 280, Dwarfs 97, Candy 65. The Cult's Coins buy only its
+  robed cultists; its army is paid in Favour.
+- **Who hoards.** In the 72 Brutal matches of the gift run below (45 rounds) 47 of 216 tested seats hoarded; 19 of them ended first in score,
+  18 second, 9 third and one last.
+- **Why a city trained nothing** in the 127 turns of rounds 31 on that ended with 15 or more (Brutal, 6.4 cities a turn): its action
+  was spent (37%), it was full (27%), an own unit without a Move left stood on its center (20%), one that could have stepped
+  off (7%), refused by a rule (6%), an enemy on the center (3%). Every city was full or spent in only 23% of them.
+  In 65% nothing was left to research.
+- **What it trained there**: 2.3 units a turn at 5.1 Coins with 8.2 on offer; more than a third were Guards. In the slots of a seat: 8.2 of the Fighter role,
+  5.9 Guards, 5.4 giants, 3.9 Patrol Boats, 3.2 Marksmen, 2.7 Catapults, 2.4 Knights, 2.0 Swordsmen.
+- **Growth is not the outlet.** Some growth is on offer in 94% of those turns, but it is a Road, and in seven turns of eight none on offer
+  gives a person or a Coin. A Market, a Farm or a Forge was still to be had in about one rich turn of twenty each.
+- **Hire is.** 92% of the rich turns from round 36 on know Commerce, and 3.3 Markets could have hired at their end. A hire costs half as much again,
+  needs neither the city's action nor its center, and may stand one above the limit. The policy refuses every one (`HIRE` in `isPolicyCandidate`).
+
+**What a cure is worth.** The scenario "rich", written down before any result: the jobs of `ffa` with all nine
+factions, the match set to Brutal with its head start (`difficultyHeadStartCoinsV7`), seat 0 on `main` with 25 Coins in
+round 10 and 5 a turn after, 45 rounds. Everything a gift hands out is paid from the Coins left over; free are the city's action,
+the center and the Hire price. The deciding run, 72 pairs from 3640000, with its arms and the bar of 2 standard errors
+fixed beforehand and read once:
+
+| Tested seats                       | `main`             | Above 15 left: the best unit on a free tile, or for the weakest in a full city | A unit just trained becomes the best the Coins left pay | The policy hires (a trial rule) |
+| ---------------------------------- | ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------- |
+| Score share, end                   | 73.4               | **+1.39 +-0.70**                                                               | +1.02 +-1.50                                            | +0.95 +-0.70                    |
+| Score share, round 35              | 72.7               | +0.31 +-0.35                                                                   | +1.18 +-1.18                                            | -0.10 +-0.15                    |
+| Tested seats alive, %              | 64.4               | -0.9 +-1.5                                                                     | -0.5 +-2.2                                              | 0.0 +-0.7                       |
+| Strong seat alive, %               | 56.9               | -6.9 +-3.6                                                                     | -2.8 +-4.8                                              | -5.6 +-2.7                      |
+| Cities                             | 3.60               | +0.12 +-0.05                                                                   | +0.10 +-0.10                                            | +0.09 +-0.04                    |
+| Units                              | 19.2               | +3.1 +-0.6                                                                     | +0.1 +-0.9                                              | +2.3 +-0.5                      |
+| Giants                             | 2.29               | +0.13 +-0.08                                                                   | +0.19 +-0.15                                            | -0.02 +-0.05                    |
+| Coins left, rounds 15, 20, 30, 40  | 2.3, 3.2, 6.1, 102 | 2.3, 3.2, 4.8, 43                                                              | 2.2, 2.7, 6.3, 63                                       | 2.3, 3.2, 4.1, 51               |
+| Price of a unit bought, from 31 on | 5.28               | 5.10 (without the gift's)                                                      | 5.10 (as trained)                                       | 6.65 (a hire at its own price)  |
+
+- By map the gift is +4.8 +-1.7 on Lakes and between -0.2 and +0.7 on the others; by faction nothing reaches 2 standard errors. A
+  quarter of the matches is over before round 31, and 51 of the 72 differ at all.
+- **The other looks, on tuning seeds.** The swap of fresh units stood at +7.9 +-3.4 after 15 pairs (3610000) and at -1.2 +-1.9 on the next
+  27 (3620000): the first figure was read while the run was still going, and did not repeat. Free units from every Coin above 4, from round
+  1 on: +1.1 +-5.0 (15). In a copy of the policy, training by the value of the slot when Coins are over, with Hire: -0.4 +-2.1, and with 4 Coins more
+  kept back +2.0 +-1.6 (27).
+- **The trial rule** hired after everything else, only from Coins that this turn's trainings and the next technology did not
+  need, never on a tile where the visible enemies kill the unit that turn. It made 1032 hires in 72 matches, a third of them Dwarf Knights and
+  Catapults and one in seven a robed cultist. It halved the hoard, and the hoarding seats went from 47 to 33.
+  In the real match behind this bead it would have hired up to eight units a turn for the Dinosaurs; the Cult hired in rounds 34 and 36, and nothing
+  from round 38 on (why was not looked into).
+
+Seeds used: 3600000, 3600010, 3601000 to 3601026, 3602000 to 3602035, 3610000 to 3610035 (played to 3610017), 3620000 to 3620026, 3640000 to 3640071. The confirming seeds
+(3100000, 3200000, 3300000, 3400000 and 3700000 on) were not touched. No command was refused.
+
+**Next.** If anything here is tried again, let it be Hire alone: it is the one outlet that needs no change of what a city trains, and
+its error is small because matches run the same until the first hire. The size to expect is a point of share or less; 300 fresh pairs
+of "rich" put 1.0 at about 3 standard errors, 72 cannot. A Cult seat with Favour and no Summoner should buy that first.
+
 ## One healing for every healer (`pulp_wars-moh3`, `7r158`)
 
 Every healer restores 4, and any number of them may heal the same unit in a turn

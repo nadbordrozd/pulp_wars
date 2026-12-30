@@ -201,7 +201,11 @@ The player judges the AI by the middle game: does it use what it has?
     of them queued behind their own army. Put beside the nearest enemy city for nothing they took half a city more a
     match in ffa, and the score did not move. Before curing a visible idleness, hand out the cure and look at
     the score, not at the idleness (`pulp_wars-kali.29`). And check your own measure: many Moves "away from the target" were marches on another one.
-18. **Then a small hand-built test**, then the bench.
+18. **Ask who has the fault, and when.** The Coins that Brutal seats pile up are real (60 a turn from round 36 on), but
+    they lie with one seat in five, late, and most of those seats end first or second. Every Coin above 15 turned into the best unit
+    for nothing was worth 1.4 +-0.7 points (`pulp_wars-kali.26`). And do not read a run while it is going: the
+    gift that stood at +7.9 +-3.4 after 15 pairs was -1.2 +-1.9 on the next 27.
+19. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -347,3 +351,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | An unused unit takes the safe Move that shows the most, at the end of the turn  | ffa +0.2 +-0.9 (40) and -1.4 +-1.1 (45); map known -1% to +1%   | `kali.24` |
 | Queued units go round their friends without an ally too (rule of `miwj`)        | ffa -0.9 +-0.8 (126), user's setup -0.1 +-1.4 (81)              | `kali.29` |
 | Free hops for queued or refused units, and onto empty enemy centers             | gifts, none at 2 standard errors in ffa or user's setup         | `kali.29` |
+| Rich seats: Coins above 15 become the best units, for nothing                   | gift, +1.39 +-0.70 share (72): 1.98 errors, so no rule          | `kali.26` |
+| ... a unit just trained becomes the best the Coins left can pay                 | gift, -1.2 +-1.9 (27) and +1.0 +-1.5 (72)                       | `kali.26` |
+| ... Hire at a Market from Coins that nothing else needs                         | +0.95 +-0.70 (72), hoard halved; the one to try again           | `kali.26` |
+| ... and train by the worth of the slot when Coins are over                      | -0.4 +-2.1 and +2.0 +-1.6 (27)                                  | `kali.26` |
