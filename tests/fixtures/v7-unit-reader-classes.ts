@@ -384,6 +384,8 @@ export const UNIT_READER_CLASSES_V7: Readonly<Record<string, "BOARD" | "ALL">> =
     "src/ai/v7.ts::armyStrikerNearV7": "BOARD",
     // `pulp_wars-kali.3`: the own units that stand on a center.
     "src/ai/v7.ts::armySpareCoinsBuyV7": "BOARD",
+    // `pulp_wars-kali.32`: the kinds of the land army that stand on the board.
+    "src/ai/v7.ts::armyHireChoiceV7": "BOARD",
     "src/ai/v7.ts::armyOutmatchedAtHomeV7": "BOARD",
     // `pulp_wars-3s1c`: the units the Mountains hold up stand on the board.
     "src/ai/v7.ts::armyNeedsEngineeringV7": "BOARD",

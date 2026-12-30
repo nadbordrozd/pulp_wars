@@ -96,6 +96,7 @@ export const COIN_BANDS: readonly (readonly [
   ["11-15", 11, 15],
   ["16-20", 16, 20],
   ["21-30", 21, 30],
+  ["31-45", 31, 45],
 ];
 
 const FIRST_COUNTED_ROUND = 6;

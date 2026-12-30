@@ -7605,7 +7605,8 @@ market income = min(3, 1 + distinct adjacent families)
     Market's tile as `at`), and reveals its sight. A Market hires once a
     turn because the hired unit stands on its tile until its owner's next
     turn.
-  - The Normal AI never hires.
+  - The Normal AI hires with the Coins it has to spare, after everything else in
+    its turn (`pulp_wars-kali.32`); on Easy and in missions it does not.
 
 ### 9.5 Sea links
 

@@ -89,13 +89,13 @@ const MEASURES: readonly {
   {
     name: "cities taken from them",
     better: "up",
-    scenarios: ["coop", "saved", "ffa"],
+    scenarios: ["coop", "saved", "ffa", "rich"],
     of: (row) => row.citiesTaken,
   },
   {
     name: "tested seats' score share %",
     better: "up",
-    scenarios: ["coop", "saved", "ffa", "h2h"],
+    scenarios: ["coop", "saved", "ffa", "rich", "h2h"],
     // Against the seats of its own faction only, where the job names them.
     of: (row) =>
       row.against === undefined
@@ -110,7 +110,7 @@ const MEASURES: readonly {
   {
     name: "tested seats alive %",
     better: "up",
-    scenarios: ["coop", "saved", "ffa"],
+    scenarios: ["coop", "saved", "ffa", "rich"],
     of: (row) =>
       100 *
       mean(
@@ -122,19 +122,19 @@ const MEASURES: readonly {
   {
     name: "cities a tested seat, end",
     better: "up",
-    scenarios: ["coop", "saved", "ffa"],
+    scenarios: ["coop", "saved", "ffa", "rich"],
     of: (row) => meanCities(row.final, row.tested),
   },
   {
     name: "strong seat's cities, end",
     better: "down",
-    scenarios: ["coop", "saved", "ffa"],
+    scenarios: ["coop", "saved", "ffa", "rich"],
     of: (row) => strongCities(row, row.final),
   },
   {
     name: "strong seat's cities, round 20",
     better: "down",
-    scenarios: ["coop", "saved", "ffa"],
+    scenarios: ["coop", "saved", "ffa", "rich"],
     of: (row) =>
       row.snaps["20"] === undefined ? null : strongCities(row, row.snaps["20"]),
   },
@@ -142,32 +142,32 @@ const MEASURES: readonly {
     {
       name: `income a tested seat, round ${round}`,
       better: "up" as const,
-      scenarios: ["coop", "ffa"] as const,
+      scenarios: ["coop", "ffa", "rich"] as const,
       of: atRound(round, (seat) => seat.income),
     },
     {
       name: `city levels a tested seat, round ${round}`,
       better: "up" as const,
-      scenarios: ["coop", "ffa"] as const,
+      scenarios: ["coop", "ffa", "rich"] as const,
       of: atRound(round, (seat) => seat.levels),
     },
   ]),
   {
     name: "units a tested seat, round 16",
     better: "up",
-    scenarios: ["coop", "ffa"],
+    scenarios: ["coop", "ffa", "rich"],
     of: atRound(16, (seat) => seat.units),
   },
   {
     name: "idle turns %",
     better: "down",
-    scenarios: ["coop", "saved", "ffa"],
+    scenarios: ["coop", "saved", "ffa", "rich"],
     of: (row) => (row.turns === 0 ? null : (100 * row.idle) / row.turns),
   },
   {
     name: "units in contact %",
     better: "up",
-    scenarios: ["coop", "saved", "ffa"],
+    scenarios: ["coop", "saved", "ffa", "rich"],
     of: (row) => (row.turns === 0 ? null : (100 * row.contact) / row.turns),
   },
 ];
@@ -344,7 +344,7 @@ export function reportV7(input: {
           paired.filter(([row]) => row.group === group),
         );
   }
-  if (scenario === "ffa" || scenario === "coop")
+  if (["ffa", "rich", "coop"].includes(scenario))
     lines.push(
       coinsTable([
         ["baseline", baseline],

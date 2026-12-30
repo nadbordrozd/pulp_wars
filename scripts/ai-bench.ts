@@ -36,8 +36,9 @@ import type { MapTypeV7 } from "../src/engine/v7/types.ts";
  * docs/architecture/AI_PLAYBOOK.md.
  */
 const HELP = `npm run ai:bench -- [options]
-  --scenario ffa|coop|saved|h2h|think   (coop)
+  --scenario ffa|rich|coop|saved|h2h|think   (coop)
       ffa    four rivals, seat 0 on the baseline with a head start
+      rich   ffa with all nine factions as a Brutal match with its head start
       coop   allied seats against one player on the baseline with a head start
       saved  a saved game (--save) taken up from --from-rounds, allies tested
       h2h    candidate and baseline seats in the same match, no head start
@@ -45,7 +46,7 @@ const HELP = `npm run ai:bench -- [options]
   --baseline REV       the frozen policy (origin/main)
   --candidate PATH|REV the tested policy (the working tree)
   --matches N          (48; think 6)     --seed N    first seed (7000)
-  --rounds N           last round (40)   --jobs N    parallel matches (8)
+  --rounds N           last round (40; rich 45)   --jobs N    parallel matches (8)
   --maps A,B           (DRY_LAND,PANGEA,CONTINENTS,LAKES)
   --allies N           coop: allied seats (3)
   --all-factions       ffa: all nine factions in turn, not the first five
@@ -55,7 +56,7 @@ const HELP = `npm run ai:bench -- [options]
                        in both arms, not the baseline's (baseline)
   --strong-faction F   ffa: the strong seat is always of this faction, against
                        the other eight in turn
-  --head-start R:C:T   C Coins in round R, then T a turn (ffa 10:25:5, coop 3:10:6, saved 1:10:12)
+  --head-start R:C:T   C Coins in round R, then T a turn (ffa, rich 10:25:5, coop 3:10:6, saved 1:10:12)
   --save FILE          saved: a debug bundle or a save exported from the game
   --from-rounds A,B    saved: the rounds to start from (6,9,12)
   --variation P        saved: share of the player's decisions varied (0.1)
@@ -194,7 +195,7 @@ async function main(): Promise<void> {
       candidate: { type: "string", default: ROOT },
       matches: { type: "string" },
       seed: { type: "string", default: "7000" },
-      rounds: { type: "string", default: "40" },
+      rounds: { type: "string" },
       jobs: { type: "string", default: "8" },
       maps: { type: "string", default: "DRY_LAND,PANGEA,CONTINENTS,LAKES" },
       allies: { type: "string", default: "3" },
@@ -215,7 +216,9 @@ async function main(): Promise<void> {
     process.stdout.write(`${HELP}\n`);
     return;
   }
-  if (!["ffa", "coop", "saved", "h2h", "think"].includes(values.scenario))
+  if (
+    !["ffa", "rich", "coop", "saved", "h2h", "think"].includes(values.scenario)
+  )
     throw new Error(`unknown scenario ${values.scenario}\n${HELP}`);
   const strongFaction = values["strong-faction"];
   if (values.tested !== undefined && !isFactionV7(values.tested))
@@ -233,7 +236,7 @@ async function main(): Promise<void> {
   const jobs = jobsForV7(scenario, {
     matches: Number(values.matches ?? (scenario === "think" ? 6 : 48)),
     seed: Number(values.seed),
-    rounds: Number(values.rounds),
+    rounds: Number(values.rounds ?? (scenario === "rich" ? 45 : 40)),
     maps: values.maps.split(",") as MapTypeV7[],
     allies: Number(values.allies),
     allFactions: values["all-factions"],
@@ -241,9 +244,12 @@ async function main(): Promise<void> {
     strongFaction: strongFaction ?? null,
     headStart: headStartOf(
       values["head-start"] ??
-        { ffa: "10:25:5", coop: "3:10:6", saved: "1:10:12" }[
-          scenario as "ffa" | "coop" | "saved"
-        ] ??
+        {
+          ffa: "10:25:5",
+          rich: "10:25:5",
+          coop: "3:10:6",
+          saved: "1:10:12",
+        }[scenario as "ffa" | "rich" | "coop" | "saved"] ??
         "1:0:0",
     ),
     saveFile: values.save === undefined ? null : resolve(values.save),

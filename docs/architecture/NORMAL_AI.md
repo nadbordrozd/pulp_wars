@@ -1,5 +1,88 @@
 # Greedy Normal AI
 
+## Hire with the Coins that are over (`pulp_wars-kali.32`)
+
+The outlet that `pulp_wars-kali.26` (below) found unused. A Normal army seat now hires at its Markets when it
+has more Coins than it can use at its next turn.
+
+**The rule** (`armyHireChoiceV7`, `armyCoinsWantedNextV7`; the Hire is `isPolicyCandidate`'s only `HIRE`):
+
+- _Last of all._ A Hire has priority 1, just above End Turn. What is left then is what training, research and growth
+  refused. In the scale mode no Hire is taken before the last window of units has had its choice (`NormalPolicyWorkV7.finish`).
+- _Only from Coins to spare._ The seat keeps what it wants at its next turn beyond that turn's income: the dearest unit it
+  can train in every city with a free slot, its next technology, and the reserve of an active naval plan.
+- _The unit worth the slot._ A seat with a hoard is short of slots, not of Coins, so the Hire is the dearest unit it can train,
+  its price less the share of the land army that is that unit already: in practice Knights with Catapults (or what a faction has in their place) between them.
+  A support unit or a skirmisher only while the army is short of it (`armyRoleScoreV7`). If the Coins to spare do not
+  pay that unit, the seat waits rather than give the slot to a cheap one.
+- _Where it is needed._ At the Market of a threatened city, else at the one nearest to a visible hostile unit or a hostile
+  center; never where the visible enemies would kill the unit before it acts (`visibleImmediateDamage`).
+- _Not_ on Easy, in missions, in the opening harvest, or before the seat has met an enemy (one that must cross water counts as
+  at war). A giant needs no slot kept: a reward giant may stand over the limit.
+- _The turn ends._ A Market hires once, since the unit stands on its tile until the next turn, so a turn has at most one Hire a Market.
+
+No faction has a rule of its own. Dinosaurs hire hatched, without an Egg, and a unit of two slots only where both fit.
+
+**Tuning** (rich, 45 rounds, against `main` on the same seeds; each run fixed beforehand and read once at its end). Score share:
+
+| What the Market hires                                               | 54 matches from 3800100 | 63 from 3800200  |
+| ------------------------------------------------------------------- | ----------------------- | ---------------- |
+| The unit the army's composition asks for (as training does)         | -0.14 +-0.60            |                  |
+| The dearest unit of the classes the army is short of                | +0.57 +-0.40            |                  |
+| The dearest, by a table of weights (Knight, Catapult, Marksman ...) | +0.74 +-0.40            |                  |
+| ... keeping no Coins for the next turn                              | +0.73 +-0.33            |                  |
+| **The dearest, less the share the army has of it** (the rule)       |                         | **+1.49 +-0.51** |
+| ... the Cult an Initiate first while short of robed bodies          |                         | +1.62 +-0.54     |
+| ... the Cult never                                                  |                         | +0.62 +-0.30     |
+
+- _Not what training takes._ The composition asks for cheap units, and a cheap unit in a slot above the limit is worth little.
+- _The Coins kept back make no difference to a rich seat._ They stay for the ordinary ones.
+- _The Cult gains from hiring_, though its hires are robed: Stargazers, Idol Bearers and a few Summoners, bought with
+  Coins its army has no use for. In rich, six of its 898 hires ended in a sacrifice.
+
+**Confirmed on fresh seeds**, with seeds, sizes, code and gate written down before the first match and read once after the
+last (`main` = `93084db8`, `7r158`; three tested seats, four in the user's setup, two in h2h):
+
+| Against `main`             | rich, 400 from 3700000 | ffa, 400 from 3100000 | User's setup, 300 from 3200000 | h2h, 72 from 3300000 | coop, 72 from 3400000 |
+| -------------------------- | ---------------------- | --------------------- | ------------------------------ | -------------------- | --------------------- |
+| Rounds                     | 45                     | 40                    | 45                             | 40                   | 40                    |
+| **Final score share**      | **+1.36 +-0.25**       | +0.33 +-0.07          | +0.56 +-0.12                   | +0.07 +-0.05         | +0.39 +-0.19          |
+| ... on `main`              | 72.0                   | 47.3                  | 65.0                           | 50.9                 | 57.2                  |
+| Tested seats alive, points | +1.83 +-0.51           | +0.33 +-0.24          | 0.00 +-0.17                    | 0.0                  | +0.46 +-0.46          |
+| Strong seat alive, points  | +0.50 +-1.06           | 0.00 +-0.35           | -0.67 +-0.94                   | (none)               | +1.39 +-1.39          |
+| Cities of the strong seat  | -0.22 +-0.05           | -0.03 +-0.01          | -0.07 +-0.04                   | (none)               | -0.04 +-0.03          |
+| Cities a seat              | +0.07 +-0.02           | +0.01 +-0.00          | +0.02 +-0.01                   | +0.01 +-0.01         | +0.01 +-0.01          |
+| Units a seat               | +1.88 +-0.17           | +0.41 +-0.07          | +0.72 +-0.09                   | +0.43 +-0.15         | +0.72 +-0.16          |
+| Giants a seat              | +0.02 +-0.02           | +0.03 +-0.01          | +0.01 +-0.01                   | -0.01 +-0.01         | 0.00 +-0.02           |
+| Coins left, round 30       | 7.7 to 5.5             | 3.0 to 3.0            | 2.8 to 2.8                     | 3.4 to 3.2           | 3.2 to 2.8            |
+| ... round 40               | 95 to 50               | 30 to 16              | 48 to 23                       | 32 to 16             | 44 to 27              |
+| Hires a seat               | 3.15                   | 0.53                  | 1.11                           | 0.64                 | 0.72                  |
+| Matches without a Hire     | 174                    | 308                   | 209                            | 59                   | 47                    |
+
+- _It is a late rule._ 85% of the hires in rich come from round 35 on, none before round 25, so nothing changes up to round 20, and
+  279 of 1200 seats hire at all. It makes rich seats use what they have; it does not make the strong seat fall more often.
+- _What is hired_ (rich, 3783): Knights 1764, Catapults 1416, Swordsmen 341, Guards 191, others 71, at 12.0 Coins. Of those that could live so
+  long, 94% were alive after one round, 77% after three, 62% after five.
+- _Growth._ In rich a seat spends 1.2 +-0.4 of 37 Coins less on growth after round 30, and has more city levels (+0.48 +-0.12) and income
+  (+0.59 +-0.15) at the end. In ffa and the user's setup growth is unchanged.
+- _By faction_ (rich): Cult +3.06 +-0.63 (6.8 hires a seat), Martians +0.52 +-0.25, Dinosaurs +0.40 +-0.19, Humans +0.54 +-0.36, Dwarfs +0.32 +-0.43
+  (8.4 hires), Candy +0.15 +-0.22, Undead -0.13 +-0.24, Goblins -0.40 +-0.27, **Ice Folk -0.40 +-0.16**. In ffa only the Cult moves
+  (+0.98 +-0.24).
+- _The Ice Folk lose to their neighbours, not to the rule._ In 58 of the 66 matches that changed for them they hired nothing. In the other 8,
+  played again with the rule on their seat alone, the change is +0.04 +-0.61, over all their 133 seats 0.00 +-0.03. The shares of a match add up to 100, and
+  the Dwarfs, who hire the most, stand beside them in the rotation.
+- No command was refused. Think time (24 `think` matches, the three policies side by side, CPU time): mean 174 ms a turn and
+  p95 815, against 208 and 830 of `1c318052` (-16%, -2%); `main` in the same run 178 and 829. Only 2 of the 24 matches
+  hold a Hire, so this is what the question costs, not what the units hired cost.
+
+Tests: `tests/unit/ruleset-v7-hire-ai.test.ts`. The bench plays the scenario as `--scenario rich`.
+Tuning seeds used: 3800000 to 3800008, 3800100 to 3800153, 3800200 to 3800262, 3800900 to 3800902.
+
+**Next.** The hoard is halved, not gone: 50 Coins in round 40 of rich. In the 18 richest tuning matches 208 turns from round 31 on still ended
+with 15 Coins or more, 70% of them after a Hire. In 40% no Market could hire though one stood free (the slots are full, extra one
+included), in 34% a unit stood on every Market, and in 26% the rule refused what was on offer. So what is left asks for better units in the
+slots a seat has, and for units that clear the Markets sooner, not for a looser rule.
+
 ## Rich seats that hoard: who, why, and what the Coins would be worth (`pulp_wars-kali.26`)
 
 No policy change. The hoard is real, but it comes late (from about round 31), in one tested seat of four to eight on
@@ -38,7 +121,8 @@ by 20 from 3601000, 45 rounds:
 - **Growth is not the outlet.** Some growth is on offer in 94% of those turns, but it is a Road, and in seven turns of eight none on offer
   gives a person or a Coin. A Market, a Farm or a Forge was still to be had in about one rich turn of twenty each.
 - **Hire is.** 92% of the rich turns from round 36 on know Commerce, and 3.3 Markets could have hired at their end. A hire costs half as much again,
-  needs neither the city's action nor its center, and may stand one above the limit. The policy refuses every one (`HIRE` in `isPolicyCandidate`).
+  needs neither the city's action nor its center, and may stand one above the limit. The policy refused every one (since
+  `pulp_wars-kali.32`, above, it hires).
 
 **What a cure is worth.** The scenario "rich", written down before any result: the jobs of `ffa` with all nine
 factions, the match set to Brutal with its head start (`difficultyHeadStartCoinsV7`), seat 0 on `main` with 25 Coins in
@@ -7846,7 +7930,8 @@ attacker's longest range, so a melee threat is not overrated. The
 Swordsman is a `LINE` role in every role order; a faction without it never
 counts it as a missing role.
 
-**What it does not do.** It does not hire, does not blast as a weapon,
+**What it does not do.** It does not hire (until
+`pulp_wars-kali.32`), does not blast as a weapon,
 does not build a Field Defense in answer to ranged units, and does not
 retreat a wounded unit to a Windmill. City attacks are the campaign
 plan's, unchanged. Nothing reads hidden state, draws from the PRNG, or
@@ -7876,7 +7961,8 @@ three trained a Lich).
 
 **The Human tuning, round 3** (`pulp_wars-w49.3`;
 [the Human tech tree, round 3](../product/RULESET_7_TUNING_HUMAN.md)): the
-policy was kept legal and not taught the new tools. It never uses `HIRE`.
+policy was kept legal and not taught the new tools. It never used `HIRE`
+until `pulp_wars-kali.32`.
 It uses `BLAST_MOUNTAIN` only as the economic action it was, on a Mountain
 of its own territory whose blast (`previewBlastMountainV7`) hits no unit of
 its own or of an ally. Its combat estimate gives its own units Forest cover
@@ -8141,7 +8227,7 @@ tests pass as they were). Tests: "numbers at the gate" in
 
 ### What it does not do
 
-It does not hire, blasts a Mountain outside its territory only beside a
+It does not hire (until `pulp_wars-kali.32`), blasts a Mountain outside its territory only beside a
 gate it attacks with numbers, and does not build a Field Defense in answer
 to ranged units (as before). It does not pull a wounded
 unit out of a committed fight. A position is judged by what is visible: a
@@ -8356,7 +8442,7 @@ research, and the naval seat's step aside.)
 It does not retreat a unit from a committed fight (the step out of a kill
 chain is the one exception), does not move a line unit to stand between
 its siege units and an enemy fast unit (the siege unit picks the screened
-tile), and does not hire or build a Field Defense under fire. The front
+tile), and does not hire (until `pulp_wars-kali.32`) or build a Field Defense under fire. The front
 is chosen again every turn from what is visible, without memory: a city
 that has just changed hands and is lightly held can draw the main front
 away from a siege for a few turns. A committed Zombie with a striker

@@ -30,6 +30,8 @@ The player judges the AI by the middle game: does it use what it has?
    next is the land's choice: the one that opens the most people for its Coins,
    then Planning (`armyLandFirstV7`, `pulp_wars-kali.22`); when it is bought is not. The faction's
    signature technology keeps its place in front.
+   What is left at the end of a turn hires at a Market, the dearest unit first: a seat with a
+   hoard is short of unit slots, not of Coins (`armyHireV7`, `pulp_wars-kali.32`).
 6. **Cities early.** More cities are more Coins and more unit slots; a unit
    that cannot reach the enemy takes the free villages. In the opening a scout
    looks where a village can still stand, not where the map is darkest
@@ -205,7 +207,12 @@ The player judges the AI by the middle game: does it use what it has?
     they lie with one seat in five, late, and most of those seats end first or second. Every Coin above 15 turned into the best unit
     for nothing was worth 1.4 +-0.7 points (`pulp_wars-kali.26`). And do not read a run while it is going: the
     gift that stood at +7.9 +-3.4 after 15 pairs was -1.2 +-1.9 on the next 27.
-19. **Then a small hand-built test**, then the bench.
+19. **A rule that acts late has a small error.** The policy plays on as before until its first Hire, so 400 pairs of
+    `rich` measured +1.36 +-0.25 points where a rule of the opening has +-1. For such a rule a gain of one point
+    can be decided; ask what else shares that shape (`pulp_wars-kali.32`).
+20. **A faction's loss may be its neighbour's gain.** Shares add up to 100. Before mending a faction that lost, play the
+    changed matches again with the rule on its seat alone: the Ice Folk's -0.40 +-0.16 became 0.00 +-0.03 (`pulp_wars-kali.32`).
+21. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -213,6 +220,7 @@ The player judges the AI by the middle game: does it use what it has?
 npm run ai:bench -- --help
 npm run ai:bench -- --scenario coop --matches 72
 npm run ai:bench -- --scenario ffa --matches 150 --seed 4000 --all-factions
+npm run ai:bench -- --scenario rich --matches 300
 npm run ai:bench -- --scenario saved --save bundle.json --from-rounds 6,9,12
 npm run ai:bench -- --scenario ffa --tested ORIGINAL --matches 120
 npm run ai:bench -- --scenario ffa --strong candidate --strong-faction ORIGINAL
@@ -228,6 +236,7 @@ The engine is the working tree's for both; so it compares policies, not rules.
 | -------- | -------------------------------------------------------------------- | ---------------------------------- |
 | `coop`   | 3 allied tested seats against one strong seat (all factions, 4 maps) | do allies overrun a lone player?   |
 | `ffa`    | 3 tested seats against one with a head start (iterations 2 to 5)     | do they hold against a foothold?   |
+| `rich`   | `ffa`, all factions, on Brutal with its head start, 45 rounds        | what do seats do with many Coins?  |
 | `saved`  | a saved game from given rounds; the player's seat plays the baseline | does this game go differently now? |
 | `h2h`    | tested and frozen seats in one match, seats swapped                  | is it stronger on even terms?      |
 | `think`  | tested policy on every seat, few matches at a time                   | is it fast enough?                 |
@@ -353,5 +362,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | Free hops for queued or refused units, and onto empty enemy centers             | gifts, none at 2 standard errors in ffa or user's setup         | `kali.29` |
 | Rich seats: Coins above 15 become the best units, for nothing                   | gift, +1.39 +-0.70 share (72): 1.98 errors, so no rule          | `kali.26` |
 | ... a unit just trained becomes the best the Coins left can pay                 | gift, -1.2 +-1.9 (27) and +1.0 +-1.5 (72)                       | `kali.26` |
-| ... Hire at a Market from Coins that nothing else needs                         | +0.95 +-0.70 (72), hoard halved; the one to try again           | `kali.26` |
+| ... Hire at a Market from Coins that nothing else needs                         | +0.95 +-0.70 (72); kept in a better form by `kali.32`           | `kali.26` |
 | ... and train by the worth of the slot when Coins are over                      | -0.4 +-2.1 and +2.0 +-1.6 (27)                                  | `kali.26` |
+| ... Hire what the army's composition asks for, not the dearest unit             | -0.14 +-0.60 (54), by price +0.6 to +0.7 +-0.4 on the same      | `kali.32` |
+| ... the Cult hires an Initiate first, or never hires                            | no better (+1.6 against +1.5), and worse (+0.6), +-0.5 (63)     | `kali.32` |

@@ -18,6 +18,7 @@ import {
   isMindControlledV7,
   effectiveRoleRuleV7,
   cityUnitCapacityForV7,
+  HIRE_EXTRA_CAPACITY_V7,
   HUMAN_ONLY_ROLES_V7,
   factionTreeV7,
   isRallyTargetV7,
@@ -134,6 +135,7 @@ import {
   queryPublicRedevelopmentChangesImprovementV7,
   queryTechnologyTreeV7,
   scorePublicSpatialPlanV7,
+  publicHireCostV7,
   type PublicPlannedImprovementV7,
 } from "../engine/v7/query";
 import {
@@ -2190,10 +2192,11 @@ export class NormalPolicyWorkV7 {
     this.scored.sort(compareCandidateBestFirstV7);
     // The scale mode (`pulp_wars-z6za`): nothing in this window beats End
     // Turn while a later unit can still act, so the next window decides.
+    // (Nor does a Hire, the last command of a turn: `ARMY_HIRE_PRIORITY_V7`.)
     const best = this.scored[0]?.command;
     if (
       this.scale?.laterWindow === true &&
-      (best === undefined || best.kind === "END_TURN")
+      (best === undefined || best.kind === "END_TURN" || best.kind === "HIRE")
     ) {
       this.nextWindow = new NormalPolicyWorkV7(
         this.view,
@@ -12535,6 +12538,158 @@ function armySpareCoinsBuyV7(
   return spare > 0 && spare >= totalResearchCost(context.view, [tech]);
 }
 
+type HireCommandV7 = Extract<CommandV7, { kind: "HIRE" }>;
+
+/**
+ * `pulp_wars-kali.32`: a Hire comes after everything else, just before End
+ * Turn: what is left then is what training, research and growth refused.
+ */
+const ARMY_HIRE_PRIORITY_V7 = 1;
+const ARMY_HIRE_CACHE_V7 = new WeakMap<PolicyContextV7, HireCommandV7 | null>();
+
+/** `pulp_wars-kali.32`: the Hire of this decision, or null. */
+function armyHireV7(context: PolicyContextV7): HireCommandV7 | null {
+  let hire = ARMY_HIRE_CACHE_V7.get(context);
+  if (hire === undefined) {
+    hire = armyHireChoiceV7(context);
+    ARMY_HIRE_CACHE_V7.set(context, hire);
+  }
+  return hire;
+}
+
+/**
+ * The Coins the seat will want at its next turn beyond the income of that
+ * turn: the dearest unit it can train in every city with a free unit slot,
+ * the next technology of its army, and what the naval plan keeps.
+ */
+function armyCoinsWantedNextV7(
+  context: PolicyContextV7,
+  dearest: number,
+): number {
+  const view = context.view;
+  let wanted = armyResearchTargetV7(context)?.cost ?? 0;
+  for (const city of view.cities)
+    if (city.ownerId === view.viewer.id && freeCapacity(view, city.id) > 0)
+      wanted += dearest;
+  return (
+    Math.max(0, wanted - armyIncomeV7(context)) +
+    (context.naval.active ? context.naval.reserveCoins : 0)
+  );
+}
+
+/**
+ * `pulp_wars-kali.32`: a seat at war with Coins to spare hires at a Market.
+ * A Hire costs half as much again as training and needs neither the city's
+ * action nor its center, and the city may stand one unit above its limit, so
+ * it is the outlet of a seat whose cities have trained or are full; its
+ * slots are short then, not its Coins, and a slot takes the best unit.
+ *
+ * - Only from the Coins beyond what the seat wants at its next turn
+ *   (`armyCoinsWantedNextV7`).
+ * - The unit is the dearest the seat can train, less the part of its army
+ *   that is that unit already; a support unit or a skirmisher only while the
+ *   army is short of it (`armyRoleScoreV7`). When the Coins to spare do not
+ *   pay it the seat waits: a cheap unit would take the slot.
+ * - At the Market of a threatened city first, then at the one nearest to a
+ *   visible hostile unit or a hostile center, never where the visible
+ *   enemies would kill the unit before it acts.
+ */
+function armyHireChoiceV7(context: PolicyContextV7): HireCommandV7 | null {
+  const view = context.view;
+  const offers = context.commands.filter(
+    (command): command is HireCommandV7 => command.kind === "HIRE",
+  );
+  if (
+    offers.length === 0 ||
+    !context.army ||
+    context.openingGrowthHarvest ||
+    !armyAggressionForV7(context).enabled ||
+    view.setup.mapType === "MISSION" ||
+    // A seat that must cross water knows its enemy or looks for one.
+    !(navalOverseasV7(context) || armyAlertV7(context))
+  )
+    return null;
+  const faction = view.viewer.faction;
+  const price = (role: UnitRoleIdV7): number =>
+    effectiveRoleRuleV7(role, faction).cost ?? 0;
+  const roles = UNIT_ROLE_IDS_V7.filter(
+    (role) =>
+      publicHireCostV7(view, (offers[0] as HireCommandV7).cityId, role) !==
+      null,
+  );
+  const spare =
+    view.viewer.coins -
+    armyCoinsWantedNextV7(context, Math.max(...roles.map(price)));
+  if (spare <= 0) return null;
+
+  const counts = armyCountsForContextV7(context);
+  const fielded = new Map<UnitRoleIdV7, number>();
+  let army = 0;
+  for (const unit of view.units)
+    if (unit.ownerId === view.viewer.id && unit.form === "LAND") {
+      army += 1;
+      fielded.set(unit.role, (fielded.get(unit.role) ?? 0) + 1);
+    }
+  const worth = new Map<UnitRoleIdV7, number>();
+  for (const role of roles) {
+    const unitClass = armyShareClassV7(effectiveRoleRuleV7(role, faction));
+    if (
+      unitClass === null ||
+      ((unitClass === "SUPPORT" || unitClass === "SKIRMISHER") &&
+        armyRoleScoreV7(faction, role, counts, false) <= price(role))
+    )
+      continue;
+    worth.set(
+      role,
+      price(role) * (1 - (fielded.get(role) ?? 0) / Math.max(1, army)),
+    );
+  }
+  const wanted = [...worth.keys()].sort(
+    (left, right) => (worth.get(right) ?? 0) - (worth.get(left) ?? 0),
+  );
+
+  const fronts = [
+    ...armyHostilesV7(context).map((unit) => unit.at),
+    ...view.cities
+      .filter(
+        (city) =>
+          isHostile(view, city.ownerId) && !isNeutralOwnerV7(city.ownerId),
+      )
+      .map((city) => city.at),
+  ];
+  const markets = [
+    ...new Map(offers.map((offer) => [coordKey(offer.at), offer])).values(),
+  ]
+    .map((offer) => ({
+      offer,
+      threatened: threatenedCity(context, offer.cityId),
+      front: Math.min(...fronts.map((at) => distance(at, offer.at))),
+    }))
+    .sort(
+      (left, right) =>
+        Number(right.threatened) - Number(left.threatened) ||
+        // (With no front known both are infinite.)
+        (left.front === right.front ? 0 : left.front - right.front),
+    );
+  for (const { offer: market } of markets) {
+    const city = context.lookup.citiesById.get(market.cityId);
+    if (city === undefined) continue;
+    const room = freeCapacity(view, city.id) + HIRE_EXTRA_CAPACITY_V7;
+    for (const role of wanted) {
+      if (roleMechanicsV7(role, faction).capacitySlots > room) continue;
+      if ((publicHireCostV7(view, city.id, role) ?? Infinity) > spare) break;
+      const unit = { ...freshUnitV7(context, city, role), at: market.at };
+      if (visibleImmediateDamage(view, unit, market.at, context) >= unit.hp)
+        continue;
+      const hire = offers.find(
+        (offer) => offer.role === role && same(offer.at, market.at),
+      );
+      if (hire !== undefined) return hire;
+    }
+  }
+  return null;
+}
+
 /**
  * Tuning 8 (`pulp_wars-w49.11`): a rich seat. Its income is at least
  * `ARMY_RICH_INCOME_V7`, or it fields `ARMY_RICH_ARMY_V7` units and half as
@@ -15817,10 +15972,11 @@ function isPolicyCandidate(
     command.kind === "LAY_EGG"
   )
     return preferredSharedCityActionV7(context, command.cityId) === command;
-  // Tuning 3 (`pulp_wars-w49.3`): the Normal AI does not hire, and it
-  // blasts a Mountain only as the economic action it was: in its own
-  // territory, when the blast would hit none of its own or allied units.
-  if (command.kind === "HIRE") return false;
+  // `pulp_wars-kali.32`: a Market hires from the Coins that are over.
+  if (command.kind === "HIRE") return armyHireV7(context) === command;
+  // Tuning 3 (`pulp_wars-w49.3`): the Normal AI blasts a Mountain only as
+  // the economic action it was: in its own territory, when the blast would
+  // hit none of its own or allied units.
   if (command.kind === "BLAST_MOUNTAIN") {
     const tile = findPublicTileV7(context.view, command.at);
     const blast = previewBlastMountainV7(context.view, command.at);
@@ -19976,6 +20132,7 @@ function scoreCommandWithContext(
     }
   }
 
+  if (command.kind === "HIRE") priority = ARMY_HIRE_PRIORITY_V7;
   if (command.kind === "END_TURN") priority = 0;
 
   // Revision 16 (section 3.6 rule 2): while a growth harvest of the level-1

@@ -1,3 +1,4 @@
+import { difficultyHeadStartCoinsV7 } from "../../src/engine/v7/difficulty.ts";
 import type {
   FactionIdV7,
   MapTypeV7,
@@ -10,7 +11,7 @@ import type {
  * played twice, once with the frozen baseline and once with the candidate
  * policy on the tested seats, so the results pair seed by seed.
  */
-export type ScenarioV7 = "ffa" | "coop" | "saved" | "h2h" | "think";
+export type ScenarioV7 = "ffa" | "rich" | "coop" | "saved" | "h2h" | "think";
 
 export interface HeadStartV7 {
   /** The first round the Coins come. */
@@ -109,7 +110,10 @@ export interface JobOptionsV7 {
   readonly maps: readonly MapTypeV7[];
   /** `coop`: the allied seats against the player. */
   readonly allies: number;
-  /** `ffa`: all nine factions in turn, not the five of the older runs. */
+  /**
+   * `ffa`: all nine factions in turn, not the five of the older runs (`rich`
+   * always plays all nine).
+   */
   readonly allFactions: boolean;
   /** `ffa`, `h2h`: one seat of this faction is tested, the others are not. */
   readonly testedFaction: FactionIdV7 | null;
@@ -200,6 +204,31 @@ export function jobsForV7(
         id: `ffa-${seed}`,
         group: map,
         setup: setupOf(seed, map, 16, factions, "RIVAL"),
+        tested: [1, 2, 3],
+        strongSeat: 0,
+        headStart: options.headStart,
+      });
+    } else if (scenario === "rich") {
+      // The jobs of `ffa` with all nine factions, as a Brutal match with the
+      // head start of that difficulty on this board (`pulp_wars-kali.26`):
+      // the late game of rich seats.
+      const setup = setupOf(
+        seed,
+        map,
+        16,
+        rotate(ALL_FACTIONS, index * 2 + Math.floor(index / 9), 4),
+        "RIVAL",
+      );
+      const coins = difficultyHeadStartCoinsV7("BRUTAL", map, 16, 3);
+      jobs.push({
+        ...base,
+        id: `rich-${seed}`,
+        group: map,
+        setup: {
+          ...setup,
+          aiDifficulty: "BRUTAL",
+          ...(coins === 0 ? {} : { aiHeadStart: { coins } }),
+        },
         tested: [1, 2, 3],
         strongSeat: 0,
         headStart: options.headStart,
