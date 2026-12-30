@@ -236,6 +236,31 @@ describe("the Android project", () => {
     expect(manifest).not.toContain("android:screenOrientation");
   });
 
+  it("switches off what WebView and AppCompat would send by themselves", () => {
+    const manifest = read("android/app/src/main/AndroidManifest.xml").replace(
+      /<!--[\s\S]*?-->/g,
+      "",
+    );
+    const application = /<application[\s\S]*<\/application>/.exec(
+      manifest,
+    )?.[0];
+    // Directly in the application, where WebView reads it.
+    expect(
+      application?.replace(/<(activity|provider)[\s\S]*?<\/\1>/g, ""),
+    ).toMatch(
+      /<meta-data\s+android:name="android\.webkit\.WebView\.MetricsOptOut"\s+android:value="true"\s*\/>/,
+    );
+    const startup = /<provider[\s\S]*?<\/provider>/.exec(manifest)?.[0];
+    expect(startup).toContain(
+      'android:name="androidx.startup.InitializationProvider"',
+    );
+    // The provider's other start-up work stays.
+    expect(startup).toContain('tools:node="merge"');
+    expect(startup).toMatch(
+      /<meta-data\s+android:name="androidx\.emoji2\.text\.EmojiCompatInitializer"\s+tools:node="remove"\s*\/>/,
+    );
+  });
+
   it("keeps the page's address, where every save is", () => {
     expect(capacitor.server).toMatchObject({
       androidScheme: "https",

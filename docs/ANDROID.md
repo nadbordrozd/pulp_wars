@@ -64,6 +64,10 @@ the page is built, not hidden:
 - **Options in the address** (`?…`): the app drops them before anything reads
   them.
 - **The service worker**: every file is in the package already.
+- **Sounds only the Gallery plays**: the alternatives a listener compares there.
+  The app has each sound's default clip and every theme, under a third of the
+  files. The build takes the list from the audio's own tables
+  (`androidSoundFiles`) and fails when one is missing.
 
 Three things keep it so. The build fails when a file names a Google server, a
 testing tool or any unknown address (`ANDROID_FORBIDDEN_TEXT`). The page
@@ -102,6 +106,22 @@ One plugin, `@capacitor/app`: it reports the Back button and the background.
 - **Licences** in About has the texts of Capacitor and the Android libraries
   too. A new library needs an entry ([LICENCES.md](LICENCES.md)); a test says
   so.
+
+### What Android's libraries send
+
+The game sends nothing. Two libraries would, and the manifest switches both
+off:
+
+- **WebView's usage statistics** (`MetricsOptOut`): they go to Google when the
+  phone's owner shares diagnostics.
+- **AppCompat's emoji font** (`EmojiCompatInitializer`): at every start it would
+  ask Google Play services for a font the game does not use.
+
+An app cannot switch off WebView's own crash reports, which Google gets from
+owners who share diagnostics. They hold no addresses, and text is removed from
+them ([Google's page](https://developer.android.com/develop/ui/views/layout/webapps/webview-privacy)).
+Safe Browsing, WebView's check of addresses against Google's list, stays on, as
+Google advises.
 
 ### The Back button
 
@@ -198,6 +218,8 @@ What only a real build and a real device can show:
 - The merged manifest has no permission but `androidx.core`'s own
   (`aapt2 dump permissions app-debug.apk`).
 - The **release** build starts too: it is shortened by R8, the debug one is not.
+- The merged manifest has `MetricsOptOut`, and its `InitializationProvider` has
+  no `EmojiCompatInitializer`.
 - First start in flight mode: menu, music, a first turn of a match.
 - The splash is sharp and turns into the game without a white flash; the icon
   is right as a circle, a rounded square and a themed icon.

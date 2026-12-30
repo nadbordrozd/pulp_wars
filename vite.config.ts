@@ -6,6 +6,7 @@ import {
   readAndroidIdentity,
 } from "./scripts/build/android-app-plugin.ts";
 import { assetCachePlugin } from "./scripts/build/asset-cache-plugin.ts";
+import { packageJsonGuardPlugin } from "./scripts/build/package-json-guard-plugin.ts";
 
 const GITHUB_PAGES_BASE = "/pulp_wars/";
 
@@ -39,6 +40,7 @@ export default defineConfig(({ command, mode }) => {
     // A build also gets its service worker and asset manifest
     // (pulp_wars-2yc.11); the development server and the tests do not.
     plugins: [
+      packageJsonGuardPlugin(),
       android === null ? assetCachePlugin() : androidAppPlugin(android),
     ],
     // src/app/app-build-v7.ts: constants the bundler folds.

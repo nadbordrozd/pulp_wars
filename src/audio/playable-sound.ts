@@ -59,6 +59,22 @@ export function playableSoundIdsV1(): readonly SoundKeyV1[] {
   return [...SOUND_IDS_V1, ...SOUND_THEMES_V1.map((theme) => theme.id)];
 }
 
+/**
+ * Every sound file the game can ask for while no sound has a pick of its
+ * own: each effect's default clip and each theme. A pick is made in the
+ * Gallery, which the Android app does not have, so this is the whole list of
+ * the app; its build keeps these files and no other
+ * (scripts/build/android-sounds.ts, bead pulp_wars-j1p1).
+ */
+export function playableSoundFileUrlsV1(): readonly string[] {
+  const urls = new Set<string>();
+  for (const id of playableSoundIdsV1()) {
+    const source = playableSoundV1(id)?.source;
+    if (source?.kind === "FILE") urls.add(source.url);
+  }
+  return [...urls];
+}
+
 /** The synth recipe a sound plays when no recording is available. */
 export function playableRecipeV1(id: SoundKeyV1): SynthRecipeV1 | null {
   const source = playableSoundV1(id)?.source;

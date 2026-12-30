@@ -1,4 +1,3 @@
-import packageMetadata from "../../package.json";
 import {
   RULESET_7_ID,
   authorizeOmniscientArtifactV7,
@@ -12,6 +11,7 @@ import {
   type RulesetChangeV7,
 } from "../engine/index";
 import { createSaveEnvelopeV7, type SaveEnvelopeV7 } from "../persistence/v7";
+import { PACKAGE_VERSION_V7 } from "./package-version-v7";
 
 export const RULESET7_DEBUG_BUNDLE_FORMAT =
   "pulp-wars-ruleset7-debug-bundle" as const;
@@ -146,7 +146,7 @@ export function createRuleset7DebugBundle(
     warning: "INCLUDES_HIDDEN_MAP_AND_UNITS",
     build: {
       application: "pulp-wars",
-      packageVersion: packageMetadata.version,
+      packageVersion: PACKAGE_VERSION_V7,
     },
     schemas: {
       rulesetId: RULESET_7_ID,

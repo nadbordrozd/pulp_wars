@@ -55,6 +55,7 @@ describe("Ruleset 7 safe and omniscient exports", () => {
       payload: {
         format: "pulp-wars-ruleset7-debug-bundle",
         warning: "INCLUDES_HIDDEN_MAP_AND_UNITS",
+        build: { application: "pulp-wars", packageVersion: "0.1.0" },
         reproduction: { save: { commandIndex: 1 } },
       },
     });

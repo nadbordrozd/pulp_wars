@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { HtmlTagDescriptor, Plugin } from "vite";
+import type * as AndroidSounds from "./android-sounds.ts";
 
 /**
  * The Android app's build of the page (bead pulp_wars-ckkt.1,
@@ -172,13 +173,15 @@ function oldWebViewPage(appName: string): string {
 }
 
 export function androidAppPlugin(identity: AndroidIdentity): Plugin {
+  let root = process.cwd();
   let outDir = ANDROID_OUT_DIR;
-  let failed = false;
+  let written = false;
   return {
     name: "pulp-wars-android-app",
     apply: "build",
     configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir);
+      root = config.root;
+      outDir = path.resolve(root, config.build.outDir);
     },
     transformIndexHtml(): HtmlTagDescriptor[] {
       return [
@@ -192,11 +195,12 @@ export function androidAppPlugin(identity: AndroidIdentity): Plugin {
         },
       ];
     },
-    buildEnd(error) {
-      failed = error !== undefined;
+    writeBundle() {
+      written = true;
     },
-    closeBundle() {
-      if (failed) return;
+    async closeBundle() {
+      // Nothing to check when the build failed: its own error stands.
+      if (!written) return;
       writeFileSync(
         path.join(outDir, ANDROID_OLD_WEBVIEW_PAGE),
         oldWebViewPage(identity.appName),
@@ -206,6 +210,19 @@ export function androidAppPlugin(identity: AndroidIdentity): Plugin {
         this.error(
           `the Android app must be offline and without testing tools:\n${problems.join("\n")}`,
         );
+      // Loaded here, not with vite.config.ts: it reads the game's own code.
+      const { runnerImport } = await import("vite");
+      const { module: sounds } = await runnerImport<typeof AndroidSounds>(
+        path.resolve(root, "scripts/build/android-sounds.ts"),
+        { root, logLevel: "error" },
+      );
+      const leftOut = sounds.leaveOutUnplayedSounds(outDir);
+      const silent = sounds.androidSoundProblems(outDir);
+      if (silent.length > 0)
+        this.error(`the Android app lacks sounds:\n${silent.join("\n")}`);
+      this.info(
+        `Android app sounds: ${leftOut.kept} kept, ${leftOut.removed} that only the Gallery plays left out (${(leftOut.removedBytes / 1e6).toFixed(1)} MB)`,
+      );
       this.info(
         `Android app files: ${identity.appName} ${identity.versionName} (${identity.versionCode}), no network names`,
       );

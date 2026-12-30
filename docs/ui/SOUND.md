@@ -1182,6 +1182,8 @@ hears as louder. It is a starting point, not a mix.
   the gesture that lets it play.
 - **On demand.** Another candidate is fetched and decoded when the Gallery
   plays it or when it is picked, once.
+- **The Android app.** It has no Gallery, so it carries the default clips only,
+  and a sound has no other candidate there ([ANDROID.md](../ANDROID.md)).
 - **Fallback.** Until a clip is decoded, and whenever it cannot be fetched
   or decoded, the synthesised sound plays. A missing or broken clip is never
   silence and never an error. A fetch that failed is tried once more when

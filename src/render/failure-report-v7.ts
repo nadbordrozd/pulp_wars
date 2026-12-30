@@ -1,4 +1,4 @@
-import packageMetadata from "../../package.json";
+import { PACKAGE_VERSION_V7 } from "../app/package-version-v7";
 import type { PresentationFailureRecordV7 } from "./presentation-guard-v7";
 
 /**
@@ -81,9 +81,9 @@ export function failureReportBuildV7(
 /** This app's build: the package version and this bundle's file. */
 export function failureReportBuildForThisAppV7(): string {
   try {
-    return failureReportBuildV7(packageMetadata.version, import.meta.url);
+    return failureReportBuildV7(PACKAGE_VERSION_V7, import.meta.url);
   } catch {
-    return packageMetadata.version;
+    return PACKAGE_VERSION_V7;
   }
 }
 

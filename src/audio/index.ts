@@ -76,6 +76,7 @@ export {
 } from "./sound-manifest";
 export {
   playableRecipeV1,
+  playableSoundFileUrlsV1,
   playableSoundIdsV1,
   playableSoundV1,
   type PlayableSoundV1,

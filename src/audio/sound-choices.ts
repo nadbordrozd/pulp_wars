@@ -1,3 +1,4 @@
+import { ANDROID_APP_V7 } from "../app/app-build-v7";
 import picksFile from "./sound-picks.json";
 import {
   ELEVENLABS_SOUNDS_V1,
@@ -29,6 +30,10 @@ import {
  * Numbers never collide: stock
  * recordings are 1 to 4, ElevenLabs takes 101 and up, so a pick stored
  * before the ElevenLabs takes existed still names the same recording.
+ *
+ * The Android app has no Gallery and carries the default clips only (bead
+ * pulp_wars-j1p1, docs/ANDROID.md): there a sound's default is its one
+ * candidate, so nothing can ask for a file the app does not have.
  */
 
 /** An ElevenLabs take as one of a sound's candidates. */
@@ -104,14 +109,17 @@ function choiceSet(id: string): SoundChoiceSetV1 {
   );
   const all: readonly SoundCandidateV1[] = [...takes, ...recordings];
   const picked = all.filter((candidate) => candidate.userPick);
+  const chosen =
+    picked[0]?.n ??
+    generated?.default ??
+    stock?.default ??
+    SOUND_GENERATED_CHOICE_V1;
   return {
     id,
-    default:
-      picked[0]?.n ??
-      generated?.default ??
-      stock?.default ??
-      SOUND_GENERATED_CHOICE_V1,
-    candidates: [...picked, ...all.filter((candidate) => !candidate.userPick)],
+    default: chosen,
+    candidates: ANDROID_APP_V7
+      ? all.filter((candidate) => candidate.n === chosen)
+      : [...picked, ...all.filter((candidate) => !candidate.userPick)],
   };
 }
 
