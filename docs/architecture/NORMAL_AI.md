@@ -1,5 +1,82 @@
 # Greedy Normal AI
 
+## Cities lost to the strong seat: they are outgrown, not surprised (`pulp_wars-kali.36`)
+
+No change to the policy. A city that falls to the strong seat in rounds 10 to 26 has been under its eyes for eight turns or more, and at the
+end its seat's whole army is a fifth to a quarter of the strong seat's. No unit idles elsewhere that could have saved it, and hardly any was
+thrown away in bad attacks. What the seats could change is where their Coins go: two thirds of them go to growth and technology while the
+enemy gathers, mostly because no unit can be trained under a garrison. Units given for nothing at such cities are worth +3.9 to +8.0 points
+of score share, as much as losing none of them; **bought at their price, in four forms, they won nothing** (-6.6 to +1.9). There was no confirming run.
+
+**The counts** (`main` = `fde313a85` in every seat; ffa with all factions 96 matches from 5100000, the user's setup 60 from 5110000). A match loses
+2.3 cities to the strong seat in these rounds in ffa and 2.2 in the user's setup (354 in all). Values are Coins of units times their share of HP.
+_Near_: own units within 3 tiles; _foe_: the strong seat's within 4.
+
+| Turns before the seat's last one           | 4         | 3         | 2         | 1         | 0         |
+| ------------------------------------------ | --------- | --------- | --------- | --------- | --------- |
+| **ffa**: near / foe                        | 14 / 24   | 14 / 30   | 13 / 37   | 11 / 44   | 9 / 52    |
+| ... Coins on units / growth and technology | 3.2 / 7.7 | 4.0 / 7.1 | 3.1 / 8.2 | 3.1 / 7.4 | 2.5 / 6.5 |
+| **User's setup**: near / foe               | 16 / 25   | 16 / 30   | 16 / 36   | 14 / 41   | 12 / 47   |
+| ... Coins on units / growth and technology | 4.3 / 7.2 | 4.6 / 6.5 | 3.8 / 7.4 | 4.0 / 7.5 | 3.5 / 5.7 |
+
+- _Warning._ A unit of the strong seat was in sight within 4 tiles for 8 turns or more in the median ffa case (9 or more in the user's setup; the count stops at
+  9), for two turns or fewer in 6% and 8%, and never for none.
+- _Strength._ At the fall the seat's whole army is worth 22 against 109 (user's setup 26 against 92); the strong seat's force at the city alone is
+  more than all the seat has in four of five cases. The strong army grows from 16 to 151 between rounds 10 and 26, an ordinary one from 16 to 63.
+- _Odds_ (the first 60 and 40 matches). Of the turns on which a city sees the strong seat, those with at least as much near as foe are followed by its fall within three rounds in 0 to 5%, those
+  with half to all of it in 8% and 14%, those with less than half in 38% and 36%.
+- _What takes it._ A giant stood near in 77% and 87%, killed the garrison in 38% and 51% and took the center in 40% and 60%. In half of the ffa cases (three in ten in the
+  user's setup) the seat had only basic units there, or none; it owned 5.5 technologies against 9.6 (6 against 8).
+- _Losses before._ In the five rounds before, the seat lost 19 to 21 Coins of units to the strong seat and 8 to 14 to others, and under 1.5 in its
+  own attacks. Other tested seats were hitting the strong seat too in 72% and 82%.
+- _Afterwards_ the strong seat keeps 41 to 46 near the city; the seat and all others together have as much there in 18% and 29%. 13 of the 354 were retaken within five rounds.
+
+One main cause for each city, by rules fixed beforehand, the first that holds, looking at the last four turns (36 ffa and 20 user's matches):
+
+| Main cause                                                                                            | ffa (89) | User's setup (46) |
+| ----------------------------------------------------------------------------------------------------- | -------- | ----------------- |
+| No warning                                                                                            | 0%       | 0%                |
+| Not weaker at the city in one of these turns, and lost all the same                                   | 18%      | 28%               |
+| Units that could have walked there would have been enough                                             | 3%       | 2%                |
+| ... with the Coins that did not become units as well                                                  | 21%      | 26%               |
+| ... with the units lost in own attacks as well                                                        | 1%       | 2%                |
+| **None of these: outweighed** (seat's army 11, strong seat's 127 and 122, the force needed 62 and 70) | **56%**  | **41%**           |
+
+A first version of these rules looked back up to nine turns and called 61% to 74% "not weaker": it caught passers-by of long ago, so it was replaced and
+the new one counted on other matches.
+
+_Why the Coins do not become units._ A tested side has 22 to 25 turns a match with an outweighed city (near less than foe). On those it spends 205 to 216 Coins on
+growth and technology, 62% to 70% of them while no city has any unit on offer though the outweighed one still has its action. On 13 to 15 of these turns that city
+ends the turn with its action unused and a unit slot free: its garrison stands on the center (sometimes an enemy, which was not counted apart), holds as
+well as any unit it could be swapped for (`pulp_wars-kali.10`), and nothing can be trained under it. The forced rule below found a garrison to move 17 and 27 times a match.
+
+**The gifts and the rule** (tested seats, rounds 10 to 26, a city outweighed by the visible units of any enemy; score share in round 30 against `main`; ffa 36
+pairs from 5100200, user's setup 27 from 5110200; one refused command, in the first row):
+
+| Change                                                                                       | ffa             | User's setup   | Cities lost to the strong seat (of 3.0 / 3.3) |
+| -------------------------------------------------------------------------------------------- | --------------- | -------------- | --------------------------------------------- |
+| **Gift**: the Coins of growth and technology come once more, as units at the outweighed city | **+3.9 +-2.0**  | **+8.0 +-3.3** | -0.8 +-0.4 / -1.3 +-0.4                       |
+| Gift: no capture by the strong seat counts, its unit is set back beside the center           | **+5.4 +-1.7**  | **+8.0 +-2.2** | -1.3 +-0.4 / -2.0 +-0.4                       |
+| Gift: the tested seats do not attack each other                                              | +0.3 +-1.8      | -0.8 +-2.9     | -0.3 +-0.3 / -0.3 +-0.4                       |
+| **At its price**: no growth or technology while a city is outweighed and a unit is on offer  | +1.9 +-3.7 (12) | -5.9 +-3.8 (9) | -0.2 +-0.5 / +0.1 +-0.5                       |
+| The garrison steps aside and the city trains, forced from outside the policy                 | -1.9 +-1.2      | -2.9 +-2.2     | +0.2 +-0.2 / 0.0 +-0.3                        |
+| ... as a rule of the policy, before the city levels                                          | -2.8 +-1.7      | -4.7 +-3.3     | +0.1 +-0.3 / +0.3 +-0.6                       |
+| ... after the levels, so that only technology and dear growth pay for it                     | +0.2 +-1.2      | **-6.6 +-2.7** | -0.1 +-0.2 / +0.7 +-0.5                       |
+
+- _What the gift says._ It gave each seat 41 Coins of units in ffa and 51 in the user's setup, for 0.10 and 0.16 points a Coin: as much as a Coin given in any other
+  way (0.09 to 0.16, `pulp_wars-kali.35`). A unit on the spot, in time, is worth no more than its price, so nothing is won by taking the Coins from growth.
+- _The ceiling._ Losing none of these cities for 17 rounds is worth 5 to 8 points. A rule for the defence must save a quarter to two fifths of them to be worth 2.
+- _Their wars among themselves_ cost the tested seats cities and units, but not share: with a truce more of them are alive in round 30 (+11 +-4 and +14 +-4 points), and
+  the strong seat takes hardly fewer cities.
+- _What the rule did._ In ffa it had 0.6 units more in round 16 (before the levels) and none more in round 20; in the user's setup fewer Coins came in (-0.7 a turn in round 16)
+  and the army was worth 2 to 3 Coins less in the same round. Why it is weaker there was not traced; that a garrison beside its center dies sooner is a guess.
+- The bar, written down first, was +1.5 points in one of the two and not below -1.5 in the other. No form passed, so the code was taken out and nothing went to fresh seeds.
+
+**What is left.** The city is lost long before it falls. The strong seat's army is twice an ordinary one by round 16 and its income 1.6 times,
+twice by round 26; with its head start of 25 Coins and 5 a turn that is a fact of the bench, and in the user's games of a better opening. Defence at the
+gates has now been tried from every side (`pulp_wars-kali.10`, `kali.14`, here). Two questions are open: what an ordinary seat could do in rounds 8 to
+12, before the armies part; and whether giants, which take half of the cities, can be stopped by something cheaper than another giant.
+
 ## Markets before units: income counted, and a rule that was dropped (`pulp_wars-kali.35`)
 
 No change to the policy. An ordinary seat earns little by round 20 because the technology for Markets comes in round 24. The

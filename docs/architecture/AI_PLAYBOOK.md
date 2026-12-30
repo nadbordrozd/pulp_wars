@@ -221,7 +221,10 @@ The player judges the AI by the middle game: does it use what it has?
     -0.6 +-0.6 on fresh seeds (`pulp_wars-kali.35`). A gain larger than its cause is chance, or another cause.
 22. **Look for errors in a gift before you look at its score.** A gift that made the state invalid stopped every match in round 10 and
     read +26 points (`pulp_wars-kali.35`). Count errors and refused commands of every arm first.
-23. **Then a small hand-built test**, then the bench.
+23. **Ask when it was lost, not only where.** The cities that fall to the strong seat are in its sight for eight turns or more, and when they fall its army is four to
+    five times the seat's: nothing done at the gates is large enough. Units given for nothing at such cities earned 0.10 to 0.16 points a Coin, the price of any Coin
+    (point 21), so moving Coins there from growth won nothing in four forms (`pulp_wars-kali.36`). Losing none of them in rounds 10 to 26 would be worth 5 to 8 points: a defence rule has to save a third to win 2. If a gift pays only what its Coins would pay elsewhere, a swap cannot win.
+24. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -384,3 +387,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | ... also in place of growth technology, or bought before the units              | income +2.2 to +2.4 in round 20; share -0.8 and +0.2 +-1.2 (72) | `kali.35` |
 | ... only where it is repaid in 5 turns                                          | +2.1 +-1.1 (72), and +0.4 +-1.9 in the user's setup (54)        | `kali.35` |
 | Markets before units for a seat that already owns Administration                | +2.0 +-0.7 on tuning seeds, -0.6 +-0.6 on fresh ones (400)      | `kali.35` |
+| Tested seats at peace with each other in rounds 10 to 26                        | gift, +0.3 +-1.8 (36) and -0.8 +-2.9 (27): no gain in share     | `kali.36` |
+| No growth or research with a city outweighed and a unit on offer                | +1.9 +-3.7 share (12), user's setup -5.9 +-3.8 (9)              | `kali.36` |
+| An outweighed city's garrison steps aside so that it can train, before levels   | -2.8 +-1.7 share (36), user's setup -4.7 +-3.3 (27)             | `kali.36` |
+| ... after the city levels and the kills                                         | +0.2 +-1.2 share (36), user's setup -6.6 +-2.7 (27)             | `kali.36` |
