@@ -11,6 +11,103 @@ is a scratch: it goes last (290, `SCRATCH_HEAL_PRIORITY_V7`), after the healer's
 hurries for a threatened city. This holds for Tend Wounded, Repair, the Snow Balm, the Top-Up and the
 Sugar Toss. There is no new search. Not measured in matches (no simulation was run for this bead).
 
+## Scouts at war: why the looking stops, and lookouts that were dropped (`pulp_wars-kali.24`)
+
+No policy change. From round 12 on hardly anybody scouts, and in round 30 a seat still knows only 39% to 53%
+of the map. Four ways to keep one to three units looking were tried. The best showed a seat two or three points more
+of the map by round 30, and none moved the score. The reason is worth more than the rules: an extra scout uncovers
+almost nothing, and the army does not stand idle for want of a city to go to: shown every city, it idles as much.
+
+**Counts on `main` (`61431306`, `7r158`)**, the tested seats while they live. "Big" is six seats on
+20 by 20 (12 matches from 3000100), `ffa` 18 matches from 3000200, "user" the setup of
+`pulp_wars-kali.22` (9 from 3000300):
+
+| Round                                     | 15           | 20           | 30           |
+| ----------------------------------------- | ------------ | ------------ | ------------ |
+| Map known, big / `ffa` / user, %          | 25 / 37 / 36 | 31 / 42 / 43 | 39 / 52 / 53 |
+| Foreign cities known, big (of 19)         | 2.5          | 3.5          | 4.7          |
+| ... `ffa` (of 10.6)                       | 1.8          | 2.5          | 3.7          |
+| Units exploring a turn, big / `ffa`       | 0.4 / 0.7    | 0.2 / 0.9    | 0.5 / 0.1    |
+| Units that do nothing a turn, big / `ffa` | 0.5 / 1.0    | 1.5 / 1.4    | 2.6 / 3.0    |
+
+In `ffa` 9.9 units a seat scout at some time, and 8.4 of these die at some time.
+
+**Why nobody scouts**, by turns of a seat (9 matches of each):
+
+| Cause                                                 | Big, rounds 12 to 19 | Big, 20 to 35 | `ffa`, 12 to 19 | `ffa`, 20 to 35 |
+| ----------------------------------------------------- | -------------------- | ------------- | --------------- | --------------- |
+| One own center in danger (`explorationHomeDangerV7`)  | 41%                  | 55%           | 39%             | 61%             |
+| Crush (`armyCrushedSeatsV7`): every free unit marches | 28%                  | 17%           | 14%             | 6%              |
+| No tile to look from outside the enemies' reach       | 2%                   | 6%            | 12%             | 15%             |
+| No free unit that captures                            | 5%                   | 2%            | 3%              | 5%              |
+| A scout is sent                                       | 23%                  | 20%           | 31%             | 14%             |
+
+- **The crush is partly ignorance.** It weighs only what is visible, so a large army that sees little
+  "outweighs everybody" and sends nobody to look: 16 units on average that could have gone in rounds 12
+  to 19 on big boards, 30 later.
+- **A center in danger leaves few to send**: 1.3 to 3.3 units, the rest defends.
+- **A scout at war seldom stays one.** On big boards 8 of 36 were still scouting a turn later; most were
+  back on the attack.
+
+**What knowing is worth, given away for nothing** from round 11 (from 12 for the Explorer):
+
+| Given to the tested seats                 | `ffa`, share at the end (28 or 29) | Big, share at the end (24) |
+| ----------------------------------------- | ---------------------------------- | -------------------------- |
+| The whole map                             | +6.4 +-2.2                         | +4.2 +-2.7                 |
+| Every foreign city and the tiles round it | +4.5 +-2.1                         | +1.9 +-2.7                 |
+| ... without the points of the Explorer    | +3.0 +-2.2                         | +0.6 +-2.7                 |
+| Only the Explorer (half the board seen)   | +2.4 +-1.9                         |                            |
+
+A large part of the gift is the Explorer achievement: 40 points and a Monument. And with every city
+known the seats idle as much as before (rounds 21 on: -0.1 +-0.3 units a turn in `ffa`, -0.4 +-0.3 on
+big boards) and reach the first enemy city no sooner. **So the idle units do not wait for a target.** What does
+stop them is not counted yet; on the maps looked at the seat was shut in by its neighbours.
+
+**The rules that were tried**, all only at war, for Normal army seats outside missions that do not sail,
+and by public facts alone:
+
+- _Lookouts_: also under a crush or with a center in danger, while less than half the board is known, one
+  spare unit in four (or in three) goes to the frontier tile that shows the most for its steps. Units near
+  the endangered center stay. No two share a goal, and the unit already out alone goes on.
+- _Scouts first_: one or two units, the fastest first, get their goal before the army does. "Bold" ones may
+  enter the enemies' reach and do not stop to fight.
+- _Last look_: a unit that would end the turn without a Move takes the safe one that shows the most.
+
+| Variant (score share of the tested seats)                  | `ffa`           | User's setup (27) | Big (24)   | Map known in round 20 |
+| ---------------------------------------------------------- | --------------- | ----------------- | ---------- | --------------------- |
+| Lookouts, one in four                                      | -2.1 +-1.6 (28) |                   |            | +0.5 +-1.0            |
+| ... one in three, bold, three at most                      | +0.8 +-2.4 (28) |                   |            | +0.6 +-1.1            |
+| ... one in four, and the last look                         | +0.3 +-1.2 (45) | -2.0 +-3.4        | -1.6 +-2.1 | -0.2 to -0.1          |
+| Scouts first (big: two, one after half), and the last look | -0.9 +-1.5 (45) | +1.5 +-2.4        | -3.2 +-2.7 | 0.0 to +0.8           |
+| ... bold                                                   | -1.4 +-1.5 (45) | -1.4 +-3.3        |            | -0.2 to +0.1          |
+| Only the last look                                         | -1.4 +-1.1 (45) | +0.6 +-2.6        |            | -1.0 to -0.1          |
+| ... on other seeds, to round 24                            | +0.2 +-0.9 (40) |                   |            | +1.0 +-0.4            |
+
+- **More scouts, no more map.** A Fighter on such an errand uncovers 0.2 tiles a turn (sight and Move of
+  1, and a third of them stand and fight instead); the Scout, Move 2 and sight 2, uncovers 1.4, but a seat
+  has one or two of them, already in use. The army as it marches uncovers more tiles than all scouts together.
+- **What it won** was two or three points of
+  the map by round 30 at best (scouts first: +2.2 +-1.0 in `ffa`), and nothing by round 20.
+
+The bar for a look at fresh seeds, written down before the last run (the big boards) was read: a gain of 1
+standard error there, and no loss in `ffa` and the user's setup together. No variant reached it, so no fresh seeds were spent.
+Seeds used: 3000000 to 3000424, 3001000 to 3001035, 3002000 to 3002035, 3005000, 3010000 to 3010035,
+3020000 to 3020039, 3030000 to 3030039, 3040000 to 3040044, 3050000 to 3050026, 3060000 to 3060023.
+
+**Think time of `main` under `7r158`** (not measured in `pulp_wars-moh3`), CPU a turn, side by side on the 24
+`think` matches: 167 ms mean and 736 ms p95, iteration 1 (`1c318052`) 191 and 782: -13% and -6%.
+
+**Next, from the same counts.**
+
+1. _Units that have a target and do not get there._ With every city known a seat on a big board still leaves 2 to 3
+   units a turn unused after round 20. Ask of each what stops it: the queue at a pass, the ring round a
+   city, a refused Move.
+2. _The crush that is an illusion._ A seat that knows a quarter of the map should not count itself 3 to 1 above
+   everybody. That changes how it fights, not where it looks, and needs its own measurement.
+3. _The Explorer._ 28% to 42% of the seats in `ffa` reach it by round 28, and 35% stand at 40% to 50% of the
+   board in round 20. The last few tiles are worth 40 points; the last look alone brought it
+   to 4 +-2 seats in a hundred more by round 20 on one set of seeds and to nobody on another.
+
 ## The land chooses the next technology (`pulp_wars-kali.22`)
 
 AI cities stood still at level 4 because the land inside their borders was used up or waited for

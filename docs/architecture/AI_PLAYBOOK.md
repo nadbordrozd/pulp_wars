@@ -193,7 +193,11 @@ The player judges the AI by the middle game: does it use what it has?
     share in ffa (`pulp_wars-kali.22`). Before dropping an idea for its price, try it as a swap
     within the same purse. And look at what the score does not show: the first version won 3 points
     and took their own units from a quarter of the faction seats.
-16. **Then a small hand-built test**, then the bench.
+16. **Take the prize apart.** Showing every foreign city was worth +4.5 +-2.1 points in ffa, but about half of
+    that is what the Explorer achievement alone gives (half the board seen: 40 points and a Monument).
+    And look whether the gift cures the symptom: the idle units stayed idle with every city known, so not
+    knowing where to go was not what held them (`pulp_wars-kali.24`).
+17. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -333,3 +337,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | The best growth technology at once, before the units                            | -5.1 to +0.5 +-4.5 score share (13), free it was worth +18      | `kali.22` |
 | ... in place of another technology, the seat saving for a dearer one            | -2.9 +-2.7 and +0.4 +-2.2 (27), 0.6 units fewer in round 16     | `kali.22` |
 | Planning alone, before or in place of what the seat buys                        | -2.2 +-3.4 (13) and -2.4 +-3.0 (20)                             | `kali.22` |
+| Lookouts at war, also under a crush or with a center in danger                  | ffa -0.6 +-1.0 (73), big boards -1.6 +-2.1; no more map known   | `kali.24` |
+| One or two scouts get their goal before the army does                           | ffa -0.9 +-1.5 (45), big boards -3.2 +-2.7 (24)                 | `kali.24` |
+| ... that enter the enemies' reach and do not stop to fight                      | ffa -1.4 +-1.5 (45), user's setup -1.4 +-3.3 (27)               | `kali.24` |
+| An unused unit takes the safe Move that shows the most, at the end of the turn  | ffa +0.2 +-0.9 (40) and -1.4 +-1.1 (45); map known -1% to +1%   | `kali.24` |

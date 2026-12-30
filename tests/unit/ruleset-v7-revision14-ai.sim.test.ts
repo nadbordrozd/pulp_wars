@@ -99,10 +99,13 @@ describe("ruleset-7 revision-14 Normal AI: headless play", () => {
     // applications, over in round 34). With the land's technology
     // (`pulp_wars-kali.22`) seed 3 still plagues but trains no Lich;
     // of seeds 0-19 only seed 15 trains one and plagues
-    // (two Liches, 1 application, over in round 39).
+    // (two Liches, 1 application, over in round 39). With healers that
+    // heal 4 and stack (`pulp_wars-moh3`, 7r158) seed 15 trains no Lich;
+    // of seeds 0-199 seeds 89, 120, 143, 185, and 186 train one and plague
+    // (seed 185: four Liches, 10 applications, 40 rounds).
     const setup: MatchSetupV7 = {
       rulesetId: RULESET_7_ID,
-      seed: 15,
+      seed: 185,
       width: 11,
       height: 11,
       aiCount: 1,

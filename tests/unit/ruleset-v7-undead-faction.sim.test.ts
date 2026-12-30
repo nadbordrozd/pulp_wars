@@ -295,7 +295,10 @@ describe("ruleset-7 all-Human parity digests", () => {
         // 21c8c5…4b78).
         // `pulp_wars-kali.20` (a giant sooner): recomputed (was
         // 93c5db…60f9).
-        "252a55aecfa493e65f4fb77a9079ba7baef365d402cd2d16c11313de8e6d9edd",
+        // `pulp_wars-moh3` (7r158 retired the units' `tendedThisTurn`; with it
+        // put back as false the old digest holds): recomputed (was
+        // 252a55…9edd).
+        "032bf673991d57f60c742e4e3644e6a67d8e796b3859ea2597fd7edb730b22ed",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 0c4cbb…f9c2).
@@ -311,7 +314,10 @@ describe("ruleset-7 all-Human parity digests", () => {
         // e8a5be…6b06).
         // `pulp_wars-kali.20` (a giant sooner): recomputed (was
         // 3a3ea3…a4a0).
-        "cdc2c6a2634d44c8401b66a7dfd788b2416aa2f1d4593dbe19ff3a323f51019f",
+        // `pulp_wars-moh3` (7r158 retired the units' `tendedThisTurn`; with it
+        // put back as false the old digest holds): recomputed (was
+        // cdc2c6…019f).
+        "e086bc5ac96faa64e9d12df107e14acf6179830a2bac20f9aa0f6a9a22a47905",
       normalizedHumanCommandsHash:
         "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     },
@@ -404,7 +410,10 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was b637a7…1591).
         // `pulp_wars-kali.20` (a giant sooner): recomputed (was
         // 8274b6…22ca).
-        "7804e3e158d73a80b26ea9940893fa560a3b3c1c14f0b90fdf52d4382b1faf21",
+        // `pulp_wars-moh3` (7r158 retired the units' `tendedThisTurn`; with it
+        // put back as false the old digest holds): recomputed (was
+        // 7804e3…af21).
+        "7dcde4454a46c2bdcb92383efc29be36679e2155003db1a2ae447a0db949a979",
       normalizedHumanViewHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 6111b8…5070).
@@ -420,7 +429,10 @@ describe("ruleset-7 all-Human parity digests", () => {
         // (was e9987d…f840).
         // `pulp_wars-kali.20` (a giant sooner): recomputed (was
         // 9d299c…aa16).
-        "2fb17e855665184b05171ce66a822a81168893c966a9ebed2fa5fc819ce124b9",
+        // `pulp_wars-moh3` (7r158 retired the units' `tendedThisTurn`; with it
+        // put back as false the old digest holds): recomputed (was
+        // 2fb17e…24b9).
+        "4c0d6ef88ae0562426f024f15bc87e325f619f68b0b4dee0a0373df31f5fe63e",
       normalizedHumanCommandsHash:
         // The economy rejig (`pulp_wars-w49.16`, 7r54): recomputed (was
         // 75cd99…98bf).
