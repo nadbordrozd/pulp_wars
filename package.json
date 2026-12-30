@@ -11,6 +11,7 @@
     "android:sync": "npm run build:android && CAP_TELEMETRY_DISABLED=1 cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:bundle": "npm run android:sync && cd android && ./gradlew bundleRelease",
+    "store:pictures": "npm run build:android && tsx scripts/store/pictures.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.engine.json && tsc -p tsconfig.art.json",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write src tests scripts index.html package.json package-lock.json tsconfig.json tsconfig.engine.json tsconfig.art.json vite.config.ts eslint.config.js capacitor.config.ts android/app-identity.json",

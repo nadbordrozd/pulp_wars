@@ -183,7 +183,7 @@ const ADAPTIVE = `${XML}${NOTE}<adaptive-icon xmlns:android="http://schemas.andr
 </adaptive-icon>
 `;
 
-async function plateColour(root: string): Promise<string> {
+export async function plateColour(root: string): Promise<string> {
   const recipes = JSON.parse(
     await readFile(path.join(root, "scripts/art/favicon/recipes.json"), "utf8"),
   ) as { favicon: { appleTouch: { background: string } } };

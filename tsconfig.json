@@ -34,6 +34,7 @@
     "scripts/ai-bench.ts",
     "scripts/ai-bench",
     "scripts/balance",
+    "scripts/store",
     "vite.config.ts",
     "capacitor.config.ts",
     "eslint.config.js"
