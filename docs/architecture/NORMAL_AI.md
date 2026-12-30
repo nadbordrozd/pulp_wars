@@ -1,5 +1,164 @@
 # Greedy Normal AI
 
+## Ratchet 2: what the AI has gained since `7810a529` (`pulp_wars-kali.34`)
+
+A measurement, no change to the policy. `main` (`58c191c3`) is stronger than the AI of `7810a529` where every seat is a
+rival: **+7.9 +-2.2 points of score share in ffa, and 54.3% +-1.5 (50 is even) in h2h**. With three allies against one player
+(+0.9 +-1.8) and on Brutal (`rich`, +3.3 +-2.1) no gain is proven. Five policy changes lie between: the stand (`pulp_wars-kali.10`), the
+villages near home (`pulp_wars-r7sq`), the Boom at level 4 (`pulp_wars-kali.20`), the land's next technology
+(`pulp_wars-kali.22`) and the Hire (`pulp_wars-kali.32`).
+
+**Method.** Both arms play today's rules (`7r158`): the old AI is today's tree with `src/ai` as it was at `7810a529`, and four files
+edited so that it compiles and knows the healing of `7r158` (below). Three tested seats, two in h2h; the strong seat (seat 0, with a head
+start) is the **old** AI in both arms, as in ratchet 1. Seeds, sizes and measures were written down before the first match and read once after the
+last: ffa 108 pairs from 4000000 (all factions), h2h 72 seeds from 4100000 (each played twice with the seats swapped; the seed is
+the unit), coop 72 from 4200000, rich 108 from 4300000 (45 rounds, the others 40). 720 matches, no error, no refused command.
+
+Old, new, and the paired difference with its standard error. Rounds that a match did not reach are left out, so fewer pairs stand behind rounds
+20 and 30 (ffa 102 and 93, h2h 63 and 45, coop 58 and 35, rich 74 and 52). In h2h "old" and "new" are the two sides of the same matches.
+
+| Tested seats                | ffa                          | h2h                          | coop                       | rich                         |
+| --------------------------- | ---------------------------- | ---------------------------- | -------------------------- | ---------------------------- |
+| **Score share, end**        | 45.6 to 53.5, **+7.9 +-2.2** | 45.7 to 54.3, **+8.6 +-3.1** | 68.8 to 69.7, +0.9 +-1.8   | 77.1 to 80.4, +3.3 +-2.1     |
+| Seats alive, %              | 38.0 to 45.7, **+7.7 +-2.6** | 60.8 to 66.0, +5.2 +-3.2     | 82.9 to 84.3, +1.4 +-2.3   | 68.2 to 72.5, +4.3 +-2.9     |
+| Cities a seat, round 12     | 3.22 to 3.34, +0.12 +-0.04   | 3.10 to 3.42, +0.32 +-0.08   | 3.30 to 3.25, -0.05 +-0.05 | 3.56 to 3.63, +0.07 +-0.04   |
+| ... round 16                | 3.22 to 3.35, +0.13 +-0.05   | 3.24 to 3.53, +0.29 +-0.10   | 3.34 to 3.35, +0.01 +-0.05 | 3.71 to 3.71, 0.00 +-0.05    |
+| ... round 20                | 3.12 to 3.27, +0.15 +-0.05   | 3.23 to 3.69, +0.46 +-0.14   | 3.22 to 3.31, +0.09 +-0.07 | 3.64 to 3.65, 0.00 +-0.07    |
+| ... round 30                | 2.53 to 2.85, +0.32 +-0.09   | 2.90 to 4.09, +1.19 +-0.27   | 2.89 to 3.14, +0.26 +-0.13 | 3.21 to 3.44, +0.23 +-0.12   |
+| ... end                     | 1.86 to 2.40, +0.54 +-0.15   | 3.21 to 3.93, +0.72 +-0.27   | 3.54 to 3.61, +0.07 +-0.12 | 3.81 to 4.06, +0.24 +-0.16   |
+| Income a seat, round 12     | 9.3 to 9.5, +0.2 +-0.1       | 9.1 to 9.6, +0.5 +-0.2       | 11.5 to 11.0, -0.5 +-0.2   | 13.9 to 13.5, -0.4 +-0.2     |
+| ... round 16                | 11.9 to 11.6, -0.3 +-0.3     | 11.9 to 12.5, +0.6 +-0.4     | 14.9 to 13.5, -1.4 +-0.4   | 18.4 to 16.6, **-1.7 +-0.4** |
+| ... round 20                | 14.5 to 14.1, -0.3 +-0.4     | 15.3 to 16.0, +0.7 +-0.8     | 17.5 to 16.3, -1.2 +-0.5   | 21.9 to 19.2, **-2.6 +-0.6** |
+| ... round 30                | 16.7 to 16.5, -0.1 +-0.8     | 20.2 to 25.7, +5.5 +-1.9     | 21.5 to 20.8, -0.7 +-1.2   | 23.3 to 22.7, -0.6 +-1.0     |
+| ... end                     | 13.8 to 15.9, +2.1 +-1.2     | 22.5 to 25.9, +3.4 +-2.2     | 25.2 to 23.4, -1.8 +-1.0   | 26.4 to 26.3, -0.1 +-1.4     |
+| Giants had in all, a seat   | 2.9 to 4.2, +1.3 +-0.2       | 3.3 to 5.1, +1.8 +-0.3       | 2.6 to 3.5, +0.9 +-0.2     | 3.6 to 5.0, +1.5 +-0.3       |
+| ... on the board at the end | 1.3 to 1.7, +0.3 +-0.1       | 2.1 to 2.9, +0.8 +-0.3       | 1.8 to 2.5, +0.7 +-0.2     | 1.8 to 2.4, +0.6 +-0.2       |
+| Units a seat, round 20      | 11.0 to 11.9, +0.9 +-0.3     | 11.5 to 14.0, +2.5 +-0.6     | 14.0 to 15.0, +1.0 +-0.4   | 14.7 to 16.3, +1.6 +-0.4     |
+| Worth of the army, round 20 | 34.7 to 42.6, +7.9 +-1.1     | 36.1 to 49.5, +13.4 +-2.2    | 48.3 to 58.6, +10.3 +-1.6  | 58.4 to 71.5, +13.1 +-2.1    |
+| ... without giants          | 32.5 to 31.8, -0.7 +-0.9     | 33.9 to 38.2, +4.3 +-1.7     | 41.7 to 41.7, 0.0 +-1.2    | 49.5 to 48.1, -1.4 +-1.5     |
+| First city taken, round     | 28.8 to 29.1, +0.2 +-0.7     | 28.3 to 26.4, -1.9 +-0.8     | 32.5 to 32.0, -0.6 +-0.7   | 26.8 to 27.4, +0.6 +-0.9     |
+| First city lost, round      | 22.9 to 24.0, +1.1 +-0.6     | 25.3 to 27.4, +2.1 +-0.7     | 32.6 to 33.3, +0.7 +-0.7   | 28.8 to 29.6, +0.8 +-0.9     |
+
+The first city taken from or lost to another player, as the mean of the seats; a seat that never does counts as the round after the last.
+
+| Strong seat (the old AI)     | ffa                           | coop (the lone player)     | rich                       |
+| ---------------------------- | ----------------------------- | -------------------------- | -------------------------- |
+| Alive at the end, %          | 90.7 to 81.5, **-9.3 +-3.6**  | 51.4 to 48.6, -2.8 +-5.2   | 38.9 to 37.0, -1.9 +-5.1   |
+| First in score at the end, % | 63.9 to 53.7, **-10.2 +-5.1** | (none)                     | 19.4 to 13.0, -6.5 +-4.6   |
+| Cities, round 12             | 3.45 to 3.29, -0.16 +-0.09    | 3.56 to 3.45, -0.11 +-0.12 | 2.69 to 2.63, -0.06 +-0.09 |
+| ... round 16                 | 4.11 to 3.78, -0.33 +-0.13    | 3.74 to 3.51, -0.23 +-0.14 | 2.76 to 2.92, +0.17 +-0.15 |
+| ... round 20                 | 4.77 to 4.25, -0.52 +-0.16    | 4.29 to 3.74, -0.55 +-0.17 | 3.15 to 3.20, +0.05 +-0.19 |
+| ... round 30                 | 6.85 to 5.84, -1.01 +-0.28    | 5.71 to 4.74, -0.97 +-0.41 | 4.79 to 4.04, -0.75 +-0.35 |
+| ... end                      | 8.88 to 7.16, -1.72 +-0.46    | 3.65 to 3.25, -0.40 +-0.35 | 2.87 to 2.16, -0.71 +-0.48 |
+| Income, round 12             | 13.7 to 13.6, -0.2 +-0.4      | 17.5 to 17.6, +0.1 +-0.5   | 10.4 to 10.9, +0.5 +-0.4   |
+| ... round 16                 | 22.8 to 21.2, -1.6 +-0.9      | 24.0 to 21.1, -2.9 +-1.0   | 14.9 to 16.0, +1.0 +-0.9   |
+| ... round 20                 | 32.4 to 28.9, -3.5 +-1.1      | 30.7 to 26.8, -3.9 +-1.2   | 21.0 to 20.5, -0.5 +-1.4   |
+| ... round 30                 | 54.6 to 44.7, -9.9 +-2.2      | 48.4 to 38.6, -9.8 +-3.8   | 37.0 to 31.2, -5.8 +-3.1   |
+| ... end                      | 75.3 to 58.0, -17.3 +-3.9     | 29.0 to 25.2, -3.8 +-3.1   | 24.2 to 16.8, -7.5 +-4.1   |
+| Giants had in all            | 11.1 to 9.4, -1.7 +-0.5       | 6.3 to 6.3, 0.0 +-0.5      | 5.3 to 4.6, -0.7 +-0.6     |
+| Cities lost in all           | 0.87 to 1.22, +0.35 +-0.16    | 2.39 to 2.53, +0.14 +-0.19 | 2.29 to 2.55, +0.26 +-0.20 |
+| First city taken, round      | 20.1 to 21.0, +0.9 +-0.9      | 24.3 to 25.9, +1.5 +-1.6   | 32.8 to 33.3, +0.6 +-1.3   |
+| First city lost, round       | 32.3 to 30.4, -1.9 +-1.4      | 25.8 to 24.3, -1.5 +-1.2   | 23.5 to 22.4, -1.2 +-1.4   |
+
+- _In `rich` the strong seat is not strong_: the Brutal head start goes to the three AI seats, not to seat 0, which ends first in 13% of the matches. The
+  tested seats hold 80% of the score there, so that scenario asks how rich seats play, not whether they hold.
+- _The watch on the strong seat_ (it lived 4.0 +-1.8 points more often after `pulp_wars-kali.10`) is over: it lives less often in ffa.
+- _By map_, score share, ffa / h2h (twice the distance from even) / coop / rich: Dry Land +10.3 +-5.2 / +16.4 +-7.3 / +7.2 +-3.1 / -1.1 +-5.1, Pangea +9.1 +-5.8 /
+  +12.1 +-6.2 / +2.5 +-3.0 / +8.4 +-4.1, Lakes +5.9 +-3.0 / +5.1 +-5.0 / +0.6 +-3.4 / +5.9 +-4.6, Continents +6.4 +-2.9 / +0.8 +-5.7 /
+  -6.7 +-4.3 / -0.2 +-2.4. In coop the gain of ratchet 1 lay on Lakes
+  and Continents; this one lies on Dry Land.
+
+Score share of a tested seat by its faction, new against old:
+
+| Faction   | ffa (36 seats)                | h2h (32)                  | coop (24)                | rich (36)                |
+| --------- | ----------------------------- | ------------------------- | ------------------------ | ------------------------ |
+| Humans    | 16.7 to 19.5, +2.8 +-3.4      | 20.6 to 25.5, +4.9 +-4.6  | 21.7 to 20.1, -1.6 +-2.1 | 23.1 to 26.9, +3.8 +-3.5 |
+| Undead    | 13.8 to 13.3, -0.5 +-1.9      | 18.9 to 14.5, -4.4 +-4.4  | 20.2 to 18.5, -1.8 +-2.0 | 29.2 to 25.4, -3.7 +-3.5 |
+| Goblins   | 16.9 to 18.2, +1.3 +-3.4      | 23.5 to 26.0, +2.5 +-3.0  | 23.3 to 24.9, +1.6 +-1.9 | 24.7 to 24.6, 0.0 +-2.9  |
+| Martians  | 34.1 to 38.4, +4.3 +-4.0      | 35.2 to 45.7, +10.4 +-5.4 | 31.5 to 31.2, -0.3 +-1.7 | 43.5 to 47.6, +4.1 +-3.5 |
+| Dinosaurs | 10.3 to 9.7, -0.6 +-1.6       | 15.8 to 18.8, +3.0 +-3.6  | 23.5 to 24.2, +0.7 +-1.5 | 18.2 to 17.1, -1.2 +-2.2 |
+| Ice Folk  | 11.2 to 14.1, +3.0 +-2.0      | 22.5 to 30.4, +7.9 +-4.7  | 26.1 to 27.3, +1.3 +-2.4 | 21.7 to 28.3, +6.6 +-3.0 |
+| Dwarfs    | 15.8 to 26.8, **+11.0 +-3.1** | 38.9 to 42.3, +3.4 +-3.7  | 20.3 to 19.8, -0.5 +-1.3 | 34.5 to 33.7, -0.8 +-3.8 |
+| Candy     | 8.0 to 9.1, +1.1 +-1.9        | 14.7 to 17.1, +2.5 +-4.7  | 17.3 to 16.8, -0.6 +-2.0 | 16.2 to 15.3, -0.9 +-2.2 |
+| Cult      | 9.8 to 11.2, +1.4 +-1.8       | 15.6 to 24.2, +8.6 +-3.1  | 22.4 to 26.3, +3.9 +-2.0 | 20.2 to 22.2, +2.0 +-2.9 |
+
+The Dwarfs in ffa stand out (3.6 standard errors). The Cult in h2h (2.8) and the Ice Folk in rich (2.2) are the next of 36 comparisons, of which one or two
+pass 2 by luck. The Undead lean down in all four scenarios, never by 2 standard errors.
+
+**Against ratchet 1** (`7810a529` over `9c7be042`, under `7r156`, the strong seat `9c7be042`; so the levels of the two tables do not
+compare, only the gains):
+
+| Gain                                    | Ratchet 1      | Ratchet 2      |
+| --------------------------------------- | -------------- | -------------- |
+| ffa, score share                        | +13.7 +-2.3    | +7.9 +-2.2     |
+| ... tested seats alive, points          | +10.2 +-3.2    | +7.7 +-2.6     |
+| ... cities a seat, end                  | +0.79 +-0.16   | +0.54 +-0.15   |
+| ... strong seat's cities, end           | -2.41 +-0.49   | -1.72 +-0.46   |
+| ... income a seat, rounds 12 / 16 / 20  | +2.2/+3.9/+5.8 | +0.2/-0.3/-0.3 |
+| h2h, share of the new side (50 is even) | 63.1 +-2.8     | 54.3 +-1.5     |
+| ... the first match of each seed only   | 63.1 +-2.8     | 55.1 +-3.1     |
+| coop, score share                       | +4.8 +-2.1     | +0.9 +-1.8     |
+| ... player eliminated, points           | +9.7 +-4.9     | +2.8 +-5.2     |
+
+What grew in ratchet 1 was income, in ratchet 2 giants: up to round 20 the whole growth of a tested seat's army in ffa, coop and rich is giants
+(the worth of the rest is unchanged), and in coop and rich the seats have less income for it.
+
+**The graft.** The rules between the two are `7r157` (the Cult starts without Gathering) and `7r158` (every healer heals 4, several may heal
+one unit). The old policy on today's engine needed these edits, all about healing: the condition "not tended this turn"
+dropped in four places and the field in two hand-made units; 4 HP for every heal instead of 2 (4 for Shamans and on machines); a Repair counts HP on every
+unit as it did on machines, so it takes the hurried place before the chips more often; and the Engineer is known by
+`mendsBarricades`. Not carried over: that a heal of 1 HP goes last. Asked in 18 matches on `7810a529`'s own tree at each of its
+34865 decisions, the graft gave the same command in 34785 (99.8%). The other 80: 59 Sugar Tosses and 8 Balms on
+units that had been healed that turn, which the old rules did not offer; 4 Repairs and a Balm that heal more now; and the first turn of each of the 8 Cult seats, whose
+Gathering now counts as the free first technology. Played from the same seeds on today's engine, it gave the same commands to the end in 8 of the 18
+matches; in two up to round 22 and 36, where the positions differed only in the HP that a heal had given; and in the 8 with a Cult up to its
+first turns, when it has no Gathering to harvest with.
+
+**Think time** (24 `think` matches, CPU time a turn, the three policies side by side):
+
+| Run                                  | `1c318052` mean / p95 | `7810a529` (graft)     | `58c191c3`             |
+| ------------------------------------ | --------------------- | ---------------------- | ---------------------- |
+| Nine processes, as in earlier rounds | 249 / 1025 ms         | 208 / 912 (-16%, -11%) | 232 / 980 (-7%, -4%)   |
+| Three processes                      | 142 / 574 ms          | 126 / 563 (-11%, -2%)  | 133 / 566 (-6%, -1%)   |
+| ... the first twelve matches         | 127 / 437 ms          | 132 / 603 (+4%, +38%)  | 145 / 591 (+14%, +35%) |
+
+`pulp_wars-kali.32` measured -16% and -2% for the same policy. The longest turn was 1.9 s, against 6.0 of `1c318052` (three processes).
+
+**Where the AI is still weak.** From the new arm of the same matches, and for the buildings and technologies from 54 of the ffa pairs
+played again to round 20 with a trace.
+
+_When the lead is settled._ In ffa the strong seat ends first in 58 of 108 matches. In half of those it is first for good from round 13 on (quartiles
+10 and 19). In 45 it ends 1.5 times ahead of the next, for good from round 21 (median), and in 38 twice ahead, from round 27.
+
+| Round                                       | 8   | 12  | 16  | 20  | 24  | 30  | 40  |
+| ------------------------------------------- | --- | --- | --- | --- | --- | --- | --- |
+| It ends first, if it is first now, %        | 77  | 72  | 72  | 76  | 79  | 81  | 100 |
+| ... if it is not first now, %               | 46  | 38  | 30  | 22  | 12  | 17  | 0   |
+| Correlation of its share now and at the end | .42 | .59 | .66 | .76 | .81 | .91 | 1   |
+| Gain of the new AI over the old, points     | 1.4 | 1.5 | 1.7 | 2.8 | 4.7 | 6.5 | 7.9 |
+
+So the match is mostly decided between rounds 16 and 24, while two thirds of the gain come after round 20. The opening counts too: with
+income below the others' in round 8 (the lowest third), before its Coins come in round 10, the strong seat ends first in 30%, in the highest third in 75%.
+It wins most often on Dry Land (70%; Lakes 56, Pangea 52, Continents 37), as Dwarfs (11 of 12), Martians (9) and Ice Folk (8), and against
+Candy (69%) and the Cult (67%); against Martians 36%, Goblins 39%.
+
+1. **Coins beside the people, rounds 11 to 20.** Where the strong seat ends first it has in round 20 no more cities than the best
+   tested seat (4.9 and 5.0; the mean is 3.2), and city levels little higher (4.2 and 3.9 a city), but an income of 35 against 21 (mean 13). The strong seats of
+   the trace hold 3.4 Markets and 3.4 Economic Miracles then, a tested seat 0.9 and 0.3. The old AI had 1.8 Miracles: the Boom took the place of 1.3 +-0.1
+   a seat, and with it goes the lower income in coop (-1.4 in round 16) and rich (-2.6 in round 20). Not sight: a tested seat knows
+   as many hostile cities (3.1 and 2.8). The strong seat has 80 Coins from its head start by then, and that starts the gap, so not all of it is a fault.
+2. **Thin technology and an army that trades badly, from round 20 on.** A tested seat knows 6 technologies in round 20, the strong one 13. Marksmanship:
+   17% of the tested seats, 44% with the old AI, 92% of the strong seats; the land's technologies took its place. In rounds 21 to 30 tested seats of ffa kill 0.80
+   Coins of units for each they lose, the strong seat 1.23. They lose 4.8 cities a match to it, take 1.2 from it and 3.0 from each other. Candy
+   (94% alive in round 20, 67% in round 30, 35% at the end; ffa and rich together), the Cult (78, 57, 42), Dinosaurs (92, 76, 53) and Ice Folk
+   (90, 65, 54) die most.
+3. **Allies across water.** In coop the lone player is eliminated in 15 of 18 matches on Pangea and 13 on Dry Land, but 6 on Lakes and 3 on
+   Continents. In round 20 the three allies together have four times his army on land, 1.9 times on Lakes and as much as he on
+   Continents, where they took 0.3 cities from him by then (1.7 to 1.8 on land). There he is first for good from round 8 (median of the 12 matches he ends
+   first in), and the new AI is no better than the old (-6.7 +-4.3).
+
+These go together with losing; none is a proven cause, and what a cure would be worth was not tested here.
+
 ## Hire with the Coins that are over (`pulp_wars-kali.32`)
 
 The outlet that `pulp_wars-kali.26` (below) found unused. A Normal army seat now hires at its Markets when it

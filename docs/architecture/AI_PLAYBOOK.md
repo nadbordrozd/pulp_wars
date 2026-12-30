@@ -38,8 +38,11 @@ The player judges the AI by the middle game: does it use what it has?
    (`villageSweepV7`, `pulp_wars-r7sq`): the spacing of the settlements and
    their grid are public rules, and nine unexplored tiles on the edge hold
    nothing.
-7. **Win while the numbers last.** Three allies outweigh a rich lone player to
-   about round 18; after that his income tells.
+7. **Win while the numbers last.** Three allies outweigh a rich lone player on land:
+   3.7 to 4 times his army in round 20 on Dry Land and Pangea, 1.9 times on Lakes, and no more than
+   his on Continents, where he is eliminated in 3 of 18 matches (`pulp_wars-kali.34`). Among rivals (`ffa`)
+   a strong seat that leads in round 20 ends first in 76% of the matches, one that does not in 22%:
+   a gain after that round comes late.
 8. **Ride, and do not be ridden.** A Knight, a Scrap Buggy or a Tyrannosaurus
    attacks again after each kill. One Knight that starts its turn with a ride
    of ten kills decides a game, and that is how a person wins the middle game
@@ -78,9 +81,9 @@ The player judges the AI by the middle game: does it use what it has?
   the context (a `WeakMap`), and run one search per target, not per unit.
   A p95 from two or three matches is mostly noise: compare ten or more.
   Stronger seats field more units, and each costs time.
-  `pulp_wars-r7sq` stands at -17% mean and -12% p95 on 24 matches, but at
-  -7% and +10% on the first twelve: take all 24, and spend what is left
-  knowingly.
+  `58c191c3` stands at -6% mean and -1% p95 on 24 matches, but at
+  +14% and +35% on the first twelve (`pulp_wars-kali.34`): take all 24, and spend what is left
+  knowingly. The same policy has measured between -16% and -6%, so do not read 10 points as a change.
   Iteration 1 plays other matches, so compare with the last version too. The arms of the bench run one after the other, so any other load on
   the machine spoils the comparison; then run the policies side by side and
   count CPU time.
@@ -231,6 +234,10 @@ It plays every match twice on the same seed, once with the working tree's
 policy and once with a frozen one (`--baseline`, `origin/main` unless named),
 and prints the paired differences with their standard error, per map too.
 The engine is the working tree's for both; so it compares policies, not rules.
+But a policy brings the rules of its own revision to its reading of the board: across
+a rules change make the old side a graft, a copy of today's tree with the old
+`src/ai` and the few edits that compile, prove it against the old tree, and
+give its folder as `--baseline` (`pulp_wars-kali.34`).
 
 | Scenario | What it plays                                                        | The question                       |
 | -------- | -------------------------------------------------------------------- | ---------------------------------- |
@@ -251,7 +258,8 @@ The engine is the working tree's for both; so it compares policies, not rules.
 - **Simulations need the user's word** (CLAUDE.md). The bench is in no gate.
 - **Give the strong seat enough** (`--head-start round:Coins:Coins-a-turn`)
   that the baseline wins a third to a half of its matches; the defaults do.
-  A saved game with no head start (`1:0:0`) is won every time.
+  A saved game with no head start (`1:0:0`) is won every time. In `rich` the Brutal head start is
+  the AIs' alone, so the strong seat ends first in 13% of the matches: read that scenario for how rich seats play.
 - **Compare variants on single turns** (`pulp_wars-kali.10`): from each turn of
   one trajectory play the same turn with every variant, then two rounds on
   with the old policy, and add up cities, sieges and unit value. Thirty matches
