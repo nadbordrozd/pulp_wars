@@ -1,5 +1,127 @@
 # Greedy Normal AI
 
+## Markets before units: income counted, and a rule that was dropped (`pulp_wars-kali.35`)
+
+No change to the policy. An ordinary seat earns little by round 20 because the technology for Markets comes in round 24. The
+head start of the strong seat explains most of its lead. A Market given for nothing is worth 3 to 4 points of score share. A rule that
+makes the seats that own the technology build Markets before units looked good on tuning seeds (+2.0 +-0.7 in 144 matches) and **failed the
+confirming run: -0.6 +-0.6 in ffa (400 pairs)**, with fewer tested seats alive. The code was taken out.
+
+**The rule that was tried.** A Normal army seat outside missions that owns Administration built the Market that brings the most Coins, 2
+a turn or more, before it trained: for 6 Coins it is repaid in three turns. Neither the war footing, the savings plan nor the Coins
+kept for a technology held it. It went before city levels above 2 and after a level 2, whose Stockpile gives its price back at once, and waited while
+an enemy stood within two tiles of an own center that nobody held. The seat neither saved for a Market nor researched Administration sooner.
+
+**The counts** (`main` = `d4528198`, all seats; ffa with all factions, 198 matches to round 30 from 4500000, 4520000 and 4530000; the user's
+setup, 90 from 4510000 and 4540000). Income of a seat still alive, by its source:
+
+| Round                              | 8   | 12   | 16   | 20   | 24   |
+| ---------------------------------- | --- | ---- | ---- | ---- | ---- |
+| **Tested seat, ffa**               | 7.1 | 9.4  | 11.9 | 15.2 | 19.1 |
+| ... city levels                    | 6.3 | 8.5  | 10.5 | 12.4 | 14.1 |
+| ... Markets                        | 0.0 | 0.2  | 0.9  | 2.5  | 4.8  |
+| ... capital and Miracles           | 1.0 | 1.0  | 1.1  | 1.2  | 1.4  |
+| ... lost to sieges                 | 0.1 | 0.4  | 0.6  | 0.9  | 1.1  |
+| **Strong seat, ffa** (the same AI) | 6.9 | 12.8 | 19.7 | 27.0 | 34.8 |
+| ... city levels                    | 6.0 | 10.8 | 14.2 | 17.3 | 20.6 |
+| ... Markets                        | 0.0 | 1.2  | 4.3  | 8.5  | 12.5 |
+| **Tested seat, user's setup**      | 7.0 | 9.3  | 12.1 | 15.7 | 20.6 |
+| ... Markets                        | 0.1 | 0.4  | 1.1  | 2.8  | 5.6  |
+
+Trade (Commerce) pays nobody anything before round 24.
+
+- _The head start makes most of the lead._ With `main` in every seat, the strong seat earns 28.4 Coins in round 20 with its head start and 17.0
+  without it (-11.4 +-1.3, 54 pairs); a tested seat of the same matches that is still alive earns 14.4. Half of the gap of round 20 is Markets, a
+  third city levels. Where ratchet 2 had the old AI in that seat it earned 28.9 (other seeds): Miracles instead of Booms hardly make the lead.
+- _Not land._ In half of the seats a tile that would pay 2 Coins is free by round 8, in two cities by round 9 (user's setup: by round 6
+  and 8). In round 12, 71% of the seats could place two Markets or more; a tile beside two families of buildings, for 3 Coins, is rare
+  before round 20 (0.3 a seat).
+- _Technology first._ Administration with Gathering costs 12 Coins when the first tile is free, 10 to 15 later, a turn and a half of
+  income. With the Markets it opens it is repaid within 8 turns for 61% of the seats in round 8 and 83% in round 12. The median seat
+  owns it in round 24 and builds its first Market in round 26; 58% build one by round 30. Before it come Farming, Drill (a Workshop), Forestry,
+  Shorecraft and Scouting.
+- _Then order._ A seat with the technology, a free tile and 6 Coins built the Market in 376 of 736 turns of rounds 8 to 20 (user's setup 171 of 341). On
+  the others it spent 5.1 Coins on units and 4.3 on other growth, and kept 1.7. The Cult, which starts with the technology, built its first
+  Market in round 13, with a tile free from round 6 to 8 on.
+- _By faction_ the median round of Administration is 22 to 30 (Dwarfs 22, Martians 23, Humans 24; Goblins 30, Candy 28, Ice Folk and
+  Dinosaurs 27; 39% of the Undead ever own it), by map 23 to 26.
+
+**The gifts** (tested seats, score share in round 30 against `main` on the same seeds; ffa 54 pairs, user's setup 36):
+
+| Given for nothing                                           | ffa             | User's setup   | Coins more spent on all else by round 16 / 20 / 30 (ffa) |
+| ----------------------------------------------------------- | --------------- | -------------- | -------------------------------------------------------- |
+| One Market, in the best city, in round 10                   | **+3.6 +-1.2**  | **+4.2 +-2.1** | 11 / 18 / 31                                             |
+| ... in round 14                                             | **+4.3 +-1.0**  | +2.7 +-2.0     | 3 / 11 / 32                                              |
+| ... in round 18                                             | +1.5 +-0.9      |                | 0 / 4 / 15                                               |
+| 2 Coins a turn from round 10                                | **+11.1 +-1.8** |                | 15 / 29 / 72                                             |
+| 24 Coins in round 10                                        | **+11.9 +-2.0** |                | 34 / 43 / 74                                             |
+| Administration in round 10, Markets before units (72 pairs) | **+6.8 +-1.4**  |                | 7 / 26 / 79                                              |
+
+- _A Coin is a Coin._ Each extra Coin a seat can spend by round 30 is worth 0.09 to 0.16 points, wherever it comes from. A Market gives
+  fewer than the 2 a turn: it comes in place of one the seat would have built later, and it falls with its city.
+- _Early Coins triple._ 24 Coins in round 10 are 74 by round 30. That is the bar for anything bought in round 10.
+
+**Buying it.** Rules on tuning seeds (ffa, share in round 30; 72 pairs from 4520000, 72 from 4530000; user's setup 54 from 4540000):
+
+| Rule                                                                 | from 4520000 | from 4530000   | User's setup | All else by round 14 / 20 |
+| -------------------------------------------------------------------- | ------------ | -------------- | ------------ | ------------------------- |
+| **Markets before units, for a seat that owns Administration**        | +1.2 +-1.0   | **+2.8 +-0.9** | +1.5 +-1.8   | 0 / +3                    |
+| Administration in place of the technology the seat would buy         | -0.4 +-0.9   |                |              | -1 / -4                   |
+| ... and Markets before units                                         | -0.5 +-1.3   |                |              | -1 / -2                   |
+| ... also in place of growth technology before the signature          | -0.8 +-1.3   |                |              | -4 / -2                   |
+| ... and bought before the units, where it is repaid in 8 turns       | +0.2 +-1.2   |                |              | -5 / 0                    |
+| ... where it is repaid in 5                                          |              | +2.1 +-1.1     | +0.4 +-1.9   | (user's) -2 / +3          |
+| ... Administration only where the land asks for no growth technology |              | +2.8 +-0.9     |              | as the first line         |
+
+- _Why not the technology too._ It raises income by a sixth in round 20 (+2.2 to +2.4 Coins, against +0.5 for the first line), and is still no
+  better: what it displaces is growth technology, levels and giants (-0.15 a seat in round 20), and the seat has 4 or 5 Coins less for
+  everything else until round 18. `pulp_wars-kali.13` found the same with 108 pairs of other seeds.
+- One gift was invalid and is not in the table: the first try at a free Administration put the technologies in an order the engine
+  refuses, and all its matches stopped in round 10. It was repaired for the row above.
+
+**The confirming run** (against `d4528198`; the strong seat and everybody untested play it in both arms). The sizes and the gate
+were written down first and everything was read once. Other programs shared the machine, so the last four scenarios were played side by
+side and stopped by the clock, before any number was read. No error, no refused command.
+
+| Scenario (first seed)  | Pairs played / planned | Share, reference | Share, change | Strong seat alive | Harm a run of this size misses half the time / one time in five |
+| ---------------------- | ---------------------- | ---------------- | ------------- | ----------------- | --------------------------------------------------------------- |
+| ffa (4600000)          | 400 / 400              | 47.2             | -0.61 +-0.60  | +0.3 +-0.9        | 1.2 / 1.7                                                       |
+| User's setup (4700000) | 175 / 300              | 64.5             | +0.65 +-1.41  | -4.6 +-3.4        | 2.8 / 4.0                                                       |
+| rich (4800000)         | 87 / 150               | 70.1             | +2.21 +-1.46  | -3.4 +-3.4        | 2.9 / 4.1                                                       |
+| h2h (4900000)          | 42 / 72                | 54.4             | +1.73 +-1.54  | no such seat      | 3.1 / 4.4                                                       |
+| coop (5000000)         | 39 / 72                | 55.6             | +2.61 +-2.09  | +2.6 +-2.6        | 4.2 / 5.9                                                       |
+
+The gate asked for a gain of two standard errors in ffa or the user's setup. Neither has it. In ffa the tested seats are also alive less often at
+the end (-2.3 +-0.9 of 42.9%), and Pangea loses 3.4 +-1.3; the other maps are even. By faction in ffa: Cult -2.0 +-1.1, Dwarfs -1.5 +-0.8, Martians -1.1
++-0.8, Ice Folk -0.3 +-0.7, Candy +0.3 +-0.4, Undead +0.4 +-0.6, Dinosaurs +0.6 +-0.3, Goblins +0.7 +-0.6, Humans +1.0 +-0.8.
+
+What the rule did (mean of the tested seats, a lost seat counts 0; bold: two standard errors):
+
+| Measure, by round                                           | ffa                          | Change                                        | User's setup                 | Change                                        |
+| ----------------------------------------------------------- | ---------------------------- | --------------------------------------------- | ---------------------------- | --------------------------------------------- |
+| Income, 12 / 16 / 20 / 30                                   | 9.34 / 11.47 / 13.56 / 15.35 | **+0.25** / **+0.35** / **+0.42** / +0.29     | 8.76 / 10.26 / 11.63 / 13.95 | **+0.31** / **+0.44** / **+0.73** / +0.51     |
+| Markets, 12 / 16 / 20 / 30                                  | 0.12 / 0.43 / 0.93 / 1.96    | **+0.16** / **+0.18** / **+0.19** / **+0.12** | 0.25 / 0.48 / 0.89 / 1.80    | **+0.11** / **+0.17** / **+0.20** / **+0.18** |
+| Cities, 12 / 16 / 20 / 30                                   | 3.33 / 3.32 / 3.20 / 2.62    | -0.01 / -0.01 / **-0.03** / -0.05             | 2.71 / 2.70 / 2.61 / 2.46    | +0.00 / +0.01 / +0.02 / -0.02                 |
+| Units, 16 / 20 / 30                                         | 10.50 / 11.47 / 12.14        | **-0.14** / **-0.23** / -0.08                 | 9.12 / 10.21 / 11.32         | +0.03 / -0.01 / +0.30                         |
+| Giants alive, 16 / 20 / 30                                  | 0.27 / 0.82 / 1.95           | **+0.02** / **+0.07** / -0.00                 | 0.58 / 1.04 / 1.78           | **+0.06** / +0.05 / +0.07                     |
+| Cities lost before round 20, by all tested seats of a match | 2.36                         | **+0.12**                                     | 3.87                         | -0.10                                         |
+| Round of the first giant (41: none)                         | 25.86                        | -0.22                                         | 25.56                        | -0.35                                         |
+
+- _It did what it was built for, and that is little._ 0.2 Markets more in round 20, 0.4 Coins a turn, 2 Coins more spent on all else by round 20 and 6
+  by round 30. At 0.09 to 0.16 points a Coin that is worth half a point to one, which 400 pairs cannot tell from nothing.
+- _And it has a price in ffa._ In rounds 16 to 20 the seat stood there with 0.1 to 0.2 units fewer, and lost 0.12 +-0.03 cities more before round 20. The three factions that lost most (Cult, Dwarfs, Martians) are those that own Administration most often. That this is the cause is a guess: no match was traced for it.
+- _The tuning run misled._ On its 144 matches the rule stood at +2.0 +-0.7 in round 30, in the confirming run at -0.3 +-0.4 in the same
+  round. The last edit before the confirmation (tiles reserved for another building are passed over) is not the reason: 23 of the
+  tuning matches played again with the final code end the same. It was the best of seven variants, and its gain was twice what its Coins could explain.
+- _Think time_ (24 matches, three policies side by side, 9 processes, load 24 to 43 from other programs; CPU a turn against `1c318052`): the rule
+  -12% mean, -8% p95; `main` -6% and -1%. Each policy plays its own matches, so single halves differ by 20%.
+
+**What is left.** Administration given for nothing in round 10 (+6.8 +-1.4) says that the way to Markets is worth much; its price takes all of it.
+The rules tried here moved what a seat spends on all else by -4 to +4 Coins by round 20, the gifts that showed anything by 11 to 43. The
+order of a seat's purchases does not hold that much. A city does: it pays 4.3 Coins a turn in round 20 and 5.9 in round 30, ten times
+what this rule brought. In ratchet 2 the tested seats lost 4.8 cities a match to the strong seat and took 1.2 from it:
+that is where to look next, in rounds 16 to 24.
+
 ## Ratchet 2: what the AI has gained since `7810a529` (`pulp_wars-kali.34`)
 
 A measurement, no change to the policy. `main` (`58c191c3`) is stronger than the AI of `7810a529` where every seat is a

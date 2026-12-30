@@ -215,7 +215,13 @@ The player judges the AI by the middle game: does it use what it has?
     can be decided; ask what else shares that shape (`pulp_wars-kali.32`).
 20. **A faction's loss may be its neighbour's gain.** Shares add up to 100. Before mending a faction that lost, play the
     changed matches again with the rule on its seat alone: the Ice Folk's -0.40 +-0.16 became 0.00 +-0.03 (`pulp_wars-kali.32`).
-21. **Then a small hand-built test**, then the bench.
+21. **Work out what a rule can be worth before you measure it.** Gifts gave the scale: a Coin more to spend by round 30 is worth 0.09 to 0.16
+    points of share, whatever it comes from. A rule that moves 6 Coins is worth less than a point, and 400 pairs of ffa have an
+    error of 0.6. Markets before units stood at +2.0 +-0.7 on 144 tuning matches, twice what its Coins could explain, and at
+    -0.6 +-0.6 on fresh seeds (`pulp_wars-kali.35`). A gain larger than its cause is chance, or another cause.
+22. **Look for errors in a gift before you look at its score.** A gift that made the state invalid stopped every match in round 10 and
+    read +26 points (`pulp_wars-kali.35`). Count errors and refused commands of every arm first.
+23. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -374,3 +380,7 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | ... and train by the worth of the slot when Coins are over                      | -0.4 +-2.1 and +2.0 +-1.6 (27)                                  | `kali.26` |
 | ... Hire what the army's composition asks for, not the dearest unit             | -0.14 +-0.60 (54), by price +0.6 to +0.7 +-0.4 on the same      | `kali.32` |
 | ... the Cult hires an Initiate first, or never hires                            | no better (+1.6 against +1.5), and worse (+0.6), +-0.5 (63)     | `kali.32` |
+| Administration for its Markets in place of the technology the seat would buy    | -0.4 +-0.9 share in round 30 (72), with Markets first -0.5      | `kali.35` |
+| ... also in place of growth technology, or bought before the units              | income +2.2 to +2.4 in round 20; share -0.8 and +0.2 +-1.2 (72) | `kali.35` |
+| ... only where it is repaid in 5 turns                                          | +2.1 +-1.1 (72), and +0.4 +-1.9 in the user's setup (54)        | `kali.35` |
+| Markets before units for a seat that already owns Administration                | +2.0 +-0.7 on tuning seeds, -0.6 +-0.6 on fresh ones (400)      | `kali.35` |
