@@ -4287,7 +4287,8 @@ html:has(.v7-match-shell) body {
 .v7-selection-dock[data-card="compact"] {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.55rem 0.7rem;
-  padding: 0.45rem 2.9rem 0.45rem 0.55rem;
+  /* The close button's 44 px and its inset, so it covers no action. */
+  padding: 0.45rem 3.3rem 0.45rem 0.55rem;
 }
 
 .v7-identity.v7-identity-compact {
@@ -6398,6 +6399,8 @@ html:has(.v7-match-shell) body {
 }
 
 .v7-tech-detail > .v7-identity h2 {
+  /* Not the overlay headings' gutter: the name is centred under its icon. */
+  padding-right: 0;
   max-width: 9rem;
   font-size: var(--pw-fs-base);
 }
@@ -6539,147 +6542,7 @@ html:has(.v7-match-shell) body {
   }
 
   .v7-selection-dock[data-card="compact"] > .v7-context-actions {
-    margin-right: -2.3rem;
-  }
-
-  /*
-   * Bead pulp_wars-2yc.86, correction: a phone's unit card is one slim
-   * bar like Polytopia's. The portrait (56 px), the name with its HP, and
-   * the actions share the first row, the chips run under them; a row of
-   * actions too long for the screen scrolls sideways, never wraps.
-   */
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"] {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.25rem 0.45rem;
-    padding: 0.35rem 2.4rem 0.35rem 0.4rem;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > .v7-identity {
-    display: contents;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > .v7-identity
-    > .v7-identity-art {
-    grid-column: 1;
-    grid-row: 1;
-    zoom: 0.78;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > .v7-identity
-    > .v7-identity-head {
-    grid-column: 2;
-    grid-row: 1;
-    grid-template-areas:
-      "name name"
-      "line help";
-    column-gap: 0.2rem;
-  }
-
-  /* The Promotion pips sit over the "?", in the name's row. */
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > .v7-identity
-    > .v7-identity-head[data-promotion="true"] {
-    grid-template-columns: auto auto;
-    grid-template-areas:
-      "name pips"
-      "line help";
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    .v7-identity-head
-    > h2 {
-    max-width: 7.5rem;
-    font-size: var(--pw-fs-sm);
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    .v7-identity-head
-    > .v7-unit-help {
-    width: 30px;
-    min-width: 30px;
-    height: 30px;
-    margin: -3px 0;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    .v7-unit-hp {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 0.2rem 0.25rem;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    .v7-unit-hp-meter {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > .v7-identity
-    > .v7-unit-status-cues {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    max-width: none;
-    /* Under the close button's row: the chips may use its gutter. */
-    margin-right: -2rem;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > .v7-context-actions {
-    display: flex;
-    flex-wrap: nowrap;
-    grid-column: 3;
-    grid-row: 1;
-    justify-content: flex-start;
-    gap: 0.25rem;
-    width: auto;
-    max-width: none;
-    margin-right: 0;
-    padding: 0.1rem 0.2rem 0.25rem 0.05rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-
-  /* A legend, a prompt or an aiming panel takes a row of its own. */
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > :not(.v7-identity, .v7-context-actions, .close-button) {
-    grid-column: 1 / -1;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    > .v7-context-actions
-    .v7-context-action {
-    flex: 0 0 auto;
-    grid-template-rows: 2rem auto auto;
-    gap: 0.05rem;
-    width: 3.3rem;
-    min-width: 3.3rem;
-    max-width: 3.3rem;
-    min-height: 0;
-    padding: 0.15rem 0.05rem 0.2rem;
-  }
-
-  /* The icon at two thirds (32 px), the label in one short line. */
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    .v7-context-action
-    > :is(.v7-art-frame, .v7-tactical-symbol, .v7-ui-icon) {
-    zoom: 0.667;
-  }
-
-  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
-    .v7-context-action
-    .v7-action-label {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: var(--pw-fs-xs);
-    letter-spacing: -0.02em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    margin-right: -2.7rem;
   }
 
   /*
@@ -6743,6 +6606,243 @@ html:has(.v7-match-shell) body {
 
   .v7-zoom-controls {
     display: none;
+  }
+}
+
+/*
+ * A phone's unit card, upright or on its side: one slim bar like
+ * Polytopia's (bead pulp_wars-2yc.86, correction). The portrait (56 px), the
+ * name with its HP, and the actions share the first row; the chips run under
+ * them. A label is never cut (bead pulp_wars-36cf): when the actions do not
+ * fit beside the name, `fitUnitDockV7` puts them on a row of their own under
+ * a smaller portrait, with the chips beside the name (`data-actions-row`).
+ */
+@media (max-width: 800px), (max-height: 500px) {
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"] {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 0.35rem;
+    padding: 0.35rem 2.75rem 0.35rem 0.4rem;
+  }
+
+  /* In the corner, so its 44 px end where the actions begin. */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .close-button {
+    top: 0;
+    right: 0;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-identity {
+    display: contents;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-identity
+    > .v7-identity-art {
+    grid-column: 1;
+    grid-row: 1;
+    zoom: 0.78;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-identity
+    > .v7-identity-head {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-areas:
+      "name name"
+      "line help";
+    column-gap: 0.2rem;
+  }
+
+  /* The Promotion pips sit over the "?", in the name's row. */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-identity
+    > .v7-identity-head[data-promotion="true"] {
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      "name pips"
+      "line help";
+  }
+
+  /* Clear of a long name ("Battleship"). */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-promotion-pips {
+    z-index: 1;
+    margin-inline-start: 0.15rem;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-identity-head
+    > h2 {
+    max-width: 7.5rem;
+    font-size: var(--pw-fs-sm);
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-identity-head
+    > .v7-unit-help {
+    position: relative;
+    inset: auto;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    margin: -3px 0;
+  }
+
+  /* Its tap area is 44 px; the pips above keep theirs, over it. */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-identity-head
+    > .v7-unit-help::before {
+    position: absolute;
+    inset: -12px -7px -2px;
+    content: "";
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-unit-hp {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.2rem 0.25rem;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-unit-hp-meter {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-identity
+    > .v7-unit-status-cues {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: none;
+    /* Under the close button's row: the chips may use its gutter. */
+    margin-right: -2.35rem;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-context-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    width: auto;
+    max-width: none;
+    margin-right: 0;
+    padding: 0.1rem 0.2rem 0.25rem 0.05rem;
+  }
+
+  /* A legend, a prompt or an aiming panel takes a row of its own. */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > :not(.v7-identity, .v7-context-actions, .close-button) {
+    grid-column: 1 / -1;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-context-actions
+    .v7-context-action {
+    flex: 0 1 auto;
+    grid-template-rows: 2rem auto auto;
+    grid-template-columns: minmax(min-content, 1fr);
+    gap: 0.05rem;
+    width: auto;
+    min-width: min-content;
+    max-width: none;
+    min-height: 0;
+    padding: 0.15rem 0.05rem 0.2rem;
+  }
+
+  /* The icon at two thirds (32 px), the label in one short line. */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-context-action
+    > :is(.v7-art-frame, .v7-tactical-symbol, .v7-ui-icon) {
+    zoom: 0.667;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-context-action
+    .v7-action-label {
+    min-width: 40px;
+    font-size: var(--pw-fs-xs);
+    letter-spacing: -0.02em;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    .v7-context-action
+    .v7-action-tag {
+    white-space: nowrap;
+  }
+
+  /*
+   * The actions on their own row: they share the dock's whole width, a
+   * two-word label may take two lines, and what is still too much goes on to
+   * a second row. Chips too wide for the room beside the name take a row as
+   * well (`data-chips-row`).
+   */
+  .v7-selection-dock[data-actions-row="below"][data-selection-kind="unit"]
+    > .v7-identity
+    > .v7-identity-art {
+    zoom: 0.62;
+  }
+
+  .v7-selection-dock[data-actions-row="below"][data-selection-kind="unit"]
+    > .v7-identity
+    > .v7-unit-status-cues {
+    grid-column: 3;
+    grid-row: 1;
+    margin-right: 0;
+  }
+
+  .v7-selection-dock[data-actions-row="below"][data-chips-row="below"]
+    > .v7-identity
+    > .v7-unit-status-cues {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  /* Nothing beside the name: a long one stays on one line. */
+  .v7-selection-dock[data-actions-row="below"]:is(
+      [data-chips-row="below"],
+      :not(:has(.v7-unit-status-cues))
+    )
+    > .v7-identity.v7-identity-compact
+    > .v7-identity-head
+    > h2 {
+    max-width: 11.5rem;
+  }
+
+  .v7-selection-dock[data-actions-row="below"][data-selection-kind="unit"]
+    > .v7-context-actions {
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    gap: 0.25rem 0.2rem;
+    margin-right: -2.35rem;
+    padding-right: 0.15rem;
+  }
+
+  .v7-selection-dock[data-actions-row="below"][data-selection-kind="unit"]
+    > .v7-context-actions
+    .v7-context-action {
+    flex: 1 1 2.9rem;
+    grid-template-columns: minmax(min-content, 1fr);
+    min-width: min-content;
+    max-width: 7rem;
+    padding-inline: 0.1rem;
+  }
+
+  .v7-selection-dock[data-actions-row="below"][data-selection-kind="unit"]
+    .v7-context-action
+    .v7-action-label {
+    white-space: normal;
   }
 }
 
@@ -11424,7 +11524,8 @@ body:has(> #app [data-v7-gallery]) {
     margin-right: 2.6rem;
   }
 
-  .v7-selection-dock[data-has-actions="true"] > .v7-context-actions,
+  .v7-selection-dock[data-has-actions="true"]:not([data-selection-kind="unit"])
+    > .v7-context-actions,
   .v7-selection-dock > .v7-board-pick {
     grid-row: 1 / span 2;
     grid-column: -2 / -1;

@@ -141,14 +141,38 @@ the giant; the Road lesson walks the giant on the capital, from
 `tutorialFixtureV7('ROAD_MOVE', 'UNITS')`), and `tutorial-climb-picked`
 now picks the Fighter that won turn 1's fight. Every tutorial scene was run
 at 390 x 844 and a set of 22 at 1440 x 900. With the real docks the phone
-checks pass except where a unit has three actions beside a wide name
+checks pass except where a unit had three actions beside a wide name
 (`tutorial-capture-picked`, `tutorial-rally-picked`: Capture or Rally,
-Disband, Wait): the compact card's action row scrolls sideways by design
-(bead `pulp_wars-2yc.86`), and the review flags the row and its last
-action reaching under the close button; any match with such a unit shows
-the same. At 1440 every docked scene has the close button over the last
-action by 5 px, the dock's known overlap (`pulp_wars-2yc.117`), which the
-real docks now show with Wait, Disband or Promote.
+Disband, Wait): the compact card's action row scrolled sideways, with its
+last action under the close button. At 1440 every docked scene had the
+close button over the last action by 5 px (`pulp_wars-2yc.117`). Bead
+`pulp_wars-36cf` ended both (next section).
+
+## Every unit's dock
+
+```text
+npm run review:ruleset7-unit-docks -- http://localhost:6173/ --output-dir=<new-dir>
+```
+
+`scripts/browser-unit-dock-review-v7.ts` (bead `pulp_wars-36cf`) opens the
+dock of every unit of the nine factions, with every action it can have, on
+a field, on a village it may capture and at sea (263 docks,
+`tests/fixtures/v7-unit-docks.ts`), and fails when a name or a label is cut,
+a name touches its Promotion pips, a button is under 44 px or partly
+covered, or the dock scrolls. `--widths=360,375,390,432` is the default
+(844 is the phone on its side), `--only=DWARF,CULT-CAPTAIN` picks docks,
+`--shots=ORIGINAL-FIGHTER-FIELD` saves pictures. The run writes every
+dock's height and faults to `docks.json`; the four widths take a few
+minutes.
+
+Before that bead a label was cut in 61 docks and an action partly out of
+reach in 177 at 360 px (112 at 432); now no dock has a fault at the four
+widths or at 844 x 390, and no dock whose actions fitted before is taller on
+an upright phone. A dock whose actions take their own row is mostly 142 to
+173 px high (79 to 125 before). Over 200 px, with two rows of actions, are
+the Engineer and the Summoner, and on a village at 360 px the Captains of
+five factions and the Goblins that explode. The highest is the Summoner at
+sea (289 px at 360): six actions, a chip and the landing legend.
 
 ## Nine seats and the Cultists
 

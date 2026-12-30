@@ -75,6 +75,23 @@ export function attackDamageLabelV7(
   return { text: parts.join(" · "), skullBefore };
 }
 
+/**
+ * Bead `pulp_wars-36cf`: the same in one short line for a target among other
+ * units, where the full label would cover them: "KO", "−7 · take 6" or
+ * "−2 · Lost". The skulls go in front of the same words; `kill` is another
+ * word for a kill ("Shatters").
+ */
+export function attackCompactLabelV7(
+  preview: Parameters<typeof attackDamageLabelV7>[0],
+  kill: string = ATTACK_KO_LABEL_V7,
+): string {
+  const parts = [preview.defenderDies ? kill : `−${preview.damageToDefender}`];
+  if (preview.attackerDies) parts.push(ATTACKER_LOST_LABEL_V7);
+  else if (!preview.defenderDies || preview.damageToAttacker > 0)
+    parts.push(`take ${preview.damageToAttacker}`);
+  return parts.join(" · ");
+}
+
 /** The sentence the semantic label adds for a lethal exchange, or "". */
 export function attackLethalSemanticV7(
   preview: Pick<CombatPreviewV7, "defenderDies" | "attackerDies">,

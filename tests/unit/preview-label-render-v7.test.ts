@@ -387,6 +387,84 @@ describe("board preview label layout (pulp_wars-nbl)", () => {
   });
 });
 
+/**
+ * Bead pulp_wars-36cf: among other units an attack's label is one short line
+ * in its own cell, so no neighbour is covered; alone, or under the pointer,
+ * it says everything.
+ */
+describe("attack labels among other units (pulp_wars-36cf)", () => {
+  const unitAtCell = (at: CoordV7): BoardRenderPlanEntryV7 => ({
+    key: `unit:${at.x}:${at.y}`,
+    layer: 40,
+    at,
+    kind: "UNIT",
+  });
+  const crowded = (at: CoordV7, compact: string): MapCommandTargetV7 => ({
+    ...attack(at, LONG_LABEL, "Plagues 2 targets"),
+    previewCompact: compact,
+  });
+  const drawAt = (
+    targets: readonly MapCommandTargetV7[],
+    others: readonly CoordV7[],
+    focus: CoordV7 | null = null,
+  ) => {
+    const { context, boxes, texts } = recordingContext();
+    const board = plan(targets);
+    drawBoardV7({
+      context,
+      viewport: VIEWPORT,
+      devicePixelRatio: 1,
+      camera: { zoom: SMALLEST_CHIBI_ZOOM, offsetX: 60, offsetY: 40 },
+      plan: {
+        ...board,
+        entries: [
+          ...[...targets.map(({ at }) => at), ...others].map(unitAtCell),
+          ...board.entries,
+        ],
+      },
+      previewFocus: focus,
+    });
+    return { boxes: previewBoxes(boxes), texts: texts.map(({ text }) => text) };
+  };
+
+  it("shortens the label that would cover the unit below, and no other", () => {
+    const { texts } = drawAt(
+      [crowded({ x: 1, y: 3 }, "KO"), crowded({ x: 4, y: 3 }, "−8 · take 6")],
+      [{ x: 1, y: 4 }],
+    );
+    expect(texts).toEqual([
+      "KO",
+      "Deal 8 · take 0",
+      "splash 8 to 2",
+      "Plagues 2 targets",
+    ]);
+  });
+
+  it("keeps every label of a packed row off the other units", () => {
+    const row = [1, 2, 3].map((x) => ({ x, y: 3 }));
+    const below = row.map(({ x }) => ({ x, y: 4 }));
+    const { boxes, texts } = drawAt(
+      row.map((at) => crowded(at, "KO · take 2")),
+      below,
+    );
+    // One line where there is room, two in the cell between them.
+    expect(texts).toEqual(["KO · take 2", "KO", "take 2", "KO · take 2"]);
+    const cell = 128 * SMALLEST_CHIBI_ZOOM;
+    const bottom = 40 + 3.5 * cell;
+    for (const box of boxes)
+      expect(box.top + box.height).toBeLessThanOrEqual(bottom + 1e-9);
+  });
+
+  it("gives the target under the pointer its full text", () => {
+    const at = { x: 1, y: 3 };
+    expect(drawAt([crowded(at, "KO")], [{ x: 1, y: 4 }], at).texts).toEqual([
+      "Deal 8 · take 0",
+      "splash 8 to 2",
+      "Plagues 2 targets",
+    ]);
+  });
+});
+
 describe("preview label placer and wrapping", () => {
   const measure = (line: string): number => line.length * CHAR_WIDTH;
 
@@ -659,6 +737,11 @@ describe("preview label variants (pulp_wars-0ao.12)", () => {
       "−8",
     ]);
     expect(previewLabelVariantsV7("−4")).toEqual(["−4"]);
+    // A reason goes without its advice (bead pulp_wars-36cf).
+    expect(previewLabelVariantsV7("Submerged: get adjacent")).toEqual([
+      "Submerged: get adjacent",
+      "Submerged",
+    ]);
     expect(previewLabelVariantsV7("Kaboom!")).toEqual(["Kaboom!"]);
   });
 

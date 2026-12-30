@@ -10,6 +10,7 @@ import {
   previewLabelVariantsV7,
   wrapPreviewTextV7,
   type PreviewLabelPlacerV7,
+  hasAdviceV7,
 } from "./preview-label-layout-v7";
 import { BOARD_LABEL_FONT_FAMILY_V7 } from "./board-label-font-v7";
 import {
@@ -795,12 +796,16 @@ export function drawAbilityTargetV7(
     const placement =
       placer === undefined
         ? { left: first.left, top: first.top, variant: 0 }
-        : placer.placeFirst(variants, {
-            left: x - size / 2,
-            top: y - size / 2,
-            right: x + size / 2,
-            bottom: y + size / 2,
-          });
+        : placer.placeFirst(
+            variants,
+            {
+              left: x - size / 2,
+              top: y - size / 2,
+              right: x + size / 2,
+              bottom: y + size / 2,
+            },
+            hasAdviceV7(label),
+          );
     const chosen = placement === null ? undefined : variants[placement.variant];
     if (placement === null || chosen === undefined) return;
     const { left, top } = placement;
@@ -853,6 +858,12 @@ export interface PreviewTextBoxV7 {
    * the live look's bar on the base).
    */
   readonly hpBar?: LabelHpBarV7;
+  /**
+   * Bead pulp_wars-36cf: the box ends at the bottom of its own cell, off
+   * the unit in the cell below; "NARROW" also puts its parts on two lines,
+   * off the targets beside it.
+   */
+  readonly inCell?: "LINE" | "NARROW";
 }
 
 /**
@@ -866,7 +877,8 @@ export interface PreviewTextBoxV7 {
  *
  * `variants` lists the stack's forms from the fullest to the most compact
  * (bead pulp_wars-0ao.12): the placer draws the first that fits without
- * overlapping an earlier preview box, and nothing when none does.
+ * overlapping an earlier preview box, and nothing when none does. With
+ * `sparesUnits` a form that covers no other unit goes before a fuller one.
  */
 export function drawPreviewTextStackV7(
   context: CanvasRenderingContext2D,
@@ -875,6 +887,7 @@ export function drawPreviewTextStackV7(
   zoom: number,
   variants: readonly (readonly PreviewTextBoxV7[])[],
   placer?: PreviewLabelPlacerV7,
+  sparesUnits = false,
 ): void {
   const stacks = variants.filter((boxes) => boxes.length > 0);
   if (stacks.length === 0) return;
@@ -897,7 +910,11 @@ export function drawPreviewTextStackV7(
       const measureBox = (line: string): number =>
         measure(line) +
         labelSkullCountV7(line, skulls) * labelSkullAdvanceV7(font);
-      const lines = wrapPreviewTextV7(box.text, wrapWidth, measureBox);
+      const lines = wrapPreviewTextV7(
+        box.text,
+        box.inCell === "NARROW" ? 0 : wrapWidth,
+        measureBox,
+      );
       return {
         box,
         lines,
@@ -912,7 +929,10 @@ export function drawPreviewTextStackV7(
     return {
       laid,
       left: x - width / 2,
-      top: y + 39 * zoom,
+      top:
+        boxes[0]?.inCell !== undefined
+          ? y + cell / 2 - (laid[0]?.height ?? 0)
+          : y + 39 * zoom,
       width,
       height: laid.reduce((sum, entry) => sum + entry.height, 0),
     };
@@ -923,12 +943,16 @@ export function drawPreviewTextStackV7(
       ? natural === undefined
         ? null
         : { left: natural.left, top: natural.top, variant: 0 }
-      : placer.placeFirst(laidStacks, {
-          left: x - cell / 2,
-          top: y - cell / 2,
-          right: x + cell / 2,
-          bottom: y + cell / 2,
-        });
+      : placer.placeFirst(
+          laidStacks,
+          {
+            left: x - cell / 2,
+            top: y - cell / 2,
+            right: x + cell / 2,
+            bottom: y + cell / 2,
+          },
+          sparesUnits,
+        );
   const stack = placed === null ? undefined : laidStacks[placed.variant];
   if (placed === null || stack === undefined) {
     context.restore();

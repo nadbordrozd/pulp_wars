@@ -543,15 +543,22 @@ its name and health, and a row of action buttons.
   village still opens its own dock first, with its Capture; a second tap
   on the tile opens the village's. A captured village is a city and opens
   the city's dock.
-- **A phone's unit card** (800 px and under): one slim bar. The
-  portrait (56 px), the head (the name, the HP over its bar, the `?`) and
-  the actions share the first row; the chips run under them across the
-  dock. The action tiles are 3.3rem wide with a 32 px icon over a one-line
-  label (cut with an ellipsis when too long; the full name is the
-  button's accessible name) and the price chip under it. A row of actions
-  wider than the room left scrolls sideways and never wraps. A legend, a
-  prompt or an aiming panel takes a row of its own. A city's dock keeps
-  its train-card grid under the compact head.
+- **A phone's unit card** (800 px wide and under, or 500 px high and
+  under: a phone on its side): one slim bar. The portrait (56 px), the head
+  (the name, the HP over its bar, the `?`) and the actions share the first
+  row; the chips run under them across the dock. An action tile is as
+  wide as its label and never under 44 px, with a 32 px icon
+  over a one-line label and the price chip under it. A label is never cut
+  and the row never scrolls (bead `pulp_wars-36cf`): when the actions do not
+  fit between the name and the close button, they take a row of their own
+  under the head (`data-actions-row="below"`, `fitUnitDockV7` in
+  `src/render/dom/unit-dock-fit-v7.ts`, measured after each render and when
+  the phone turns). There they share the dock's whole width, a two-word
+  label may take two lines, and what is still too much goes on to a second
+  row; the portrait shrinks to 45 px and the chips move up beside the name
+  when they fit there (`data-chips-row="below"` when not). A legend, a
+  prompt or an aiming panel takes a row of its own. A city's dock keeps its
+  train-card grid under the compact head.
 - **Heights** (review script `scripts/browser-unit-card-review-v7.ts`,
   dock height in CSS px, before and after, at 1440 x 900, 390 x 844 and
   320 x 640): a plain Fighter (three actions, one priced) 140 to 129, 264
@@ -559,8 +566,9 @@ its name and health, and a row of action buttons.
   actions) 183 to 107, 303 to 107 and 312 to 107; an enemy Martian Grunt
   207 to 98, 207 to 101 and 228 to 101; the capital 140 to 132, 380 to
   355 and 346 to 346 (its eight train cards are its production and
-  stay). At 390 px about two and a half action tiles show beside the
-  head, at 320 px about one and a half; the rest scroll. With the
+  stay). (These are from before `pulp_wars-36cf`: a phone's dock whose
+  actions take their own row is 142 px or more; PHONE_REVIEW.md, "Every
+  unit's dock".) With the
   Promotion pips (bead `pulp_wars-2yc.106`) every one of these heights is
   the same, and the review adds a Fighter with two of three kills (129, 101
   and 101), its popover, and a rival waiting for its Promotion (98, 101
@@ -1587,7 +1595,9 @@ Wave 2` → `Yours −3` → `−3`), keeping its lethal red or hazard styling;
   2 blasts · 3 yours hit", "Bomb hits your Goblin"), then drops the
   summary, the note, and finally the label's second part. A label with no
   free spot is left out rather than covering another; the full sentences
-  stay in the board's screen-reader description.
+  stay in the board's screen-reader description. An attack's label also
+  keeps off the other units (`pulp_wars-36cf`, BOARD_TARGETING.md "Among
+  other units").
 - **Feedback.** Each projected `EXPLOSION_RESOLVED` wave plays a code-native
   cartoon bang on the effects canvas (a white-and-cream spiky star, soot
   puffs and iron scraps over the 3 × 3 area, a puff over every hit unit), one

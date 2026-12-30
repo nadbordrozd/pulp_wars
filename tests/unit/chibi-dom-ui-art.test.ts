@@ -112,6 +112,30 @@ function domArt(assets: readonly ChibiArtAssetV7[]) {
   };
 }
 
+describe("a tile's art as an icon (bead pulp_wars-36cf)", () => {
+  it("leaves the mine's ground out on a card, not on a picture of the tile", () => {
+    const { env, art } = domArt([
+      asset("mine", "TERRAIN:MINED_MOUNTAIN", {
+        assetClass: "TALL_TERRAIN",
+        width: 80,
+        height: 80,
+        layers: { bodyUrl: "/mine.body.png", groundUrl: "/ground.png" },
+      }),
+    ]);
+    const read: string[] = [];
+    const readPixels = env.readPixels;
+    env.readPixels = (image, width, height) => {
+      read.push((image as unknown as { url: string }).url);
+      return readPixels(image, width, height);
+    };
+    const subject = "TERRAIN:MINED_MOUNTAIN" as const;
+    expect(art.resolve({ subject, icon: true }).kind).toBe("READY");
+    expect(read.at(-1)).toBe("/mine.body.png");
+    expect(art.resolve({ subject }).kind).toBe("READY");
+    expect(read.at(-1)).toBe("/mine.png");
+  });
+});
+
 describe("CHIBI interface subjects", () => {
   it("maps every technology to chibi art of the same kind the legacy card uses", () => {
     expect(Object.keys(CHIBI_TECH_ART_SUBJECTS_V7).sort()).toEqual(

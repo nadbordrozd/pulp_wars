@@ -20,6 +20,7 @@ import {
   ATTACKER_LOST_LABEL_V7,
   HP_LOSS_CHUNK_COLORS_V7,
   LETHAL_LABEL_FILL_V7,
+  attackCompactLabelV7,
   attackDamageLabelV7,
   attackHpLossV7,
   hpLossChunksV7,
@@ -85,6 +86,31 @@ describe("the attack label (V9)", () => {
       text: "Deal 1 · take 5 · Lost",
       skullBefore: [ATTACKER_LOST_LABEL_V7],
     });
+  });
+
+  it("says the same in one short line for a crowded target", () => {
+    expect(attackCompactLabelV7(preview())).toBe("−3 · take 1");
+    expect(
+      attackCompactLabelV7(
+        preview({ defenderDies: true, damageToAttacker: 0 }),
+      ),
+    ).toBe("KO");
+    expect(
+      attackCompactLabelV7(
+        preview({ defenderDies: true, damageToAttacker: 2 }),
+      ),
+    ).toBe("KO · take 2");
+    expect(
+      attackCompactLabelV7(
+        preview({ damageToAttacker: 5, attackerDies: true }),
+      ),
+    ).toBe("−3 · Lost");
+    expect(
+      attackCompactLabelV7(
+        preview({ defenderDies: true, damageToAttacker: 0 }),
+        "Shatters",
+      ),
+    ).toBe("Shatters");
   });
 
   it("counts a skull only in front of its own part of a wrapped line", () => {

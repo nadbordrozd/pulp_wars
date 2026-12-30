@@ -37,7 +37,11 @@ import {
   cityNameLabelLayoutV7,
   drawCityNameLabelV7,
 } from "../../src/render/canvas/city-name-label-v7";
-import { buildBoardRenderPlanV7 } from "../../src/render/canvas/board-renderer-v7";
+import {
+  buildBoardRenderPlanV7,
+  drawBoardV7,
+  type MapCommandTargetV7,
+} from "../../src/render/canvas/board-renderer-v7";
 
 const ALL_FACTIONS: readonly FactionIdV7[] = FACTION_IDS_V7;
 
@@ -423,6 +427,60 @@ describe("city names in player-facing text", () => {
 });
 
 describe("the city name plate", () => {
+  it("is drawn over the move range's corners (bead pulp_wars-36cf)", () => {
+    const drawn: string[] = [];
+    const context = new Proxy(
+      {},
+      {
+        get: (_target, key) =>
+          key === "canvas"
+            ? undefined
+            : key === "measureText"
+              ? (text: string) => ({ width: text.length * 7 })
+              : (...args: unknown[]) => {
+                  if (key === "fillText") drawn.push(String(args[0]));
+                  else if (key === "stroke" || key === "strokeRect")
+                    drawn.push("mark");
+                },
+        set: () => true,
+      },
+    ) as CanvasRenderingContext2D;
+    const move = {
+      at: { x: 1, y: 2 },
+      command: { kind: "MOVE", unitId: 1, to: { x: 1, y: 2 } },
+      family: "MOVE",
+    } as unknown as MapCommandTargetV7;
+    drawBoardV7({
+      context,
+      viewport: { width: 390, height: 700 },
+      devicePixelRatio: 1,
+      camera: { zoom: ZOOM, offsetX: 60, offsetY: 60 },
+      plan: {
+        version: 7,
+        entries: [
+          {
+            key: "city:1",
+            layer: 30,
+            at: { x: 1, y: 1 },
+            kind: "CITY",
+            cityName: "Aldmere",
+          },
+          {
+            key: "target:0",
+            layer: 90,
+            at: move.at,
+            kind: "TARGET",
+            target: move,
+          },
+        ],
+        targets: [move],
+      },
+    });
+    const name = drawn.indexOf("Aldmere");
+    expect(drawn.slice(0, name)).toContain("mark");
+    expect(drawn.slice(name)).not.toContain("mark");
+  });
+
   const ZOOM = 80 / 128;
 
   it("is placed from the city's draw position and moves with it", () => {

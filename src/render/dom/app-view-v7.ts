@@ -983,6 +983,7 @@ import {
   glossaryTermsV7,
   type GlossaryLineV7,
 } from "./unit-glossary-dom-v7";
+import { fitUnitDockV7 } from "./unit-dock-fit-v7";
 import {
   rebakePickSourceV7,
   type CandyPickV7,
@@ -2501,6 +2502,7 @@ export class Ruleset7DomAppView {
     this.#controllerSnapshot = this.#controller.snapshot();
     this.#snapshot = this.#tutorialSnapshot(this.#controllerSnapshot);
     this.#document.addEventListener("keydown", this.#onKeyDown);
+    this.#document.defaultView?.addEventListener("resize", this.#onResize);
     this.#root.addEventListener("dragstart", this.#onDragStart);
     // Capturing: the click is heard before the sound of what it does.
     this.#root.addEventListener("click", this.#onClickSound, true);
@@ -2581,6 +2583,7 @@ export class Ruleset7DomAppView {
     if (CHIBI_ECONOMY_ICONS.get(this.#document) === this.#economyIcons)
       CHIBI_ECONOMY_ICONS.delete(this.#document);
     this.#document.removeEventListener("keydown", this.#onKeyDown);
+    this.#document.defaultView?.removeEventListener("resize", this.#onResize);
     this.#root.removeEventListener("dragstart", this.#onDragStart);
     this.#root.removeEventListener("click", this.#onClickSound, true);
     this.#root.removeEventListener(
@@ -2633,6 +2636,12 @@ export class Ruleset7DomAppView {
     this.#matchGestureGuard?.();
     this.#matchGestureGuard = null;
   }
+
+  /** A phone turned on its side has another width for the unit card. */
+  readonly #onResize = (): void => {
+    const dock = this.#root.querySelector<HTMLElement>(".v7-selection-dock");
+    if (dock !== null) fitUnitDockV7(dock);
+  };
 
   /**
    * The interface is not selectable, so nothing in it is draggable either:
@@ -3077,6 +3086,8 @@ export class Ruleset7DomAppView {
     box: ChibiDomBoxV7,
     ownerColor?: string,
     at?: CoordV7,
+    /** On a button or a card: a tile's art without its ground. */
+    icon = false,
   ): {
     readonly element: HTMLImageElement;
     readonly factionArt: boolean;
@@ -3085,6 +3096,7 @@ export class Ruleset7DomAppView {
     const request = {
       subject,
       ownerColor,
+      icon,
       ...(at === undefined ? {} : { at }),
     };
     const resolution = this.#interfaceArt().resolve(request);
@@ -3211,6 +3223,8 @@ export class Ruleset7DomAppView {
       technologySubjectV7(tech, this.#viewerFaction()),
       CHIBI_DOM_BOXES_V7.card,
       this.#viewerColour(),
+      undefined,
+      true,
     );
   }
 
@@ -7719,6 +7733,7 @@ export class Ruleset7DomAppView {
     if (this.#failureNotice !== null) this.#placeFailureNotice(main);
     if (this.#waveBanner !== null) this.#placeWaveBanner(main);
     if (this.#compactMenuOpen) this.#fitCompactMenu(main);
+    if (dock !== null) fitUnitDockV7(dock);
     if (statusPopover !== null && dock !== null)
       this.#placeStatusPopover(main, dock, statusPopover);
     if (chooser !== null) {
@@ -10605,6 +10620,8 @@ export class Ruleset7DomAppView {
         commandSubjectV7(command, this.#viewerFaction()),
         CHIBI_DOM_BOXES_V7.action,
         this.#viewerColour(),
+        undefined,
+        true,
       );
       const trainBadge: FactionBadgeV7 =
         command.kind === "TRAIN" ? factionBadgeV7(this.#viewerFaction()) : null;

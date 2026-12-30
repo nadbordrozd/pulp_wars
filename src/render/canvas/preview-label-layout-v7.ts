@@ -9,7 +9,8 @@
  * PREVIEW_TEXT_MIN_FONT_CSS_PX_V7; a text too wide for its cell wraps onto
  * two lines at its ` · ` separators instead. Boxes never overlap: a label
  * that cannot be nudged free falls back to a more compact variant, or is
- * left out (bead pulp_wars-0ao.12).
+ * left out (bead pulp_wars-0ao.12). An attack's label also keeps off the
+ * other units (bead pulp_wars-36cf).
  */
 
 export interface PreviewRectV7 {
@@ -34,6 +35,8 @@ export const PREVIEW_EDGE_MARGIN_CSS_PX_V7 = 4;
 const NUDGE_GAP_CSS_PX = 1;
 
 const SEPARATOR = " · ";
+/** Between a reason and its advice ("Submerged: get adjacent"). */
+const REASON = ": ";
 
 /**
  * Splits a ` · `-separated preview text onto at most two lines when it is
@@ -72,12 +75,27 @@ export function wrapPreviewTextV7(
  * bare amount still reads as a lethal or own-unit hit.
  */
 export function previewLabelVariantsV7(label: string): readonly string[] {
-  const first = label.split(SEPARATOR)[0] ?? label;
+  // A reason is short without its advice: "Submerged: get adjacent".
+  const first =
+    label.split(hasAdviceV7(label) ? REASON : SEPARATOR)[0] ?? label;
   const amount = /[−+-]\d.*$/u.exec(first)?.[0];
   return [
     ...new Set([label, first, ...(amount === undefined ? [] : [amount])]),
   ];
 }
+
+/** The part of a unit's cell its sprite fills; its rim may be covered. */
+export function previewCellRectV7(
+  x: number,
+  y: number,
+  cell: number,
+): PreviewRectV7 {
+  const half = cell / 3;
+  return { left: x - half, top: y - half, right: x + half, bottom: y + half };
+}
+
+/** Whether a label is a reason with an advice its short form leaves out. */
+export const hasAdviceV7 = (label: string): boolean => label.includes(REASON);
 
 /** A placed preview box: its top-left corner and the variant that fitted. */
 export interface PreviewPlacementV7 {
@@ -104,8 +122,14 @@ export interface PreviewPlacementV7 {
 export class PreviewLabelPlacerV7 {
   readonly #safe: PreviewRectV7 | null;
   readonly #placed: PreviewRectV7[] = [];
+  readonly #units: readonly PreviewRectV7[];
 
-  constructor(safe: PreviewRectV7 | null) {
+  constructor(
+    safe: PreviewRectV7 | null,
+    /** Every unit on the board (`previewCellRectV7`). */
+    units: readonly PreviewRectV7[] = [],
+  ) {
+    this.#units = units;
     this.#safe =
       safe !== null && safe.right > safe.left && safe.bottom > safe.top
         ? safe
@@ -119,15 +143,24 @@ export class PreviewLabelPlacerV7 {
 
   /**
    * Places the first variant that fits without overlapping an earlier box
-   * and reserves its rectangle; null when no variant fits.
+   * and reserves its rectangle; null when no variant fits. With
+   * `sparesUnits`, a variant that covers a unit outside the anchor cell is
+   * skipped while a shorter one follows.
    */
   placeFirst(
     variants: readonly PreviewBoxV7[],
     anchor: PreviewRectV7,
+    sparesUnits = false,
   ): PreviewPlacementV7 | null {
     for (const [variant, box] of variants.entries()) {
       const at = this.#fit(box, anchor);
       if (at === null) continue;
+      if (
+        sparesUnits &&
+        variant < variants.length - 1 &&
+        this.#coversUnit(at, box, anchor)
+      )
+        continue;
       this.#placed.push({
         left: at.left,
         top: at.top,
@@ -137,6 +170,21 @@ export class PreviewLabelPlacerV7 {
       return { ...at, variant };
     }
     return null;
+  }
+
+  #coversUnit(
+    at: { readonly left: number; readonly top: number },
+    box: PreviewBoxV7,
+    anchor: PreviewRectV7,
+  ): boolean {
+    const covered = {
+      ...at,
+      right: at.left + box.width,
+      bottom: at.top + box.height,
+    };
+    return this.#units.some(
+      (unit) => !intersects(unit, anchor) && intersects(unit, covered),
+    );
   }
 
   #fit(

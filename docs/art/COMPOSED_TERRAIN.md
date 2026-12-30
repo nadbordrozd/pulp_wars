@@ -66,7 +66,9 @@ what stands there.
 The mined mountain is also registered in the direction registry under
 `TERRAIN:MINED_MOUNTAIN` (`CHIBI_RANGE_MINED_MOUNTAIN_ART_ASSETS_V7`, with
 its master on Grass), so the build menu, the gallery and Help show the
-mountain the board draws. The two old masters stay the default art behind
+mountain the board draws. On a button or a technology card it is an icon and
+stands without the Grass: the body layer alone (`icon` in
+`src/render/dom/chibi-dom-art-v7.ts`, bead `pulp_wars-36cf`). The two old masters stay the default art behind
 it: a failed load falls back to them.
 
 While the piece set loads, or if it fails to load, every Mountain cell draws

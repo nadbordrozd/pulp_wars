@@ -88,6 +88,11 @@ export interface ChibiDomArtRequestV7 {
   readonly ownerColor?: string | undefined;
   /** Picks the cosmetic variant like the map does; defaults to (0, 0). */
   readonly at?: ChibiPointV7;
+  /**
+   * Bead pulp_wars-36cf: on a button or a card a mined mountain stands
+   * without the square of ground its map tile brings along.
+   */
+  readonly icon?: boolean;
 }
 
 export interface ChibiDomArtV7 {
@@ -258,17 +263,21 @@ export function createChibiDomArtV7(input: {
       });
       if (resolution.kind === "MISSING") return resolution;
       if (resolution.kind === "LOADING") return { kind: "LOADING", factionArt };
+      const { asset, cacheKey } = resolution;
+      const body = request.icon === true ? resolution.layers?.body : undefined;
       const result = trim(
-        resolution.asset,
-        resolution.image,
-        resolution.cacheKey,
-        resolution.asset.ownerMaskUrl !== undefined,
+        body === undefined || asset.layers === undefined
+          ? asset
+          : { ...asset, url: asset.layers.bodyUrl },
+        body ?? resolution.image,
+        body === undefined ? cacheKey : `${cacheKey}#body`,
+        asset.ownerMaskUrl !== undefined,
       );
       return result === null
         ? { kind: "MISSING" }
         : {
             kind: "READY",
-            asset: resolution.asset,
+            asset,
             factionArt,
             ...result,
           };

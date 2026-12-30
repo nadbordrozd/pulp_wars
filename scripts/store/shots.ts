@@ -63,7 +63,7 @@ type Shoot = (page: Page) => Promise<void>;
 
 const PHONE_SHOTS: Readonly<Record<string, Shoot>> = {
   battle: (page) => board(page, PHONE, kingdom(), [-300, 25], [156, 283]),
-  giants: (page) => board(page, PHONE, giants(), [-120, 230]),
+  giants: (page) => board(page, PHONE, giants(), [-120, 230], [156, 361]),
   city: (page) => board(page, PHONE, kingdom(), [0, 0], [216, 318]),
   sea: (page) => board(page, PHONE, seaBattle(), [-300, 270], [96, 288]),
   tribes: (page) => menu(page, PHONE, "new-game"),

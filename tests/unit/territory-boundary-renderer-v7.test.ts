@@ -273,12 +273,18 @@ describe("square territory boundary presentation", () => {
           (op) => op.kind === "clip" && op.args[0] === "evenodd",
         ).length,
       ).toBe(roadGates.length);
-      const lastBoundaryStroke = operations.reduce(
-        (last, op, index) => (op.kind === "stroke" ? index : last),
-        -1,
-      );
       const selectionOutline = operations.findIndex(
         (op) => op.kind === "strokeRect" && op.args.at(-1) === "#fff6b0",
+      );
+      // The city names' plates are stroked over every tile mark (bead
+      // pulp_wars-36cf), so only the strokes before the first name count.
+      const firstName = operations.findIndex((op) => op.kind === "fillText");
+      const lastBoundaryStroke = operations.reduce(
+        (last, op, index) =>
+          op.kind === "stroke" && (firstName === -1 || index < firstName - 1)
+            ? index
+            : last,
+        -1,
       );
       expect(selectionOutline).toBeGreaterThan(lastBoundaryStroke);
     },

@@ -101,9 +101,12 @@ describe("Compact unit card", () => {
     expect(head.querySelector("h2")?.textContent).toBe("Fighter");
     scene.app.destroy();
     // The narrow-screen rules: the identity's parts join the dock's grid,
-    // and the action row never wraps.
+    // and the action row neither wraps nor scrolls (bead pulp_wars-36cf:
+    // fitUnitDockV7 gives it a row of its own when it does not fit).
     const css = readFileSync("src/styles/v7.css", "utf8");
-    const phone = css.slice(css.indexOf("@media (max-width: 800px) {"));
+    const phone = css.slice(
+      css.indexOf("@media (max-width: 800px), (max-height: 500px) {"),
+    );
     const unit =
       '.v7-selection-dock[data-card="compact"][data-selection-kind="unit"]';
     expect(phone).toContain(
@@ -112,9 +115,9 @@ describe("Compact unit card", () => {
     const actions = phone.slice(
       phone.indexOf(`${unit}\n    > .v7-context-actions {`),
     );
-    expect(actions.slice(0, actions.indexOf("}"))).toMatch(
-      /flex-wrap: nowrap;[\s\S]*overflow-x: auto;/,
-    );
+    const row = actions.slice(0, actions.indexOf("}"));
+    expect(row).toContain("flex-wrap: nowrap;");
+    expect(row).not.toContain("overflow");
   });
 
   it("opens the details: role, the six stats and the ability sentences", () => {

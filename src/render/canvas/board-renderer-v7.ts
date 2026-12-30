@@ -1,6 +1,7 @@
 import { advanceCombatNotesV7 } from "../technology-unlock-text-v7";
 import {
   ATTACKER_LOST_LABEL_V7,
+  attackCompactLabelV7,
   attackDamageLabelV7,
   attackHpLossV7,
   attackLethalSemanticV7,
@@ -418,6 +419,7 @@ import {
   PREVIEW_EDGE_MARGIN_CSS_PX_V7,
   PreviewLabelPlacerV7,
   type PreviewRectV7,
+  previewCellRectV7,
 } from "./preview-label-layout-v7";
 import { selectionJumpOffsetCssPx } from "./selection-jump-presentation";
 import { RULESET7_TACTICAL_UI_SYMBOL_BY_ID } from "../../assets/ruleset7-tactical-ui-symbols";
@@ -858,6 +860,11 @@ export interface MapCommandTargetV7 {
    * "Shatters"); the label is drawn on the lethal red.
    */
   readonly previewSkullBefore?: readonly string[];
+  /**
+   * Bead pulp_wars-36cf: an attack's outcome in one short line, "KO" or
+   * "−7 · take 6", for a target among other units (`attackCompactLabelV7`).
+   */
+  readonly previewCompact?: string;
   /**
    * Bead pulp_wars-2yc.81: the HP each unit would lose, from the exact
    * preview, drawn as a chunk of its HP bar (hp-loss-preview-v7.ts).
@@ -5698,8 +5705,6 @@ export function drawBoardV7(input: {
   }
   for (const drawOverlays of deferredChibiOverlays) drawOverlays();
   for (const drawMarker of deferredGraveMarkers) drawMarker();
-  for (const drawName of deferredCityNames) drawName();
-  for (const drawMark of deferredFeedbackMarks) drawMark();
   // The Ice Folk revision: the selected (or hovered) Witch's nine tiles.
   for (const entry of input.plan.entries)
     if (
@@ -5912,6 +5917,16 @@ export function drawBoardV7(input: {
   // no later target's outline or splash ring crosses an earlier label.
   const placer = new PreviewLabelPlacerV7(
     previewSafeRectV7(viewport, input.labelSafeArea),
+    // Bead pulp_wars-36cf: a long label keeps off the other units.
+    input.plan.entries
+      .filter((entry) => entry.kind === "UNIT")
+      .map((entry) =>
+        previewCellRectV7(
+          camera.offsetX + entry.at.x * TILE_WIDTH * camera.zoom,
+          camera.offsetY + entry.at.y * TILE_HEIGHT * camera.zoom,
+          TILE_WIDTH * camera.zoom,
+        ),
+      ),
   );
   const labels: (() => void)[] = [];
   const defer = (draw: () => void): void => {
@@ -6123,6 +6138,10 @@ export function drawBoardV7(input: {
   drawTunnelGhosts(placer, defer);
   drawCultFocus(placer, defer);
   drawRebakeGhosts();
+  // Bead pulp_wars-36cf: the city names over every tile mark (the move
+  // range's corners, area fills, target outlines), under the preview labels.
+  for (const drawName of deferredCityNames) drawName();
+  for (const drawMark of deferredFeedbackMarks) drawMark();
   for (const drawHp of deferredBarricadeHp) drawHp();
   for (const draw of labels) draw();
   for (const paint of paints) paint();
@@ -6461,20 +6480,44 @@ function drawMapTarget(
     warnings.length === 0 || target?.previewWarningSummary === undefined
       ? []
       : [warningBox(target.previewWarningSummary)];
+  // Bead pulp_wars-36cf: among other units, one short line (or two shorter
+  // ones) in the target's own cell: whether it dies and what comes back.
+  const compact = (inCell: "LINE" | "NARROW"): readonly PreviewTextBoxV7[] =>
+    target?.previewCompact === undefined
+      ? []
+      : [{ ...labelBox(target.previewCompact), inCell }];
+  const hasCompact = target?.previewCompact !== undefined;
   const shortLabel = target?.previewLabel?.split(" · ")[0];
   // Bead pulp_wars-0ao.12: fullest first. A crowded target falls back to
   // the warnings' one-line summary, then to the label and note, the label,
   // and finally the label's first part, so no preview box covers another.
+  // An attack has its short line for that, and takes it as soon as a longer
+  // form would cover another unit; under the pointer or the focus it keeps
+  // the full text.
   const variants = dedupeStacks([
     [...label, ...note, ...warnings],
     [...label, ...note, ...summary],
     [...label, ...note],
     label,
-    shortLabel === undefined ? [] : [labelBox(shortLabel)],
+    ...(hasCompact
+      ? [
+          [...compact("LINE"), ...(summary.length > 0 ? summary : warnings)],
+          compact("LINE"),
+          compact("NARROW"),
+        ]
+      : [shortLabel === undefined ? [] : [labelBox(shortLabel)]]),
   ]);
   if (variants.length > 0)
     defer(() => {
-      drawPreviewTextStackV7(context, x, y, camera.zoom, variants, placer);
+      drawPreviewTextStackV7(
+        context,
+        x,
+        y,
+        camera.zoom,
+        variants,
+        placer,
+        hasCompact && !emphasis,
+      );
     });
 }
 
@@ -6485,7 +6528,9 @@ function dedupeStacks(
   const seen = new Set<string>();
   return stacks.filter((boxes) => {
     if (boxes.length === 0) return false;
-    const key = JSON.stringify(boxes.map((box) => [box.text, box.fill]));
+    const key = JSON.stringify(
+      boxes.map((box) => [box.text, box.fill, box.inCell]),
+    );
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -8590,6 +8635,14 @@ function commandMapTargets(
           ...(skullBefore.length === 0
             ? {}
             : { previewSkullBefore: skullBefore }),
+          ...(preview === null
+            ? {}
+            : {
+                previewCompact: attackCompactLabelV7(
+                  preview,
+                  iceFolk?.shatters === true ? SHATTERS_PREVIEW_V7 : undefined,
+                ),
+              }),
           ...(hpLoss.length === 0 ? {} : { hpLoss }),
           // The Witch and the Wyrm (`pulp_wars-xt9c`, 7r140): a Frost
           // Breath's square, drawn like a Cold Wake while focused.

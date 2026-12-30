@@ -10,7 +10,8 @@ import process from "node:process";
 /**
  * The app's own build (`dist-android`) in a muted headless Chrome, for the
  * store pictures. The files are served from this process and only on this
- * computer; everything stops with `close`.
+ * computer; everything stops with `close`. The unit dock review opens a
+ * running dev server the same way, by its address.
  */
 
 export interface Size {
@@ -71,8 +72,10 @@ const CHROME =
 export const pause = (milliseconds: number): Promise<void> =>
   new Promise((done) => setTimeout(done, milliseconds));
 
-export async function openBrowser(folder: string): Promise<Page> {
-  const root = path.resolve(folder);
+/** `source` is a folder to serve, or the `http` address of a dev server. */
+export async function openBrowser(source: string): Promise<Page> {
+  const served = !source.startsWith("http");
+  const root = path.resolve(source);
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? "/", "http://localhost");
     const file = path.join(
@@ -91,8 +94,11 @@ export async function openBrowser(folder: string): Promise<Page> {
       () => response.writeHead(404).end(),
     );
   });
-  await new Promise<void>((done) => server.listen(0, "localhost", done));
-  const address = `http://localhost:${(server.address() as AddressInfo).port}/`;
+  if (served)
+    await new Promise<void>((done) => server.listen(0, "localhost", done));
+  const address = served
+    ? `http://localhost:${(server.address() as AddressInfo).port}/`
+    : new URL("/", source).href;
   const profile = await mkdtemp(path.join(tmpdir(), "pulp-wars-store-"));
   const chrome = spawn(
     CHROME,

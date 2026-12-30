@@ -99,6 +99,16 @@ The dock never lists one button, portrait or chip per target.
   carries the target's bar with its chunk in a row above its text. The
   semantic label adds "The target is knocked out." and "The attacker is
   lost to the strike-back."
+- **Among other units** (bead `pulp_wars-36cf`). Where the full label
+  would cover another unit, the target shows its outcome in one short line
+  inside its own cell, under the same HP bar and on the same red: the skull
+  with "KO" ("KO · take 2" when something still hurts), "−7 · take 6", or
+  "−2 · Lost" (`attackCompactLabelV7`); between two other targets the line
+  breaks in two. Splash, notes ("Advances", "Shield absorbs 3") and the
+  word "Deal" are what it leaves out; a friendly-fire warning stays when
+  there is room for it. The target under the pointer or the keyboard's
+  focus always shows the full label. "Submerged: get adjacent" shortens to
+  "Submerged" the same way.
 - **Keyboard.** Tab and Shift+Tab on the board step through the targets in
   reading order: an armed ability's targets, or, with nothing armed, the
   units the selection may attack, heal or hatch (plain Move tiles are

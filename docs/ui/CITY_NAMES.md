@@ -49,7 +49,9 @@ state and the public view, rule 2 becomes that field and nothing else changes.
 - The board: a small dark plate under the city with the name, edged in the
   owner's colour (`src/render/canvas/city-name-label-v7.ts`). It hangs just
   below the city's cell, so it covers neither the city, its population pips,
-  the capital crown nor a unit in the city. Its type stays between 10 and 15
+  the capital crown nor a unit in the city. It is drawn over every mark of a
+  tile (the move range's corners, target outlines), under the preview labels
+  (bead `pulp_wars-36cf`). Its type stays between 10 and 15
   px; it fades out when a cell is smaller than 52 px on screen and is hidden
   under 40 px. Its position is a function of the city's draw position, so it
   moves with the sprite.
