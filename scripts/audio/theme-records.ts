@@ -154,7 +154,7 @@ export async function renderThemeRecordsV1(
   const dates = [...new Set(tracks.map((track) => track.date))].sort();
   const parts = [
     `${tracks.length} themes, ${THEME_RECORDS_SERVICE_V1}, ${dates.join(" and ")}; ${(total / 1e6).toFixed(1)} MB together. The masters were measured and encoded by \`scripts/audio/encode-themes.ts\`; every number below is from \`src/audio/theme-music.json\`, which that script writes.`,
-    `**Still to be filled in by the author**, in every record: the model or version exactly as Suno showed it, which blocks went into which fields, any change to the prompt, and the number of takes. The plan's terms on the day a track was generated decide whether it may be used commercially: the plan cells hold what the user has stated; the plan's name, the terms and their date are in no record yet ([LICENCES.md](../LICENCES.md)).`,
+    `**Still to be filled in by the author**, in every record: the model or version exactly as Suno showed it, which blocks went into which fields, any change to the prompt, and the number of takes. The plan's terms on the day a track was generated decide whether it may be used commercially: the user, 2026-12-29: "The suno music is all from a paid tier good for commercial use". The tier's name is not recorded; the terms and the date they were read are in [LICENCES.md](../LICENCES.md). All of it is instrumental (the user, 2026-12-30: "the suno music is all instrumental").`,
     [
       "| Theme | Master | Length | Cut from start / end | Loudness | Peak | Gain | Ends at | Loop overlap | Size |",
       "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",

@@ -367,6 +367,7 @@ describe("Ruleset 7 front screen", () => {
       "Sound effects generated with ElevenLabs",
       "Music generated with Suno",
       "More games by Nadbor",
+      "Privacy policy",
     ]);
     const email = required<HTMLAnchorElement>('[data-action="about-email"]');
     expect(email.getAttribute("href")).toBe("mailto:nadbordrozd@gmail.com");
@@ -379,6 +380,12 @@ describe("Ruleset 7 front screen", () => {
     );
     expect(more.target).toBe("_blank");
     expect(more.rel).toBe("noopener");
+    // The policy is a page of the same site: beside the game, in this tab.
+    const privacy = required<HTMLAnchorElement>(
+      '[data-action="about-privacy"]',
+    );
+    expect(privacy.getAttribute("href")).toBe("privacy.html");
+    expect(privacy.hasAttribute("target")).toBe(false);
     // The credits are a list a screen reader announces as one.
     expect(required(".v7-about-credits").getAttribute("aria-label")).toBe(
       "Credits",
@@ -393,6 +400,7 @@ describe("Ruleset 7 front screen", () => {
       "front-back",
       "about-email",
       "about-more-games",
+      "about-privacy",
       "licences",
     ]);
     // Escape returns to the menu with About focused; so does Menu.

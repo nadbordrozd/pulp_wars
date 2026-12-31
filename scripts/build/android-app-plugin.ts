@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { HtmlTagDescriptor, Plugin } from "vite";
 import type * as AndroidSounds from "./android-sounds.ts";
@@ -16,6 +16,8 @@ export const ANDROID_OUT_DIR = "dist-android";
 export const ANDROID_IDENTITY_FILE = "android/app-identity.json";
 /** Shown instead of the game on a phone whose WebView is too old. */
 export const ANDROID_OLD_WEBVIEW_PAGE = "old-webview.html";
+/** Pages of public/ that belong to the web site: the app links to them. */
+export const WEB_ONLY_PAGES: readonly string[] = ["privacy.html"];
 /** The oldest Chrome the bundle is compiled for (Vite's default target). */
 export const ANDROID_MIN_WEBVIEW = 111;
 
@@ -105,6 +107,8 @@ export const ANDROID_ALLOWED_ADDRESSES: readonly string[] = [
   "http://www.w3.org/",
   // About: "More games by Nadbor", a link the player taps.
   "https://nadbordrozd.github.io/projects/",
+  // About: "Privacy policy".
+  "https://nadbordrozd.github.io/pulp_wars/privacy.html",
   // Named in the licence texts (src/licences/), as plain words, not links.
   "http://scripts.sil.org/OFL",
   "http://www.apache.org/licenses/",
@@ -141,6 +145,8 @@ export function androidBundleProblems(outDir: string): string[] {
   for (const file of files) {
     if (file === "sw.js" || file === "asset-manifest.json")
       problems.push(`${file} belongs to the web page's asset cache`);
+    if (WEB_ONLY_PAGES.includes(file))
+      problems.push(`${file} belongs to the web site`);
     if (TEXT_FILE.test(file))
       problems.push(
         ...androidTextProblems(
@@ -205,6 +211,8 @@ export function androidAppPlugin(identity: AndroidIdentity): Plugin {
         path.join(outDir, ANDROID_OLD_WEBVIEW_PAGE),
         oldWebViewPage(identity.appName),
       );
+      for (const page of WEB_ONLY_PAGES)
+        rmSync(path.join(outDir, page), { force: true });
       const problems = androidBundleProblems(outDir);
       if (problems.length > 0)
         this.error(

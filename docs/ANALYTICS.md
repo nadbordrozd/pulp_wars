@@ -27,6 +27,14 @@ without sending a hit.
 ad_personalization: 'denied'})`. Then `js` and `config`, with
   `allow_google_signals: false` and `allow_ad_personalization_signals: false`.
   No user id is ever set.
+- `config` also names the page's address (`page_location`) and, when the player
+  came from the same site, the one before (`page_referrer`), both without query
+  and hash: an online game's address holds its room code (`?join=CODE`).
+  Google's enhanced measurement can also send a page view for every
+  `history.replaceState`, with the new address. The lobby therefore calls the
+  browser's own `replaceState`, past the one Google's script puts on `history`
+  (`browserAddressV7`). "Page changes based on browser history events" in the
+  data stream's settings is not needed and is best off.
 - Google's script (`https://www.googletagmanager.com/gtag/js?id=G-3BEWEP1Y27`)
   is loaded only after the player accepts. Before an answer, and after a
   Decline, nothing is sent and no cookie is set.
@@ -39,8 +47,10 @@ ad_personalization: 'denied'})`. Then `js` and `config`, with
   `gtag('consent', 'update', {analytics_storage: 'granted'})` and loads the
   script; a stored Accept is applied before `config` on the next visit.
 - Settings has "Share anonymous play statistics: on/off" to change it later.
-  Turning it off sends the `denied` update, stops the events and deletes the
-  `_ga` cookies.
+  Turning it off sets Google's switch `window["ga-disable-G-3BEWEP1Y27"]`
+  first, so a script that is already loaded sends nothing more, then sends the
+  `denied` update, stops the events and deletes the `_ga` cookies. Turning it
+  on sets the switch back.
 - Storage that refuses the write keeps the answer for the visit.
 
 ## Events
@@ -65,6 +75,12 @@ case, with `ORIGINAL` sent as `human`.
 ([QUICK_START.md](ui/QUICK_START.md#regular-and-custom-games)): only a
 regular game earns stars. A match left with Save & quit and never resumed sends no
 `match_end`. GA4's own page view comes with `config` once the script loads.
+
+The [privacy policy](ANDROID.md#the-privacy-policy) lists what Google receives.
+A new event or parameter needs a new text there. It also names what Google's
+enhanced measurement can add by itself (time on the page, scrolling, clicks on
+links to other sites), so form interactions, site search, video and file
+downloads must stay off in the data stream's settings or be added to the text.
 
 ## Robustness
 

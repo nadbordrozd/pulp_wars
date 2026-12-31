@@ -252,6 +252,30 @@ const keysOf = (manifest: AssetManifestV1): string[] =>
     .map(([path, hash]) => assetCacheKeyV1(SCOPE, path, hash))
     .sort();
 
+describe("the privacy policy, a second page of the site (pulp_wars-ckkt.4)", () => {
+  const page = "privacy.html";
+  const load = (visit: ReturnType<typeof workerOn>, query = "") =>
+    visit.ask(page, { mode: "navigate", url: `${SCOPE}${page}${query}` });
+
+  it("is the browser's to load, never the game's page or a kept copy", async () => {
+    const network = fakeNetwork({ ...SITE, [page]: "policy one" });
+    const caches = fakeCaches();
+    const visit = workerOn(network, caches);
+    expect(await visit.navigate()).toBe(SITE["index.html"]);
+    expect(network.manifest().files[page]).toBe(short("policy one"));
+    network.take();
+    expect(load(visit)).toBeNull();
+    expect(load(visit, "?from=about")).toBeNull();
+    // Also after a deploy with a new policy, online or not.
+    network.deploy({ ...SITE, [page]: "policy two" });
+    expect(await visit.navigate()).toBe(SITE["index.html"]);
+    expect(load(visit)).toBeNull();
+    network.setOnline(false);
+    expect(load(visit)).toBeNull();
+    expect(caches.kept().filter((key) => key.includes(page))).toEqual([]);
+  });
+});
+
 describe("service worker asset cache", () => {
   it("keeps each file under its hash and answers a second request without the network", async () => {
     const network = fakeNetwork(SITE);

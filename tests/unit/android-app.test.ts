@@ -1,4 +1,10 @@
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,6 +24,7 @@ import {
   androidTextProblems,
   parseAndroidIdentity,
   readAndroidIdentity,
+  WEB_ONLY_PAGES,
 } from "../../scripts/build/android-app-plugin";
 import capacitor from "../../capacitor.config";
 
@@ -191,6 +198,22 @@ describe("the app's build", () => {
       'assets/a.js names "gtag"',
       "sw.js belongs to the web page's asset cache",
     ]);
+  });
+
+  it("leaves out the web site's privacy policy; the app may only name its address", () => {
+    const folder = mkdtempSync(path.join(tmpdir(), "pulp-wars-android-"));
+    writeFileSync(path.join(folder, "index.html"), "<html></html>");
+    expect(androidBundleProblems(folder)).toEqual([]);
+    writeFileSync(path.join(folder, "privacy.html"), "<html></html>");
+    expect(androidBundleProblems(folder)).toEqual([
+      "privacy.html belongs to the web site",
+    ]);
+    // It is one of the files Vite copies, so the build has to take it out.
+    expect(WEB_ONLY_PAGES).toEqual(["privacy.html"]);
+    expect(existsSync("public/privacy.html")).toBe(true);
+    const site = "https://nadbordrozd.github.io/pulp_wars/";
+    expect(androidTextProblems("a.js", `"${site}privacy.html"`)).toEqual([]);
+    expect(androidTextProblems("a.js", `"${site}"`)).not.toEqual([]);
   });
 
   it("lets the page load nothing but its own files", () => {

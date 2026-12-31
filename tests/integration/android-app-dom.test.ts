@@ -104,6 +104,25 @@ describe("the Android app's front screens", () => {
     expect(document.body.textContent).toContain("Version 9.8.7");
   });
 
+  it("opens the privacy policy's web address outside the app, as the other link", async () => {
+    mountApp();
+    await settle();
+    press("about");
+    await settle();
+    for (const [action, href] of [
+      ["about-more-games", "https://nadbordrozd.github.io/projects/"],
+      ["about-privacy", "https://nadbordrozd.github.io/pulp_wars/privacy.html"],
+    ]) {
+      const link = document.querySelector<HTMLAnchorElement>(
+        `[data-action="${action}"]`,
+      );
+      expect(link?.getAttribute("href"), action).toBe(href);
+      expect(link?.target, action).toBe("_blank");
+      expect(link?.rel, action).toBe("noopener");
+    }
+    expect(requests).not.toHaveBeenCalled();
+  });
+
   it("has the texts of the app's own libraries too, offline, and Back returns to About", async () => {
     const { view } = mountApp();
     await settle();

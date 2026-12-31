@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   ANALYTICS_CONSENT_STORAGE_KEY_V7,
+  GA_DISABLE_KEY_V7,
   GA_MEASUREMENT_ID_V7,
   GA_SCRIPT_URL_V7,
   NO_ANALYTICS_V7,
+  analyticsAddressesV7,
   analyticsModeV7,
+  browserGameAnalyticsV7,
   createGameAnalyticsV7,
   matchEndEventsV7,
   matchStartEventsV7,
@@ -254,7 +257,11 @@ describe("consent", () => {
     expect(layer[2]).toEqual([
       "config",
       GA_MEASUREMENT_ID_V7,
-      { allow_google_signals: false, allow_ad_personalization_signals: false },
+      {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+        page_location: "https://nadbordrozd.github.io/",
+      },
     ]);
     expect(layer).toHaveLength(3);
     // gtag pushes its `arguments` object, as Google's snippet does.
@@ -310,6 +317,64 @@ describe("consent", () => {
     );
   });
 
+  it("switches Google's loaded script off first on a refusal, and on again on an Accept", () => {
+    const fake = page();
+    // Every step the page sees, in order.
+    const steps: string[] = [];
+    let disabled: unknown;
+    Object.defineProperty(fake.global, GA_DISABLE_KEY_V7, {
+      get: () => disabled,
+      set: (value: unknown) => {
+        disabled = value;
+        steps.push(`disable ${String(value)}`);
+      },
+    });
+    const document = {
+      createElement: () => ({}),
+      head: { append: () => steps.push("script") },
+      get cookie() {
+        return "_ga=GA1.1.1";
+      },
+      set cookie(value: string) {
+        if (!value.includes("domain")) steps.push("cookie cleared");
+      },
+    } as unknown as NonNullable<AnalyticsBrowserV7["document"]>;
+    const analytics = createGameAnalyticsV7("LIVE", {
+      ...fake.browser,
+      document,
+    });
+    expect(GA_DISABLE_KEY_V7).toBe("ga-disable-G-3BEWEP1Y27");
+    const layer = fake.global.dataLayer as unknown[];
+    const push = layer.push.bind(layer);
+    layer.push = (entry) => {
+      const [name, , detail] = Array.from(entry as ArrayLike<unknown>);
+      steps.push(
+        `${String(name)} ${(detail as { analytics_storage?: string }).analytics_storage ?? ""}`.trim(),
+      );
+      return push(entry);
+    };
+    expect(steps).toEqual([]);
+    analytics.setConsent(true);
+    expect(steps.splice(0)).toEqual([
+      "disable false",
+      "consent granted",
+      "script",
+    ]);
+    analytics.setConsent(false);
+    expect(steps.splice(0)).toEqual([
+      "disable true",
+      "consent denied",
+      "cookie cleared",
+    ]);
+    analytics.tutorialCompleted();
+    expect(steps).toEqual([]);
+    // The script is in the page already: it only goes on.
+    analytics.setConsent(true);
+    expect(steps.splice(0)).toEqual(["disable false", "consent granted"]);
+    analytics.tutorialCompleted();
+    expect(steps).toHaveLength(1);
+  });
+
   it("a stored Accept is applied before the config and loads at once", () => {
     const fake = page({ stored: "granted" });
     const analytics = createGameAnalyticsV7("LIVE", fake.browser);
@@ -330,6 +395,68 @@ describe("consent", () => {
     const analytics = createGameAnalyticsV7("LIVE", fake.browser);
     expect(analytics.consent()).toBe("DENIED");
     expect(fake.scripts).toEqual([]);
+  });
+});
+
+describe("the address Google is given", () => {
+  const site = "https://nadbordrozd.github.io/pulp_wars/";
+
+  it("never holds a room code, of this page or the one before", () => {
+    const fake = page({ stored: "granted" });
+    const analytics = createGameAnalyticsV7("LIVE", {
+      ...fake.browser,
+      href: `${site}?join=ABCDE#top`,
+      referrer: `${site}index.html?join=FGHJK`,
+    });
+    analytics.matchStarted(SKIRMISH, "quick_start", null);
+    analytics.tutorialCompleted();
+    const config = fake.layer().find((entry) => entry[0] === "config");
+    expect(config?.[2]).toEqual({
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: site,
+      page_referrer: `${site}index.html`,
+    });
+    expect(JSON.stringify(fake.layer())).not.toMatch(/join|ABCDE|FGHJK/);
+    // No later call sets an address of its own over the config's.
+    for (const [, params] of fake.events())
+      expect(Object.keys(params).join()).not.toMatch(/page_/);
+  });
+
+  it("leaves another site's referrer to Google, and does without an address", () => {
+    const hostname = "nadbordrozd.github.io";
+    expect(
+      analyticsAddressesV7({
+        hostname,
+        href: site,
+        referrer: "https://example.com/",
+      }),
+    ).toEqual({ page_location: site });
+    expect(analyticsAddressesV7({ hostname })).toEqual({
+      page_location: `https://${hostname}/`,
+    });
+    for (const href of ["", "about:blank"])
+      expect(analyticsAddressesV7({ hostname, href, referrer: "" })).toEqual({
+        page_location: `https://${hostname}/`,
+      });
+  });
+
+  it("is read from the real page", () => {
+    const global = {
+      location: {
+        hostname: "nadbordrozd.github.io",
+        search: "?join=ABCDE",
+        href: `${site}?join=ABCDE`,
+      },
+      navigator: { webdriver: false },
+      document: { referrer: `${site}?join=ABCDE`, cookie: "" },
+      localStorage: new MemoryStorage(),
+    } as unknown as Window & { dataLayer: ArrayLike<unknown>[] };
+    browserGameAnalyticsV7(true, global);
+    expect(Array.from(global.dataLayer.at(-1) ?? [])[2]).toMatchObject({
+      page_location: site,
+      page_referrer: site,
+    });
   });
 });
 

@@ -930,9 +930,12 @@
   box-shadow: var(--pw-shadow-sm);
 }
 
-/* The About screen (pulp_wars-2yc.92): a narrow panel of short lines. */
+/*
+ * The About screen (pulp_wars-2yc.92): a narrow panel of short lines, just
+ * wide enough for its three links in one row.
+ */
 .v7-about .v7-front-panel {
-  width: min(28rem, 100%);
+  width: min(33rem, 100%);
 }
 
 .v7-about-body {

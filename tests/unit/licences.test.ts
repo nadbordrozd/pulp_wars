@@ -60,6 +60,23 @@ describe("the licence texts", () => {
     ]);
   });
 
+  it("cover the groups of the libraries Gradle adds by itself", () => {
+    expect(
+      licenceProblems(
+        new Map(),
+        [
+          "androidx.compose.runtime:runtime-annotation-android",
+          "com.google.guava:listenablefuture",
+          "org.jetbrains:annotations",
+          "org.jetbrains.kotlin:kotlin-stdlib",
+          "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+          "org.jspecify:jspecify",
+        ],
+        [],
+      ),
+    ).toEqual([]);
+  });
+
   it("sees every way a package comes into the page", () => {
     expect(
       packagesOfSource(

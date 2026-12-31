@@ -4,10 +4,10 @@ Pulp Wars for Google Play (epic `pulp_wars-ckkt`). The app is the same game as
 the web page, carried inside the package and shown in Android's WebView by
 [Capacitor](https://capacitorjs.com/docs). It never uses the network.
 
-**Not proven yet:** the project was put together on a computer without Java and
-the Android SDK. The page, the icon and the settings are checked; Gradle has
-not built the app and no device has run it. "Before the first release" below
-lists what that leaves.
+**State:** Gradle built version 1.0.0 on 2026-12-30, and it was released to
+Google Play's internal test on 2026-12-31. One emulated phone (Android 16) has
+run it. **Not proven yet:** real devices, and old Android versions with an old
+WebView. "Before the first release" below lists what to try.
 
 ## How it is put together
 
@@ -103,6 +103,8 @@ One plugin, `@capacitor/app`: it reports the Back button and the background.
 - **The system's font size** does not enlarge the game's text, which would push
   words out of the compact bars. Settings, "UI size" does that.
 - **Links** in About open in the browser or the mail app.
+- **Privacy policy** in About opens the web page, like the other links
+  ([below](#the-privacy-policy)).
 - **Licences** in About has the texts of Capacitor and the Android libraries
   too. A new library needs an entry ([LICENCES.md](LICENCES.md)); a test says
   so.
@@ -122,6 +124,20 @@ owners who share diagnostics. They hold no addresses, and text is removed from
 them ([Google's page](https://developer.android.com/develop/ui/views/layout/webapps/webview-privacy)).
 Safe Browsing, WebView's check of addresses against Google's list, stays on, as
 Google advises.
+
+### The privacy policy
+
+Its address is https://nadbordrozd.github.io/pulp_wars/privacy.html, the one
+Google Play shows. The page is `public/privacy.html`: part of the web game's
+site, not of the app (`WEB_ONLY_PAGES` in
+`scripts/build/android-app-plugin.ts`). It is plain HTML without scripts, and
+the web game's service worker leaves it to the browser.
+
+The user approved its text on 2026-12-31, and Google Play's data safety form
+rests on it. A change to what the app or the web game sends or stores (this
+document, [ANALYTICS.md](ANALYTICS.md), [LEADERBOARD.md](LEADERBOARD.md),
+[MULTIPLAYER.md](MULTIPLAYER.md)) needs a new text with a new date, approved by
+the user, and a look at that form.
 
 ### The Back button
 
@@ -188,7 +204,9 @@ file is in one of two ways:
 Without it a release build stops at once and says what is missing. It also
 stops when the key or the file is inside the repository.
 
-The key is made once, by the person who publishes, and never by an agent:
+The upload key exists: it was made on 2026-12-30 with the user's approval, is
+kept outside the repository, and the user has a backup. Do not make another
+one. This is how a key is made:
 
 ```bash
 keytool -genkeypair -v -keystore pulp-wars-upload.jks -alias upload \

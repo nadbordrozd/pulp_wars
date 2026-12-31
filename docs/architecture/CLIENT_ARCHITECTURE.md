@@ -2271,6 +2271,7 @@ as long as the first visit. A service worker now keeps the files.
     that is not a 200 is passed on as it is. Only when the network gives
     no answer at all is the kept page of the build in the cache served;
     with no kept page the load is the browser's own (its offline error).
+    Any other page of the site (`privacy.html`) is the browser's to load.
   - A cache entry is one version of one file: its key is the URL with
     `?sha256=<hash>`. A file is answered from the cache only under the hash
     the manifest in force names.

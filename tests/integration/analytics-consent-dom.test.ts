@@ -15,6 +15,7 @@ import type {
   BoardHostModelV7,
   BoardHostV7,
 } from "../../src/render/canvas/board-host-v7";
+import { browserAddressV7 } from "../../src/render/dom/app-view-v7";
 
 /**
  * Play statistics in the app (bead pulp_wars-2yc.101): the consent banner
@@ -207,4 +208,24 @@ describe("play statistics consent", () => {
     await launch(running);
     expect(events()).toEqual([]);
   });
+});
+
+it("puts a lobby's room code in the address past the hook Google's script sets on history", () => {
+  const seen: unknown[] = [];
+  // As gtag.js does it: a method of its own on `history` itself.
+  Object.defineProperty(window.history, "replaceState", {
+    configurable: true,
+    value: (...args: unknown[]) => void seen.push(args),
+  });
+  const address = browserAddressV7(document);
+  const before = window.location.href;
+  try {
+    address?.replace("/?join=ABCDE");
+    expect(address?.href()).toContain("?join=ABCDE");
+    expect(seen).toEqual([]);
+  } finally {
+    address?.replace(before);
+    Reflect.deleteProperty(window.history, "replaceState");
+  }
+  expect(window.location.href).toBe(before);
 });

@@ -21,7 +21,10 @@ import type { Ruleset7BrowserSnapshot } from "./v7-controller";
  * - Consent Mode v2 defaults every storage to denied before the tag is
  *   configured, and Google's script (gtag.js) is loaded only once the player
  *   has accepted. Until then, and after a Decline, nothing is sent and no
- *   cookie is set. Declining later wipes the `_ga` cookies.
+ *   cookie is set. Declining later switches the loaded script off and wipes
+ *   the `_ga` cookies.
+ * - The page's address is sent without its query, which can hold the room
+ *   code of an online game (`?join=CODE`).
  * - Ad features are off (Google signals, ad personalisation); no user id,
  *   no names, no save data, no free text: only the event parameters below.
  * - Every call is guarded, so a blocked script (an ad blocker), no storage
@@ -34,6 +37,8 @@ import type { Ruleset7BrowserSnapshot } from "./v7-controller";
 
 export const GA_MEASUREMENT_ID_V7 = "G-3BEWEP1Y27";
 export const GA_SCRIPT_URL_V7 = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID_V7}`;
+/** Google's own switch: true on the window, its loaded script sends nothing. */
+export const GA_DISABLE_KEY_V7 = `ga-disable-${GA_MEASUREMENT_ID_V7}`;
 export const ANALYTICS_CONSENT_STORAGE_KEY_V7 = "pulpWars.analytics.consent.v1";
 export const ANALYTICS_PREVIEW_PARAMETER_V7 = "analytics-preview";
 
@@ -147,6 +152,39 @@ export interface AnalyticsBrowserV7 {
   };
   readonly storage: StorageAdapter | null;
   readonly hostname: string;
+  /** `location.href`; absent, only the host is told. */
+  readonly href?: string;
+  /** `document.referrer`. */
+  readonly referrer?: string;
+}
+
+/**
+ * The addresses Google is given instead of reading them from the page: no
+ * query and no hash. A referrer on another site holds no room code and is
+ * left to Google.
+ */
+export function analyticsAddressesV7(
+  browser: Pick<AnalyticsBrowserV7, "hostname" | "href" | "referrer">,
+): AnalyticsParamsV7 {
+  const plain = (address: string | undefined): URL | null => {
+    try {
+      const url = new URL(address ?? "");
+      return url.protocol === "https:" || url.protocol === "http:" ? url : null;
+    } catch {
+      return null;
+    }
+  };
+  const page = plain(browser.href);
+  const referrer = plain(browser.referrer);
+  return {
+    page_location:
+      page === null
+        ? `https://${browser.hostname}/`
+        : `${page.origin}${page.pathname}`,
+    ...(referrer !== null && referrer.hostname === browser.hostname
+      ? { page_referrer: `${referrer.origin}${referrer.pathname}` }
+      : {}),
+  };
 }
 
 /** The match's faction names as sent ("ORIGINAL" is the Humans). */
@@ -353,6 +391,8 @@ export function createGameAnalyticsV7(
   call("config", GA_MEASUREMENT_ID_V7, {
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    // Of every event, Google's own page views included.
+    ...analyticsAddressesV7(browser),
   });
 
   const loadScript = (): void => {
@@ -372,6 +412,18 @@ export function createGameAnalyticsV7(
     }
   };
   if (consent === "GRANTED") loadScript();
+
+  /**
+   * After a Decline the script of an earlier Accept is still in the page,
+   * and "denied" alone lets it go on sending without cookies.
+   */
+  const switchScript = (off: boolean): void => {
+    try {
+      browser.global[GA_DISABLE_KEY_V7] = off;
+    } catch {
+      // The consent update below still stands.
+    }
+  };
 
   const clearCookies = (): void => {
     try {
@@ -436,6 +488,8 @@ export function createGameAnalyticsV7(
       } catch {
         // Then the choice lasts for this visit only.
       }
+      // First, so nothing is sent on the way out.
+      switchScript(!granted);
       call("consent", "update", {
         analytics_storage: granted ? "granted" : "denied",
       });
@@ -498,6 +552,8 @@ export function browserGameAnalyticsV7(
       document: window.document,
       storage,
       hostname: window.location.hostname,
+      href: window.location.href,
+      referrer: window.document.referrer,
     });
   } catch {
     return NO_ANALYTICS_V7;

@@ -5431,7 +5431,7 @@ export class Ruleset7DomAppView {
   /**
    * The About screen (bead pulp_wars-2yc.92): who made the game and with
    * what, in short plain lines, the author's email, a link to his other
-   * games (a new tab) and the licences of others' work.
+   * games (a new tab), the privacy policy and the licences of others' work.
    */
   #frontAbout(): HTMLElement {
     const { main, panel } = this.#frontPanelScreen("about", "About");
@@ -5484,6 +5484,18 @@ export class Ruleset7DomAppView {
       true,
     );
     more.classList.add("v7-about-more");
+    // public/privacy.html (bead pulp_wars-ckkt.4). It is a page of the web
+    // game's own site and leads back to it, so there it takes this tab; the
+    // app does not carry it and opens its address in the browser.
+    const privacy = link(
+      "Privacy policy",
+      ANDROID_APP_V7
+        ? "https://nadbordrozd.github.io/pulp_wars/privacy.html"
+        : "privacy.html",
+      "about-privacy",
+      ANDROID_APP_V7,
+    );
+    privacy.classList.add("v7-about-more");
     const licences = button(
       this.#document,
       "Licences",
@@ -5492,7 +5504,7 @@ export class Ruleset7DomAppView {
     );
     licences.onclick = () => this.#openFrontPage("LICENCES");
     const links = el(this.#document, "div", "v7-about-links");
-    links.append(more, licences);
+    links.append(more, privacy, licences);
     body.append(author, credits, links);
     panel.append(body);
     return main;
@@ -21731,8 +21743,12 @@ function factionBadgeIcon(
  * The page's address for the online lobby (bead pulp_wars-eqc6.2): read,
  * and replaced in place (`history.replaceState`, no reload), so an open
  * lobby's `?join=CODE` survives a reload. Null outside a browser.
+ *
+ * The browser's own `replaceState` is called, not the one Google's script
+ * puts over it on `history`: that one reports the new address, room code
+ * and all, as a page view (docs/ANALYTICS.md).
  */
-function browserAddressV7(
+export function browserAddressV7(
   documentRoot: Document,
 ): { href(): string; replace(href: string): void } | null {
   const browser = documentRoot.defaultView;
@@ -21740,6 +21756,11 @@ function browserAddressV7(
   return {
     href: () => browser.location.href,
     replace: (href) =>
-      browser.history.replaceState(browser.history.state, "", href),
+      browser.History.prototype.replaceState.call(
+        browser.history,
+        browser.history.state,
+        "",
+        href,
+      ),
   };
 }

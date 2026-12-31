@@ -114,14 +114,22 @@ export const ANDROID_LICENCE_SOURCES: readonly LicenceSource[] = [
   },
   {
     packages: [],
-    mavenGroups: ["androidx.", "org.jetbrains.kotlin", "org.jetbrains.kotlinx"],
+    // Every group of Gradle's list of the release build (docs/LICENCES.md).
+    mavenGroups: [
+      "androidx.",
+      "com.google.guava",
+      "org.jetbrains",
+      "org.jetbrains.kotlin",
+      "org.jetbrains.kotlinx",
+      "org.jspecify",
+    ],
     capacitorFiles: ["WebViewLocalServer.java", "UriMatcher.java"],
     name: "AndroidX, Kotlin and parts of Capacitor",
     licence: "Apache License 2.0",
     use: "Android's support libraries, the libraries they need, and the code that hands the game's files to the screen.",
     notices: [
       "AndroidX libraries: Copyright The Android Open Source Project",
-      "Kotlin standard library, coroutines and serialization: Copyright JetBrains s.r.o. and contributors",
+      "Kotlin standard library, coroutines and serialization, JetBrains annotations: Copyright JetBrains s.r.o. and contributors",
       "ListenableFuture: Copyright The Guava Authors",
       "JSpecify annotations: Copyright The JSpecify Authors",
       "In Capacitor: Copyright 2015 Google Inc. All rights reserved.",
