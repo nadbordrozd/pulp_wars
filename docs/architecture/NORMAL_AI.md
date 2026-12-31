@@ -1,5 +1,61 @@
 # Greedy Normal AI
 
+## The volley as a servant of the old rules: no gain left (`pulp_wars-kali.40`)
+
+No change to the policy. The search over all hits of a turn that won in `pulp_wars-kali.38` was written again so that it keeps every older rule. All unit tests passed,
+but on 255 turns only a fifth of its extra damage was left, and on fresh seeds the score did not move: **ffa +0.2 +-1.2 points of share, the user's setup -1.8 +-2.8**. The
+gate was missed and the code was taken out. **What the first form deals more, it deals mostly by what the old rules forbid.**
+
+**What the first form breaks.** The whole unit suite was run with it this time: 138 of 10,250 tests red, in 47 of 750 files. Besides the seven files named below: the
+giants' signature blows, the Cult's rituals, summons and channels and the hunt for its strands, Goblin bombs, Candy hops and Tosses, the Dwarf Whirl, Cold Snap, Witch and
+breath of the Ice Folk, Martian shields and Tractors, the order of a committed assault, promotions first, the closing combined kill.
+
+**The second form** speaks later. The policy scores its commands as always, and only when its own best one is a plain hit (a kill or a chip), a Move in the field to one,
+or something below a chip does the search decide _which_ hits are made. So a relief, a ride, a boost, a rising, a bomb, called shots, trainings and villages come first without
+an exception for any of them. A unit whose own best command is something else is not a striker; every hit and Move passes the policy's own refusals; a hit the policy
+would not make for its own sake is made only in an order that kills its target. Giants, bombers, the Frost Wyrm and plaguing Liches stay with their factions'
+rules. And the policy's own hit stands where an order that begins with it kills more, where it hits the unit a committed line means to break through and such an order
+kills as many, and where the search would let live an enemy that the policy's hit begins to kill, unless it kills more. The numbers of the search are those of the first form.
+
+**What each step costs.** 255 starts of a tested seat's turn, rounds 8 to 18, eight ffa matches, every form playing the same turns; Coins:
+
+| Form                                                      | Turns it acts on | Dealt | Taken | Kills | Dealt less taken, against main |
+| --------------------------------------------------------- | ---------------- | ----- | ----- | ----- | ------------------------------ |
+| main                                                      | 0                | 732   | 128   | 346   |                                |
+| First form                                                | 219              | 837   | 126   | 400   | +107                           |
+| It comes after everything above a hit, no other limit     | 210              | 810   | 129   | 378   | +77                            |
+| ... units with other work, and hits the rules refuse, out | 182              | 761   | 114   | 362   | +42                            |
+| ... a committed line keeps the unit it means to break     | 111              | 749   | 121   | 356   | +24                            |
+| **... no enemy let live that a hit has begun to kill**    | 107              | 744   | 121   | 354   | +19                            |
+
+The largest step is the fourth row, and it is the units with other work: from there, waiving the policy's refusals alone brought +50, letting those units strike (all but
+the relief and the ride) +74. That form broke 37 pins of the 47 files.
+
+**The confirming run** (30 rounds, fresh seeds; sizes, limit and gate written down first, with the expectation of a small effect; played whole, read once; no error, no
+refused command):
+
+| Scenario (first seed)  | Pairs | Share, reference | Share, change | Strong seat (coop: lone player) alive |
+| ---------------------- | ----- | ---------------- | ------------- | ------------------------------------- |
+| ffa (6400000)          | 96    | 47.8             | +0.16 +-1.17  | -1.0 +-1.0                            |
+| User's setup (6500000) | 48    | 66.8             | -1.79 +-2.79  | -6.2 +-4.6                            |
+| rich (6600000)         | 16    | 72.3             | -0.12 +-3.44  | +6.2 +-6.2                            |
+| h2h (6700000)          | 24    | 47.1             | +2.97 +-2.00  | no such seat                          |
+| coop (6800000)         | 16    | 65.0             | +4.62 +-2.14  | 0.0 +-9.1                             |
+
+In ffa the tested seats dealt as much as before (+4 +-6 Coins a match) and took a little less (-4 +-2); no faction moved by two standard errors (Dwarfs -2.3 +-1.3, Ice Folk
+-2.2 +-1.3 lowest). Think time a turn on three whole matches played by each side by side: 354 ms, against 333 on main and 344 on `1c318052`.
+
+- _What is shown:_ this form is not worth the first one's 6 points in ffa (two standard errors reach from -2.2 to +2.5).
+- _What is not:_ that it is worth nothing. A gain of a point or two would look like this. Coop stands at 2.2 standard errors, but the gate did not count it, it is one
+  number of five on 16 pairs, and there the seats dealt less damage, not more: no cause to be seen.
+- _Nor does it take back the first form's result_, which was measured on other seeds with 50 pairs at 2.2 standard errors. Whether that one holds is still open.
+- _One pin was about something else._ In "r8d round 7 ... Fortification" (tuning 8) an outmatched Undead seat is not to buy the technology in five turns. With the volley one
+  enemy more is dead by the fifth turn, the seat is outmatched no longer, and it buys by the same rule. All other pins held as written, but for two lists of source names.
+
+**What is left.** Not a third form between these two: the table says how the gain falls with every rule kept. Either the first form is confirmed on some 150 ffa pairs, and
+then the pins it breaks are weighed one by one against what they earn, or the search is left alone. The first question
+is which units "with other work" (villages, rests, steps back) the first form sent to strike.
+
 ## All hits of a turn at once: a volley that won and is held back (`pulp_wars-kali.38`)
 
 No change to the policy yet. On the bench the policy leaves damage on the table: it takes one target after the other, and a search over all hits of the turn
@@ -65,7 +121,7 @@ matches played by each side by side: 352 ms, against 321 on main and 368 on `1c3
   a unit steps on it, a unit does not leave a village it is about to take, no lone unit goes at a held city, a Triceratops waits for support. Those are
   decisions of earlier passes, not accidents.
 
-**What is left.** The same search as a servant of the old rules: only hits those rules allow, called shots and openings first, no unit off a village, the Cult
+**What is left** (done in `pulp_wars-kali.40`, above: nothing gained). The same search as a servant of the old rules: only hits those rules allow, called shots and openings first, no unit off a village, the Cult
 perhaps without it. Then the pins one by one, and a confirming run of some 150 ffa pairs on fresh seeds. The code, its ten tests and the patch are kept
 outside the repository, with the files of this bead.
 

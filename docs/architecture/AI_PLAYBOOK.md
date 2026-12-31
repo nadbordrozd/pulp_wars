@@ -233,7 +233,9 @@ The player judges the AI by the middle game: does it use what it has?
     with 28 to 39 such turns a match. Forcing the same turn in every round of 40 whole matches cost less and said more (`pulp_wars-kali.38`).
 27. **Run the unit tests before the confirming run.** A search placed above the old rules won its confirming run and broke 26 behaviours that earlier passes had pinned, so it
     could not go in (`pulp_wars-kali.38`). The pins say in a minute whether a rule respects the factions' order of things.
-28. **Then a small hand-built test**, then the bench.
+28. **Count on positions what a restriction leaves.** Made to obey the old rules, the same search kept +19 of +107 Coins on 255 turns, counted in a minute a form. That
+    said beforehand that some 100 pairs would show nothing, and they did (+0.2 +-1.2, `pulp_wars-kali.40`). Add the rules one at a time and look which of them takes the gain.
+29. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -411,3 +413,4 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | A hostile center's capture prepared in one turn, whatever it costs              | -0.3 +-0.2 a turn (98)                                          | `kali.38` |
 | Two whole turns played out, the search's taken if it deals a Coin more          | forced: +0.6 +-1.5 (24), user's setup +1.6 +-2.0 (16)           | `kali.38` |
 | All hits of a turn searched at once, before everything else (held back)         | ffa +6.3 +-2.9 (50), but 26 pinned behaviours broken            | `kali.38` |
+| ... after everything the policy does before a hit, and by its rules             | ffa +0.2 +-1.2 (96), user's setup -1.8 +-2.8 (48)               | `kali.40` |
