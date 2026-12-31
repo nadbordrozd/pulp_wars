@@ -1,5 +1,86 @@
 # Greedy Normal AI
 
+## The first volley holds, and which old habits it pays to break (`pulp_wars-kali.41`)
+
+No change to the policy yet. The first form of the search over all hits of a turn (`pulp_wars-kali.38`), not a line of it changed, was played again on fresh seeds:
+**ffa +5.29 +-1.21 points of share on 144 pairs. It is confirmed** by the door written down first (ffa up by 2 standard errors, neither the user's setup nor h2h down by 2).
+In the user's setup and on even terms it gained nothing that can be seen. **Two of the old habits hold back three quarters of its extra damage, six hold back nearly all of it.**
+
+**The confirming run** (30 rounds; 432 matches, played whole, read once; no error, no refused command):
+
+| Scenario (first seed)  | Pairs | Share, reference | Share, change    | Strong seat alive |
+| ---------------------- | ----- | ---------------- | ---------------- | ----------------- |
+| ffa (6900000)          | 144   | 51.5             | **+5.29 +-1.21** | -2.1 +-2.1        |
+| User's setup (7000000) | 48    | 67.6             | +0.20 +-2.80     | -6.2 +-6.9        |
+| h2h (7100000)          | 24    | 51.3             | -1.44 +-2.82     | no such seat      |
+
+- _ffa in detail_ (a match for Coins and cities taken, else a tested seat): dealt +27.6 +-5.5 Coins (of 225), taken -7.0 +-1.6 (of 58), cities taken +0.47 +-0.17. In round 20
+  share +1.7 +-0.7, cities +0.02 +-0.03, income +0.39 +-0.22; in round 30 cities +0.19 +-0.07, income +1.36 +-0.47.
+- _By faction_ (48 seats each, points of share a seat): **Martians +9.7 +-2.3**, Cult +3.1 +-1.4, Dwarfs +2.8 +-1.6, Ice Folk +2.3 +-1.4, Humans +1.1 +-2.0, Goblins +1.1 +-1.6, Dinosaurs
+  -0.3 +-1.3, Candy -1.0 +-1.0, Undead -2.7 +-1.6. Martians gained most in `pulp_wars-kali.38` too. They carry about 60% of the gain (a city and 8 Coins of income more by round 30);
+  the 96 matches with no tested Martian stand at +3.9 +-1.4. That split was made after the read.
+- _The user's setup_ gave +8.4 +-4.3 on 25 pairs in `pulp_wars-kali.38` and gives nothing here. Goblins lose there (-5.7 +-2.4, one of eight factions looked at).
+- _Pooled_ with the 50 ffa pairs of `pulp_wars-kali.38`: +5.6 +-1.2 (194). That is biased upward, since those 50 were the reason for this run.
+- _Think time_, not measured again: 352 ms a turn in `pulp_wars-kali.38`, against 321 on main (+10%) and 368 on `1c318052` (-4%).
+
+**A fault in the counting.** The counter of `pulp_wars-kali.40` asked the bench for one match a seed, and the bench turns factions and maps by the match's place in the list: its table (255 turns)
+holds only Undead, Goblins and Martians on Dry Land. The counts below are of 18 matches of one list, all nine factions and four maps. The confirming runs of both beads were never affected.
+
+**What each habit costs.** The last form of `pulp_wars-kali.40` with a switch for each habit: with none waived it plays as that form did, with all waived the figures of every turn are the first form's. 557 starts of a tested
+seat's turn, rounds 8 to 18 (seeds 7200100 to 7200117), every form on the same turns; Coins dealt less taken. main has 985, all habits kept +36, the first form +207. "Waived alone": from the
+form that keeps all. "Restored alone": from the first form. Pins: tests that turn red when the habit alone is waived. "Acts": turns whose result differs, waived / restored.
+
+| Habit                                                      | Waived alone: Coins, kills | Restored alone: Coins, kills | Acts     | Pins (files) | Recommendation                   |
+| ---------------------------------------------------------- | -------------------------- | ---------------------------- | -------- | ------------ | -------------------------------- |
+| **Hits the policy refuses**                                | **+49 +-17**, +36          | **-84 +-19**, -43            | 70 / 117 | 18 (10)      | waive inside a volley            |
+| ... within 2 tiles of a hostile center                     | +19 +-12, +17              | -40 +-14, -24                | 43 / 67  | 4 (2)        | ... the dearest part             |
+| ... of a committed line                                    | +13 +-13, +13              | -18 +-12, -6                 | 20 / 18  | 6 (5)        |                                  |
+| ... elsewhere in the field                                 | +14 +-5, +7                | -21 +-6, -8                  | 20 / 41  | 9 (5)        |                                  |
+| **Hits with a tier of their own, order of an assault**     | **+61 +-17**, +28          | **-41 +-13**, -15            | 104 / 75 | 28 (12)      | waive, but the hunts on the Cult |
+| **Units with other work**, all five kinds                  | **+37 +-11**, +27          | **-31 +-10**, -21            | 71 / 56  | 8 (6)        | by kind:                         |
+| ... on a march                                             | +28 +-10, +21              | -13 +-5, -9                  | 41 / 26  | 2 (2)        | waive, but a set-up for a boost  |
+| ... stepping out of reach                                  | +9 +-5, +9                 | -9 +-5, -7                   | 30 / 21  | 3 (3)        | waive                            |
+| ... resting                                                | 0 +-1, +2                  | -8 +-3, -4                   | 4 / 8    | 0            | waive                            |
+| ... taking a village                                       | +6 +-4, +4                 | -2 +-2, 0                    | 8 / 1    | 3 (3)        | keep                             |
+| ... stepping onto an own center                            | +4 +-3, +2                 | -2 +-1, -1                   | 4 / 2    | 1 (1)        | keep                             |
+| An enemy that a hit has begun to kill is not let live      | +1 +-4, +4                 | -12 +-4, -1                  | 10 / 28  | 1 (1)        | waive                            |
+| Bombs and Kabooms by their own rules                       | -2 +-2, +2                 | -10 +-12, -4                 | 12 / 11  | 2 (2)        | keep                             |
+| Giants' blows by their own rules                           | +2 +-2, 0                  | -4 +-3, -4                   | 3 / 7    | 1 (1)        | keep                             |
+| Purchases and growth before hits                           | +39 +-14, +22              | +1 +-5, +1                   | 85 / 16  | 27 (19)      | keep                             |
+| Other faction moves first (Re-bake, Cold Snap, beams ...)  | +8 +-11, +8                | +5 +-3, +8                   | 26 / 21  | 8 (5)        | keep                             |
+| A unit hits from where it stands what it reaches there     | -3 +-3, +3                 | +8 +-6, +2                   | 10 / 34  | 1 (1)        | keep                             |
+| Promotions first                                           | +5 +-4, +2                 | 0, 0                         | 4 / 0    | 1 (1)        | keep                             |
+| Raise the dead, Frenzy, WAAAGH! first (not up for waiving) | 0, 0                       | -1 +-1, 0                    | 0 / 1    | 5 (4)        | keep                             |
+| Frost breath and Plague by their own rules                 | 0, 0                       | 0, 0                         | 0 / 0    | 0            | keep; not tested by these turns  |
+
+- _How noisy it is:_ the errors are over the 18 matches. Differences under some 10 Coins (5% of the gain) say nothing, and with 22 rows one or two at two standard errors are chance.
+  The rows do not add up: habits stand in for each other. Restoring is the better guide to a price, since waiving one habit leaves the others in the way.
+- _"Purchases first" is such a case:_ waived alone it lets the search speak before everything that ranks below a purchase; restored alone it costs nothing.
+- _The Martians_ make 43 of the 207 Coins. In a first count of 588 turns of Undead, Goblins and Martians only (seeds 7200000 to 7200017, by the faulty counter) the refusals (-88 +-22) and the assault (-41 +-18)
+  cost the same; there bombs cost more (-44 +-17, Goblins alone).
+
+**Habits waived together.** The sets were put together after that table, so they were counted again on 582 turns of 18 fresh matches (seeds 7200200 to 7200217). Share of the first form's gain over main:
+
+| Form                                                          | 557 turns      | 582 fresh turns | Pins red |
+| ------------------------------------------------------------- | -------------- | --------------- | -------- |
+| All habits kept (`pulp_wars-kali.40`)                         | +36 +-7, 18%   | +17 +-10, 7%    | 0        |
+| A: refusals and assault order waived                          | +156 +-21, 76% | +174 +-27, 75%  | 45       |
+| **B: A, and marches, steps back, rests, and "begun to kill"** | +205 +-29, 99% | +222 +-30, 95%  | 57       |
+| B, but the refusals within 2 tiles of a hostile center kept   | +168 +-29, 81% | +131 +-20, 56%  | not run  |
+| The first form                                                | +207 +-30      | +233 +-30       | 134      |
+
+(Pins: the 47 files the first form breaks, run once a form. The whole suite with the first form is red in 138 of 10,240 tests, the same as in `pulp_wars-kali.40`: these 134, two lists of source names, the
+Fortification pin of tuning 8 explained there, and one on a second standing idol that the switches do not break.)
+
+- _What is shown:_ the first form gains in ffa, and nearly all of its extra damage can be had with 81 of its 134 broken pins green again.
+- _What is not:_ that form B gains in share. Coins on single turns are not points: B needs a confirming run of its own on fresh seeds, and a look at the user's setup, where the first form gained nothing.
+- _What B still breaks:_ hunts for the Cult's strands and the Cult's own order of blows (21 of the 57), the assaults of tunings 6 to 8 (18), chips and lone units of the aggression and coalition
+  passes (5), Cavemen sent up alone (3), and ten others. **One of them is faction character:** a Banshee that moves up and Wails before the Skeletons strike (tuning 7), because her Move counts as a march.
+  Raising the dead first and WAAAGH! before the hits stay green.
+
+**What is left.** Build form B as code: keep the set-up Moves of the Undead and the hunts on the Cult's strands, count again what that leaves, decide on the remaining pins, then confirm on fresh seeds
+(ffa 144 pairs, the user's setup 100 or more).
+
 ## The volley as a servant of the old rules: no gain left (`pulp_wars-kali.40`)
 
 No change to the policy. The search over all hits of a turn that won in `pulp_wars-kali.38` was written again so that it keeps every older rule. All unit tests passed,
@@ -17,7 +98,8 @@ would not make for its own sake is made only in an order that kills its target. 
 rules. And the policy's own hit stands where an order that begins with it kills more, where it hits the unit a committed line means to break through and such an order
 kills as many, and where the search would let live an enemy that the policy's hit begins to kill, unless it kills more. The numbers of the search are those of the first form.
 
-**What each step costs.** 255 starts of a tested seat's turn, rounds 8 to 18, eight ffa matches, every form playing the same turns; Coins:
+**What each step costs.** 255 starts of a tested seat's turn, rounds 8 to 18, eight ffa matches, every form playing the same turns (Undead, Goblins and Martians on Dry Land only, a fault
+of the counter found in `pulp_wars-kali.41`); Coins:
 
 | Form                                                      | Turns it acts on | Dealt | Taken | Kills | Dealt less taken, against main |
 | --------------------------------------------------------- | ---------------- | ----- | ----- | ----- | ------------------------------ |
@@ -48,7 +130,7 @@ In ffa the tested seats dealt as much as before (+4 +-6 Coins a match) and took 
 - _What is shown:_ this form is not worth the first one's 6 points in ffa (two standard errors reach from -2.2 to +2.5).
 - _What is not:_ that it is worth nothing. A gain of a point or two would look like this. Coop stands at 2.2 standard errors, but the gate did not count it, it is one
   number of five on 16 pairs, and there the seats dealt less damage, not more: no cause to be seen.
-- _Nor does it take back the first form's result_, which was measured on other seeds with 50 pairs at 2.2 standard errors. Whether that one holds is still open.
+- _Nor does it take back the first form's result_, which was measured on other seeds with 50 pairs at 2.2 standard errors. Whether that one holds was open then; it does (`pulp_wars-kali.41`, above).
 - _One pin was about something else._ In "r8d round 7 ... Fortification" (tuning 8) an outmatched Undead seat is not to buy the technology in five turns. With the volley one
   enemy more is dead by the fifth turn, the seat is outmatched no longer, and it buys by the same rule. All other pins held as written, but for two lists of source names.
 

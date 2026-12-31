@@ -235,7 +235,14 @@ The player judges the AI by the middle game: does it use what it has?
     could not go in (`pulp_wars-kali.38`). The pins say in a minute whether a rule respects the factions' order of things.
 28. **Count on positions what a restriction leaves.** Made to obey the old rules, the same search kept +19 of +107 Coins on 255 turns, counted in a minute a form. That
     said beforehand that some 100 pairs would show nothing, and they did (+0.2 +-1.2, `pulp_wars-kali.40`). Add the rules one at a time and look which of them takes the gain.
-29. **Then a small hand-built test**, then the bench.
+    (That count saw three factions on one map; see point 30.)
+29. **Play a surprising win again before you build on it.** The first search gained +6.3 +-2.9 points on 50 pairs; the same code on 144 fresh pairs gained +5.3 +-1.2
+    (`pulp_wars-kali.41`), but in the user's setup +8.4 +-4.3 became +0.2 +-2.8. Only what held twice is a finding. Look at the factions too: Martians carry 60% of it, in both runs the most.
+30. **Check whom a counter counts.** `count.ts` made each match as the first of a list of one, and the bench turns factions and maps by the place in the list: every count was of Undead, Goblins and
+    Martians on Dry Land. Ask for one list and take its matches, and print factions and maps before reading a number (`pulp_wars-kali.41`).
+31. **Take a habit out of the winner as well as putting it into the loser.** Behind switches, one waived at a time and one restored at a time: "purchases before hits" looked worth +39 Coins waived alone and
+    costs nothing restored alone. Run the pins the same way, once a switch: they say what each habit protects. Refusals and the order of an assault are 75% of the search's extra damage (`pulp_wars-kali.41`).
+32. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -413,4 +420,5 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | A hostile center's capture prepared in one turn, whatever it costs              | -0.3 +-0.2 a turn (98)                                          | `kali.38` |
 | Two whole turns played out, the search's taken if it deals a Coin more          | forced: +0.6 +-1.5 (24), user's setup +1.6 +-2.0 (16)           | `kali.38` |
 | All hits of a turn searched at once, before everything else (held back)         | ffa +6.3 +-2.9 (50), but 26 pinned behaviours broken            | `kali.38` |
+| ... the same again on fresh seeds: confirmed in ffa, **not dropped**            | ffa +5.3 +-1.2 (144), user's setup +0.2 +-2.8 (48); 138 pins    | `kali.41` |
 | ... after everything the policy does before a hit, and by its rules             | ffa +0.2 +-1.2 (96), user's setup -1.8 +-2.8 (48)               | `kali.40` |
