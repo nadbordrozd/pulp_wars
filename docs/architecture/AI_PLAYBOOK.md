@@ -229,7 +229,11 @@ The player judges the AI by the middle game: does it use what it has?
     person's state over at several rounds, and play each turn once with the person's purchases and once with their fights, to see when the lead arises and from what.
 25. **Take off what the choice gives up, before the run.** The Stockpile for the Militia made a seat spend 20 Coins more by round 30, but cost it seven free units worth 14: 6 net, worth a point at most.
     The tuning run said +5.0 +-2.1 on 18 pairs, the confirming run +1.8 +-1.2 on 150 (`pulp_wars-kali.37`). A score far above what its cause can pay is luck.
-26. **Then a small hand-built test**, then the bench.
+26. **Single turns show what is missing, whole matches what it is worth.** 98 positions, seven turns each, three runs on: the error stayed at 0.25 to 0.35 points a turn,
+    with 28 to 39 such turns a match. Forcing the same turn in every round of 40 whole matches cost less and said more (`pulp_wars-kali.38`).
+27. **Run the unit tests before the confirming run.** A search placed above the old rules won its confirming run and broke 26 behaviours that earlier passes had pinned, so it
+    could not go in (`pulp_wars-kali.38`). The pins say in a minute whether a rule respects the factions' order of things.
+28. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -401,3 +405,9 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | A hurt unit rests instead of walking, good hits left over are made at the end   | with the two above and the rewards no better than the rewards   | `kali.37` |
 | Scouts at level 3 for a threatened city too, beside the Stockpile at level 2    | ffa +4.8 +-1.9 (18), the Stockpile alone +5.0 +-2.1             | `kali.37` |
 | The Stockpile only once the seat owns two cities, the first Militia as before   | ffa +2.3 +-2.0 (18), always +5.0 +-2.1                          | `kali.37` |
+| All good hits of units in the field first, or of all units, then the policy     | -0.4 +-0.3 share of tested seats a turn, six rounds on (98)     | `kali.38` |
+| Units on own centers that nobody can reach in two turns make their good hits    | +0.3 +-0.1 a turn; forced: -1.4 +-1.4 (27), +1.5 +-1.8 (16)     | `kali.38` |
+| ... or walk to the enemy at the end of the turn                                 | -0.1 +-0.2 a turn (98)                                          | `kali.38` |
+| A hostile center's capture prepared in one turn, whatever it costs              | -0.3 +-0.2 a turn (98)                                          | `kali.38` |
+| Two whole turns played out, the search's taken if it deals a Coin more          | forced: +0.6 +-1.5 (24), user's setup +1.6 +-2.0 (16)           | `kali.38` |
+| All hits of a turn searched at once, before everything else (held back)         | ffa +6.3 +-2.9 (50), but 26 pinned behaviours broken            | `kali.38` |

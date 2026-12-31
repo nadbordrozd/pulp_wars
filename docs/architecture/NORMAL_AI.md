@@ -1,5 +1,74 @@
 # Greedy Normal AI
 
+## All hits of a turn at once: a volley that won and is held back (`pulp_wars-kali.38`)
+
+No change to the policy yet. On the bench the policy leaves damage on the table: it takes one target after the other, and a search over all hits of the turn
+deals 18% more. Made the first thing of every turn, that search gained **+6.3 +-2.9 points of share in ffa and +8.4 +-4.3 in the user's setup** on fresh
+seeds, where the strong seat was gone by round 30 in a quarter more of the matches. **It is not in**: it goes before the factions' own order of things and
+breaks 26 pinned behaviours in the seven test files that were run. It needs a second form that respects them, and a confirming run of its own.
+
+**What a better turn is worth.** 98 starts of a tested seat's turn in rounds 8 to 20 with an enemy it can hit (58 ffa, 40 user's setup), taken at random from
+fresh matches of `03976606`. Each was played in seven ways, and each way on for six rounds, three times, by the policy in every seat (2% second choices).
+Points of share after six rounds, against the policy's turn, over all 98:
+
+| The turn begins with ...                                                     | Differs | Seat's own share | Tested seats' share | Deals, takes, kills more where it differs |
+| ---------------------------------------------------------------------------- | ------- | ---------------- | ------------------- | ----------------------------------------- |
+| b: every good hit (1.5 times what it takes) of units not on an own center    | 59%     | +0.07 +-0.26     | -0.44 +-0.28        | +0.5, +0.1, +0.1                          |
+| c: the good hits of units on own centers no enemy can reach in two turns     | 11%     | +0.26 +-0.13     | +0.29 +-0.13        | +0.7, -0.1, +0.4                          |
+| d: both                                                                      | 63%     | +0.16 +-0.27     | -0.36 +-0.28        | +0.5, 0.0, +0.1                           |
+| **e: the best set and order of hits of all units** (a beam search)           | 69%     | +0.22 +-0.35     | -0.05 +-0.25        | +0.8, +0.1, +0.2                          |
+| f: the capture of a hostile center, whatever it costs                        | 26%     | +0.02 +-0.18     | -0.27 +-0.22        | +0.5, +0.2, +0.2                          |
+| m: ends with units on safe own centers walking to the enemy                  | 35%     | +0.16 +-0.17     | -0.14 +-0.16        | +0.2, +0.1, +0.1                          |
+| _Upper bound:_ the best of them all, chosen on two runs, valued on the third |         | +1.20 +-0.31     | +0.69 +-0.22        |                                           |
+
+- _Single turns cannot judge a rule._ A seat has 28 such turns a match in ffa and 39 in the user's setup, so an error of 0.25 a turn is one of several points
+  a match. Only whole matches decide.
+- _The good turn is not to be seen in advance._ Alternatives chosen by damage, kills and losses are worth +0.25 +-0.26 (own) and -0.06 +-0.24 (tested); chosen
+  by the **true state one round later** +0.33 +-0.29 and -0.09 +-0.23. So a choice between complete turns by a short look at the replies was not built. The
+  upper bound is partly luck: turns with one random second choice in them already reach +0.8 +-0.4 (own).
+- _What the policy misses_ (14 turns read): a unit that alone could finish one enemy hits another, and fast units and units two steps off stand idle though a
+  tile with a hit is free (that Move is no candidate).
+
+**Forced in whole matches** (rounds 8 to 20 only, share in round 20; 24 to 28 ffa pairs, 16 of the user's setup): e +1.2 +-1.7 and +4.0 +-2.0; c -1.4 +-1.4
+and +1.5 +-1.8; e only where the whole turn deals a Coin more than the policy's own, both played out, +0.6 +-1.5 and +1.6 +-2.0.
+
+**The volley** is e as a plan, like the ride and the relief: searched on every decision from the public view alone (12 units, 3 tiles each, 8 hits, 6 orders
+kept), below those two, above all else. A hit counts the Coins it takes off the target, half the price more for a kill, less what the answer takes and a share
+of the unit's price for each enemy more that reaches it. A garrison an enemy could replace in two turns stays. On 99 turns it dealt 271 Coins against 231 and
+killed 129 units against 108, for 5% more damage taken. Tuned over 20 rounds (ffa 24 pairs, user's setup 16; share in round 20):
+
+| Form                                         | ffa        | User's setup | Damage dealt | Cities taken, lost     |
+| -------------------------------------------- | ---------- | ------------ | ------------ | ---------------------- |
+| Risk of an answer 12% of the unit's price    | +0.9 +-1.9 | +1.1 +-4.2   | +13.2 +-5.1  | +0.4 +-0.3, +0.4 +-0.4 |
+| ... the heaviest rival's units count 1.5     | -0.5 +-1.9 | +0.8 +-3.2   | +12.4 +-4.0  | +0.3 +-0.3, +0.5 +-0.3 |
+| **... risk 4%** (went to the confirming run) | +0.4 +-1.2 | +2.7 +-3.8   | +19.6 +-5.0  | +0.6 +-0.3, +0.7 +-0.3 |
+
+**The confirming run** (30 rounds, fresh seeds; sizes, limit and gate written down first, read once; the time allowed 5 of 24 blocks; no error, no refused
+command):
+
+| Scenario (first seed)  | Pairs played / planned | Share, reference | Share, change    | Strong seat (coop: lone player) alive |
+| ---------------------- | ---------------------- | ---------------- | ---------------- | ------------------------------------- |
+| ffa (5800000)          | 50 / 240               | 49.7             | **+6.33 +-2.86** | -6.0 +-3.4                            |
+| User's setup (5900000) | 25 / 120               | 60.1             | +8.43 +-4.27     | -24.0 +-8.7                           |
+| rich (6000000)         | 15 / 72                | 76.5             | +1.50 +-3.66     | -13.3 +-13.3                          |
+| h2h (6100000)          | 10 / 48                | 59.4             | -3.20 +-2.85     | no such seat                          |
+| coop (6200000)         | 10 / 48                | 65.4             | -0.81 +-2.12     | 0.0 +-0.0                             |
+
+The scores meet the gate (two standard errors up in ffa or the user's setup, none down by two, no faction down by two in ffa). In ffa the tested seats took
+0.8 +-0.3 cities more from others and 10 +-3 Coins less damage; Martians gained most (+8.4 +-4.8), the Cult lost (-2.3 +-2.4). Think time a turn on nine whole
+matches played by each side by side: 352 ms, against 321 on main and 368 on `1c318052`.
+
+- _Read it with care._ 50 pairs carry it at 2.2 standard errors, one of two scenarios had to pass, and the gain is larger than tuning promised: in round 20
+  ffa stands at +3.2 +-1.7 here and at +0.4 +-1.2 there. On even terms (h2h) nothing says that a seat with the volley is stronger.
+- _What it breaks._ Seven files of unit tests, 332 tests, 28 red (two of them source and hash pins that any new code moves): the Undead raise the dead and
+  call Frenzy before they strike, a WAAAGH! comes before its hits, bombs fly before own units stand beside the target, shots empty a garrison's center before
+  a unit steps on it, a unit does not leave a village it is about to take, no lone unit goes at a held city, a Triceratops waits for support. Those are
+  decisions of earlier passes, not accidents.
+
+**What is left.** The same search as a servant of the old rules: only hits those rules allow, called shots and openings first, no unit off a village, the Cult
+perhaps without it. Then the pins one by one, and a confirming run of some 150 ffa pairs on fresh seeds. The code, its ten tests and the patch are kept
+outside the repository, with the files of this bead.
+
 ## The Coins of level 2: three games of the player against the AI in the same seat (`pulp_wars-kali.37`)
 
 No change to the policy. From the same start the player is 19 Coins ahead of the policy by round 8 and 39 by round 12, because the player levels the first
