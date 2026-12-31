@@ -1,5 +1,93 @@
 # Greedy Normal AI
 
+## The Coins of level 2: three games of the player against the AI in the same seat (`pulp_wars-kali.37`)
+
+No change to the policy. From the same start the player is 19 Coins ahead of the policy by round 8 and 39 by round 12, because the player levels the first
+cities at once, always with the Stockpile, and then turns the lead into cities by good attacks in rounds 8 to 20. **The Stockpile always, at level 2, looked like +5 points
+in tuning and was not confirmed: +1.8 +-1.2 in ffa, +2.9 +-2.5 in the user's setup, -4.4 +-2.5 in rich.** The code was taken out.
+
+**The comparison.** Three games the player won or led (Humans in seat 0 without a head start; four or five AI rivals, Normal and allied, Harder,
+Brutal). The start of each is the same under today's rules but for one technology of a Cult rival. The present policy took the player's seat 8 times a game;
+the rivals played the AI of those days (the graft of `pulp_wars-kali.34`), and 2% of the seat's and 4% of the rivals' decisions were replaced by their second choice, so that
+the runs differ. Means of the three games, player / policy; a dead seat counts as 0, sums stay as they were.
+
+| Round                          | 4         | 6         | 8         | 10        | 12        | 16        | 20        |
+| ------------------------------ | --------- | --------- | --------- | --------- | --------- | --------- | --------- |
+| **Score share, %**             | 9 / 13    | 18 / 12   | 19 / 12   | 21 / 11   | 25 / 11   | 34 / 8    | 37 / 5    |
+| Cities                         | 1.0 / 1.9 | 2.7 / 2.2 | 3.0 / 2.5 | 3.7 / 2.3 | 4.3 / 2.2 | 6.0 / 1.9 | 7.0 / 1.4 |
+| ... of them taken from a rival | 0 / 0     | 0 / 0     | 0.3 / 0   | 0.7 / 0.1 | 1.3 / 0.1 | 2.3 / 0.2 | 3.0 / 0.2 |
+| City levels                    | 2.0 / 2.9 | 6.0 / 3.8 | 7.7 / 4.2 | 9.3 / 5.2 | 11 / 5.5  | 19 / 5.3  | 26 / 5.0  |
+| **Coins had so far**           | 17 / 14   | 33 / 22   | 50 / 31   | 70 / 42   | 91 / 52   | 159 / 72  | 251 / 91  |
+| ... on units                   | 5 / 4     | 7 / 6     | 11 / 9    | 17 / 12   | 21 / 16   | 34 / 24   | 63 / 31   |
+| ... on growth                  | 4 / 7     | 17 / 11   | 27 / 11   | 33 / 18   | 37 / 21   | 70 / 28   | 98 / 35   |
+| Worth of the units             | 5 / 7     | 9 / 8     | 15 / 8    | 19 / 10   | 18 / 11   | 33 / 11   | 60 / 13   |
+| Killed / lost so far, player   | 0 / 1     | 2 / 2     | 7 / 4     | 15 / 8    | 26 / 13   | 48 / 29   | 71 / 45   |
+| Killed / lost so far, policy   | 0 / 1     | 2 / 2     | 5 / 5     | 8 / 8     | 12 / 13   | 20 / 22   | 24 / 31   |
+
+In two of the games the policy was dead in all 16 runs by round 26; in the third it was alive in all 8, with 10% of the score in round 30 where the player had 29%. The player
+lost no city before round 33 in any of them.
+
+- _The first cities pay for the next._ The player took the Stockpile at all 14 levels 2 by round 16; the policy took the Militia at seven of
+  eight, because its rule asks for it while the seat has fewer than two units a city, which in the opening is always. That is 12 Coins by round 8
+  against none, and it is most of the Coins the player was ahead by then. They went into the next level. At level 3 the player always took Scouts, the policy Walls at two in five.
+- _Few things bought._ Until round 12 almost only Fighters. The policy bought Hunting early in every run; the player kept 7 to 10 Coins until the first
+  villages stood.
+
+**Takeovers** (the policy plays on from the player's state, 4 runs each, score share in round 26 to 30; the player's own at the end in the last column):
+
+| From round                | 1   | 4   | 8   | 12  | 16  | The player |
+| ------------------------- | --- | --- | --- | --- | --- | ---------- |
+| Four allied Normal rivals | 0   | 0   | 0   | 8   | 25  | 61         |
+| Four Harder rivals        | 0   | 27  | 34  | 28  | 52  | 59         |
+| Five Brutal rivals        | 10  | 8   | 20  | 12  | 27  | 29         |
+
+Taken over in round 16 the policy keeps most of the lead against rivals, taken over in round 4 none or half of it. Against four allies it loses at any time.
+
+**Turn by turn.** For each of the player's turns of rounds 1 to 20 the policy played the same position, and then the policy played six rounds on from both (60 turns).
+A turn of the player's is worth +1.2 +-0.5 points of share more. Of 60 turns the player
+holds fewer centers than the policy in 40 (more in 3), keeps 3 Coins or more beyond what it keeps in 28, kills more in 20 (less in 10), attacks more often in 19 (less often in 9) and rests
+more units in 18 (fewer in 4). The first two recur in all three games, the last three in the first two.
+
+- _Purchases first, fights later._ With only the player's purchases, and the policy leading the units, a turn of rounds 1 to 7 was worth +1.0 +-0.6 (all of the difference);
+  with only the player's unit commands, a turn of rounds 8 to 20 +1.1 +-0.6 (all of the difference again).
+- _The fights._ In rounds 10 to 13 the player dealt 4.6 Coins of damage a turn from positions where the policy dealt 2.7, for 0.9 against 0.6 taken. The policy calls none of the player's 139 attacks bad; a third
+  of them were made by units it kept on a center or sent elsewhere. Over the three games the player's attacks dealt 3.8 times what they cost.
+
+**Forced on the bench** (change of the tested seats' score share in round 16; the third column is a Human seat without a head start against four Harder AIs):
+
+| The tested seats ...                                      | ffa (24)   | User's setup (20) | Human, no head start (58) |
+| --------------------------------------------------------- | ---------- | ----------------- | ------------------------- |
+| **take the Stockpile and the Scouts always**              | +2.0 +-1.7 | +3.9 +-2.5        | +0.1 +-1.1                |
+| research nothing in rounds 2 to 5                         | -1.3 +-1.2 | -0.5 +-2.0        | -0.2 +-0.7                |
+| both, rest hurt units, and make good hits left at the end | +1.0 +-1.8 | +2.5 +-2.2        | +0.8 +-1.1                |
+
+Only the rewards seemed to have a cause of the size of their gain: Coins spent in the first 16 rounds.
+Forcing the good fights first is not settled: +0.6 +-0.8 points a turn on 11 positions of the player's, and four matches of ffa.
+
+**The rule that was tried.** A Normal army seat outside missions takes the Stockpile at level 2, also when short of units or threatened; the Cult (two Initiates for a Militia) keeps its
+choice. In tuning (20 rounds, `main` against it, ffa 18 pairs, user's setup 10; that form had the Cult in it) it stood at **+5.0 +-2.1** and +4.8 +-5.3; with Scouts always at level 3
+at +4.8 +-1.9 and +5.7 +-6.9; only from the second city on at +2.3 +-2.0 and +7.4 +-2.4.
+
+**The confirming run** (30 rounds; sizes, clock and gate written down first, read once; stopped by the clock after 15 of 24 blocks; no error, no refused command):
+
+| Scenario (first seed)  | Pairs played / planned | Share, reference | Share, change | Strong seat (coop: lone player) alive |
+| ---------------------- | ---------------------- | ---------------- | ------------- | ------------------------------------- |
+| ffa (5200000)          | 150 / 240              | 50.6             | +1.78 +-1.22  | -0.7 +-1.8                            |
+| User's setup (5300000) | 75 / 120               | 64.7             | +2.85 +-2.49  | -1.3 +-5.2                            |
+| rich (5400000)         | 45 / 72                | 76.7             | -4.40 +-2.47  | +6.7 +-8.0                            |
+| h2h (5500000)          | 30 / 48                | 50.6             | +4.16 +-3.40  | no such seat                          |
+| coop (5600000)         | 30 / 48                | 60.7             | -0.05 +-2.03  | -3.3 +-3.3                            |
+
+The gate asked for two standard errors in ffa or the user's setup; neither has them. No faction is down by two in ffa (Humans +3.1 +-2.0, Undead -1.0 +-1.8). A gain of
+one or two points is neither shown nor excluded.
+
+- _The cause was smaller than it looked._ In ffa a seat spends 20 Coins more by round 30, but it goes without seven free units, 14 Coins' worth: 6 net, worth half a point to one. Income is
+  +0.3 +-0.1 in round 8 and +0.5 +-0.1 in round 12, the army +2.4 +-0.6 in round 16 (of 29); cities stay the same (+0.0 +-0.1). The player's lead in cities does not follow from the Coins alone.
+- _In the player's own seat_ the rule changed nothing that counts: 8 runs a game again, dead in all 16 of the two games, 11% of the score in round 30 of the third (10% without it).
+
+**What is left.** The attacks of rounds 8 to 20: the player finds good ones for units the policy keeps on a center or moves elsewhere, and takes three cities by round 20 to the policy's 0.2. That is the
+part no bench arm here settled. The reward rule may be tried again with some 600 ffa pairs, together with something that uses the Coins, and with rich watched.
+
 ## Cities lost to the strong seat: they are outgrown, not surprised (`pulp_wars-kali.36`)
 
 No change to the policy. A city that falls to the strong seat in rounds 10 to 26 has been under its eyes for eight turns or more, and at the

@@ -224,7 +224,12 @@ The player judges the AI by the middle game: does it use what it has?
 23. **Ask when it was lost, not only where.** The cities that fall to the strong seat are in its sight for eight turns or more, and when they fall its army is four to
     five times the seat's: nothing done at the gates is large enough. Units given for nothing at such cities earned 0.10 to 0.16 points a Coin, the price of any Coin
     (point 21), so moving Coins there from growth won nothing in four forms (`pulp_wars-kali.36`). Losing none of them in rounds 10 to 26 would be worth 5 to 8 points: a defence rule has to save a third to win 2. If a gift pays only what its Coins would pay elsewhere, a swap cannot win.
-24. **Then a small hand-built test**, then the bench.
+24. **Put the policy into a winner's seat.** The bench's strong seat is this AI; a person's game shows what no seat of the bench does. Same start, same rivals, the policy in the
+    person's place, 8 runs: the table of Coins by source showed in minutes that the player took the Stockpile 14 times of 14 and the policy 1 of 8 (`pulp_wars-kali.37`). Then take the
+    person's state over at several rounds, and play each turn once with the person's purchases and once with their fights, to see when the lead arises and from what.
+25. **Take off what the choice gives up, before the run.** The Stockpile for the Militia made a seat spend 20 Coins more by round 30, but cost it seven free units worth 14: 6 net, worth a point at most.
+    The tuning run said +5.0 +-2.1 on 18 pairs, the confirming run +1.8 +-1.2 on 150 (`pulp_wars-kali.37`). A score far above what its cause can pay is luck.
+26. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -391,3 +396,8 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | No growth or research with a city outweighed and a unit on offer                | +1.9 +-3.7 share (12), user's setup -5.9 +-3.8 (9)              | `kali.36` |
 | An outweighed city's garrison steps aside so that it can train, before levels   | -2.8 +-1.7 share (36), user's setup -4.7 +-3.3 (27)             | `kali.36` |
 | ... after the city levels and the kills                                         | +0.2 +-1.2 share (36), user's setup -6.6 +-2.7 (27)             | `kali.36` |
+| The Stockpile at level 2 always, never the Militia (rich: -4.4 +-2.5)           | +5.0 +-2.1 in tuning (18), +1.8 +-1.2 on fresh ones (150)       | `kali.37` |
+| No research in rounds 2 to 5, the Coins kept for the first cities' levels       | ffa -1.3 +-1.2 (24), user's setup -0.5 +-2.0 (20), in round 16  | `kali.37` |
+| A hurt unit rests instead of walking, good hits left over are made at the end   | with the two above and the rewards no better than the rewards   | `kali.37` |
+| Scouts at level 3 for a threatened city too, beside the Stockpile at level 2    | ffa +4.8 +-1.9 (18), the Stockpile alone +5.0 +-2.1             | `kali.37` |
+| The Stockpile only once the seat owns two cities, the first Militia as before   | ffa +2.3 +-2.0 (18), always +5.0 +-2.1                          | `kali.37` |
