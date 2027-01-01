@@ -3807,6 +3807,27 @@ html:has(.v7-match-shell) body {
   color: var(--pw-text);
 }
 
+/*
+ * A phone (bead pulp_wars-ckkt.8): under the HUD's rows, which the view
+ * measures (toast-place-v7.ts). Centred with insets, not left: 50%, which
+ * caps a shrink-to-fit box at half the screen and breaks its words into a
+ * tall plate. The open match menu lies over it.
+ */
+@media (max-width: 800px), (max-height: 500px) {
+  .v7-match-root > .v7-toast {
+    right: max(1rem, env(safe-area-inset-right));
+    left: max(1rem, env(safe-area-inset-left));
+    width: fit-content;
+    max-width: 30rem;
+    margin-inline: auto;
+    transform: none;
+  }
+
+  .v7-match-hud:has(.v7-hud-menu) {
+    z-index: 26;
+  }
+}
+
 .v7-toast-error {
   border-color: var(--pw-line);
   color: var(--pw-accent-text);

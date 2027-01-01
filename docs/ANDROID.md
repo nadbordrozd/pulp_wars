@@ -6,7 +6,8 @@ the web page, carried inside the package and shown in Android's WebView by
 
 **State:** Gradle built version 1.0.0 on 2026-12-30, and it was released to
 Google Play's internal test on 2026-12-31. One emulated phone (Android 16) has
-run it. **Not proven yet:** real devices, and old Android versions with an old
+run it. The source now says 1.0.1 (`versionCode` 2), the version meant for the
+closed test. **Not proven yet:** real devices, and old Android versions with an old
 WebView. "Before the first release" below lists what to try.
 
 ## How it is put together

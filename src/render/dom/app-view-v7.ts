@@ -983,6 +983,7 @@ import {
   glossaryTermsV7,
   type GlossaryLineV7,
 } from "./unit-glossary-dom-v7";
+import { placeToastV7 } from "./toast-place-v7";
 import { fitUnitDockV7 } from "./unit-dock-fit-v7";
 import {
   rebakePickSourceV7,
@@ -2637,10 +2638,14 @@ export class Ruleset7DomAppView {
     this.#matchGestureGuard = null;
   }
 
-  /** A phone turned on its side has another width for the unit card. */
+  /**
+   * A phone turned on its side has another width for the unit card and
+   * other HUD rows for the toast to hang under.
+   */
   readonly #onResize = (): void => {
     const dock = this.#root.querySelector<HTMLElement>(".v7-selection-dock");
     if (dock !== null) fitUnitDockV7(dock);
+    if (this.#matchRoot !== null) placeToastV7(this.#matchRoot);
   };
 
   /**
@@ -7742,6 +7747,7 @@ export class Ruleset7DomAppView {
     );
     if (popup !== undefined) nextChildren.push(this.#scrim(popup));
     reconcileMatchChildren(main, board, nextChildren);
+    placeToastV7(main);
     if (this.#failureNotice !== null) this.#placeFailureNotice(main);
     if (this.#waveBanner !== null) this.#placeWaveBanner(main);
     if (this.#compactMenuOpen) this.#fitCompactMenu(main);

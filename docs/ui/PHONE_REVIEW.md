@@ -190,3 +190,13 @@ Noted, not changed: at 1440 x 900 the end-of-match list with a breakdown
 open scrolls inside the dialog, which scrolls too (`nested-scroll`); that
 is the desktop layout's own choice, with eight players as with nine, and
 the phone sizes have one scroll.
+
+## The toast
+
+Bead `pulp_wars-ckkt.8`: on a phone the toast lay over End Turn, the menu
+button and the coach's line, and broke its words at half the screen's width.
+It now hangs just under the HUD's lowest row, which the view measures
+(`src/render/dom/toast-place-v7.ts`), and uses the width between the cutouts;
+the open match menu lies over it. Looked at with the dock open and closed at
+390 x 844, 320 x 720 and 844 x 390, and with cutouts: it covers no button. A
+desktop's toast is unchanged.
