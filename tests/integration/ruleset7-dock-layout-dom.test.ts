@@ -251,6 +251,16 @@ describe("Ruleset 7 selection dock layout", () => {
     expect(blocked.textContent).toBe(
       "Training blocked: a unit is on the city center",
     );
+    // Bead pulp_wars-ckkt.9: a phone's card shows short words; the whole
+    // sentence stays the chip's text, its tooltip and the details' line.
+    expect(blocked.dataset.phoneText).toBe("No training: unit on center");
+    expect(blocked.title).toBe(blocked.textContent);
+    expect(
+      openDockDetailsV7().querySelector(
+        '[data-disabled-reason="center-occupied"]',
+      )?.textContent,
+    ).toBe("Training blocked: a unit is on the city center");
+    closeDetailsV7();
     expect(document.querySelector(".v7-train-card")).toBeNull();
     // Bead pulp_wars-2yc.86: the trade line is in the city's details.
     expect(

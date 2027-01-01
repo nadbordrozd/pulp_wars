@@ -35,6 +35,7 @@ The run fails on any of:
 | `control-covered`    | a button under something else in its own layer            |
 | `nested-scroll`      | a list that scrolls inside a dialog that scrolls          |
 | `action-hidden`      | the dock's first row of actions below the dock's own edge |
+| `dock-spills`        | a dock that does not scroll with more in it than fits     |
 
 The findings are written to `findings.json` beside the captures.
 
@@ -190,6 +191,31 @@ Noted, not changed: at 1440 x 900 the end-of-match list with a breakdown
 open scrolls inside the dialog, which scrolls too (`nested-scroll`); that
 is the desktop layout's own choice, with eight players as with nine, and
 the phone sizes have one scroll.
+
+## Aiming panels and a blocked city
+
+Bead `pulp_wars-ckkt.9`. Three faults the review had not shown:
+
+- The chip "Training blocked: a unit is on the city center" is wider than
+  the card; it ran out of an upright phone's dock and kept the chips beside
+  it from wrapping. A phone shows "No training: unit on center", and a
+  city's chips use the close button's gutter and wrap. No scene had a unit on
+  a city's center; `city-dock-blocked` does.
+- At 844 x 390 every aiming panel lay over the unit's portrait, pips and
+  `?`: since `pulp_wars-36cf` the panel had the whole width as its column
+  and the portrait's row as its row. The existing `*-aim` scenes fail on it;
+  that bead ran the unit-dock review, which aims nothing, and not this one.
+  New scenes aim the abilities of the Martians, the Cultists, the Tesla
+  Tower and Crack Ice.
+- At 844 x 390 an armed Kaboom! and a city's train cards hung out under the
+  dock, off the screen and out of reach, and the review only noted it as a
+  dock that scrolls. It does not scroll there: `dock-spills` now fails.
+
+Run this review at all three sizes after any change to the dock's rules.
+Of the docks measured only the Herald's while it aims Proclaim on a phone on
+its side is higher than before, by one row of chips (123 to 138 px; its three
+chips lay under the panel). The other aiming docks there are mostly 80 to
+133 px (119 to 176 before).
 
 ## The toast
 

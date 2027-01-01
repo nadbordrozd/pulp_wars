@@ -165,6 +165,13 @@ export function landGrantUnaffordableTextV7(
   const most = upTo ? "up to " : "";
   return `Land grant: ${most}${cost} Coins for ${most}${tiles} ${tiles === 1 ? "tile" : "tiles"}. Not enough Coins`;
 }
+/** The same on a phone, in one short line (bead `pulp_wars-ckkt.9`). */
+export function landGrantUnaffordableShortTextV7(
+  cost: number,
+  upTo = false,
+): string {
+  return `Land grant: needs ${upTo ? "up to " : ""}${cost} Coins`;
+}
 
 /** Commerce, the `HIRE` command (tuning 3). */
 export const HIRE_UNLOCK_TEXT_V7 =
@@ -209,6 +216,8 @@ export function advanceCombatNotesV7(
 /** Tuning 2: why a city with a unit on its center shows no training. */
 export const TRAINING_BLOCKED_CENTER_V7 =
   "Training blocked: a unit is on the city center";
+/** The same on a phone, in one short line (bead `pulp_wars-ckkt.9`). */
+export const TRAINING_BLOCKED_CENTER_SHORT_V7 = "No training: unit on center";
 
 /**
  * How Commerce's land trade stands for one of the viewer's cities, as the

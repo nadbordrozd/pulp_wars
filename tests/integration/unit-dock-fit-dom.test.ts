@@ -70,6 +70,60 @@ describe("the unit card on a phone", () => {
   });
 });
 
+/**
+ * Bead pulp_wars-ckkt.9: nothing in a phone's dock is cut or drawn over
+ * something else. The layout itself is measured by the phone review (its
+ * `*-aim` and `city-dock-blocked` scenes); these hold the rules it rests on.
+ */
+describe("the dock of a phone", () => {
+  const css = readFileSync("src/styles/v7.css", "utf8");
+  /** The declarations of every rule with `selector` under `query`. */
+  const rules = (query: string, selector: RegExp): readonly string[] =>
+    css
+      .split(/\n(?=@media )/u)
+      .filter((block) => block.startsWith(`@media ${query} {`))
+      .flatMap((block) => [
+        ...block
+          .slice(0, block.indexOf("\n}\n"))
+          .replaceAll(/\/\*[\s\S]*?\*\//gu, "")
+          .matchAll(/([^{};]+)\{([^{}]*)\}/gu),
+      ])
+      .filter((match) => selector.test((match[1] ?? "").replace(/\s+/gu, " ")))
+      .map((match) => match[2] ?? "");
+  const LANDSCAPE = "(min-width: 801px) and (max-height: 500px)";
+  const PHONE = "(max-width: 800px), (max-height: 500px)";
+
+  it("sets an aiming panel beside the unit's head on a phone on its side", () => {
+    const panel = rules(
+      LANDSCAPE,
+      /\[data-card="compact"\]\[data-selection-kind="unit"\] > \.v7-kaboom-preview $/u,
+    );
+    expect(panel).toHaveLength(1);
+    // Both, in one rule as strong as the one that gives a legend a row of
+    // its own: a row without a column laid the panel over the portrait.
+    expect(panel[0]).toMatch(/grid-row: 1 \/ span 2;/u);
+    expect(panel[0]).toMatch(/grid-column: 3;/u);
+    expect(rules(LANDSCAPE, /^\s*\.v7-selection-dock $/u)[0]).toMatch(
+      /overflow-y: auto;/u,
+    );
+  });
+
+  it("puts an armed Kaboom! in the place of the unit's actions", () => {
+    expect(
+      rules(PHONE, /:has\( > \[data-v7-kaboom\] \) > \.v7-context-actions $/u),
+    ).toEqual([expect.stringMatching(/display: none;/u)]);
+  });
+
+  it("wraps a city's long fact and shows a phone its short words", () => {
+    expect(rules(PHONE, /\.v7-city-stats > \.v7-chip $/u)[0]).toMatch(
+      /width: fit-content;\s+max-width: 100%;/u,
+    );
+    expect(rules(PHONE, /\[data-phone-text\]::before $/u)[0]).toMatch(
+      /content: attr\(data-phone-text\);/u,
+    );
+  });
+});
+
 describe("the docks the phone review measures", () => {
   it("offers the unit of every case, with actions of its own", () => {
     expect(UNIT_DOCK_CASES_V7.length).toBeGreaterThan(200);

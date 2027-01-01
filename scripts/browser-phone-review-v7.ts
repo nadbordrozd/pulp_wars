@@ -1120,6 +1120,26 @@ const SCENES: readonly Scene[] = [
     },
   },
   {
+    // Bead pulp_wars-ckkt.9: a unit on the center, so the dock says why the
+    // city trains nothing. The first pick is the unit, the second the city.
+    name: "city-dock-blocked",
+    match: true,
+    run: async (c) => {
+      await mount(
+        c,
+        "/tests/fixtures/v7-score-ui.ts",
+        "scorePerfectionLiveFixtureV7()",
+      );
+      const capital = await ownCapital(c);
+      await activate(c, capital);
+      await evaluate(
+        c,
+        `${REVIEW}.boardHost.activate(${JSON.stringify(capital)})`,
+      );
+      await delay(400);
+    },
+  },
+  {
     name: "city-recruit-help",
     match: true,
     run: async (c) => {
@@ -1541,6 +1561,56 @@ const SCENES: readonly Scene[] = [
         "giantsStompFixtureV7()",
         "GIANTS_UI_V7.stomp.brontosaurus",
         ["giant-stomp"],
+      ],
+      // The other factions' abilities being aimed (bead pulp_wars-ckkt.9).
+      [
+        "martian-beam-aim",
+        "v7-martian-ui",
+        "martianUiFixtureV7()",
+        "MARTIAN_UI_V7.mothership",
+        ["martian-beam-down"],
+      ],
+      [
+        "martian-mind-control-aim",
+        "v7-martian-ui",
+        "martianUiFixtureV7()",
+        "MARTIAN_UI_V7.brain",
+        ["martian-mind-control"],
+      ],
+      [
+        "ice-crack-aim",
+        "v7-ice-redesign-ui",
+        "iceCrackUiFixtureV7()",
+        "ICE_REDESIGN_UI_V7.cracker",
+        ["crack-ice"],
+      ],
+      [
+        "cult-sacrifice-aim",
+        "v7-cult-ui",
+        "cultFavourUiFixtureV7()",
+        "CULT_UI_V7.summoner",
+        ["cult-sacrifice"],
+      ],
+      [
+        "cult-summon-aim",
+        "v7-cult-ui",
+        "cultFavourUiFixtureV7()",
+        "CULT_UI_V7.summoner",
+        ["cult-summon"],
+      ],
+      [
+        "cult-starfall-aim",
+        "v7-cult-ui",
+        "cultStarfallUiFixtureV7()",
+        "CULT_RITUAL_UI_V7.stargazer",
+        ["cult-starfall"],
+      ],
+      [
+        "curiosity-zap-aim",
+        "v7-curiosities-round3-ui",
+        "round3UiFixtureV7()",
+        "ROUND3_UI_V7.gunner",
+        ["curiosity-zap"],
       ],
       // Martians and Dinosaurs.
       [
@@ -2109,7 +2179,13 @@ async function check(
       const dock = document.querySelector('.v7-selection-dock');
       if (dock !== null && modals.length === 0 && shown(dock)) {
         const box = dock.getBoundingClientRect();
-        if (dock.scrollHeight > dock.clientHeight + 2) add('dock-scrolls', false, 'the dock scrolls ' + (dock.scrollHeight - dock.clientHeight) + 'px');
+        // A dock that does not scroll lets what is too much hang out of it
+        // (bead pulp_wars-ckkt.9); sideways scrolling is panel-sideways.
+        const dockStyle = getComputedStyle(dock);
+        const tooHigh = dock.scrollHeight - dock.clientHeight, tooWide = dock.scrollWidth - dock.clientWidth;
+        if (tooHigh > 2 && dockStyle.overflowY !== 'visible') add('dock-scrolls', false, 'the dock scrolls ' + tooHigh + 'px');
+        if (tooHigh > 2 && dockStyle.overflowY === 'visible') add('dock-spills', ${size.onRequest !== true}, tooHigh + 'px hang out under the dock');
+        if (tooWide > 1 && dockStyle.overflowX === 'visible') add('dock-spills', ${size.onRequest !== true}, tooWide + 'px hang out beside the dock');
         // The first row of actions must show; a long list (a city's
         // training) may scroll on from there.
         const actions = Array.from(dock.querySelectorAll('.v7-context-actions button, .v7-board-pick button')).filter(shown);

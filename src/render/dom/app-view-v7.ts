@@ -3,6 +3,7 @@ import {
   GATHER_PEARLS_UNLOCK_TEXT_V7,
   BREACH_UNLOCK_TEXT_V7,
   FIELD_DEFENSE_UNLOCK_TEXT_V7,
+  TRAINING_BLOCKED_CENTER_SHORT_V7,
   TRAINING_BLOCKED_CENTER_V7,
   ROAD_LINK_UNLOCK_TEXT_V7,
   ICE_SEA_LINK_DEEP_WATER_NOTE_V7,
@@ -25,6 +26,7 @@ import {
   scoutsRewardTextV7,
   BLAST_ORE_WARNING_V7,
   LAND_GRANT_TOOLTIP_V7,
+  landGrantUnaffordableShortTextV7,
   landGrantUnaffordableTextV7,
   pillageUnlockTextV7,
 } from "../technology-unlock-text-v7";
@@ -9590,11 +9592,10 @@ export class Ruleset7DomAppView {
             (command) => command.kind === "TRAIN" && command.cityId === city.id,
           )
         ) {
-          const blocked = text(
+          const blocked = phoneTextChip(
             this.#document,
-            "p",
             TRAINING_BLOCKED_CENTER_V7,
-            "v7-chip is-warning",
+            TRAINING_BLOCKED_CENTER_SHORT_V7,
           );
           blocked.dataset.disabledReason = "center-occupied";
           details.append(blocked);
@@ -9612,15 +9613,17 @@ export class Ruleset7DomAppView {
               command.kind === "LAND_GRANT" && command.cityId === city.id,
           )
         ) {
-          const dear = text(
+          const dear = phoneTextChip(
             this.#document,
-            "p",
             landGrantUnaffordableTextV7(
               grantPrice.cost,
               grantPrice.tiles.length,
               grantPrice.unexplored > 0,
             ),
-            "v7-chip is-warning",
+            landGrantUnaffordableShortTextV7(
+              grantPrice.cost,
+              grantPrice.unexplored > 0,
+            ),
           );
           dear.dataset.disabledReason = "land-grant-coins";
           details.append(dear);
@@ -21343,6 +21346,25 @@ function text(
   const node = el(documentRoot, tag, className);
   appendEconomyText(documentRoot, node, valueText);
   return node;
+}
+
+/**
+ * A warning chip of a city's card: its sentence, shown on a desktop, and
+ * the short words a phone's card shows in its place (bead
+ * `pulp_wars-ckkt.9`; `data-phone-text` in the stylesheet). The sentence
+ * stays the chip's text for a screen reader, its tooltip, and the line of
+ * the city's details.
+ */
+function phoneTextChip(
+  document: Document,
+  sentence: string,
+  short: string,
+): HTMLElement {
+  const chip = el(document, "p", "v7-chip is-warning");
+  chip.append(text(document, "span", sentence));
+  chip.dataset.phoneText = short;
+  chip.title = sentence;
+  return chip;
 }
 
 /**

@@ -558,7 +558,14 @@ its name and health, and a row of action buttons.
   row; the portrait shrinks to 45 px and the chips move up beside the name
   when they fit there (`data-chips-row="below"` when not). A legend, a
   prompt or an aiming panel takes a row of its own. A city's dock keeps its
-  train-card grid under the compact head.
+  train-card grid under the compact head. Since bead `pulp_wars-ckkt.9` an
+  armed Kaboom! takes the place of the actions, as an aimed ability does;
+  on a phone on its side the panel stands beside the portrait and the name
+  with its buttons beside the ability's name (its chips, if any, under
+  them), and a dock with more than fits scrolls instead of hanging out
+  under itself; and a city says why it trains nothing in short words ("No
+  training: unit on center", "Land grant: needs 16 Coins"), with the whole
+  sentence as the chip's tooltip and accessible text and in the city's `?`.
 - **Heights** (review script `scripts/browser-unit-card-review-v7.ts`,
   dock height in CSS px, before and after, at 1440 x 900, 390 x 844 and
   320 x 640): a plain Fighter (three actions, one priced) 140 to 129, 264

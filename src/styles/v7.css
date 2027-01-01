@@ -11548,11 +11548,138 @@ body:has(> #app [data-v7-gallery]) {
     margin-right: 2.6rem;
   }
 
+  /* What is too much scrolls, as in an upright phone's dock; it used to
+   * hang out under the dock and off the screen (bead pulp_wars-ckkt.9). */
+  .v7-selection-dock {
+    overflow-y: auto;
+  }
+
   .v7-selection-dock[data-has-actions="true"]:not([data-selection-kind="unit"])
-    > .v7-context-actions,
-  .v7-selection-dock > .v7-board-pick {
+    > :is(.v7-context-actions, .v7-kaboom-preview) {
     grid-row: 1 / span 2;
     grid-column: -2 / -1;
     align-self: start;
+  }
+
+  /* A city's numbers in a narrow column leave its train cards the width. */
+  .v7-selection-dock[data-card="compact"] .v7-city-stats {
+    max-width: 12.5rem;
+  }
+
+  /* Keeps the longest one-word label ("Ankylosaurus") inside its card. */
+  .v7-selection-dock .v7-train-action .v7-action-label {
+    font-size: var(--pw-fs-xs);
+  }
+
+  /* A mound's box takes the width there is, so its lines fit the height. */
+  .v7-selection-dock .v7-selection-details:has(.v7-dwarf-mound) {
+    flex-basis: 26rem;
+    max-width: 26rem;
+  }
+
+  /*
+   * A unit's card while an ability is aimed or a Kaboom! is armed: the
+   * panel stands beside the portrait and the name, where the actions were,
+   * and the chips stay under the name (bead pulp_wars-ckkt.9).
+   */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]
+    > .v7-kaboom-preview {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    align-self: start;
+  }
+
+  .v7-selection-dock[data-card="compact"]:has(> .v7-kaboom-preview)
+    > .v7-identity
+    > .v7-unit-status-cues.v7-unit-status-cues {
+    grid-row: 2;
+    grid-column: 1 / 3;
+    align-self: start;
+    max-width: 12.5rem;
+    margin-right: 0;
+  }
+
+  /* Height is what a phone on its side lacks: the panel's buttons stand
+   * beside the ability's name, not on a row under it. */
+  .v7-selection-dock > .v7-kaboom-preview:has(> .v7-pick-head) {
+    grid-template-columns: auto auto;
+    align-items: center;
+  }
+
+  .v7-kaboom-preview:has(> .v7-pick-head)
+    > :not(.v7-pick-head, .v7-kaboom-actions) {
+    grid-column: 1 / -1;
+  }
+
+  .v7-kaboom-preview:has(> .v7-pick-head) > .v7-kaboom-actions {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .v7-selection-dock > .v7-kaboom-preview {
+    gap: 0.3rem;
+    padding-block: 0.4rem;
+  }
+
+  .v7-kaboom-preview > .v7-kaboom-lines {
+    gap: 0.1rem;
+  }
+
+  .v7-selection-dock .v7-summon-choices > .v7-summon-choice {
+    grid-template-rows: 2.2rem auto auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  /*
+   * An armed Kaboom! has its own Confirm and Cancel: like an aimed
+   * ability's panel it takes the place of the unit's actions.
+   */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="unit"]:has(
+      > [data-v7-kaboom]
+    )
+    > .v7-context-actions {
+    display: none;
+  }
+
+  /*
+   * Why a city trains nothing, in a phone's words (bead pulp_wars-ckkt.9):
+   * the whole sentence is wider than the card. It stays the element's text
+   * for a screen reader and its tooltip, and the city's details show it.
+   */
+  .v7-selection-dock .v7-city-stats > [data-phone-text] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .v7-selection-dock .v7-city-stats > [data-phone-text]::before {
+    content: attr(data-phone-text);
+    content: attr(data-phone-text) / "";
+  }
+
+  /* A fact longer than the card takes a second line, never the edge. */
+  .v7-city-stats > .v7-chip {
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 800px) {
+  /* A city's numbers stand under the close button's row, so they may use
+   * its gutter, like a unit's chips. */
+  .v7-selection-dock[data-card="compact"][data-selection-kind="city"]
+    > .v7-identity {
+    justify-self: stretch;
+  }
+
+  .v7-selection-dock[data-card="compact"][data-selection-kind="city"]
+    > .v7-identity
+    > .v7-city-stats {
+    margin-right: -2.75rem;
   }
 }
