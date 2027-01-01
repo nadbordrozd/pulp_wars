@@ -242,7 +242,11 @@ The player judges the AI by the middle game: does it use what it has?
     Martians on Dry Land. Ask for one list and take its matches, and print factions and maps before reading a number (`pulp_wars-kali.41`).
 31. **Take a habit out of the winner as well as putting it into the loser.** Behind switches, one waived at a time and one restored at a time: "purchases before hits" looked worth +39 Coins waived alone and
     costs nothing restored alone. Run the pins the same way, once a switch: they say what each habit protects. Refusals and the order of an assault are 75% of the search's extra damage (`pulp_wars-kali.41`).
-32. **Then a small hand-built test**, then the bench.
+32. **A count on turn starts is a sieve, not a forecast.** Two forms of the search dealt the same on 555 turn starts (+140 and +151 Coins), but over whole matches, on other seeds, one dealt 9 Coins more than the old policy and the
+    other 28 (`pulp_wars-kali.42`). Use the count to throw forms out; only matches say what is left. And read a faction's large number twice: the Martians' +9.7 became +3.4 on the next seeds, with the Dwarfs in front.
+33. **A red pin is a question.** Of 35 pins that the search broke eleven showed faults of the search (a won city not stepped onto, a unit thrown away, a Whirl among friends) and went green when those were mended.
+    The other 24 asked whether the old habit was worth keeping: answer with the units dead and the HP left at the end of the turn before you rewrite one (`pulp_wars-kali.42`).
+34. **Then a small hand-built test**, then the bench.
 
 ## The bench
 
@@ -422,3 +426,4 @@ of iteration 5 had one in `e7wu`: whole city levels, not single purchases.) Sect
 | All hits of a turn searched at once, before everything else (held back)         | ffa +6.3 +-2.9 (50), but 26 pinned behaviours broken            | `kali.38` |
 | ... the same again on fresh seeds: confirmed in ffa, **not dropped**            | ffa +5.3 +-1.2 (144), user's setup +0.2 +-2.8 (48); 138 pins    | `kali.41` |
 | ... after everything the policy does before a hit, and by its rules             | ffa +0.2 +-1.2 (96), user's setup -1.8 +-2.8 (48)               | `kali.40` |
+| ... with six old habits dropped and the rest kept, as plain code (form B)       | ffa +2.2 +-1.3 (144), user's setup +1.7 +-1.9 (108)             | `kali.42` |

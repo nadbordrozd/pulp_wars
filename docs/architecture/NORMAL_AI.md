@@ -1,8 +1,69 @@
 # Greedy Normal AI
 
+## The volley as plain code misses its gate (`pulp_wars-kali.42`)
+
+No change to the policy. Form B of the search over all hits of a turn (`pulp_wars-kali.41`) was written as plain code, with the decided habits dropped and the others kept, and every pin it broke was
+looked at. Counted on turn starts it kept 93% of the first form's gain. On fresh seeds it did not reach the gate written down first: **ffa +2.19 +-1.31 points of share (1.7 standard errors), the user's
+setup +1.67 +-1.89**. The code is out of the tree, kept as a patch with its tests.
+
+**What form B was.** The search speaks once the policy's own best command is a hit, a Move to one, a march, a step back or a rest. Dropped inside it: the policy's refusals of a hit, the order of an assault and
+hits with a tier of their own, marches, steps back, rests, and "no enemy let live that a hit has begun to kill". Everything else went first, as before. Kept as well: a set-up Move for a Wail, a Rally or a
+Cold Snap, the Cult's own steps and the hunts on its strands. **The pins showed five real faults**, which were mended in the volley, not in the tests:
+
+- a Candy hop over a screen was lost, because its tile was not among the three tried (the policy's own best tile is now always one of them);
+- a Whirligig's Whirl hurt its own side (it keeps its own rules);
+- a won city was not stepped onto, because the garrison that was about to fall was shot too late (shots at a doomed garrison come first);
+- a Witch froze after the others had struck (her set-up Move comes first, like the Banshee's);
+- a lone unit walked up, hit for less than its own price and was killed there (such a hit is not made).
+
+Small boards of its own showed a sixth: a unit stepped off a village or a hostile center it was about to capture (it stays now). All but the last were made after the second row of the
+table, and cost 12 of its 152 Coins.
+
+**Counted on turn starts** (555 turns, rounds 8 to 18, 18 matches with all nine factions and four maps, seeds 7300000 to 7300017), Coins dealt less taken; main has 983:
+
+| Form                                 | Against main | Kills    |
+| ------------------------------------ | ------------ | -------- |
+| The first form (`pulp_wars-kali.38`) | +151 +-28    | +73 +-14 |
+| Form B, before the mends             | +152 +-22    | +68 +-14 |
+| **Form B as it was played**          | +140 +-19    | +65 +-12 |
+
+**The confirming run** (30 rounds, 648 matches, played whole, read once; no error, no refused command):
+
+| Scenario (first seed)  | Pairs | Share, reference | Share, change    | Strong seat (coop: lone player) alive |
+| ---------------------- | ----- | ---------------- | ---------------- | ------------------------------------- |
+| ffa (7400000)          | 144   | 49.9             | **+2.19 +-1.31** | -3.5 +-2.5                            |
+| User's setup (7500000) | 108   | 67.1             | **+1.67 +-1.89** | -6.5 +-4.6                            |
+| h2h (7600000)          | 24    | 55.5             | -3.64 +-2.56     | no such seat                          |
+| rich (7700000)         | 24    | 79.3             | -1.86 +-1.46     | +4.2 +-4.2                            |
+| coop (7800000)         | 24    | 63.5             | +0.54 +-1.97     | -4.2 +-9.5                            |
+
+- _ffa in detail_ (a match for Coins and cities taken, else a tested seat): dealt +9.0 +-5.4 Coins (of 224), taken -4.5 +-1.9 (of 57), cities taken +0.58 +-0.15, lost +0.42 +-0.21. Tested seats alive in round 30:
+  **-4.4 +-2.0** in a hundred. In round 20 share +1.1 +-0.8.
+- _By faction in ffa_ (48 seats each, points of share a seat): Dwarfs +4.1 +-1.7, Martians +3.4 +-2.4, Ice Folk +0.7 +-1.5, Goblins +0.4 +-1.3, Humans +0.2 +-1.8, Undead +0.2 +-1.3, Cult -0.2 +-1.7,
+  Candy -1.0 +-0.7, Dinosaurs -1.2 +-1.8. _In the user's setup_ (53 to 55 seats each): Dwarfs +8.2 +-2.7, Martians +2.6 +-2.5, Ice Folk +0.7 +-1.4, Dinosaurs -0.1 +-1.5, Undead -1.2 +-1.9,
+  Candy -2.0 +-2.0, Cult -2.3 +-1.6, Goblins -2.6 +-1.7. None is down by two standard errors there. The Undead in ffa (-2.7 with the first form) are at nought; the Goblins in the user's setup are
+  below it again (-5.7 +-2.4 then), and lower than anyone else.
+- _The Martians' +9.7 +-2.3_ of `pulp_wars-kali.41` did not come again (+3.4 +-2.4). The Dwarfs lead this time. No cause was found that is the Martians' own.
+- _Think time_ (CPU time a turn, three whole matches played by each policy on every seat, side by side, on a Mac that other work kept busy): 297 ms, against 270 on main and 276 on `1c318052` (+7%); p95 1130 ms, 1112 on main
+  and 823 on `1c318052`. Inside the limit for the mean. The p95 of three matches says little, and main's is as high.
+
+**What it means.**
+
+- _What is shown:_ form B is no proven gain. Its cost in the other scenarios is not proven either: h2h and rich are down by 1.4 and 1.3 standard errors.
+- _What is not:_ that it is worth nothing, nor that it is worse than the first form (+5.3 +-1.2 on other seeds; the difference is 3.1 +-1.8).
+- _The count did not foretell the matches._ On the same turn starts the two forms deal nearly alike, but over whole matches form B dealt 9 Coins more than main and the first form 28 (the difference is 2.4
+  standard errors). Turn starts of main's own games say what one turn is worth, not what a seat meets after twenty turns of playing otherwise.
+
+**What the pins said.** 35 older tests were red with form B at one time or another (and the list of unit readers). Eleven went green again by the mends, 24 in 11 files were rewritten for it; the rewritten ones are in the patch. In most the volley did better or as well: Knights that waited for the infantry kill two units at once and live, a city
+falls in the same turn with both Swordsmen beside it dead, a warship is sunk from the bank. **In three the old order of an assault was better:** the line of a Guard between two Swordsmen (tuning 6 and the
+ride), where the siege's shot at the Guard opens the way to kill all three and the volley kills two, and the gap to the Catapult, where a Swordsman now goes in the Raider's place and one Guard lives.
+
+**What is left.** No third form on this evidence. If form B is to be tried again, as it is, it needs a run of its own of some 400 ffa pairs: a true gain of 2 points would pass
+about seven times in ten. Before that, one look is cheaper: where the extra damage goes between the turn start and the whole match, and why more tested seats are dead in round 30.
+
 ## The first volley holds, and which old habits it pays to break (`pulp_wars-kali.41`)
 
-No change to the policy yet. The first form of the search over all hits of a turn (`pulp_wars-kali.38`), not a line of it changed, was played again on fresh seeds:
+No change to the policy. The first form of the search over all hits of a turn (`pulp_wars-kali.38`), not a line of it changed, was played again on fresh seeds:
 **ffa +5.29 +-1.21 points of share on 144 pairs. It is confirmed** by the door written down first (ffa up by 2 standard errors, neither the user's setup nor h2h down by 2).
 In the user's setup and on even terms it gained nothing that can be seen. **Two of the old habits hold back three quarters of its extra damage, six hold back nearly all of it.**
 
@@ -78,7 +139,7 @@ Fortification pin of tuning 8 explained there, and one on a second standing idol
   passes (5), Cavemen sent up alone (3), and ten others. **One of them is faction character:** a Banshee that moves up and Wails before the Skeletons strike (tuning 7), because her Move counts as a march.
   Raising the dead first and WAAAGH! before the hits stay green.
 
-**What is left.** Build form B as code: keep the set-up Moves of the Undead and the hunts on the Cult's strands, count again what that leaves, decide on the remaining pins, then confirm on fresh seeds
+**What is left** (done in `pulp_wars-kali.42`, above: the gate was missed). Build form B as code: keep the set-up Moves of the Undead and the hunts on the Cult's strands, count again what that leaves, decide on the remaining pins, then confirm on fresh seeds
 (ffa 144 pairs, the user's setup 100 or more).
 
 ## The volley as a servant of the old rules: no gain left (`pulp_wars-kali.40`)
